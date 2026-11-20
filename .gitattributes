@@ -1,0 +1,6 @@
+* text=auto
+# Shell scripts must keep LF or bash (and Linux CI) cannot run them.
+mvnw text eol=lf
+*.sh text eol=lf
+# Windows batch files expect CRLF.
+*.cmd text eol=crlf
