@@ -9,6 +9,7 @@ import dev.probe.probes.contrast.ContrastReport.Conditions;
 import dev.probe.probes.contrast.ContrastReport.Requirement;
 import dev.probe.probes.contrast.ContrastReport.TextContrast;
 import dev.probe.probes.contrast.GroundSampler.GroundSample;
+import dev.probe.probes.contrast.InkReport.InkOverride;
 import dev.probe.probes.contrast.InkReport.SkippedText;
 import dev.probe.probes.contrast.InkReport.TextInk;
 import java.awt.image.BufferedImage;
@@ -49,6 +50,8 @@ public class ContrastProbe {
     private static final String SCROLL_TO_TEXT = ProbeScripts.method(KEY, "scrollToText");
     private static final String HIDE_INK = ProbeScripts.method(KEY, "hideInk");
     private static final String SHOW_INK = ProbeScripts.method(KEY, "showInk");
+    private static final String OVERRIDE_INK = ProbeScripts.method(KEY, "overrideInk");
+    private static final String RESTORE_INK = ProbeScripts.method(KEY, "restoreInk");
     private static final String SCROLL_TO_TOP = "() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' })";
 
     private final JsonMapper json;
@@ -131,6 +134,20 @@ public class ContrastProbe {
                 ink.limitations());
     }
 
+    /**
+     * Measures the page again with the given styles applied, then removes them, leaving the
+     * page as it was. Used to verify proposed fixes in the real page before showing them.
+     */
+    public ContrastReport measureWith(Page page, List<InkOverride> overrides) {
+        page.evaluate(INSTALL);
+        page.evaluate(OVERRIDE_INK, json.convertValue(overrides, Object.class));
+        try {
+            return measure(page);
+        } finally {
+            page.evaluate(RESTORE_INK);
+        }
+    }
+
     private List<GlyphBox> glyphBoxes(Page page, Set<Integer> indices) {
         Object raw = page.evaluate(GLYPH_BOXES, new ArrayList<>(indices));
         // TypeReference tells Jackson the full generic type, List<GlyphBox>, which Java
@@ -168,6 +185,8 @@ public class ContrastProbe {
                 text.fontSizePx(),
                 text.fontWeight(),
                 large,
+                text.opacity(),
+                text.inkProperty(),
                 text.ink(),
                 sample.worstGround(),
                 sample.worstRatio(),

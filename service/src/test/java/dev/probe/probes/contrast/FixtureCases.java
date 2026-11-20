@@ -16,9 +16,9 @@ import tools.jackson.databind.json.JsonMapper;
  * is one case, and its {@code data-expect-*} attributes say what the probe should report.
  * This class matches the selectors a probe produced back to those elements.
  */
-final class FixtureCases {
+public final class FixtureCases {
 
-    static final JsonMapper JSON = JsonMapper.builder().build();
+    public static final JsonMapper JSON = JsonMapper.builder().build();
 
     private static final String RESOLVE = """
             selectors => {
@@ -41,18 +41,23 @@ final class FixtureCases {
             """;
 
     /** @param expect the data-expect-* attributes, keyed without the prefix ("ink", "skip", ...) */
-    record Case(String name, Map<String, String> expect) {}
+    public record Case(String name, Map<String, String> expect) {}
 
-    record Found(String selector, int matches, int caseIndex) {}
+    public record Found(String selector, int matches, int caseIndex) {}
 
-    record Resolution(List<Case> cases, List<Found> found) {
+    public record Resolution(List<Case> cases, List<Found> found) {
 
-        /** The one selector the probe reported for this case; fails if there is not exactly one. */
-        String selectorFor(int caseIndex) {
-            List<String> selectors = found.stream()
+        /** Every selector reported for this case. */
+        public List<String> selectorsFor(int caseIndex) {
+            return found.stream()
                     .filter(f -> f.caseIndex() == caseIndex)
                     .map(Found::selector)
                     .toList();
+        }
+
+        /** The one selector the probe reported for this case; fails if there is not exactly one. */
+        String selectorFor(int caseIndex) {
+            List<String> selectors = selectorsFor(caseIndex);
             assertThat(selectors).as("report entries for this case").hasSize(1);
             return selectors.getFirst();
         }
@@ -69,7 +74,7 @@ final class FixtureCases {
          * One JUnit test per declared case, named after it. {@code BiConsumer<Case, String>} is a
          * function taking two arguments and returning nothing, here (case, selector).
          */
-        Stream<DynamicTest> perCase(BiConsumer<Case, String> check) {
+        public Stream<DynamicTest> perCase(BiConsumer<Case, String> check) {
             return IntStream.range(0, cases.size()).mapToObj(i -> DynamicTest.dynamicTest(
                     cases.get(i).name(), () -> check.accept(cases.get(i), selectorFor(i))));
         }
@@ -77,12 +82,12 @@ final class FixtureCases {
 
     private FixtureCases() {}
 
-    static Resolution resolve(Page page, List<String> selectors) {
+    public static Resolution resolve(Page page, List<String> selectors) {
         return JSON.convertValue(page.evaluate(RESOLVE, selectors), Resolution.class);
     }
 
     /** The string an enum value is written as in JSON, e.g. "loading-skeleton". */
-    static String jsonName(Enum<?> value) {
+    public static String jsonName(Enum<?> value) {
         return value == null ? null : JSON.convertValue(value, String.class);
     }
 }

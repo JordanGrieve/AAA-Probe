@@ -28,6 +28,11 @@
   <p><span data-case="white on its own black background" data-expect-worst="21"
            style="color: #fff; background: #000; padding: 4px">Inverse</span></p>
 
+  <!-- An inline !important fill beats any stylesheet, so hiding the ink must override it inline too. -->
+  <p data-case="inline !important fill colour is still hidden for the ground"
+     data-expect-worst="4.478" data-expect-aa="not-met"
+     style="-webkit-text-fill-color: #777 !important">Inline important grey</p>
+
   <!-- Ink alpha resolves to 128/255, so the composite is grey 127 on white: 4.00. -->
   <p data-case="half-transparent ink over white" data-expect-worst="4.00" data-expect-tolerance="0.03"
      style="color: rgb(0 0 0 / 0.5)">Half ink</p>

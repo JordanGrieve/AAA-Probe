@@ -25,6 +25,8 @@ public record ContrastReport(
             double fontSizePx,
             int fontWeight,
             boolean largeText,
+            double opacity,
+            String inkProperty,
             Rgba ink,
             Rgba worstGround,
             double worstRatio,

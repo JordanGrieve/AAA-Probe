@@ -35,7 +35,7 @@ public final class ContrastMath {
     }
 
     /** Contrast ratio between two luminances, from 1 to 21, whichever is lighter. */
-    static double ratio(double luminanceA, double luminanceB) {
+    public static double ratio(double luminanceA, double luminanceB) {
         double lighter = Math.max(luminanceA, luminanceB);
         double darker = Math.min(luminanceA, luminanceB);
         return (lighter + 0.05) / (darker + 0.05);
@@ -45,7 +45,7 @@ public final class ContrastMath {
      * Luminance of translucent ink painted over an opaque ground pixel. Browsers blend in
      * gamma-encoded sRGB, so this blends the 0 to 255 values directly, as they do.
      */
-    static double compositeLuminance(Rgba ink, int groundRgb) {
+    public static double compositeLuminance(Rgba ink, int groundRgb) {
         double a = ink.alpha();
         double r = a * ink.r() + (1 - a) * ((groundRgb >> 16) & 0xff);
         double g = a * ink.g() + (1 - a) * ((groundRgb >> 8) & 0xff);
@@ -53,7 +53,7 @@ public final class ContrastMath {
         return relativeLuminance(r, g, b);
     }
 
-    static double luminance(int rgb) {
+    public static double luminance(int rgb) {
         return relativeLuminance((rgb >> 16) & 0xff, (rgb >> 8) & 0xff, rgb & 0xff);
     }
 

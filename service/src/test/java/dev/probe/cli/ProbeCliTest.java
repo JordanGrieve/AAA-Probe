@@ -2,20 +2,24 @@ package dev.probe.cli;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.probe.audit.ContrastAudit;
 import dev.probe.browser.PageLoader;
+import dev.probe.probes.contrast.ContrastProbe;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import tools.jackson.databind.json.JsonMapper;
 
 /** Argument handling. None of these cases reach the browser. */
 class ProbeCliTest {
 
     private final ByteArrayOutputStream out = new ByteArrayOutputStream();
     private final ByteArrayOutputStream err = new ByteArrayOutputStream();
-    private final ProbeCli cli = new ProbeCli(new PageLoader());
+    private final JsonMapper json = JsonMapper.builder().build();
+    private final ProbeCli cli = new ProbeCli(new PageLoader(), new ContrastAudit(new ContrastProbe(json)), json);
 
     private int run(String... args) {
         return cli.execute(
@@ -29,6 +33,16 @@ class ProbeCliTest {
         assertThat(run()).isEqualTo(ProbeCli.EXIT_USAGE);
         assertThat(err.toString(StandardCharsets.UTF_8).strip()).isEqualTo(ProbeCli.USAGE);
         assertThat(out.toString(StandardCharsets.UTF_8)).isEmpty();
+    }
+
+    @Test
+    void outputIsUtf8WhateverThePlatformCodePage() {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+
+        ProbeCli.utf8(bytes).print("…é");
+
+        // "…" is E2 80 A6 and "é" is C3 A9 in UTF-8. In cp1252 they would be 85 and E9.
+        assertThat(bytes.toByteArray()).containsExactly(0xE2, 0x80, 0xA6, 0xC3, 0xA9);
     }
 
     @Test

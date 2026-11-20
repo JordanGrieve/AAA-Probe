@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Audit fixture</title>
+  <style>
+    body { margin: 16px; color: #000; background: #fff; font: 16px/1.5 sans-serif; }
+  </style>
+</head>
+<body>
+  <!--
+    Each data-case is one case for ContrastAuditTest. data-expect-state is where the text must
+    land: failed, needs-human, exempt, not-tested or fine (fine = in no list). Fix colours are
+    exact where the answer is known: #767676 and #595959 are the lightest greys with 4.5:1 and
+    7:1 on white.
+  -->
+
+  <p data-case="#777 misses both levels and gets both fixes"
+     data-expect-state="failed" data-expect-criteria="1.4.3 1.4.6"
+     data-expect-fix-aa="#767676" data-expect-fix-aaa="#595959" data-expect-property="color"
+     style="color: #777">Grey 777</p>
+
+  <p data-case="#5a5a5a misses AAA only and gets only an AAA fix"
+     data-expect-state="failed" data-expect-criteria="1.4.6"
+     data-expect-fix-aa="none" data-expect-fix-aaa="#595959"
+     style="color: #5a5a5a">Grey 5a5a5a</p>
+
+  <p data-case="red keeps its hue in the fix"
+     data-expect-state="failed" data-expect-criteria="1.4.3 1.4.6"
+     data-expect-fix-aa="any" data-expect-fix-aaa="any"
+     style="color: #f00">Red text</p>
+
+  <p data-case="a fill colour is fixed through -webkit-text-fill-color"
+     data-expect-state="failed" data-expect-criteria="1.4.3 1.4.6" data-expect-property="-webkit-text-fill-color"
+     data-expect-fix-aa="#767676" data-expect-fix-aaa="#595959"
+     style="color: #000; -webkit-text-fill-color: #999">Filled grey</p>
+
+  <p data-case="at 20% opacity no colour can reach either level"
+     data-expect-state="failed" data-expect-criteria="1.4.3 1.4.6"
+     data-expect-fix-aa="none" data-expect-fix-aaa="none"
+     data-expect-unavailable="AA:unreachable-by-colour AAA:unreachable-by-colour"
+     style="opacity: 0.2">Ghost text</p>
+
+  <!--
+    A long colour transition means a newly applied colour has not taken effect when the page is
+    measured again, so the computed fix cannot be confirmed and must not be shown.
+  -->
+  <p data-case="a fix that does not hold up when re-measured is not shown"
+     data-expect-state="failed" data-expect-criteria="1.4.3 1.4.6"
+     data-expect-fix-aa="none" data-expect-fix-aaa="none"
+     data-expect-unavailable="AA:failed-verification AAA:failed-verification"
+     style="color: #777; transition: color 1000s linear">Slow grey</p>
+
+  <div style="opacity: 0.5; background: #000; padding: 8px">
+    <p data-case="ground inside a translucent ancestor needs a human"
+       data-expect-state="needs-human" data-expect-reason="opacity-group-ground"
+       style="color: #fff; margin: 0">Faded card</p>
+  </div>
+
+  <p><span data-case="a failing gradient ground needs a human"
+           data-expect-state="needs-human" data-expect-reason="non-uniform-ground"
+           style="color: #000; padding: 4px; background: linear-gradient(to right, #fff, #000)">Gradient ground</span></p>
+
+  <button disabled data-case="disabled button is exempt, not failed"
+          data-expect-state="exempt" data-expect-exemption="inactive-control"
+          style="color: #aaa; background: #eee; border: 0; padding: 4px">Disabled</button>
+
+  <p data-case="black on white is in no list" data-expect-state="fine">Black text</p>
+
+  <div style="display: none">
+    <p data-case="hidden text is listed as not tested" data-expect-state="not-tested" data-expect-reason="hidden">Hidden</p>
+  </div>
+</body>
+</html>

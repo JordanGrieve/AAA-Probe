@@ -10,6 +10,8 @@
  *                       inside the viewport and not covered by something else.
  *   hideInk() / showInk()  Make every glyph transparent (and back), so a screenshot shows only
  *                       the ground behind the text. Java samples the ground from those pixels.
+ *   overrideInk(list) / restoreInk()  Apply proposed fix colours, so they can be measured
+ *                       again in the real page before they are shown, then undo them.
  *
  * Rules from the brief this file follows:
  *   - Colours resolve through a 1x1 canvas, so oklch(), color-mix(), light-dark() and any
@@ -250,6 +252,10 @@
         fontSizePx: parseFloat(style.fontSize),
         fontWeight: Number(style.fontWeight),
         opacity,
+        // The property a fix must set. The fill colour equals `color` when it is currentcolor.
+        inkProperty: style.getPropertyValue('-webkit-text-fill-color') === style.color
+          ? 'color'
+          : '-webkit-text-fill-color',
         ink: { r: ink.r, g: ink.g, b: ink.b, alpha: ink.alpha * opacity },
         exemption: isInactiveControl(element) ? 'inactive-control' : null,
         cautions,
@@ -293,24 +299,94 @@
   }
 
   /*
+   * Inline styles set through the CSSOM (element.style), with a record of what was there so it
+   * can be put back exactly. This is allowed under a strict Content Security Policy, unlike
+   * writing a style attribute. Returns the record; pass it to restoreInline.
+   */
+  function setInline(changes) {
+    const saved = [];
+    for (const { element, property, value } of changes) {
+      saved.push({
+        element,
+        property,
+        value: element.style.getPropertyValue(property),
+        priority: element.style.getPropertyPriority(property),
+      });
+      element.style.setProperty(property, value, 'important');
+    }
+    return saved;
+  }
+
+  function restoreInline(saved) {
+    for (const { element, property, value, priority } of saved.reverse()) {
+      if (value === '') {
+        element.style.removeProperty(property);
+      } else {
+        element.style.setProperty(property, value, priority);
+      }
+    }
+  }
+
+  /*
    * Glyphs only: backgrounds, borders and anything using currentcolor keep their colour,
    * because the fill colour is overridden rather than `color`. A constructed stylesheet
    * is used because a strict Content Security Policy can block injected <style> elements.
    */
+  const HIDDEN = {
+    '-webkit-text-fill-color': 'transparent',
+    'text-shadow': 'none',
+    '-webkit-text-stroke-width': '0',
+    'text-decoration-color': 'transparent',
+    'caret-color': 'transparent',
+  };
+  const hiddenDeclarations = Object.entries(HIDDEN)
+    .map(([property, value]) => property + ': ' + value + ' !important;')
+    .join(' ');
   const inkHider = new CSSStyleSheet();
-  const HIDDEN = '-webkit-text-fill-color: transparent !important; text-shadow: none !important;'
-    + ' -webkit-text-stroke-width: 0 !important; text-decoration-color: transparent !important;'
-    + ' caret-color: transparent !important;';
   inkHider.replaceSync(['*', '*::before', '*::after', '*::marker', '*::placeholder', '*::first-letter', '*::first-line']
-    .map((selector) => selector + ' { ' + HIDDEN + ' }').join('\n'));
+    .map((selector) => selector + ' { ' + hiddenDeclarations + ' }').join('\n'));
+
+  let hiddenInline = [];
 
   function hideInk() {
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, inkHider];
+    // An inline !important declaration beats every stylesheet, so those are overridden inline too.
+    const changes = [];
+    for (const element of document.querySelectorAll('[style]')) {
+      for (const [property, value] of Object.entries(HIDDEN)) {
+        if (element.style.getPropertyPriority(property) === 'important') {
+          changes.push({ element, property, value });
+        }
+      }
+    }
+    hiddenInline = setInline(changes);
   }
 
   function showInk() {
+    restoreInline(hiddenInline);
+    hiddenInline = [];
     document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== inkHider);
   }
 
-  return { measureInk, glyphBoxes, scrollToText, hideInk, showInk };
+  /* Fix verification: apply proposed colours, measure again, then put back what was there. */
+  let overridden = [];
+
+  function overrideInk(overrides) {
+    restoreInk();
+    const changes = [];
+    for (const { selector, property, value } of overrides) {
+      const element = document.querySelector(selector);
+      if (element !== null) {
+        changes.push({ element, property, value });
+      }
+    }
+    overridden = setInline(changes);
+  }
+
+  function restoreInk() {
+    restoreInline(overridden);
+    overridden = [];
+  }
+
+  return { measureInk, glyphBoxes, scrollToText, hideInk, showInk, overrideInk, restoreInk };
 })

@@ -17,9 +17,13 @@ public final class ProbeScripts {
 
     private ProbeScripts() {}
 
-    /** JavaScript that runs the probe file and stores its API under {@code Symbol.for(key)}. */
+    /**
+     * JavaScript that runs the probe file and stores its API under {@code Symbol.for(key)},
+     * unless it is already installed: a second install would lose state the probe keeps
+     * between calls, such as the styles it must restore.
+     */
     public static String installer(String fileName, String key) {
-        return "() => { window[Symbol.for('" + key + "')] = (\n" + load(fileName) + "\n)(); }";
+        return "() => { window[Symbol.for('" + key + "')] ??= (\n" + load(fileName) + "\n)(); }";
     }
 
     /** JavaScript that calls one method of an installed probe, passing Playwright's argument through. */
