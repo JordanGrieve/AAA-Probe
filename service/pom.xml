@@ -41,6 +41,12 @@
       <artifactId>spring-boot-starter</artifactId>
     </dependency>
 
+    <!-- Jackson 3 turns the probes' JavaScript results into Java records (and, later, JSON output). -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-jackson</artifactId>
+    </dependency>
+
     <!-- Playwright for Java drives a real Chromium. Spring does not manage its version,
          so it is pinned above. The browser itself is installed separately:
          ./mvnw exec:java -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install chromium" -->
@@ -60,6 +66,24 @@
   </dependencies>
 
   <build>
+    <!--
+      Resources are non-Java files copied onto the classpath (into the jar).
+      Listing them replaces Maven's default, so src/main/resources is listed again.
+      The probe scripts live in ../probes (outside service/) because they are JavaScript
+      that runs in the scanned page, not Java; they land in the jar under probes/.
+    -->
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <resource>
+        <directory>${project.basedir}/../probes</directory>
+        <targetPath>probes</targetPath>
+        <excludes>
+          <exclude>selftest/**</exclude>
+        </excludes>
+      </resource>
+    </resources>
     <plugins>
       <!-- Packages everything into one runnable jar: java -jar target/probe-service.jar <url> -->
       <plugin>

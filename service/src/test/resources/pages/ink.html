@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Contrast probe: ink cases</title>
+  <style>
+    body { color: rgb(0 0 0); background: #fff; }
+  </style>
+</head>
+<body>
+  <!--
+    Every element with data-case is one test case. It states either
+      data-expect-ink="r g b alpha"  (measured, channels +/-2, alpha +/-0.01), or
+      data-expect-skip="reason"      (skipped with that reason code).
+    Any other text the probe reports fails the test, so text outside a case is not allowed.
+    Cases deliberately have no ids, so the probe's generated selectors are tested too.
+  -->
+
+  <p data-case="rgb()" data-expect-ink="10 20 30 1"
+     style="color: rgb(10 20 30)">Plain rgb</p>
+
+  <p data-case="hex with alpha" data-expect-ink="255 0 0 0.502"
+     style="color: #ff000080">Hex with alpha</p>
+
+  <p data-case="oklch() resolves through the canvas" data-expect-ink="255 0 0 1"
+     style="color: oklch(0.628 0.2577 29.23)">oklch red</p>
+
+  <p data-case="color-mix() resolves through the canvas" data-expect-ink="128 0 128 1"
+     style="color: color-mix(in srgb, rgb(255 0 0) 50%, rgb(0 0 255))">Mixed purple</p>
+
+  <p data-case="light-dark() in a light scheme" data-expect-ink="17 17 17 1"
+     style="color-scheme: light; color: light-dark(#111, #eee)">light-dark</p>
+
+  <div style="color: rgb(0 128 0)">
+    <span data-case="colour inherited from a parent" data-expect-ink="0 128 0 1">Inherited green</span>
+  </div>
+
+  <p data-case="-webkit-text-fill-color wins over color" data-expect-ink="0 0 255 1"
+     style="color: red; -webkit-text-fill-color: blue">Fill colour</p>
+
+  <div style="opacity: 0.5">
+    <p data-case="own and ancestor opacity multiply" data-expect-ink="0 0 0 0.25"
+       style="opacity: 0.5">Half of half</p>
+  </div>
+
+  <p data-case="colour alpha times opacity" data-expect-ink="0 0 0 0.251"
+     style="color: rgb(0 0 0 / 0.5); opacity: 0.5">Alpha and opacity</p>
+
+  <ul>
+    <li data-case="selector without an id, first of two" data-expect-ink="0 0 0 1">One</li>
+    <li data-case="selector without an id, second of two" data-expect-ink="0 0 0 1">Two</li>
+  </ul>
+
+  <p data-case="visibility: hidden" data-expect-skip="hidden"
+     style="visibility: hidden">Invisible</p>
+
+  <div style="display: none">
+    <p data-case="inside display: none" data-expect-skip="hidden">Not rendered</p>
+  </div>
+
+  <p data-case="font-size: 0" data-expect-skip="zero-size"
+     style="font-size: 0">No size</p>
+
+  <div aria-busy="true">
+    <p data-case="inside aria-busy" data-expect-skip="loading-skeleton">Loading</p>
+  </div>
+
+  <div class="card-skeleton">
+    <span data-case="inside a skeleton class" data-expect-skip="loading-skeleton">Loading</span>
+  </div>
+
+  <p data-case="opacity: 0" data-expect-skip="transparent"
+     style="opacity: 0">Faded out</p>
+
+  <p data-case="color: transparent" data-expect-skip="transparent"
+     style="color: transparent">Clear ink</p>
+
+  <!-- Never reported: whitespace only, and text inside script and style. -->
+  <p>   </p>
+  <style>.unused { color: red; }</style>
+
+  <!-- Not traversed yet; must be listed as limitations. -->
+  <div id="shadow-host"></div>
+  <script>
+    document.getElementById('shadow-host').attachShadow({ mode: 'open' }).innerHTML = '<p>Inside shadow</p>';
+  </script>
+  <iframe title="Frame fixture" srcdoc="<p>Inside a frame</p>"></iframe>
+</body>
+</html>
