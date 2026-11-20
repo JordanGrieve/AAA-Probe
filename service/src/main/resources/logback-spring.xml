@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Logging configuration. Spring Boot picks up logback-spring.xml automatically.
+
+  The CLI prints its JSON report on stdout, so stdout must carry nothing else: one stray log
+  line would break every JSON parser reading it (jq, the GitHub Action). This is Spring Boot's
+  own console appender with one change: it writes to stderr. Levels still come from
+  application.properties (logging.level.*).
+-->
+<configuration>
+  <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+  <appender name="STDERR" class="ch.qos.logback.core.ConsoleAppender">
+    <target>System.err</target>
+    <encoder>
+      <pattern>${CONSOLE_LOG_PATTERN}</pattern>
+      <charset>${CONSOLE_LOG_CHARSET}</charset>
+    </encoder>
+  </appender>
+
+  <root level="WARN">
+    <appender-ref ref="STDERR"/>
+  </root>
+</configuration>
