@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Hangs after load</title>
+</head>
+<body>
+  <p>This page loads normally, then blocks its main thread forever, so no probe call returns.</p>
+  <script>
+    addEventListener('load', () => setTimeout(() => { for (;;) {} }, 50));
+  </script>
+</body>
+</html>

@@ -8,6 +8,7 @@ import dev.probe.probes.contrast.ContrastProbe;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -19,7 +20,7 @@ class ProbeCliTest {
     private final ByteArrayOutputStream out = new ByteArrayOutputStream();
     private final ByteArrayOutputStream err = new ByteArrayOutputStream();
     private final JsonMapper json = JsonMapper.builder().build();
-    private final ProbeCli cli = new ProbeCli(new PageLoader(), new ContrastAudit(new ContrastProbe(json)), json);
+    private final ProbeCli cli = new ProbeCli(new PageLoader(), new ContrastAudit(new ContrastProbe(json)), json, Duration.ofSeconds(120));
 
     private int run(String... args) {
         return cli.execute(

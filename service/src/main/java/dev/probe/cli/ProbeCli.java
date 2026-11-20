@@ -9,9 +9,13 @@ import java.io.PrintStream;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ExitCodeGenerator;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
@@ -33,6 +37,8 @@ public class ProbeCli implements CommandLineRunner, ExitCodeGenerator {
     static final int EXIT_LOAD_FAILED = 1;
     /** You called me wrongly, following the common Unix convention. */
     static final int EXIT_USAGE = 2;
+    /** The audit ran past its deadline (property probe.timeout) and was stopped. */
+    static final int EXIT_TIMEOUT = 3;
 
     static final String USAGE = "Usage: probe <url>   (http, https or file)";
 
@@ -42,17 +48,27 @@ public class ProbeCli implements CommandLineRunner, ExitCodeGenerator {
     private final PageLoader pageLoader;
     private final ContrastAudit audit;
     private final JsonMapper json;
+    private final Duration timeout;
     private int exitCode = EXIT_OK;
 
     /**
      * Spring sees what this constructor needs, finds the beans it created of those types, and
      * passes them in. That is constructor injection; no annotation is needed when a class has
      * a single constructor. {@code final} on the fields means they can never be reassigned.
+     *
+     * <p>{@code @Value} injects a configuration property instead of a bean. Spring converts
+     * text such as "120s" or "2m" into a {@link Duration}. Set it with
+     * {@code java -Dprobe.timeout=60s -jar ...} or in application.properties.
      */
-    public ProbeCli(PageLoader pageLoader, ContrastAudit audit, JsonMapper json) {
+    public ProbeCli(
+            PageLoader pageLoader,
+            ContrastAudit audit,
+            JsonMapper json,
+            @Value("${probe.timeout}") Duration timeout) {
         this.pageLoader = pageLoader;
         this.audit = audit;
         this.json = json;
+        this.timeout = timeout;
     }
 
     @Override
@@ -88,7 +104,10 @@ public class ProbeCli implements CommandLineRunner, ExitCodeGenerator {
             return EXIT_USAGE;
         }
         AuditReport report;
-        try {
+        // HANDOFF §9: "Hard per-audit timeout, then kill the browser."
+        // `_` is an unnamed variable (Java 22+): the watchdog only needs to be closed when the
+        // block ends, never referred to inside it.
+        try (Watchdog _ = new Watchdog(timeout, () -> stopAfterTimeout(err))) {
             report = pageLoader.withPage(url.get(), page -> audit.run(page, url.get()));
         } catch (PlaywrightException e) {
             err.println("Could not load " + args[0] + ": " + cause(e.getMessage()));
@@ -96,6 +115,33 @@ public class ProbeCli implements CommandLineRunner, ExitCodeGenerator {
         }
         out.println(json.writerWithDefaultPrettyPrinter().writeValueAsString(report));
         return EXIT_OK;
+    }
+
+    /** How long to wait for the killed driver and browser processes to be gone. */
+    private static final Duration KILL_WAIT = Duration.ofSeconds(5);
+
+    /**
+     * Kills the browser, then ends the process.
+     *
+     * <p>{@link ProcessHandle} is Java's view of operating-system processes. Our descendants are
+     * the Playwright driver and every Chromium process it started; they are killed explicitly
+     * rather than left to notice that we have gone. {@code halt} then stops the JVM at once,
+     * without running shutdown hooks that could themselves wait on the stuck browser.
+     */
+    private void stopAfterTimeout(PrintStream err) {
+        err.println("Audit stopped after " + timeout.toSeconds() + "s (probe.timeout). "
+                + "The page may be blocking its main thread.");
+        err.flush();
+        List<ProcessHandle> browser = ProcessHandle.current().descendants().toList();
+        browser.forEach(ProcessHandle::destroyForcibly);
+        for (ProcessHandle process : browser) {
+            try {
+                process.onExit().get(KILL_WAIT.toMillis(), TimeUnit.MILLISECONDS);
+            } catch (Exception stillRunning) {
+                // Nothing more can be done from here; the exit code still reports the timeout.
+            }
+        }
+        Runtime.getRuntime().halt(EXIT_TIMEOUT);
     }
 
     /**
