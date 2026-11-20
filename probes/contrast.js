@@ -1,10 +1,15 @@
 /*
- * Contrast probe, part 1: ink.
+ * Contrast probe.
  *
- * Runs inside the scanned page. For every element that directly contains visible text it
- * reports the colour the glyphs are actually painted with ("ink"), with every opacity that
- * affects them folded into its alpha. Part 2 will sample the ground behind the glyphs and
- * compute the ratio.
+ * Runs inside the scanned page. The file is a single function expression that returns this
+ * probe's API. Java installs it once per page, then calls:
+ *
+ *   measureInk()        For every element that directly contains visible text: the colour its
+ *                       glyphs are painted with ("ink"), every opacity folded into its alpha.
+ *   glyphBoxes(indices) Where those elements' glyphs are right now, and whether they are fully
+ *                       inside the viewport and not covered by something else.
+ *   hideInk() / showInk()  Make every glyph transparent (and back), so a screenshot shows only
+ *                       the ground behind the text. Java samples the ground from those pixels.
  *
  * Rules from the brief this file follows:
  *   - Colours resolve through a 1x1 canvas, so oklch(), color-mix(), light-dark() and any
@@ -15,8 +20,6 @@
  * Precision: the canvas stores 8-bit premultiplied pixels, so alpha resolves to 1/255 and
  * very translucent ink loses some colour precision. Out-of-gamut colours (wide oklch) are
  * mapped into sRGB by the browser.
- *
- * The file is a single function expression. The Java side calls it; it returns plain data.
  */
 (() => {
   'use strict';
@@ -57,16 +60,40 @@
     return root instanceof ShadowRoot ? root.host : null;
   }
 
-  /** Product of the opacity of the element and every ancestor that generates a box. */
-  function effectiveOpacity(element) {
-    let opacity = 1;
+  /** The element and its flat-tree ancestors that generate a box, innermost first. */
+  function boxChain(element) {
+    const chain = [];
     for (let node = element; node; node = flatParent(node)) {
       const style = getComputedStyle(node);
       if (style.display !== 'contents') {
-        opacity *= Number(style.opacity);
+        chain.push({ node, style });
       }
     }
-    return opacity;
+    return chain;
+  }
+
+  function effectiveOpacity(chain) {
+    return chain.reduce((opacity, { style }) => opacity * Number(style.opacity), 1);
+  }
+
+  function paintsBackground(style) {
+    const colour = resolveColour(style.backgroundColor);
+    return (colour !== null && colour.alpha > 0) || style.backgroundImage !== 'none';
+  }
+
+  /**
+   * Folding opacity into the ink is exact only when the ground behind the text lies outside
+   * every translucent ancestor. If a box inside the outermost translucent ancestor paints a
+   * background, that background is faded too and the folded result is an approximation.
+   */
+  function groundInsideOpacityGroup(chain) {
+    let outermostTranslucent = -1;
+    chain.forEach(({ style }, i) => {
+      if (Number(style.opacity) < 1) {
+        outermostTranslucent = i;
+      }
+    });
+    return chain.slice(0, outermostTranslucent + 1).some(({ style }) => paintsBackground(style));
   }
 
   function isLoadingSkeleton(element) {
@@ -83,17 +110,34 @@
     return false;
   }
 
-  /** Painted area of the element's own text nodes, in CSS pixels. */
-  function renderedTextArea(textNodes) {
+  /** The usual screen-reader-only pattern: a clipping box of 1px or less around the text. */
+  function isVisuallyHidden(chain) {
+    return chain.some(({ node, style }) => {
+      if (style.overflow === 'visible' && style.clipPath === 'none' && style.clip === 'auto') {
+        return false;
+      }
+      const box = node.getBoundingClientRect();
+      return box.width <= 1 || box.height <= 1;
+    });
+  }
+
+  /** WCAG 1.4.3 and 1.4.6 exempt text in inactive user interface components. */
+  function isInactiveControl(element) {
+    return element.closest(':disabled, [aria-disabled="true"]') !== null;
+  }
+
+  function textRects(textNodes) {
     const range = document.createRange();
-    let area = 0;
+    const rects = [];
     for (const textNode of textNodes) {
       range.selectNodeContents(textNode);
       for (const rect of range.getClientRects()) {
-        area += rect.width * rect.height;
+        if (rect.width > 0 && rect.height > 0) {
+          rects.push({ x: rect.x, y: rect.y, width: rect.width, height: rect.height });
+        }
       }
     }
-    return area;
+    return rects;
   }
 
   function isUniqueId(id) {
@@ -147,15 +191,21 @@
   }
 
   /** Returns a skip reason code, or null if the element should be measured. */
-  function skipReason(element, textNodes, ink, opacity) {
+  function skipReason(element, style, chain, textNodes, ink, opacity) {
     if (!element.checkVisibility({ visibilityProperty: true })) {
       return 'hidden';
     }
-    if (renderedTextArea(textNodes) === 0) {
+    if (textRects(textNodes).length === 0) {
       return 'zero-size';
+    }
+    if (isVisuallyHidden(chain)) {
+      return 'visually-hidden';
     }
     if (isLoadingSkeleton(element)) {
       return 'loading-skeleton';
+    }
+    if (style.backgroundClip === 'text' || style.webkitBackgroundClip === 'text') {
+      return 'background-clipped-text';
     }
     if (ink === null) {
       return 'unresolvable-colour';
@@ -166,42 +216,101 @@
     return null;
   }
 
-  const texts = [];
-  const skipped = [];
+  /** Elements measured by the last measureInk call, by the index reported to Java. */
+  let measured = [];
 
-  for (const [element, textNodes] of textNodesByElement(document.body ?? document.documentElement)) {
-    const style = getComputedStyle(element);
-    // -webkit-text-fill-color paints the glyphs when set; it defaults to currentcolor.
-    const ink = resolveColour(style.getPropertyValue('-webkit-text-fill-color'));
-    const opacity = effectiveOpacity(element);
-    const selector = selectorFor(element);
-    const text = textSample(textNodes);
+  function measureInk() {
+    measured = [];
+    const texts = [];
+    const skipped = [];
 
-    const reason = skipReason(element, textNodes, ink, opacity);
-    if (reason !== null) {
-      skipped.push({ selector, text, reason });
-      continue;
+    for (const [element, textNodes] of textNodesByElement(document.body ?? document.documentElement)) {
+      const style = getComputedStyle(element);
+      // -webkit-text-fill-color paints the glyphs when set; it defaults to currentcolor.
+      const ink = resolveColour(style.getPropertyValue('-webkit-text-fill-color'));
+      const chain = boxChain(element);
+      const opacity = effectiveOpacity(chain);
+      const selector = selectorFor(element);
+      const text = textSample(textNodes);
+
+      const reason = skipReason(element, style, chain, textNodes, ink, opacity);
+      if (reason !== null) {
+        skipped.push({ selector, text, reason });
+        continue;
+      }
+      const cautions = [];
+      if (opacity < 1 && groundInsideOpacityGroup(chain)) {
+        cautions.push('opacity-group-ground');
+      }
+      measured.push({ element, textNodes });
+      texts.push({
+        index: measured.length - 1,
+        selector,
+        text,
+        fontSizePx: parseFloat(style.fontSize),
+        fontWeight: Number(style.fontWeight),
+        opacity,
+        ink: { r: ink.r, g: ink.g, b: ink.b, alpha: ink.alpha * opacity },
+        exemption: isInactiveControl(element) ? 'inactive-control' : null,
+        cautions,
+      });
     }
-    texts.push({
-      selector,
-      text,
-      fontSizePx: parseFloat(style.fontSize),
-      fontWeight: Number(style.fontWeight),
-      opacity,
-      ink: { r: ink.r, g: ink.g, b: ink.b, alpha: ink.alpha * opacity },
+
+    // Not measured yet. Reported so the "not tested" section can say so instead of staying silent.
+    const limitations = [];
+    const shadowHosts = Array.from(document.querySelectorAll('*')).filter((e) => e.shadowRoot).length;
+    if (shadowHosts > 0) {
+      limitations.push({ kind: 'shadow-root', count: shadowHosts });
+    }
+    const frames = document.querySelectorAll('iframe, frame').length;
+    if (frames > 0) {
+      limitations.push({ kind: 'frame', count: frames });
+    }
+
+    return { texts, skipped, limitations };
+  }
+
+  /** True when the topmost element at the point is the text's own element, inside it, or around it. */
+  function isUncovered(element, rect) {
+    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    return hit !== null && (hit === element || element.contains(hit) || hit.contains(element));
+  }
+
+  function glyphBoxes(indices) {
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    return indices.map((index) => {
+      const { element, textNodes } = measured[index];
+      const rects = textRects(textNodes);
+      const inViewport = rects.length > 0 && rects.every((r) =>
+        r.x >= 0 && r.y >= 0 && r.x + r.width <= viewport.width && r.y + r.height <= viewport.height
+        && isUncovered(element, r));
+      return { index, rects, inViewport };
     });
   }
 
-  // Not measured yet. Reported so the "not tested" section can say so instead of staying silent.
-  const limitations = [];
-  const shadowHosts = Array.from(document.querySelectorAll('*')).filter((e) => e.shadowRoot).length;
-  if (shadowHosts > 0) {
-    limitations.push({ kind: 'shadow-root', count: shadowHosts });
-  }
-  const frames = document.querySelectorAll('iframe, frame').length;
-  if (frames > 0) {
-    limitations.push({ kind: 'frame', count: frames });
+  function scrollToText(index) {
+    measured[index].element.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
   }
 
-  return { texts, skipped, limitations };
+  /*
+   * Glyphs only: backgrounds, borders and anything using currentcolor keep their colour,
+   * because the fill colour is overridden rather than `color`. A constructed stylesheet
+   * is used because a strict Content Security Policy can block injected <style> elements.
+   */
+  const inkHider = new CSSStyleSheet();
+  const HIDDEN = '-webkit-text-fill-color: transparent !important; text-shadow: none !important;'
+    + ' -webkit-text-stroke-width: 0 !important; text-decoration-color: transparent !important;'
+    + ' caret-color: transparent !important;';
+  inkHider.replaceSync(['*', '*::before', '*::after', '*::marker', '*::placeholder', '*::first-letter', '*::first-line']
+    .map((selector) => selector + ' { ' + HIDDEN + ' }').join('\n'));
+
+  function hideInk() {
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, inkHider];
+  }
+
+  function showInk() {
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== inkHider);
+  }
+
+  return { measureInk, glyphBoxes, scrollToText, hideInk, showInk };
 })

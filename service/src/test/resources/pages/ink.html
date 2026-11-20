@@ -69,6 +69,12 @@
     <span data-case="inside a skeleton class" data-expect-skip="loading-skeleton">Loading</span>
   </div>
 
+  <span data-case="screen-reader-only text" data-expect-skip="visually-hidden"
+        style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap">Only for screen readers</span>
+
+  <p data-case="background-clip: text" data-expect-skip="background-clipped-text"
+     style="background: linear-gradient(90deg, red, blue); background-clip: text; color: transparent">Gradient text</p>
+
   <p data-case="opacity: 0" data-expect-skip="transparent"
      style="opacity: 0">Faded out</p>
 

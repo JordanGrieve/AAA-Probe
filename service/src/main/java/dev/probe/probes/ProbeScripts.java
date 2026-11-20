@@ -5,18 +5,26 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 
-/** Reads the JavaScript probes that the build copies from ../probes into the jar. */
+/**
+ * Reads the JavaScript probes that the build copies from ../probes into the jar, and builds
+ * the snippets that install and call them in a page.
+ *
+ * <p>Each probe file is a single function expression returning that probe's API. It is
+ * installed once per page under a global Symbol key, so later calls can reach it without
+ * re-sending the script.
+ */
 public final class ProbeScripts {
 
     private ProbeScripts() {}
 
-    /**
-     * Returns JavaScript that calls the probe in {@code fileName} and returns its result.
-     * Each probe file is a single function expression; wrapping it in a call means Playwright
-     * evaluates exactly that function, whatever comments surround it.
-     */
-    public static String call(String fileName) {
-        return "() => (\n" + load(fileName) + "\n)()";
+    /** JavaScript that runs the probe file and stores its API under {@code Symbol.for(key)}. */
+    public static String installer(String fileName, String key) {
+        return "() => { window[Symbol.for('" + key + "')] = (\n" + load(fileName) + "\n)(); }";
+    }
+
+    /** JavaScript that calls one method of an installed probe, passing Playwright's argument through. */
+    public static String method(String key, String methodName) {
+        return "arg => window[Symbol.for('" + key + "')]." + methodName + "(arg)";
     }
 
     static String load(String fileName) {

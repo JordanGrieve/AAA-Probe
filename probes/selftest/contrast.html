@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Probe self-test: contrast</title>
+  <style>
+    body { margin: 16px; color: #000; background: #fff; font: 16px/1.5 sans-serif; }
+  </style>
+</head>
+<body>
+  <!--
+    Self-test for the contrast probe. Each data-case element is deliberately broken and the
+    probe must still report it. If any of these stops firing, the probe has regressed,
+    whatever else the scan says. Shipped in the jar so the CLI and service can run it too.
+  -->
+  <main>
+    <p data-case="grey #777777 on white misses AA (4.48:1)"
+       data-expect-worst="4.478" data-expect-aa="not-met" data-expect-aaa="not-met"
+       style="color: #777">This text must be reported as missing AA.</p>
+
+    <p data-case="grey #5a5a5a on white meets AA but misses AAA (6.90:1)"
+       data-expect-worst="6.897" data-expect-aa="met" data-expect-aaa="not-met"
+       style="color: #5a5a5a">This text must be reported as missing AAA only.</p>
+
+    <p data-case="half-transparent black on white misses AA (4.00:1)"
+       data-expect-worst="4.00" data-expect-tolerance="0.03" data-expect-aa="not-met"
+       style="color: rgb(0 0 0 / 0.5)">Translucent ink must be composited before measuring.</p>
+
+    <p><span data-case="black text running onto a dark gradient misses AA at its worst pixel"
+             data-expect-worst-max="1.5" data-expect-aa="not-met" data-expect-caution="non-uniform-ground"
+             style="color: #000; padding: 4px; background: linear-gradient(to right, #fff, #000)">The worst pixel must be reported, not the average.</span></p>
+  </main>
+</body>
+</html>

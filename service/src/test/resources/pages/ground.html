@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Contrast probe: ground cases</title>
+  <style>
+    body { margin: 16px; color: #000; background: #fff; font: 16px/1.5 sans-serif; }
+  </style>
+</head>
+<body>
+  <!--
+    Each data-case element is one test case; see ContrastCaseChecks for the data-expect-*
+    attributes. Expected ratios are computed by hand from the WCAG formula:
+      #777777 on white 4.478, #767676 4.542, #949494 3.033, #000 on #fff 21.
+    Any text outside a case fails the test.
+  -->
+
+  <p data-case="#777 on white just misses AA"
+     data-expect-worst="4.478" data-expect-aa="not-met" data-expect-aaa="not-met"
+     style="color: #777">Grey 777</p>
+
+  <p data-case="#767676 on white just meets AA"
+     data-expect-worst="4.542" data-expect-aa="met" data-expect-aaa="not-met"
+     style="color: #767676">Grey 767676</p>
+
+  <p data-case="black on white" data-expect-worst="21" data-expect-best="21" data-expect-aaa="met">Black</p>
+
+  <p><span data-case="white on its own black background" data-expect-worst="21"
+           style="color: #fff; background: #000; padding: 4px">Inverse</span></p>
+
+  <!-- Ink alpha resolves to 128/255, so the composite is grey 127 on white: 4.00. -->
+  <p data-case="half-transparent ink over white" data-expect-worst="4.00" data-expect-tolerance="0.03"
+     style="color: rgb(0 0 0 / 0.5)">Half ink</p>
+
+  <p data-case="own opacity over a plain page is exact, no caution"
+     data-expect-worst="4.00" data-expect-tolerance="0.03"
+     style="opacity: 0.5">Faded paragraph</p>
+
+  <div style="opacity: 0.5; background: #000; padding: 8px">
+    <p data-case="background inside a translucent ancestor gets a caution"
+       data-expect-caution="opacity-group-ground"
+       style="color: #fff; margin: 0">Faded card</p>
+  </div>
+
+  <p><span data-case="gradient ground reports the worst pixel and the range"
+           data-expect-worst-max="1.5" data-expect-best-min="15" data-expect-aa="not-met"
+           data-expect-caution="non-uniform-ground"
+           style="color: #000; padding: 4px; background: linear-gradient(to right, #fff, #000)">Gradient ground behind this text</span></p>
+
+  <p data-case="24px is large: #949494 meets AA at 3:1 but not AAA"
+     data-expect-large="true" data-expect-worst="3.033" data-expect-aa="met" data-expect-aaa="not-met"
+     style="font-size: 24px; color: #949494">Large grey</p>
+
+  <p data-case="14pt bold is large"
+     data-expect-large="true" data-expect-aa="met" data-expect-aaa="not-met"
+     style="font-size: 14pt; font-weight: 700; color: #777">Bold 14pt</p>
+
+  <p data-case="18px bold is not large"
+     data-expect-large="false" data-expect-aa="not-met"
+     style="font-size: 18px; font-weight: 700; color: #777">Bold 18px</p>
+
+  <button disabled data-case="disabled button is measured but exempt"
+          data-expect-exemption="inactive-control" data-expect-aa="not-met"
+          style="color: #aaa; background: #eee; border: 0; padding: 4px">Disabled</button>
+
+  <div style="position: relative">
+    <p data-case="covered by an opaque layer" data-expect-skip="obscured-or-offscreen">Covered text</p>
+    <div style="position: absolute; inset: 0; background: #fff"></div>
+  </div>
+
+  <nav style="position: fixed; top: 0; left: -300px; width: 250px">
+    <a href="#top" data-case="off-canvas drawer" data-expect-skip="obscured-or-offscreen">Drawer link</a>
+  </nav>
+
+  <div style="height: 2000px"></div>
+
+  <p data-case="below the fold is reached by scrolling"
+     data-expect-worst="4.478" data-expect-aa="not-met"
+     style="color: #777">Far down the page</p>
+</body>
+</html>

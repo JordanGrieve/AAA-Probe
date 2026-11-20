@@ -79,9 +79,6 @@
       <resource>
         <directory>${project.basedir}/../probes</directory>
         <targetPath>probes</targetPath>
-        <excludes>
-          <exclude>selftest/**</exclude>
-        </excludes>
       </resource>
     </resources>
     <plugins>
