@@ -30,6 +30,7 @@
   <properties>
     <!-- Compile for Java 25, the current long-term-support release. -->
     <java.version>25</java.version>
+    <playwright.version>1.64.0</playwright.version>
   </properties>
 
   <dependencies>
@@ -38,6 +39,15 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter</artifactId>
+    </dependency>
+
+    <!-- Playwright for Java drives a real Chromium. Spring does not manage its version,
+         so it is pinned above. The browser itself is installed separately:
+         ./mvnw exec:java -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install chromium" -->
+    <dependency>
+      <groupId>com.microsoft.playwright</groupId>
+      <artifactId>playwright</artifactId>
+      <version>${playwright.version}</version>
     </dependency>
 
     <!-- Test tools: JUnit, AssertJ and Spring's test support.
