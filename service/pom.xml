@@ -82,6 +82,22 @@
       </resource>
     </resources>
     <plugins>
+      <!--
+        The compiler is this project's linter: -Xlint:all turns on every javac warning
+        (unchecked casts, fall-through, missing serialVersionUID, ...) and -Werror makes any
+        of them fail the build, locally and in CI. No formatter is imposed on the code.
+      -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <configuration>
+          <compilerArgs>
+            <arg>-Xlint:all</arg>
+            <arg>-Werror</arg>
+          </compilerArgs>
+          <showWarnings>true</showWarnings>
+        </configuration>
+      </plugin>
       <!-- Packages everything into one runnable jar: java -jar target/probe-service.jar <url> -->
       <plugin>
         <groupId>org.springframework.boot</groupId>
