@@ -73,7 +73,11 @@ public record AuditReport(
 
     /**
      * @param level "AA" or "AAA"
-     * @param css a rule that applies it, e.g. {@code #intro > p { color: #767676; }}
+     * @param css the declaration to copy, e.g. {@code color: #767676;}. It was verified applied
+     *     directly to this element, ahead of every stylesheet rule, so it shows the colour works
+     *     there; which rule in the site's own CSS should carry it is the author's call. A full
+     *     rule using the generated selector is deliberately not offered: that selector can be
+     *     weaker than the site's rules, and the rule would then not be what was verified.
      * @param measuredRatio the ratio measured again in the page with the fix applied
      */
     public record Fix(String level, String colour, String property, String css, double measuredRatio) {}

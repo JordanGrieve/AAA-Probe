@@ -119,11 +119,24 @@ class ContrastAuditTest {
             assertThat(fix).as(level + " fix").isPresent();
             assertThat(fix.get().measuredRatio()).as(level + " fix, measured again in the page")
                     .isGreaterThanOrEqualTo(required);
-            assertThat(fix.get().css())
-                    .isEqualTo(finding.selector() + " { " + fix.get().property() + ": " + fix.get().colour() + "; }");
+            assertThat(fix.get().css()).isEqualTo(fix.get().property() + ": " + fix.get().colour() + ";");
             assertThat(fix.get().colour()).as(level + " fix colour")
                     .isEqualTo(expected.equals("any") ? fix.get().colour() : expected);
         }
+    }
+
+    /**
+     * The copyable line is exactly what was verified: the declaration applied to the element.
+     * No rule with the generated selector, which could lose to the site's own CSS.
+     */
+    @Test
+    void theCopyableCssIsTheVerifiedDeclaration() {
+        ContrastFinding grey = report.failed().stream()
+                .filter(f -> f.ink().equals("#777777") && f.unavailableFixes().isEmpty())
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(grey.fixes()).extracting(Fix::css).containsExactly("color: #767676;", "color: #595959;");
     }
 
     @Test

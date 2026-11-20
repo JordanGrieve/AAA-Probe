@@ -170,7 +170,8 @@ public class ContrastAudit {
                     .orElse(null);
             if (after != null && after.worstRatio() >= required) {
                 String colour = entry.getValue().hex();
-                String css = selector + " { " + before.inkProperty() + ": " + colour + "; }";
+                // Exactly what was verified: the declaration, applied to this element.
+                String css = before.inkProperty() + ": " + colour + ";";
                 addTo(fixes, selector, new Fix(level.name(), colour, before.inkProperty(), css, after.worstRatio()));
             } else {
                 addTo(unavailable, selector, new UnavailableFix(level.name(), UnavailableReason.FAILED_VERIFICATION));
