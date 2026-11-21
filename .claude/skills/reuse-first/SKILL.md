@@ -1,0 +1,85 @@
+---
+name: reuse-first
+description: Where Probe's existing helpers live (contrast maths, colour conversion, probe JS calls, page loading, fixture cases) and how to search for one before writing a new one. Use before adding any helper, utility, maths function or test fixture code to this repo.
+---
+
+# Probe: reuse first
+
+Before writing a helper, find out whether one exists. This repo is small; the search takes a
+minute and a duplicate costs more than that the first time the two copies disagree.
+
+## How to search
+
+Search by the domain noun, not by the name you were going to give it:
+
+```
+rg -n -i "luminance|ratio|contrast"   service/src probes
+rg -n -i "oklch|srgb|linear|hex"      service/src probes
+rg -n -i "selector|evaluate|Symbol.for" service/src probes
+rg -n "static .*\("                    service/src/main/java   # every static helper
+```
+
+Check both sides: the same idea can exist in Java (`service/src/main/java`) and in the probe
+JS (`probes/contrast.js`). If what you need exists but is `private` or package-private, widen
+it or move it down a layer (see the `project-structure` skill for which way imports may go).
+Don't copy it.
+
+## Helpers that exist
+
+### Contrast and colour (Java)
+
+| Need | Use | Where |
+|---|---|---|
+| WCAG contrast ratio of two luminances (unrounded) | `ContrastMath.ratio` | `probes/contrast/ContrastMath.java` |
+| Relative luminance of an sRGB int | `ContrastMath.luminance` | same |
+| Luminance of translucent ink over a ground | `ContrastMath.compositeLuminance(Rgba, int)` | same |
+| Large-text test, AA / AAA thresholds | `isLargeText`, `requiredAa`, `requiredAaa` (package-private) | same |
+| Met / not met for a level | `ContrastReport.Requirement.of(required, worstRatio)` | `probes/contrast/ContrastReport.java` |
+| An opaque colour from an int | `InkReport.Rgba.opaque(int)`; `.rgb()` back to an int | `probes/contrast/InkReport.java` |
+| `#rrggbb` / `#rrggbbaa` text | `ContrastAudit.hex(Rgba)` (package-private) | `audit/ContrastAudit.java` |
+| sRGB ↔ OKLCH | `Oklch.fromRgb`, then its instance methods | `fixes/Oklch.java` |
+| Closest colour meeting a ratio, same hue | `ColourFix.closestMeeting(ink, alpha, ground, required)` | `fixes/ColourFix.java` |
+
+Known duplicate: `Oklch.toLinear` and `ContrastMath.linear` both do the sRGB transfer
+function. Don't add a third; if you touch either, merge them (the audit proposed a
+`dev.probe.colour` package for this).
+
+### Browser and probe calls (Java)
+
+| Need | Use | Where |
+|---|---|---|
+| Open a URL in Chromium, do work, close everything | `PageLoader.withPage(uri, page -> ...)` | `browser/PageLoader.java` |
+| Viewport, colour scheme, wait condition | `PageLoader.VIEWPORT_*`, `COLOR_SCHEME`, `WAITED_FOR` | same |
+| Install a probe's JS once per page | `ProbeScripts.installer(file, key)` | `probes/ProbeScripts.java` |
+| Call one method of an installed probe | `ProbeScripts.method(key, name)` | same |
+| Measure contrast: ink only / full / with overrides | `ContrastProbe.measureInk`, `measure`, `measureWith` | `probes/contrast/ContrastProbe.java` |
+| Ground pixels behind glyphs | `GroundSampler.sample` | `probes/contrast/GroundSampler.java` |
+| Run something with a hard deadline | `Watchdog` (try-with-resources) | `cli/Watchdog.java` |
+
+### Probe JS (`probes/contrast.js`)
+
+Public API (returned object): `measureInk`, `glyphBoxes`, `scrollToText`, `hideInk`,
+`showInk`, `overrideInk`, `restoreInk`. Internal helpers worth reusing inside the file:
+`resolveColour` (any CSS colour → rgba via canvas), `boxChain`, `effectiveOpacity`,
+`selectorFor`, `textSample`, `textNodesByElement`, `skipReason`, `isVisuallyHidden`,
+`isInactiveControl`, `isLoadingSkeleton`. A new probe that needs these should share them
+rather than paste them; there is no shared JS module yet, so raise it before copying.
+
+### Tests
+
+| Need | Use | Where |
+|---|---|---|
+| Read `data-case` / `data-expect-*` cases from a page and match probe selectors to them | `FixtureCases.resolve(page, selectors)`, `Resolution.perCase(...)` | `test/.../probes/contrast/FixtureCases.java` |
+| Reject misspelt expectation keys | `Case.expectOnly(Set.of(...))` | same |
+| Enum → its JSON name | `FixtureCases.jsonName` | same |
+| The JSON mapper tests use | `FixtureCases.JSON` | same |
+| Standard checks for a measured case (worst/best ratio, AA/AAA, cautions, exemption) | `ContrastCaseChecks.check` | `test/.../probes/contrast/ContrastCaseChecks.java` |
+
+Write a new fixture case as HTML in an existing page under `src/test/resources/pages/`
+before writing a new test class. Most behaviour changes need one `data-case` element, not
+new Java.
+
+## When nothing fits
+
+Put the new helper in the lowest package that every caller may import, give it one job,
+and test it. If it duplicates something only partly, say so in the commit message.

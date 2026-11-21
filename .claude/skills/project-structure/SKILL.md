@@ -1,0 +1,88 @@
+---
+name: project-structure
+description: Where each kind of file goes in Probe (contrast probe JS, Spring Boot engine, fixtures, CI) and which Java packages may import which. Use before adding a file, a package, a probe, a fixture page or a test to this repo.
+---
+
+# Probe: project structure
+
+Built from the repo as it stands on branch `audit/skills-baseline` (November 2026). HANDOFF.md is
+the spec; where this file and HANDOFF.md disagree, HANDOFF.md wins and this file is out of date.
+
+## Top level
+
+| Path | What lives there |
+|---|---|
+| `HANDOFF.md` | The project brief and rules (§9 security, §10 wording, §14 engineering rules). Read first. |
+| `probes/<name>.js` | Browser-side probe code, one file per probe. A function expression returning an API object. No build step. |
+| `probes/selftest/<name>.html` | The probe's self-test page: deliberately broken cases it must keep reporting. Every new probe needs one (HANDOFF §14). |
+| `service/` | The Java engine: Spring Boot 4, Java 25, Maven wrapper. All commands run from here. |
+| `.github/workflows/ci.yml` | The only CI workflow. Actions are pinned by SHA; keep it that way. |
+| `reports/`, `research_notes/` | Research input. Not built, not shipped. |
+
+`probes/` sits outside `service/` on purpose: `pom.xml` copies it into the jar under `probes/`,
+so the JS and its self-test ship with the engine and load from the classpath.
+
+## Java packages (`service/src/main/java/dev/probe/`)
+
+| Package | Holds | Example |
+|---|---|---|
+| `dev.probe` | The Spring Boot entry point only | `ProbeApplication` |
+| `cli` | Argument parsing, exit codes, stdout/stderr, the deadline | `ProbeCli`, `Watchdog` |
+| `browser` | The only code that starts Playwright | `PageLoader.withPage` |
+| `probes` | Loading and installing probe JS into a page | `ProbeScripts` |
+| `probes.<name>` | One probe's Java side: calling its JS, measuring, its result types and enums | `probes.contrast.*` |
+| `fixes` | Turning a failure into a computed fix (colour maths) | `ColourFix`, `Oklch` |
+| `audit` | Classifying measurements into failed / needs a human / exempt / not tested, verifying fixes, and the report JSON shape | `ContrastAudit`, `AuditReport` |
+
+Resources: `service/src/main/resources/` holds `application.properties` (settings such as
+`probe.timeout`) and `logback-spring.xml` (logs go to stderr; stdout is only the JSON report).
+
+## Import direction
+
+Allowed today (arrows mean "may import"):
+
+```
+cli ──► audit ──► fixes ──► probes.<name>   (only for its colour types)
+ │        │                    │
+ │        ├──► probes.<name> ──┴──► probes
+ │        └──► browser               (only for PageLoader's constants)
+ └──► browser
+```
+
+Rules:
+- `browser`, `probes` and `probes.<name>` import nothing else from `dev.probe` (except
+  `probes.<name>` → `probes`). Keep them at the bottom.
+- Nothing imports `cli`. It is the outermost layer.
+- `audit` is the only package that combines probes, fixes and the browser.
+- Do not add new `fixes → probes.<name>` imports beyond the colour types (`InkReport.Rgba`);
+  the audit already flagged that dependency. A shared `dev.probe.colour` package is the
+  proposed fix, not yet decided.
+- No cycles. If two packages need the same type, move it down, don't import upward.
+
+## Tests (`service/src/test/`)
+
+- Tests mirror the main package: `cli/ProbeCliTest` tests `cli/ProbeCli`.
+- Tests that start a JVM or the whole app sit in `dev.probe` (`ProbeApplicationTest`,
+  `ProbeTimeoutTest`, `LoggingTest`).
+- Fixture pages go in `src/test/resources/pages/<topic>.html`. Cases are declared in the HTML
+  with `data-case="name"` and `data-expect-*` attributes, read by `FixtureCases`. Each test
+  lists the keys it reads (`expectOnly`); a new key must be added to that list or the case fails.
+- `probes/contrast/FixtureCases` is test code shared by several packages. Reuse it; don't copy it.
+
+## Adding things
+
+- **A probe:** `probes/<name>.js` + `probes/selftest/<name>.html` + `dev.probe.probes.<name>` +
+  a `<Name>SelfTestTest`, all in one change. No probe without its self-test case.
+- **A report field:** add it to the record in `audit/AuditReport.java`, document it with
+  `@param`, and assert it in `audit/ContrastAuditTest`. Never add a score, badge or the words
+  "compliant" / "passes WCAG" (`neverClaimsCompliance` guards this).
+- **A setting:** `application.properties` with a `probe.` prefix, read with `@Value`.
+
+## Commands (from `service/`, with `JAVA_HOME` pointing at JDK 25)
+
+| Check | Command |
+|---|---|
+| Typecheck + lint | `./mvnw -B compile test-compile` (javac `-Xlint:all -Werror`) |
+| Tests | `./mvnw -B test` |
+| Full build | `./mvnw -B clean verify` |
+| Chromium (once) | `./mvnw -B -q compile exec:java -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install chromium"` (CI adds `--with-deps`) |
