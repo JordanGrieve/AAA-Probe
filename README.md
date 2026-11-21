@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v7
       # Build and serve your site however you normally do, for example:
       - run: npm ci && npm run build && (npx serve dist -l 3000 &) && sleep 2
-      - uses: JordanGrieve/AAA-Probe@main
+      - uses: JordanGrieve/AAA-Probe@v0.1.0
         with:
           urls: |
             http://localhost:3000/
