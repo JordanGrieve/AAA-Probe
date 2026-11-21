@@ -16,6 +16,7 @@ import {
 } from "@/lib/words";
 import { CopyButton } from "./CopyButton";
 import { Crop } from "./Crop";
+import { DecisionControl } from "./DecisionControl";
 
 interface Props {
   report: Report;
@@ -26,6 +27,7 @@ export function Findings({ report, page }: Props) {
   const axeFailed = report.axe?.failed ?? [];
   const axeHuman = report.axe?.needsHuman ?? [];
   const evidence = { evidence: report.evidence, imageUrl: page.imageUrl };
+  const url = report.target.requestedUrl;
   return (
     <section aria-labelledby="findings-heading">
       <h3 id="findings-heading">Findings</h3>
@@ -33,19 +35,45 @@ export function Findings({ report, page }: Props) {
 
       <FindingSection id="failed" title="Failed" count={report.failed.length + axeFailed.length}>
         {report.failed.map((f, i) => (
-          <ContrastItem key={`c${i}`} id={findingId("failed", i)} finding={f} {...evidence} />
+          <ContrastItem
+            key={`c${i}`}
+            id={findingId("failed", i)}
+            finding={f}
+            {...evidence}
+            actions={<DecisionControl page={url} finding={f} state="failed" />}
+          />
         ))}
         {axeFailed.map((f, i) => (
-          <AxeItem key={`a${i}`} id={findingId("axe-failed", i)} finding={f} undecided={false} {...evidence} />
+          <AxeItem
+            key={`a${i}`}
+            id={findingId("axe-failed", i)}
+            finding={f}
+            undecided={false}
+            {...evidence}
+            actions={<DecisionControl page={url} finding={f} state="failed" />}
+          />
         ))}
       </FindingSection>
 
       <FindingSection id="needs-human" title="Needs a human" count={report.needsHuman.length + axeHuman.length}>
         {report.needsHuman.map((f, i) => (
-          <HumanItem key={`c${i}`} id={findingId("needs-human", i)} item={f} {...evidence} />
+          <HumanItem
+            key={`c${i}`}
+            id={findingId("needs-human", i)}
+            item={f}
+            {...evidence}
+            actions={<DecisionControl page={url} finding={f} state="needs-human" />}
+          />
         ))}
         {axeHuman.map((f, i) => (
-          <AxeItem key={`a${i}`} id={findingId("axe-needs-human", i)} finding={f} undecided {...evidence} />
+          <AxeItem
+            key={`a${i}`}
+            id={findingId("axe-needs-human", i)}
+            finding={f}
+            undecided
+            {...evidence}
+            actions={<DecisionControl page={url} finding={f} state="needs-human" />}
+          />
         ))}
       </FindingSection>
 
@@ -80,6 +108,8 @@ function FindingSection({ id, title, count, children }: { id: string; title: str
 interface EvidenceProps {
   evidence: Report["evidence"];
   imageUrl: string | null;
+  /** Controls shown at the end of the finding, such as the decision control. */
+  actions?: React.ReactNode;
 }
 
 function quoted(text: string): string {
@@ -103,7 +133,7 @@ function Selector({ selector, context }: { selector: string; context: string }) 
   );
 }
 
-function ContrastItem({ id, finding, evidence, imageUrl }: { id: string; finding: ContrastFinding } & EvidenceProps) {
+function ContrastItem({ id, finding, evidence, imageUrl, actions }: { id: string; finding: ContrastFinding } & EvidenceProps) {
   const subject = quoted(finding.text);
   return (
     <li id={id} className="finding">
@@ -165,11 +195,12 @@ function ContrastItem({ id, finding, evidence, imageUrl }: { id: string; finding
       ))}
       <Selector selector={finding.selector} context={`for ${subject}`} />
       <Crop box={finding.box} evidence={evidence} imageUrl={imageUrl} subject={subject} />
+      {actions}
     </li>
   );
 }
 
-function HumanItem({ id, item, evidence, imageUrl }: { id: string; item: HumanReview } & EvidenceProps) {
+function HumanItem({ id, item, evidence, imageUrl, actions }: { id: string; item: HumanReview } & EvidenceProps) {
   const subject = quoted(item.text);
   return (
     <li id={id} className="finding">
@@ -198,6 +229,7 @@ function HumanItem({ id, item, evidence, imageUrl }: { id: string; item: HumanRe
       </dl>
       <Selector selector={item.selector} context={`for ${subject}`} />
       <Crop box={item.box} evidence={evidence} imageUrl={imageUrl} subject={subject} />
+      {actions}
     </li>
   );
 }
@@ -208,6 +240,7 @@ function AxeItem({
   undecided,
   evidence,
   imageUrl,
+  actions,
 }: { id: string; finding: RuleFinding; undecided: boolean } & EvidenceProps) {
   const subject = `the element ${finding.selector}`;
   return (
@@ -235,6 +268,7 @@ function AxeItem({
         <a href={finding.helpUrl}>axe-core&rsquo;s page about {finding.rule} (on Deque&rsquo;s site)</a>
       </p>
       <Crop box={finding.box} evidence={evidence} imageUrl={imageUrl} subject={subject} />
+      {actions}
     </li>
   );
 }

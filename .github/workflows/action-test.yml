@@ -16,6 +16,7 @@ on:
       - "action.yml"
       - "action/**"
       - ".github/workflows/action-test.yml"
+      - ".github/probe-test/**"
   pull_request:
     paths:
       - "service/**"
@@ -24,6 +25,7 @@ on:
       - "action.yml"
       - "action/**"
       - ".github/workflows/action-test.yml"
+      - ".github/probe-test/**"
   workflow_dispatch:
 
 permissions:
@@ -98,6 +100,31 @@ jobs:
           fail-on: AA
           artifact-name: ''
 
+      # .github/probe-test/decisions.json, for audit.html: dismisses 2 of its 7 failures (one
+      # false-positive, one not-applicable) and decides 1 of its 2 needs-a-human items. Its
+      # other decisions must not apply: one recorded when the element looked different (a stale
+      # fingerprint), one for another page, and one matching nothing. The gradient item is left
+      # undecided on purpose: its worst pixel depends on how wide the font renders, so its
+      # fingerprint isn't the same on every machine.
+      - name: "Case 5: decisions dismiss failures and decide needs-a-human items"
+        id: decisions
+        continue-on-error: true
+        uses: ./
+        with:
+          urls: http://127.0.0.1:8000/service/src/test/resources/pages/audit.html
+          decisions: .github/probe-test/decisions.json
+          artifact-name: ''
+
+      - name: "Case 6: an invalid decisions file fails the job"
+        id: bad-decisions
+        continue-on-error: true
+        uses: ./
+        with:
+          urls: http://127.0.0.1:8000/service/src/test/resources/pages/titled.html
+          fail-on: never
+          decisions: .github/probe-test/decisions-invalid.json
+          artifact-name: ''
+
       - name: Check what the action reported
         env:
           C1_OUTCOME: ${{ steps.failing.outcome }}
@@ -117,6 +144,16 @@ jobs:
           C4_FAILED: ${{ steps.axe.outputs.failed }}
           C4_FAILING: ${{ steps.axe.outputs.failing }}
           C4_HUMAN: ${{ steps.axe.outputs.needs-human }}
+          C1_DISMISSED: ${{ steps.failing.outputs.dismissed }}
+          C1_HUMAN_OPEN: ${{ steps.failing.outputs.needs-human-open }}
+          C5_OUTCOME: ${{ steps.decisions.outcome }}
+          C5_FAILED: ${{ steps.decisions.outputs.failed }}
+          C5_FAILING: ${{ steps.decisions.outputs.failing }}
+          C5_DISMISSED: ${{ steps.decisions.outputs.dismissed }}
+          C5_HUMAN: ${{ steps.decisions.outputs.needs-human }}
+          C5_HUMAN_OPEN: ${{ steps.decisions.outputs.needs-human-open }}
+          C6_OUTCOME: ${{ steps.bad-decisions.outcome }}
+          C6_PAGES: ${{ steps.bad-decisions.outputs.pages }}
         run: |
           status=0
           expect() {
@@ -147,4 +184,17 @@ jobs:
           expect "case 4 failed" "$C4_FAILED" 5
           expect "case 4 failing" "$C4_FAILING" 5
           expect "case 4 needs-human" "$C4_HUMAN" 1
+          # No decisions file at the default path in this repository: counts as before.
+          expect "case 1 dismissed" "$C1_DISMISSED" 0
+          expect "case 1 needs-human-open" "$C1_HUMAN_OPEN" 2
+          # 7 failures, 2 dismissed, so 5 still fail; the stale and other-page decisions don't apply.
+          expect "case 5 outcome" "$C5_OUTCOME" failure
+          expect "case 5 failed" "$C5_FAILED" 7
+          expect "case 5 failing" "$C5_FAILING" 5
+          expect "case 5 dismissed" "$C5_DISMISSED" 2
+          expect "case 5 needs-human" "$C5_HUMAN" 2
+          expect "case 5 needs-human-open" "$C5_HUMAN_OPEN" 1
+          # Refused whole, before any count is written, even with fail-on: never.
+          expect "case 6 outcome" "$C6_OUTCOME" failure
+          expect "case 6 pages (no counts written)" "$C6_PAGES" ""
           exit $status

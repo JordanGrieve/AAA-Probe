@@ -88,14 +88,60 @@ It needs a Linux runner.
 | `fail-on` | `AAA` | `AAA` fails the job on any failure: contrast that misses 1.4.6 or 1.4.3, and every axe-core rule. `AA` fails it only on contrast that misses 1.4.3 and axe-core rules at level A or AA. `never` only reports. |
 | `timeout` | `120s` | Per-page deadline. After it, that page's browser is killed and the page counts as not scanned. |
 | `artifact-name` | `probe-reports` | Artifact that holds each page's JSON report and screenshot. Set it to empty to skip the upload. |
+| `decisions` | `probe-decisions.json` | Path in your repository to the decisions file the report viewer writes (see [Decisions](#decisions)). If there is no file there, every finding counts as found. If the file is there but not valid, the job fails and says what is wrong. |
 
 **What fails the job:**
-- any failure at the `fail-on` level;
-- any page that could not be scanned, even with `fail-on: never`, because a scan that didn't happen must not look like one that found nothing.
+- any failure at the `fail-on` level, unless your decisions file dismisses it;
+- any page that could not be scanned, even with `fail-on: never`, because a scan that didn't happen must not look like one that found nothing;
+- a decisions file that is there but not valid.
 
 "Needs a human" and "not tested" never fail the job.
 
-**Outputs:** `pages`, `unscanned`, `failed`, `failing` (failures at the `fail-on` level), `needs-human`, `not-tested`, `results-dir`.
+**Outputs:** `pages`, `unscanned`, `failed` (every failure, dismissed or not), `failing` (failures at the `fail-on` level that no decision dismisses), `dismissed`, `needs-human`, `needs-human-open` (needs-a-human items with no decision), `not-tested`, `results-dir`.
+
+### Decisions
+
+Some findings need a person: Probe can't judge text over a photo, and a measurement can be wrong
+for an element. The [report viewer](#report-viewer) lets you record a decision on a finding, with
+a note saying why, and download them as `probe-decisions.json`. Commit that file to your
+repository: git then records who made each decision and when, with no accounts and no database.
+
+| Decision | On | Effect in the Action |
+|---|---|---|
+| `meets`, `does-not-meet`, `not-applicable` | needs-a-human items | Listed as decided; counted out of `needs-human-open`. These never fail the job anyway. |
+| `false-positive`, `not-applicable` | failed findings | Dismissed: the failure no longer fails the job. It is still counted in `failed`, still listed with the other failures, and listed again under "Dismissed by your decisions" with your note. |
+
+- **One page only.** A decision names the page exactly as it was scanned (the URL in `urls`) and
+  never applies to another page. To decide the same thing on several pages, record it on each.
+- **Only while the element is unchanged.** Each decision keeps a fingerprint of what the finding
+  saw (the text and its colours, or the element's markup). If the element changes, the decision
+  is not applied, the finding counts again, and the summary lists it under "Decision needs a
+  fresh look: the element changed".
+- **Nothing is hidden.** Decisions that match no finding on their page are listed as "No longer
+  found". Probe applies your decisions; it never makes one, and a dismissal is your call, not a
+  finding that the element is fine.
+
+The file's shape is [`schema/decisions.schema.json`](schema/decisions.schema.json):
+
+```json
+{
+  "decisionsVersion": 1,
+  "decisions": [
+    {
+      "page": "http://localhost:3000/",
+      "key": "text-contrast|main > p.lede",
+      "fingerprint": "Welcome back|#777777|#ffffff",
+      "decision": "false-positive",
+      "note": "The text sits on a dark hero image that loads after the scan.",
+      "by": "Sam",
+      "date": "2026-11-21"
+    }
+  ]
+}
+```
+
+`key` is the finding's rule and selector; `fingerprint` is what the viewer saw. Let the viewer
+write both rather than typing them.
 
 **Results:**
 - **Job summary:** totals, then for each page:
@@ -106,6 +152,8 @@ It needs a Linux runner.
   - one line on coverage, for example "Automated checks cover 26 of 86 WCAG 2.2 criteria at least
     in part; the other 60 need a person (see the report's coverage)."
   - each failure: contrast failures with their fixes, other WCAG rules with axe-core's description.
+  - with a decisions file: what your decisions did on the page (dismissed, decided, needing a
+    fresh look, not used, no longer found), each with its note.
 - **Artifact:** the full JSON reports, each with its page's screenshot (`page-001.json` and `page-001.jpg`). The screenshots can contain personal data shown on the page; see [Screenshots](#screenshots).
 
 The first run builds the engine and downloads Chromium, which takes a few minutes. Later runs use the cache.
@@ -119,6 +167,7 @@ You need Java 25. Run these from `service/`:
 java -jar target/probe-service-*.jar https://example.com > report.json
 java -jar target/probe-service-*.jar https://example.com --screenshot report.jpg > report.json
 java -jar target/probe-service-*.jar summary --fail-on AA results/
+java -jar target/probe-service-*.jar summary --decisions ../probe-decisions.json results/
 ```
 
 `probe <url>` prints one page's JSON report on stdout. Its shape is defined by
@@ -129,7 +178,7 @@ report's `schemaVersion` says which version of that shape it follows. Exit codes
 |---|---|
 | 0 | Done |
 | 1 | The page could not be loaded |
-| 2 | Bad arguments |
+| 2 | Bad arguments, or a `--decisions` file that is missing or not valid (the message says what is wrong) |
 | 3 | The page hit the deadline (`-Dprobe.timeout=60s`) |
 | 4 | `probe summary` found failures at the `--fail-on` level |
 
@@ -150,7 +199,9 @@ report's `schemaVersion` says which version of that shape it follows. Exit codes
 screenshot, a folder of them, or the `.zip` the Action uploads. It shows the scan conditions,
 the three counts, what to fix first (with before and after colour samples) and every finding,
 with the screenshot cropped around the element and outlined. There is also a bundled example
-(`/example/`).
+(`/example/`). You can record a decision on each failed or needs-a-human finding and download
+them as `probe-decisions.json` for the Action (see [Decisions](#decisions)); open that file
+together with the reports to see and change the decisions already made.
 
 Reports are read in your browser and never uploaded: the site has no server code. CI runs
 Probe on the built viewer at `fail-on: AAA` (`.github/workflows/web.yml`). See

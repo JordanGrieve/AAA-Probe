@@ -21,10 +21,12 @@ import dev.probe.audit.AuditReport.UnavailableFix;
 import dev.probe.audit.AuditReport.UnavailableReason;
 import dev.probe.probes.contrast.InkReport.Limitation;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 
 /**
@@ -46,27 +48,54 @@ public final class MarkdownSummary {
     private MarkdownSummary() {}
 
     public static String render(List<PageOutcome> pages, FailOn failOn) {
-        Totals totals = Totals.of(pages, failOn);
+        return render(pages, failOn, DecisionsFile.NONE);
+    }
+
+    /** The whole summary when the decisions file can't be used: says why, so the job summary isn't blank. */
+    public static String decisionsProblem(String message) {
+        return "## Probe\n\n**The decisions file could not be used, so nothing was summarised.** "
+                + Markdown.escape(message) + "\n";
+    }
+
+    /**
+     * @param decisions the people's decisions ({@code probe-decisions.json}); {@link
+     *     DecisionsFile#NONE} when none were given, which leaves the summary as it was before
+     *     decisions existed
+     */
+    public static String render(List<PageOutcome> pages, FailOn failOn, DecisionsFile decisions) {
+        Totals totals = Totals.of(pages, failOn, decisions.decisions());
         List<String> lines = new ArrayList<>();
         lines.add("## Probe");
         lines.add("");
         lines.add("> " + NOTICE);
         lines.add("");
         lines.add("Fails the job on: " + failOn.describe() + ". " + verdict(totals, failOn));
+        if (decisions.given()) {
+            lines.add("");
+            lines.add(decisionsLine(pages, decisions));
+        }
         lines.add("");
-        lines.add("| Page | Failed | Needs a human | Not tested | Exempt |");
-        lines.add("|---|--:|--:|--:|--:|");
+        if (decisions.given()) {
+            lines.add("| Page | Failed | Dismissed by your decisions | Needs a human | Needs a human, not decided | Not tested | Exempt |");
+            lines.add("|---|--:|--:|--:|--:|--:|--:|");
+        } else {
+            lines.add("| Page | Failed | Needs a human | Not tested | Exempt |");
+            lines.add("|---|--:|--:|--:|--:|");
+        }
         for (PageOutcome page : pages) {
-            lines.add(page.report()
-                    .map(r -> {
-                        Totals t = Totals.of(List.of(page), failOn);
-                        return row(Markdown.escape(page.url()), t.failed(), t.needsHuman(), t.notTested(), t.exempt());
-                    })
-                    .orElse("| " + Markdown.escape(page.url()) + " | Not scanned | | | |"));
+            Totals t = Totals.of(List.of(page), failOn, decisions.decisions());
+            String url = Markdown.escape(page.url());
+            if (page.report().isEmpty()) {
+                lines.add("| " + url + " | Not scanned |" + " |".repeat(decisions.given() ? 5 : 3));
+            } else if (decisions.given()) {
+                lines.add(row(url, t.failed(), t.dismissed(), t.needsHuman(), t.needsHumanOpen(), t.notTested(), t.exempt()));
+            } else {
+                lines.add(row(url, t.failed(), t.needsHuman(), t.notTested(), t.exempt()));
+            }
         }
         for (int i = 0; i < pages.size(); i++) {
             lines.add("");
-            page(lines, i + 1, pages.get(i));
+            page(lines, i + 1, pages.get(i), decisions);
         }
         return String.join("\n", lines) + "\n";
     }
@@ -82,17 +111,44 @@ public final class MarkdownSummary {
         } else if (totals.failing() > 0) {
             parts.add("**" + plural(totals.failing(), "failure") + " at this level "
                     + (totals.failing() == 1 ? "fails" : "fail") + " the job.**");
+        } else if (totals.dismissed() > 0) {
+            // Not "nothing misses this level": dismissed failures were measured missing it.
+            parts.add("Once your decisions are applied, no failure at this level is left to fail the job.");
         } else if (totals.pages() > totals.unscanned()) {
             parts.add("No measured text misses this level.");
+        }
+        if (totals.dismissed() > 0) {
+            parts.add(plural(totals.dismissed(), "failure") + (totals.dismissed() == 1 ? " was" : " were")
+                    + " dismissed by your decisions; each is still listed below, with its note.");
         }
         return String.join(" ", parts);
     }
 
-    private static String row(String page, int failed, int needsHuman, int notTested, int exempt) {
-        return "| " + page + " | " + failed + " | " + needsHuman + " | " + notTested + " | " + exempt + " |";
+    /** Where the decisions came from, and any that are for pages this run didn't scan. */
+    private static String decisionsLine(List<PageOutcome> pages, DecisionsFile decisions) {
+        Set<String> scanned = new HashSet<>();
+        pages.forEach(p -> p.report().ifPresent(r -> scanned.add(r.target().requestedUrl())));
+        long elsewhere = decisions.decisions().stream().filter(d -> !scanned.contains(d.page())).count();
+        String line = "Decisions: " + plural(decisions.decisions().size(), "decision") + " read from "
+                + Markdown.code(decisions.source()) + ". A decision applies to its own page only, and only while the"
+                + " element is as it was when the decision was made. Probe doesn't check the decisions themselves:"
+                + " they are the notes of whoever made them, and git records who changed the file and when.";
+        if (elsewhere > 0) {
+            line += " " + plural((int) elsewhere, "decision") + (elsewhere == 1 ? " is" : " are")
+                    + " for pages this run didn't scan, so " + (elsewhere == 1 ? "it was" : "they were") + " not used.";
+        }
+        return line;
     }
 
-    private static void page(List<String> lines, int number, PageOutcome page) {
+    private static String row(String page, int... counts) {
+        StringBuilder row = new StringBuilder("| " + page + " |");
+        for (int count : counts) {
+            row.append(' ').append(count).append(" |");
+        }
+        return row.toString();
+    }
+
+    private static void page(List<String> lines, int number, PageOutcome page, DecisionsFile decisions) {
         lines.add("### " + number + ". " + Markdown.escape(page.url()));
         lines.add("");
         if (page.report().isEmpty()) {
@@ -113,6 +169,91 @@ public final class MarkdownSummary {
         needsHuman(lines, report.needsHuman());
         notTested(lines, report.notTested());
         axe(lines, report.axe());
+        if (decisions.given()) {
+            yourDecisions(lines, PageDecisions.of(report, decisions.decisions()));
+        }
+    }
+
+    /**
+     * What the people's decisions did on this page. Every dismissal is listed with its note:
+     * a dismissed failure never just disappears from the summary.
+     */
+    private static void yourDecisions(List<String> lines, PageDecisions applied) {
+        if (applied.isEmpty()) {
+            return;
+        }
+        lines.add("");
+        lines.add("#### Your decisions");
+        if (!applied.dismissed().isEmpty()) {
+            lines.add("");
+            lines.add("##### Dismissed by your decisions (" + applied.dismissed().size() + ")");
+            lines.add("");
+            lines.add("These failures are still in the lists above and in the report. They don't fail the job because"
+                    + " someone recorded this decision about them. Probe measured them as failing and has not changed"
+                    + " that.");
+            decisionTable(lines, applied.dismissed());
+        }
+        if (!applied.decided().isEmpty()) {
+            lines.add("");
+            lines.add("##### Needs a human: decided (" + applied.decided().size() + ")");
+            decisionTable(lines, applied.decided());
+        }
+        if (!applied.stale().isEmpty()) {
+            lines.add("");
+            lines.add("##### Decision needs a fresh look: the element changed (" + applied.stale().size() + ")");
+            lines.add("");
+            lines.add("Each element differs from when the decision was made, so the decision is not applied and the"
+                    + " finding counts as it was found. Look at it again and record a new decision.");
+            lines.add("");
+            lines.add("| Finding | Element | Decision recorded | Note | Then | Now |");
+            lines.add("|---|---|---|---|---|---|");
+            for (PageDecisions.Entry e : capped(applied.stale())) {
+                lines.add("| " + Markdown.text(e.subject()) + " | " + Markdown.code(e.selector()) + " | "
+                        + e.decision().kind().words() + " | " + Markdown.escape(e.decision().note()) + " | "
+                        + Markdown.code(e.decision().fingerprint()) + " | " + Markdown.code(e.fingerprintNow()) + " |");
+            }
+            more(lines, applied.stale().size());
+        }
+        if (!applied.notUsed().isEmpty()) {
+            lines.add("");
+            lines.add("##### Decisions not used (" + applied.notUsed().size() + ")");
+            lines.add("");
+            lines.add("Only false positive or not applicable dismiss a failure. Meets and doesn't meet are for items"
+                    + " that need a human, so these change nothing.");
+            decisionTable(lines, applied.notUsed());
+        }
+        if (!applied.noLongerFound().isEmpty()) {
+            lines.add("");
+            lines.add("##### No longer found (" + applied.noLongerFound().size() + ")");
+            lines.add("");
+            lines.add("Decisions for this page that match none of its failed or needs-a-human findings. The element"
+                    + " may have been fixed, moved or removed. Remove them from the decisions file when they are no"
+                    + " longer needed.");
+            lines.add("");
+            lines.add("| Finding | Decision | Note | By | Date |");
+            lines.add("|---|---|---|---|---|");
+            for (Decision d : capped(applied.noLongerFound())) {
+                lines.add("| " + Markdown.code(d.key()) + " | " + d.kind().words() + " | " + Markdown.escape(d.note())
+                        + " | " + by(d) + " | " + d.date() + " |");
+            }
+            more(lines, applied.noLongerFound().size());
+        }
+    }
+
+    private static void decisionTable(List<String> lines, List<PageDecisions.Entry> entries) {
+        lines.add("");
+        lines.add("| Finding | Element | Decision | Note | By | Date |");
+        lines.add("|---|---|---|---|---|---|");
+        for (PageDecisions.Entry e : capped(entries)) {
+            Decision d = e.decision();
+            lines.add("| " + Markdown.text(e.subject()) + " | " + Markdown.code(e.selector()) + " | " + d.kind().words()
+                    + " | " + Markdown.escape(d.note()) + " | " + by(d) + " | " + d.date() + " |");
+        }
+        more(lines, entries.size());
+    }
+
+    private static String by(Decision d) {
+        return d.by() == null || d.by().isBlank() ? "not given" : Markdown.text(d.by());
     }
 
     private static String conditions(Conditions c) {

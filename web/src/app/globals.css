@@ -495,6 +495,98 @@ input[type="file"]::file-selector-button {
   font-size: 0.95rem;
 }
 
+/* Decisions: the per-finding control, the counts beside the overview's, and the panel. */
+.decision-counts {
+  border-left: 6px solid var(--border);
+  padding-left: 0.75rem;
+}
+
+.decision {
+  border-top: 1px solid var(--border);
+  margin-top: var(--space);
+  padding-top: 0.5rem;
+}
+
+.decision-line p {
+  margin-bottom: 0.5rem;
+}
+
+/* A decision that no longer applies: a thick border and a heading word, not colour alone. */
+.decision-line.recheck {
+  border-left: 6px solid var(--text);
+  padding-left: 0.75rem;
+}
+
+.decision-form {
+  margin-bottom: var(--space);
+}
+
+.decision-form form {
+  margin-top: 0.75rem;
+}
+
+.decision-form fieldset {
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  margin: 0 0 var(--space);
+  padding: 0.5rem var(--space);
+}
+
+.decision-form legend {
+  font-weight: 700;
+  padding: 0 0.25rem;
+}
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.25rem 0;
+}
+
+.choice input[type="radio"] {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  flex: none;
+  accent-color: var(--text);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: var(--space);
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field textarea,
+.field input[type="text"] {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  padding: 0.5rem;
+  min-height: 44px;
+  max-width: 40rem;
+  width: 100%;
+}
+
+.decision-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.no-longer-found li {
+  margin-bottom: 0.5rem;
+}
+
 @media (max-width: 30rem) {
   .facts > div,
   .facts.compact > div {

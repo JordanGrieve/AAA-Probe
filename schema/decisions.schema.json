@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Probe decisions",
+  "description": "probe-decisions.json: what people decided about findings in Probe's reports, kept in the repository of the site that was scanned, so git records who changed each decision and when. The report viewer (web/) writes it; the GitHub Action reads it (`probe summary --decisions`, dev.probe.summary.DecisionsFile). A decision applies to one finding on one page only, and only while the element still looks as it did when the decision was made (its fingerprint). Probe never decides anything itself: every entry is a person's call, with their note. Each page and key pair appears at most once (the readers check this; JSON Schema cannot).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["decisionsVersion", "decisions"],
+  "properties": {
+    "decisionsVersion": {
+      "description": "The version of this file's shape. A change that would break a reader raises it.",
+      "const": 1
+    },
+    "decisions": {
+      "description": "One entry per finding someone made a decision about. Order carries no meaning; the viewer writes them sorted by page, then key, so diffs stay small.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/decision" }
+    }
+  },
+  "$defs": {
+    "decision": {
+      "description": "One person's decision about one finding on one page.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["page", "key", "fingerprint", "decision", "note", "date"],
+      "properties": {
+        "page": {
+          "description": "The page, exactly as Probe was asked to scan it: the report's target.requestedUrl (for the GitHub Action, the line in its urls input). Compared as text, with no patterns, so a decision never reaches a page nobody looked at. To make the same decision on several pages, add one entry per page.",
+          "type": "string",
+          "minLength": 1
+        },
+        "key": {
+          "description": "Which finding: its rule and its element, \"<rule>|<selector>\". The rule is the finding's about.rule (text-contrast for Probe's contrast check, otherwise the axe-core rule id); the selector is the finding's selector. web/src/lib/finding-key.ts and dev.probe.summary.FindingKey compute it, and schema/decision-key-vectors.json holds both to the same answers.",
+          "type": "string",
+          "pattern": "^[^|]+\\|.+$"
+        },
+        "fingerprint": {
+          "description": "What the finding saw when the decision was made. For an axe-core finding, the element's markup (its html). For a contrast finding, \"<text>|<ink>|<ground>\", with the worst ground pixel for a needs-a-human item (worstGround). When the finding's fingerprint today differs, the decision is not applied and is shown as needing a fresh look.",
+          "type": "string"
+        },
+        "decision": {
+          "description": "The person's decision. For a needs-a-human finding: meets (the person judged that the element meets the criterion), does-not-meet, or not-applicable. For a failed finding, only false-positive (the measurement is wrong here) or not-applicable (the criterion does not apply to this element) dismiss it: a dismissed failure no longer fails the job, and it stays listed with this note. Any other decision on a failed finding is shown as not used.",
+          "enum": ["meets", "does-not-meet", "not-applicable", "false-positive"]
+        },
+        "note": {
+          "description": "Why: what the person checked and what they saw. Required, because a decision nobody can follow is not one a reviewer can check.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "by": {
+          "description": "Who decided, as free text (a name or a handle). Optional: git also records who committed the change.",
+          "type": "string"
+        },
+        "date": {
+          "description": "The day the decision was made, YYYY-MM-DD.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      }
+    }
+  }
+}

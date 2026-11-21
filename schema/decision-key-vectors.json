@@ -1,0 +1,47 @@
+{
+  "description": "Test vectors for a finding's decision key and fingerprint (schema/decisions.schema.json). Each names a finding in one of the engine's example reports (web/fixtures/<fixture>.json, at a JSON pointer) and the key and fingerprint it must have. The viewer (web/tests/unit/decisions.test.ts, through web/src/lib/finding-key.ts) and the engine (FindingKeyTest, through dev.probe.summary.FindingKey) both check every vector, so the two can't drift apart: a decision recorded in the viewer must be found by the GitHub Action. After regenerating web/fixtures, check the pointers still name these findings.",
+  "vectors": [
+    {
+      "about": "a contrast failure: text, ink and ground",
+      "fixture": "audit",
+      "pointer": "/failed/0",
+      "key": "text-contrast|html > body > p:nth-of-type(1)",
+      "fingerprint": "Grey 777|#777777|#ffffff"
+    },
+    {
+      "about": "translucent ink keeps its alpha in the fingerprint",
+      "fixture": "audit",
+      "pointer": "/failed/4",
+      "key": "text-contrast|html > body > p:nth-of-type(5)",
+      "fingerprint": "Ghost text|#00000033|#ffffff"
+    },
+    {
+      "about": "a contrast item for a human: the worst ground, not a ground field",
+      "fixture": "audit",
+      "pointer": "/needsHuman/1",
+      "key": "text-contrast|html > body > p:nth-of-type(7) > span",
+      "fingerprint": "Gradient ground|#000000|#090909"
+    },
+    {
+      "about": "a contrast failure whose selector is an id",
+      "fixture": "reveal",
+      "pointer": "/failed/0",
+      "key": "text-contrast|#grey",
+      "fingerprint": "Grey 777 on white, revealed at the very bottom.|#777777|#ffffff"
+    },
+    {
+      "about": "an axe-core failure: the rule id, and the markup as the fingerprint",
+      "fixture": "axe",
+      "pointer": "/axe/failed/0",
+      "key": "button-name|button",
+      "fingerprint": "<button data-case=\"a button with no name fails button-name (4.1.2, A)\" data-expect-rule=\"button-name\" data-expect-state=\"failed\"></button>"
+    },
+    {
+      "about": "an axe-core item for a human, with quotes in its selector",
+      "fixture": "axe",
+      "pointer": "/axe/needsHuman/0",
+      "key": "identical-links-same-purpose|a[data-expect-rule=\"identical-links-same-purpose\"]",
+      "fingerprint": "<a data-case=\"two links with the same name and different targets need a human (2.4.9, AAA)\" data-expect-rule=\"identical-links-same-purpose\" data-expect-state=\"needs-human\" href=\"/one.html\">Read more</a>"
+    }
+  ]
+}

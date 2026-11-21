@@ -6,6 +6,7 @@ import type { Report } from "@/lib/report";
 import type { ViewPage } from "@/lib/view-page";
 import { criterionLabel, formatScanDate, limitationText, plural } from "@/lib/words";
 import { CopyButton } from "./CopyButton";
+import { DecisionCounts, DecisionsPanel } from "./DecisionsPanel";
 import { Findings } from "./Findings";
 import { Swatch } from "./Swatch";
 
@@ -72,7 +73,9 @@ export function ReportView({ page, headingRef }: Props) {
 
       <Conditions report={report} />
       <CountCards counts={countsFor(report)} />
+      <DecisionCounts report={report} />
       <FixFirst report={report} />
+      <DecisionsPanel report={report} />
       <Findings report={report} page={page} />
     </article>
   );

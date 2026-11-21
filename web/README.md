@@ -25,8 +25,8 @@ Node 22 or newer, from this folder:
 | Unit tests (Vitest) | `npm test` |
 | Browser tests (Playwright, on the build) | `npm run build`, then `npx playwright install chromium` once, then `npm run test:e2e` |
 
-`npm run types` generates `src/generated/report.ts` from `../schema/report.schema.json`
-(json-schema-to-typescript). It runs before `dev`, `build` and `typecheck`, and the output is not
+`npm run types` generates `src/generated/report.ts` from `../schema/report.schema.json`, and
+`src/generated/decisions.ts` from `../schema/decisions.schema.json` (json-schema-to-typescript). It runs before `dev`, `build` and `typecheck`, and the output is not
 committed, so a schema change the viewer doesn't follow fails the type check.
 
 ## Opening reports
@@ -60,6 +60,18 @@ For the chosen page:
   the measured evidence, the fixes with **Copy CSS**, the selector with **Copy selector**, and a
   crop of the screenshot with the element outlined.
 
+- **Your decisions:** each failed and needs-a-human finding has a "Record a decision" form: a
+  decision (false positive or not applicable for a failure; meets, doesn't meet or not
+  applicable for a needs-a-human item), a required note and an optional name. Decisions are kept
+  in this browser's localStorage, per page URL, until you download them as
+  `probe-decisions.json` (the "Your decisions" panel). Open that file with the reports, or on its
+  own after them, to see and change the decisions already made; a renamed download such as
+  `probe-decisions (1).json` is recognised too. Beside the counts: how many needs-a-human items
+  are decided and open, and how many failures your decisions dismissed (still counted in Failed
+  and still listed). A decision whose element changed is flagged "Re-check", and decisions
+  matching nothing on the page are listed as "No longer found". The rules match the GitHub
+  Action's (`../README.md`, Decisions).
+
 The colour samples are drawn on a canvas, so they are pictures, not page text: the "now" sample
 is low contrast on purpose. Their colours and ratios are always written beside them.
 
@@ -70,9 +82,11 @@ No score, no badge, no percentage, never "compliant" or "passes" (HANDOFF §10).
 
 ```
 src/app/            pages: / and /example/, /example/<name>/
-src/components/     Viewer (state), OpenPanel, ReportView (overview), Findings, Swatch, Crop, CopyButton
+src/components/     Viewer (state), OpenPanel, ReportView (overview), Findings, Swatch, Crop, CopyButton,
+                    DecisionControl (one finding's decision), DecisionsPanel (counts, download)
 src/lib/            plain logic, unit tested: report (parse and version check), files (pairing
-                    files into pages, zips), derive (counts, fix group display), crop, words
+                    files into pages, zips), derive (counts, fix group display), crop, words,
+                    finding-key, decisions (read, merge, write, apply), decision-store (shared state)
 src/generated/      types from the schema (generated, not committed)
 fixtures/           the engine's example reports (written by ReportSchemaTest)
 tests/unit/         Vitest
