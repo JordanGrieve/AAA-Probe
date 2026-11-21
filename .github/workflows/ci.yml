@@ -3,10 +3,26 @@
 # -Xlint:all -Werror (see pom.xml), so any warning fails the build.
 name: CI
 
+# Only when something the engine is built from changes: a change to the viewer alone (web/)
+# runs web.yml instead.
 on:
   push:
     branches: [main]
+    paths:
+      - "service/**"
+      - "probes/**"
+      - "schema/**"
+      - "action.yml"
+      - "action/**"
+      - ".github/workflows/ci.yml"
   pull_request:
+    paths:
+      - "service/**"
+      - "probes/**"
+      - "schema/**"
+      - "action.yml"
+      - "action/**"
+      - ".github/workflows/ci.yml"
   workflow_dispatch:
 
 # Least privilege: the job only reads the repository.

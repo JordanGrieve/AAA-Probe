@@ -1,0 +1,104 @@
+# Builds and tests the report viewer (web/), then runs Probe on it: the viewer must meet its
+# own audit at AAA (HANDOFF §2). Runs only when the viewer, the report contract or this file
+# changes; the Java workflows have their own path filters.
+name: Web
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "schema/**"
+      - ".github/workflows/web.yml"
+  pull_request:
+    paths:
+      - "web/**"
+      - "schema/**"
+      - ".github/workflows/web.yml"
+  workflow_dispatch:
+
+# Least privilege: the job only reads the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  web:
+    name: Build, test and audit the viewer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      # Actions are pinned to full commit SHAs, so a moved tag cannot change what runs here.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      # Generates the types from schema/report.schema.json first, so a schema change the
+      # viewer doesn't follow fails here.
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build the static site
+        run: npm run build
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser tests
+        run: npx playwright test
+
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: web/playwright-report/
+          retention-days: 7
+
+      # Plain static files, served the way any host would serve them.
+      - name: Serve the built viewer on localhost
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 --directory out > /dev/null 2>&1 &
+          for _ in $(seq 1 20); do
+            curl -fsS -o /dev/null http://127.0.0.1:8000/example/ && exit 0
+            sleep 0.5
+          done
+          echo "::error::The viewer did not start"
+          exit 1
+
+      # The Probe Action from this same commit. The start page, and each bundled example
+      # report open in the viewer: together they show every kind of finding the viewer draws.
+      - name: Audit the viewer with Probe at AAA
+        uses: ./
+        with:
+          urls: |
+            http://127.0.0.1:8000/
+            http://127.0.0.1:8000/example/
+            http://127.0.0.1:8000/example/audit/
+            http://127.0.0.1:8000/example/axe/
+            http://127.0.0.1:8000/example/reveal/
+          fail-on: AAA
+          artifact-name: probe-viewer-self-audit

@@ -1,0 +1,21 @@
+import type { Metadata } from "next";
+import { Viewer } from "@/components/Viewer";
+import { EXAMPLE_NAMES } from "@/lib/example";
+
+// One page per bundled example (/example/audit/ and so on), written out at build time. Each
+// shows a different part of the viewer, so CI's Probe run checks them all.
+export function generateStaticParams() {
+  return EXAMPLE_NAMES.map((name) => ({ name }));
+}
+
+export const dynamicParams = false;
+
+export async function generateMetadata({ params }: { params: Promise<{ name: string }> }): Promise<Metadata> {
+  const { name } = await params;
+  return { title: `Example report (${name}): Probe report viewer` };
+}
+
+export default async function ExamplePage({ params }: { params: Promise<{ name: string }> }) {
+  const { name } = await params;
+  return <Viewer example examplePage={name} />;
+}

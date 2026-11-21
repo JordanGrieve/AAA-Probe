@@ -4,10 +4,26 @@
 # Chromium, one process per page, outputs, exit codes and the artifact.
 name: Action self-test
 
+# Only when the action or the engine it builds changes: a change to the viewer alone (web/)
+# runs web.yml instead, which also runs this action against the viewer.
 on:
   push:
     branches: [main]
+    paths:
+      - "service/**"
+      - "probes/**"
+      - "schema/**"
+      - "action.yml"
+      - "action/**"
+      - ".github/workflows/action-test.yml"
   pull_request:
+    paths:
+      - "service/**"
+      - "probes/**"
+      - "schema/**"
+      - "action.yml"
+      - "action/**"
+      - ".github/workflows/action-test.yml"
   workflow_dispatch:
 
 permissions:

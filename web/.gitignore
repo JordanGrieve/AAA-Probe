@@ -1,0 +1,7 @@
+# Generated from ../schema/report.schema.json by `npm run types` (run before dev, build and typecheck)
+src/generated/
+# Playwright output
+test-results/
+playwright-report/
+next-env.d.ts
+*.tsbuildinfo

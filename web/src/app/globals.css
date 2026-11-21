@@ -1,0 +1,514 @@
+/*
+ * Plain first version (FRONTEND-PLAN decision D4): one stylesheet, system fonts, light only.
+ * Every text colour here is at least 7:1 on every background it sits on (WCAG 1.4.6), and
+ * every boundary a control needs is at least 3:1 (1.4.11). The viewer runs Probe on itself in
+ * CI at fail-on AAA, so a colour change that breaks this fails the build.
+ */
+:root {
+  color-scheme: light;
+  --text: #1a1a1a;       /* 17.4:1 on white, 15.6:1 on --panel */
+  --muted: #3b3b3b;      /* 11.1:1 on white, 9.9:1 on --panel */
+  --bg: #ffffff;
+  --panel: #f2f2f2;
+  --border: #595959;     /* 7:1 on white */
+  --link: #00407a;       /* 10.4:1 on white */
+  --notice-bg: #fff6cc;  /* --text on it is 16.5:1 */
+  --outline: #a1006b;    /* the finding outline on screenshots, with a white halo */
+  --focus: #1a1a1a;
+  --space: 1rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 100%;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+main,
+.site-header,
+.site-footer {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--space);
+}
+
+main:focus {
+  outline: none;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5 {
+  line-height: 1.25;
+  margin: 1.5em 0 0.5em;
+}
+
+h1 {
+  font-size: 2rem;
+  margin-top: 0.5em;
+}
+
+h2 {
+  font-size: 1.6rem;
+}
+
+h3 {
+  font-size: 1.35rem;
+}
+
+h4 {
+  font-size: 1.15rem;
+}
+
+h5 {
+  font-size: 1rem;
+}
+
+p,
+ul,
+ol,
+dl {
+  margin: 0 0 var(--space);
+}
+
+a {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+a:visited {
+  color: var(--link);
+}
+
+code,
+pre {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  font-size: 0.95em;
+}
+
+code {
+  background: var(--panel);
+  padding: 0 0.25em;
+  border-radius: 2px;
+}
+
+.code-block {
+  background: var(--panel);
+  padding: 0.75rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-left: 4px solid var(--border);
+}
+
+/* Focus: a thick dark outline with a white gap, visible on any background here (2.4.7, 2.4.13). */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--space);
+  top: -100rem;
+  background: var(--bg);
+  color: var(--link);
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--border);
+  z-index: 10;
+}
+
+.skip-link:focus {
+  top: var(--space);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.site-header {
+  border-bottom: 2px solid var(--border);
+}
+
+.site-name {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.site-footer {
+  border-top: 2px solid var(--border);
+  color: var(--muted);
+}
+
+/* Buttons and file inputs: dark text on white with a dark border, at least 44px tall (2.5.5). */
+.button,
+.page-list button,
+input[type="file"]::file-selector-button,
+summary {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  padding: 0.5rem 1rem;
+  min-height: 44px;
+  min-width: 44px;
+  cursor: pointer;
+}
+
+.button-small {
+  padding: 0.25rem 0.75rem;
+}
+
+.button:hover,
+.page-list button:hover,
+input[type="file"]::file-selector-button:hover {
+  background: var(--panel);
+}
+
+input[type="file"] {
+  font: inherit;
+  color: var(--text);
+  max-width: 100%;
+}
+
+input[type="file"]::file-selector-button {
+  margin-right: 0.75rem;
+}
+
+.open-panel {
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  padding: var(--space);
+}
+
+.open-panel h2 {
+  margin-top: 0;
+}
+
+.drop-zone {
+  border: 2px dashed var(--border);
+  border-radius: 4px;
+  padding: var(--space);
+  margin-bottom: var(--space);
+  background: var(--bg);
+}
+
+/* Dragging over: a solid thicker border and a tinted ground, not colour alone. */
+.drop-zone.dragging {
+  border-style: solid;
+  border-width: 4px;
+  background: var(--panel);
+}
+
+.drop-hint {
+  font-weight: 600;
+}
+
+.file-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: var(--space);
+}
+
+.file-field label {
+  font-weight: 600;
+}
+
+.notes {
+  border-left: 6px solid var(--border);
+  padding-left: var(--space);
+  margin: var(--space) 0;
+}
+
+.notes h2 {
+  font-size: 1.15rem;
+  margin-top: 0;
+}
+
+.problem,
+.unavailable {
+  border-left: 6px solid var(--border);
+  padding-left: 0.75rem;
+}
+
+.page-list ol {
+  padding-left: 1.5rem;
+}
+
+.page-list li {
+  margin-bottom: 0.5rem;
+}
+
+.page-list button[aria-current="true"] {
+  border-width: 4px;
+  font-weight: 700;
+}
+
+.page-url {
+  display: block;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.report {
+  margin-top: 2rem;
+  border-top: 4px solid var(--border);
+}
+
+.report > h2 {
+  margin-top: 1rem;
+}
+
+/* The notice from the report: what an automated scan can and can't show. */
+.notice {
+  background: var(--notice-bg);
+  border-left: 8px solid var(--text);
+  padding: 0.75rem 1rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.facts {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.facts > div {
+  display: grid;
+  grid-template-columns: minmax(8rem, 14rem) 1fr;
+  gap: 0.25rem 1rem;
+}
+
+.facts dt {
+  font-weight: 700;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.facts dd ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.facts.compact > div {
+  grid-template-columns: minmax(8rem, 12rem) 1fr;
+}
+
+.url {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+}
+
+.card {
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  padding: 0 var(--space) 0.25rem;
+  margin-top: 1.5rem;
+}
+
+.card h3 {
+  margin-top: 0.75rem;
+}
+
+/* Three counts of equal size and weight: Failed isn't the only verdict. */
+.counts {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space);
+}
+
+.count-card {
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  padding: var(--space);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.count-number {
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.count-name {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.count-detail,
+.small {
+  color: var(--muted);
+}
+
+.fix-groups,
+.findings {
+  padding-left: 1.5rem;
+}
+
+.fix-group,
+.finding {
+  border-top: 2px solid var(--border);
+  padding: 0.25rem 0 var(--space);
+}
+
+.fix-group h4,
+.finding h5 {
+  margin-top: 0.75rem;
+}
+
+.fix-meta {
+  color: var(--muted);
+}
+
+.swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.swatch {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.swatch-canvas {
+  width: 168px;
+  height: 48px;
+  border: 2px solid var(--border);
+}
+
+.swatch-label {
+  font-size: 0.95rem;
+}
+
+.group-fix {
+  margin-bottom: 0.5rem;
+}
+
+.members summary {
+  display: inline-block;
+}
+
+.members ul {
+  margin-top: 0.5rem;
+}
+
+.chip {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
+  border: 1px solid var(--border);
+}
+
+.selector {
+  overflow-wrap: anywhere;
+}
+
+.copy {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.copy-status:empty {
+  display: none;
+}
+
+.finding-section > h4 {
+  font-size: 1.25rem;
+}
+
+/* The screenshot crop: the whole screenshot inside a frame that shows only the view. */
+.crop {
+  margin: 0 0 var(--space);
+}
+
+.crop-frame {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  /* An outline, not a border: aspect-ratio sizes the border box, so a border would squash
+     the crop vertically and the element's outline would drift off its box. */
+  outline: 2px solid var(--border);
+  margin: 2px 0;
+}
+
+.crop-image {
+  position: absolute;
+  max-width: none;
+  display: block;
+}
+
+.crop-outline {
+  position: absolute;
+  /* Drawn outside the element's box, with a white ring in the gap, so it shows on any page
+     and never covers the text it points at. */
+  outline: 3px solid var(--outline);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #ffffff;
+  pointer-events: none;
+}
+
+.crop figcaption,
+.crop-note {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+@media (max-width: 30rem) {
+  .facts > div,
+  .facts.compact > div {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Nothing here animates; this keeps it that way for anything a browser might add. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
