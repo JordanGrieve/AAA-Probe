@@ -98,6 +98,7 @@ public class ContrastAudit {
 
         String colorScheme = PageLoader.COLOR_SCHEME.name().toLowerCase(Locale.ROOT);
         return new AuditReport(
+                AuditReport.SCHEMA_VERSION,
                 NOTICE,
                 new Tool("probe", toolVersion()),
                 new Target(requestedUrl.toString(), page.url(), page.title(), Instant.now()),

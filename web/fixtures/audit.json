@@ -1,0 +1,269 @@
+{
+  "schemaVersion" : 1,
+  "notice" : "An automated scan can't show a page is accessible. It shows what was measured.",
+  "tool" : {
+    "name" : "probe",
+    "version" : "dev"
+  },
+  "target" : {
+    "requestedUrl" : "file:///probe/test-pages/pages/audit.html",
+    "finalUrl" : "file:///probe/test-pages/pages/audit.html",
+    "title" : "Audit fixture",
+    "scannedAt" : "2026-11-21T21:20:42.480752Z"
+  },
+  "conditions" : {
+    "browser" : "Chromium 156.0.8078.4",
+    "viewportWidth" : 1280,
+    "viewportHeight" : 720,
+    "colorScheme" : "light",
+    "colorSchemeTookEffect" : true,
+    "waitedFor" : "load event, a scroll to the bottom and back, and animations finishing",
+    "screenshots" : 1,
+    "settled" : {
+      "scrollSteps" : 0,
+      "reachedBottom" : true,
+      "animationsStillRunning" : 0,
+      "endlessAnimationsPaused" : 0
+    }
+  },
+  "summary" : {
+    "failed" : 7,
+    "needsHuman" : 2,
+    "exempt" : 1,
+    "notTested" : 1,
+    "measuredWithoutFailure" : 1
+  },
+  "failed" : [ {
+    "probe" : "contrast",
+    "criteria" : [ "1.4.3", "1.4.6" ],
+    "selector" : "html > body > p:nth-of-type(1)",
+    "text" : "Grey 777",
+    "fontSizePx" : 16.0,
+    "fontWeight" : 400,
+    "largeText" : false,
+    "ink" : "#777777",
+    "ground" : "#ffffff",
+    "ratio" : 4.478089453577214,
+    "requiredAa" : 4.5,
+    "requiredAaa" : 7.0,
+    "exemption" : null,
+    "fixes" : [ {
+      "level" : "AA",
+      "colour" : "#767676",
+      "property" : "color",
+      "css" : "color: #767676;",
+      "measuredRatio" : 4.542224959605253
+    }, {
+      "level" : "AAA",
+      "colour" : "#595959",
+      "property" : "color",
+      "css" : "color: #595959;",
+      "measuredRatio" : 7.004729208035935
+    } ],
+    "unavailableFixes" : [ ]
+  }, {
+    "probe" : "contrast",
+    "criteria" : [ "1.4.6" ],
+    "selector" : "html > body > p:nth-of-type(2)",
+    "text" : "Grey 5a5a5a",
+    "fontSizePx" : 16.0,
+    "fontWeight" : 400,
+    "largeText" : false,
+    "ink" : "#5a5a5a",
+    "ground" : "#ffffff",
+    "ratio" : 6.896926215312931,
+    "requiredAa" : 4.5,
+    "requiredAaa" : 7.0,
+    "exemption" : null,
+    "fixes" : [ {
+      "level" : "AAA",
+      "colour" : "#595959",
+      "property" : "color",
+      "css" : "color: #595959;",
+      "measuredRatio" : 7.004729208035935
+    } ],
+    "unavailableFixes" : [ ]
+  }, {
+    "probe" : "contrast",
+    "criteria" : [ "1.4.3", "1.4.6" ],
+    "selector" : "html > body > p:nth-of-type(3)",
+    "text" : "Red text",
+    "fontSizePx" : 16.0,
+    "fontWeight" : 400,
+    "largeText" : false,
+    "ink" : "#ff0000",
+    "ground" : "#ffffff",
+    "ratio" : 3.9984767707539985,
+    "requiredAa" : 4.5,
+    "requiredAaa" : 7.0,
+    "exemption" : null,
+    "fixes" : [ {
+      "level" : "AA",
+      "colour" : "#ee0000",
+      "property" : "color",
+      "css" : "color: #ee0000;",
+      "measuredRatio" : 4.530325445433122
+    }, {
+      "level" : "AAA",
+      "colour" : "#b60000",
+      "property" : "color",
+      "css" : "color: #b60000;",
+      "measuredRatio" : 7.025721867827037
+    } ],
+    "unavailableFixes" : [ ]
+  }, {
+    "probe" : "contrast",
+    "criteria" : [ "1.4.3", "1.4.6" ],
+    "selector" : "html > body > p:nth-of-type(4)",
+    "text" : "Filled grey",
+    "fontSizePx" : 16.0,
+    "fontWeight" : 400,
+    "largeText" : false,
+    "ink" : "#999999",
+    "ground" : "#ffffff",
+    "ratio" : 2.849027755287037,
+    "requiredAa" : 4.5,
+    "requiredAaa" : 7.0,
+    "exemption" : null,
+    "fixes" : [ {
+      "level" : "AA",
+      "colour" : "#767676",
+      "property" : "-webkit-text-fill-color",
+      "css" : "-webkit-text-fill-color: #767676;",
+      "measuredRatio" : 4.542224959605253
+    }, {
+      "level" : "AAA",
+      "colour" : "#595959",
+      "property" : "-webkit-text-fill-color",
+      "css" : "-webkit-text-fill-color: #595959;",
+      "measuredRatio" : 7.004729208035935
+    } ],
+    "unavailableFixes" : [ ]
+  }, {
+    "probe" : "contrast",
+    "criteria" : [ "1.4.3", "1.4.6" ],
+    "selector" : "html > body > p:nth-of-type(5)",
+    "text" : "Ghost text",
+    "fontSizePx" : 16.0,
+    "fontWeight" : 400,
+    "largeText" : false,
+    "ink" : "#00000033",
+    "ground" : "#ffffff",
+    "ratio" : 1.6059285649300714,
+    "requiredAa" : 4.5,
+    "requiredAaa" : 7.0,
+    "exemption" : null,
+    "fixes" : [ ],
+    "unavailableFixes" : [ {
+      "level" : "AA",
+      "reason" : "unreachable-by-colour"
+    }, {
+      "level" : "AAA",
+      "reason" : "unreachable-by-colour"
+    } ]
+  }, {
+    "probe" : "contrast",
+    "criteria" : [ "1.4.3", "1.4.6" ],
+    "selector" : "html > body > p:nth-of-type(6)",
+    "text" : "Slow grey",
+    "fontSizePx" : 16.0,
+    "fontWeight" : 400,
+    "largeText" : false,
+    "ink" : "#777777",
+    "ground" : "#ffffff",
+    "ratio" : 4.478089453577214,
+    "requiredAa" : 4.5,
+    "requiredAaa" : 7.0,
+    "exemption" : null,
+    "fixes" : [ ],
+    "unavailableFixes" : [ {
+      "level" : "AA",
+      "reason" : "failed-verification"
+    }, {
+      "level" : "AAA",
+      "reason" : "failed-verification"
+    } ]
+  }, {
+    "probe" : "contrast",
+    "criteria" : [ "1.4.3", "1.4.6" ],
+    "selector" : "html > body > p:nth-of-type(8) > span",
+    "text" : "Subtle gradient",
+    "fontSizePx" : 16.0,
+    "fontWeight" : 400,
+    "largeText" : false,
+    "ink" : "#777777",
+    "ground" : "#f5f5f5",
+    "ratio" : 4.107468490810041,
+    "requiredAa" : 4.5,
+    "requiredAaa" : 7.0,
+    "exemption" : null,
+    "fixes" : [ {
+      "level" : "AA",
+      "colour" : "#707070",
+      "property" : "color",
+      "css" : "color: #707070;",
+      "measuredRatio" : 4.542288769612194
+    }, {
+      "level" : "AAA",
+      "colour" : "#535353",
+      "property" : "color",
+      "css" : "color: #535353;",
+      "measuredRatio" : 7.055643896176242
+    } ],
+    "unavailableFixes" : [ ]
+  } ],
+  "needsHuman" : [ {
+    "probe" : "contrast",
+    "reason" : "opacity-group-ground",
+    "selector" : "html > body > div:nth-of-type(1) > p",
+    "text" : "Faded card",
+    "ink" : "#ffffff80",
+    "worstGround" : "#7e7e7e",
+    "worstRatio" : 2.1959414311931953,
+    "bestRatio" : 2.1959414311931953,
+    "requiredAa" : 4.5,
+    "requiredAaa" : 7.0
+  }, {
+    "probe" : "contrast",
+    "reason" : "non-uniform-ground",
+    "selector" : "html > body > p:nth-of-type(7) > span",
+    "text" : "Gradient ground",
+    "ink" : "#000000",
+    "worstGround" : "#090909",
+    "worstRatio" : 1.0546348570387907,
+    "bestRatio" : 19.43163712554589,
+    "requiredAa" : 4.5,
+    "requiredAaa" : 7.0
+  } ],
+  "exempt" : [ {
+    "probe" : "contrast",
+    "criteria" : [ "1.4.3", "1.4.6" ],
+    "selector" : "html > body > button",
+    "text" : "Disabled",
+    "fontSizePx" : 13.3333,
+    "fontWeight" : 400,
+    "largeText" : false,
+    "ink" : "#aaaaaa",
+    "ground" : "#eeeeee",
+    "ratio" : 2.0022944677949153,
+    "requiredAa" : 4.5,
+    "requiredAaa" : 7.0,
+    "exemption" : "inactive-control",
+    "fixes" : [ ],
+    "unavailableFixes" : [ ]
+  } ],
+  "notTested" : [ {
+    "probe" : "contrast",
+    "selector" : "html > body > div:nth-of-type(2) > p",
+    "text" : "Hidden",
+    "reason" : "hidden"
+  } ],
+  "limitations" : [ ],
+  "axe" : {
+    "version" : "4.14.1",
+    "rulesRun" : 65,
+    "framesNotChecked" : 0,
+    "failed" : [ ],
+    "needsHuman" : [ ]
+  }
+}

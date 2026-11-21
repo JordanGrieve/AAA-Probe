@@ -74,7 +74,9 @@ java -jar target/probe-service-*.jar https://example.com > report.json
 java -jar target/probe-service-*.jar summary --fail-on AA results/
 ```
 
-`probe <url>` prints one page's JSON report on stdout. Exit codes:
+`probe <url>` prints one page's JSON report on stdout. Its shape is defined by
+[`schema/report.schema.json`](schema/report.schema.json) (JSON Schema 2020-12), and the
+report's `schemaVersion` says which version of that shape it follows. Exit codes:
 
 | Code | Meaning |
 |---|---|

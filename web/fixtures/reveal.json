@@ -1,0 +1,76 @@
+{
+  "schemaVersion" : 1,
+  "notice" : "An automated scan can't show a page is accessible. It shows what was measured.",
+  "tool" : {
+    "name" : "probe",
+    "version" : "dev"
+  },
+  "target" : {
+    "requestedUrl" : "file:///probe/test-pages/pages/reveal.html",
+    "finalUrl" : "file:///probe/test-pages/pages/reveal.html",
+    "title" : "Reveal on scroll",
+    "scannedAt" : "2026-11-21T21:20:46.058276200Z"
+  },
+  "conditions" : {
+    "browser" : "Chromium 156.0.8078.4",
+    "viewportWidth" : 1280,
+    "viewportHeight" : 720,
+    "colorScheme" : "light",
+    "colorSchemeTookEffect" : true,
+    "waitedFor" : "load event, a scroll to the bottom and back, and animations finishing, with 1 endless animation paused",
+    "screenshots" : 3,
+    "settled" : {
+      "scrollSteps" : 4,
+      "reachedBottom" : true,
+      "animationsStillRunning" : 0,
+      "endlessAnimationsPaused" : 1
+    }
+  },
+  "summary" : {
+    "failed" : 1,
+    "needsHuman" : 0,
+    "exempt" : 0,
+    "notTested" : 0,
+    "measuredWithoutFailure" : 2
+  },
+  "failed" : [ {
+    "probe" : "contrast",
+    "criteria" : [ "1.4.3", "1.4.6" ],
+    "selector" : "#grey",
+    "text" : "Grey 777 on white, revealed at the very bottom.",
+    "fontSizePx" : 18.0,
+    "fontWeight" : 400,
+    "largeText" : false,
+    "ink" : "#777777",
+    "ground" : "#ffffff",
+    "ratio" : 4.478089453577214,
+    "requiredAa" : 4.5,
+    "requiredAaa" : 7.0,
+    "exemption" : null,
+    "fixes" : [ {
+      "level" : "AA",
+      "colour" : "#767676",
+      "property" : "color",
+      "css" : "color: #767676;",
+      "measuredRatio" : 4.542224959605253
+    }, {
+      "level" : "AAA",
+      "colour" : "#595959",
+      "property" : "color",
+      "css" : "color: #595959;",
+      "measuredRatio" : 7.004729208035935
+    } ],
+    "unavailableFixes" : [ ]
+  } ],
+  "needsHuman" : [ ],
+  "exempt" : [ ],
+  "notTested" : [ ],
+  "limitations" : [ ],
+  "axe" : {
+    "version" : "4.14.1",
+    "rulesRun" : 65,
+    "framesNotChecked" : 0,
+    "failed" : [ ],
+    "needsHuman" : [ ]
+  }
+}
