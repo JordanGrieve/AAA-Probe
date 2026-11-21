@@ -29,6 +29,12 @@ class MarkdownTest {
     }
 
     @Test
+    void urlsAreEscapedButNeverCut() {
+        String url = "https://example.com/" + "a".repeat(200) + "?q=[1]";
+        assertThat(Markdown.escape(url)).isEqualTo("https://example.com/" + "a".repeat(200) + "?q=\\[1\\]");
+    }
+
+    @Test
     void codeSpansEscapeTheTableSeparatorAndSurviveBackticks() {
         assertThat(Markdown.code("a[href|=x]")).isEqualTo("`a[href\\|=x]`");
         assertThat(Markdown.code("p`q")).isEqualTo("`` p`q ``");

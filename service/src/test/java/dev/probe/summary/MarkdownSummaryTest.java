@@ -74,6 +74,16 @@ class MarkdownSummaryTest {
                 .contains("**1 page could not be scanned.**");
     }
 
+    /** Two pages can share their first 80 characters; the summary must still tell them apart. */
+    @Test
+    void pageUrlsAreNeverCut() {
+        String url = "http://localhost:8000/" + "section/".repeat(20) + "page.html";
+
+        String summary = render(FailOn.AAA, scanned(report(url, List.of(), List.of(), List.of())));
+
+        assertThat(summary).contains("| " + url + " | 0 |").contains("### 1. " + url + "\n");
+    }
+
     @Test
     void longListsAreCutAndPointToTheJson() {
         List<ContrastFinding> many = Collections.nCopies(MarkdownSummary.MAX_ROWS + 7, grey777());

@@ -16,7 +16,9 @@ the spec; where this file and HANDOFF.md disagree, HANDOFF.md wins and this file
 | `probes/<name>.js` | Browser-side probe code, one file per probe. A function expression returning an API object. No build step. |
 | `probes/selftest/<name>.html` | The probe's self-test page: deliberately broken cases it must keep reporting. Every new probe needs one (HANDOFF §14). |
 | `service/` | The Java engine: Spring Boot 4, Java 25, Maven wrapper. All commands run from here. |
-| `.github/workflows/ci.yml` | The only CI workflow. Actions are pinned by SHA; keep it that way. |
+| `action.yml`, `action/*.sh` | The GitHub Action (composite). Shell only runs things; logic belongs in Java (`summary`). Inputs reach scripts as env vars, never `${{ }}` inside `run:`. |
+| `.github/workflows/` | `ci.yml` (build and test) and `action-test.yml` (runs the action on fixture pages). Actions are pinned by SHA; keep it that way. |
+| `.github/dependabot.yml` | Weekly updates for Maven and the pinned actions. |
 | `reports/`, `research_notes/` | Research input. Not built, not shipped. |
 
 `probes/` sits outside `service/` on purpose: `pom.xml` copies it into the jar under `probes/`,
@@ -27,12 +29,13 @@ so the JS and its self-test ship with the engine and load from the classpath.
 | Package | Holds | Example |
 |---|---|---|
 | `dev.probe` | The Spring Boot entry point only | `ProbeApplication` |
-| `cli` | Argument parsing, exit codes, stdout/stderr, the deadline | `ProbeCli`, `Watchdog` |
+| `cli` | Argument parsing, exit codes, stdout/stderr, the deadline, subcommands | `ProbeCli`, `SummaryCommand`, `Watchdog` |
 | `browser` | The only code that starts Playwright | `PageLoader.withPage` |
 | `probes` | Loading and installing probe JS into a page | `ProbeScripts` |
 | `probes.<name>` | One probe's Java side: calling its JS, measuring, its result types and enums | `probes.contrast.*` |
 | `colour` | Colour types and arithmetic with no WCAG text rules: sRGB curve, OKLCH, luminance, ratio | `Rgba`, `Oklch`, `Srgb`, `Contrast` |
 | `fixes` | Turning a failure into a computed fix | `ColourFix` |
+| `summary` | Reading a results folder of per-page reports and rendering the Markdown job summary; which findings fail a job | `ResultsFolder`, `MarkdownSummary`, `FailOn` |
 | `audit` | Classifying measurements into failed / needs a human / exempt / not tested, verifying fixes, and the report JSON shape | `ContrastAudit`, `AuditReport` |
 
 Resources: `service/src/main/resources/` holds `application.properties` (settings such as
@@ -43,6 +46,8 @@ Resources: `service/src/main/resources/` holds `application.properties` (setting
 Allowed today (arrows mean "may import"):
 
 ```
+cli ──► summary ──► audit (report types only)
+ │
 cli ──► audit ──► fixes ──────────────► colour
  │        │                               ▲
  │        ├──► probes.<name> ─────────────┘
@@ -57,6 +62,7 @@ Rules:
 - `browser` and `probes` import nothing else from `dev.probe`; `probes.<name>` may import
   `probes` and `colour`.
 - Nothing imports `cli`. It is the outermost layer.
+- `summary` reads finished reports; it must not import `browser`, `probes` or `fixes`.
 - `audit` is the only package that combines probes, fixes and the browser.
 - `fixes` must not import `probes.<name>`. If a fix needs something a probe has, it is
   probably colour maths: move it down into `colour`.

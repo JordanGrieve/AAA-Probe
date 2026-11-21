@@ -18,12 +18,18 @@ final class Markdown {
 
     private Markdown() {}
 
-    /** Plain text, shortened, with every special character escaped. */
+    /** Page text: shortened, with every special character escaped. */
     static String text(String raw) {
         String flat = oneLine(raw);
         if (flat.length() > MAX_TEXT_CHARS) {
             flat = flat.substring(0, MAX_TEXT_CHARS) + "…";
         }
+        return escape(flat);
+    }
+
+    /** Escaped but never shortened, for URLs and messages: a cut URL could name the wrong page. */
+    static String escape(String raw) {
+        String flat = oneLine(raw);
         StringBuilder out = new StringBuilder();
         for (char c : flat.toCharArray()) {
             switch (c) {

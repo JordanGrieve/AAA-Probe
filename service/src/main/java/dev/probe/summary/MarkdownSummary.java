@@ -45,9 +45,9 @@ public final class MarkdownSummary {
         lines.add("|---|--:|--:|--:|--:|");
         for (PageOutcome page : pages) {
             lines.add(page.report()
-                    .map(r -> row(Markdown.text(page.url()), r.failed().size(), r.needsHuman().size(),
+                    .map(r -> row(Markdown.escape(page.url()), r.failed().size(), r.needsHuman().size(),
                             r.notTested().size(), r.exempt().size()))
-                    .orElse("| " + Markdown.text(page.url()) + " | Not scanned | | | |"));
+                    .orElse("| " + Markdown.escape(page.url()) + " | Not scanned | | | |"));
         }
         for (int i = 0; i < pages.size(); i++) {
             lines.add("");
@@ -78,10 +78,10 @@ public final class MarkdownSummary {
     }
 
     private static void page(List<String> lines, int number, PageOutcome page) {
-        lines.add("### " + number + ". " + Markdown.text(page.url()));
+        lines.add("### " + number + ". " + Markdown.escape(page.url()));
         lines.add("");
         if (page.report().isEmpty()) {
-            lines.add("**Not scanned.** " + Markdown.text(page.error()));
+            lines.add("**Not scanned.** " + Markdown.escape(page.error()));
             return;
         }
         AuditReport report = page.report().get();
@@ -95,8 +95,8 @@ public final class MarkdownSummary {
     private static String conditions(Conditions c) {
         String scheme = c.colorScheme() + " colour scheme"
                 + (c.colorSchemeTookEffect() ? "" : " (requested, but the page did not see it)");
-        return "Measured in " + Markdown.text(c.browser()) + " at " + c.viewportWidth() + "×" + c.viewportHeight()
-                + ", " + scheme + ", after the " + Markdown.text(c.waitedFor()) + ", from "
+        return "Measured in " + Markdown.escape(c.browser()) + " at " + c.viewportWidth() + "×" + c.viewportHeight()
+                + ", " + scheme + ", after the " + Markdown.escape(c.waitedFor()) + ", from "
                 + plural(c.screenshots(), "screenshot") + ".";
     }
 
