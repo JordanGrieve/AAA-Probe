@@ -91,21 +91,113 @@ export function humanReviewReason(item: HumanReview): string {
   }
 }
 
-const NOT_TESTED_REASONS: Record<NotTested["reason"], string> = {
-  hidden: "Hidden (display: none, visibility: hidden, or inside something that is), so there is nothing on screen to measure.",
-  "zero-size": "It has no painted area, so there is nothing on screen to measure.",
-  "visually-hidden": "Visually hidden: screen-reader text inside a clipping box of 1px or less, not shown on screen.",
-  "loading-skeleton": "A loading placeholder, left out because it is replaced once the page has loaded.",
-  "background-clipped-text": "The letters are painted with a background image or gradient, which Probe can't sample yet.",
-  "unresolvable-colour": "Probe couldn't read the text colour.",
-  transparent: "The text colour is fully transparent.",
-  "obscured-or-offscreen": "It was never fully on screen and uncovered, even after scrolling to it.",
-  "scan-limit-reached": "Probe's screenshot budget for this page ran out before it got here.",
-  "no-ground-pixels": "The letters covered no whole pixel, so there was no background to sample.",
+/** Each reason a piece of text wasn't measured: a short name, and what it means in plain words. */
+export const NOT_TESTED_REASONS: Record<NotTested["reason"], { title: string; explanation: string }> = {
+  hidden: {
+    title: "Hidden",
+    explanation:
+      "Hidden with display: none or visibility: hidden, or inside something that is. Nothing is drawn on screen, so there is no contrast to measure. If it appears later (a menu or a dialog), a person should check it when it is open.",
+  },
+  "zero-size": {
+    title: "No size",
+    explanation: "It has no painted area, so nothing is drawn on screen and there is no contrast to measure.",
+  },
+  "visually-hidden": {
+    title: "Visually hidden",
+    explanation:
+      "Screen-reader text: it sits inside a clipping box of 1px or less, so it is read aloud but not drawn on screen, and it has no contrast to measure.",
+  },
+  "loading-skeleton": {
+    title: "Loading placeholder",
+    explanation: "A placeholder shown while the page loads. It is replaced once loading finishes, so it was left out.",
+  },
+  "background-clipped-text": {
+    title: "Letters painted with an image or gradient",
+    explanation:
+      "The letters are painted with a background image or gradient (background-clip: text). Probe can't sample those colours yet, so a person needs to check this text by eye.",
+  },
+  "unresolvable-colour": {
+    title: "Colour couldn't be read",
+    explanation: "Probe couldn't work out the text colour, so a person needs to check this text by eye.",
+  },
+  transparent: {
+    title: "Transparent text",
+    explanation:
+      "The text colour is fully transparent, so the text isn't drawn. If something else draws it (an image or a shadow), a person needs to check it by eye.",
+  },
+  "obscured-or-offscreen": {
+    title: "Covered or off screen",
+    explanation:
+      "It was never fully on screen and uncovered, even after Probe scrolled to it (for example under a sticky header or outside the window). A person needs to check it where it is shown.",
+  },
+  "scan-limit-reached": {
+    title: "Scan limit reached",
+    explanation: "Probe's screenshot budget for this page ran out before it got here. Scanning the page again in parts would reach it.",
+  },
+  "no-ground-pixels": {
+    title: "Too small to sample",
+    explanation:
+      "The letters covered no whole pixel, so there was no background behind them to sample. A person needs to check this text by eye.",
+  },
 };
 
 export function notTestedReason(reason: NotTested["reason"]): string {
-  return NOT_TESTED_REASONS[reason];
+  return NOT_TESTED_REASONS[reason].explanation;
+}
+
+export function notTestedTitle(reason: NotTested["reason"]): string {
+  return NOT_TESTED_REASONS[reason].title;
+}
+
+/** What a person should look at for a contrast item automation couldn't decide. */
+export function humanLookAt(item: HumanReview): string {
+  switch (item.reason) {
+    case "non-uniform-ground":
+      return (
+        "Look at the text where the background is lightest and darkest (shown outlined on the screenshot). " +
+        "Decide whether every word can still be read there, at the size it is shown. If part of it can't, " +
+        "give the text a solid or shaded background, or move it."
+      );
+    case "opacity-group-ground":
+      return (
+        "Look at the text as it is shown, and measure the colours with a colour picker: the text colour and " +
+        "the background right behind the letters, both as drawn on screen. Compare the ratio with the one required."
+      );
+  }
+}
+
+const OWNER_WORDS: Record<"design" | "development" | "content", string> = {
+  design: "Design",
+  development: "Development",
+  content: "Content",
+};
+
+/** "Design", "Development and content", "Design, development and content". */
+export function ownersWords(owners: readonly ("design" | "development" | "content")[]): string {
+  const last = owners[owners.length - 1];
+  if (last === undefined) return "";
+  const text = owners.length === 1 ? last : `${owners.slice(0, -1).join(", ")} and ${last}`;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+export function ownerLabel(owner: "design" | "development" | "content"): string {
+  return OWNER_WORDS[owner];
+}
+
+/** The level filter's choices. "Up to" because WCAG's levels build on each other. */
+export function levelLimitLabel(limit: "A" | "AA" | null): string {
+  switch (limit) {
+    case null:
+      return "All levels (A, AA and AAA)";
+    case "AA":
+      return "A and AA";
+    case "A":
+      return "A only";
+  }
+}
+
+export function probeLabel(probe: "contrast" | "axe"): string {
+  return probe === "contrast" ? "Probe's contrast check" : "axe-core";
 }
 
 /** Why a contrast finding has no fix at a level. */

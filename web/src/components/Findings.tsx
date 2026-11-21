@@ -1,79 +1,275 @@
-// Every finding, in three sections of equal weight: Failed, Needs a human, Not tested (plus the
-// exempt text, measured but not required). Contrast first, then axe-core, in report order.
-// Tabs, filters and a detail view come in M5.
-import { findingId } from "@/lib/derive";
-import type { ContrastFinding, HumanReview, NotTested, Report, RuleFinding } from "@/lib/report";
+"use client";
+
+// Every finding, in three tabs of equal weight: Failed, Needs a human, Not tested. Exempt text
+// (measured, but not required) is listed under the tabs, so it is never out of sight.
+//
+// The tabs follow the WAI-ARIA Authoring Practices tabs pattern: one tab stop for the tab list,
+// Left and Right arrows (and Home and End) move between tabs and show their panel. On screen
+// only the active panel shows; in print every panel shows, one after another, and the tab list
+// and filters are hidden (globals.css).
+//
+// Filters live in the address (lib/url-state.ts), so a filtered view can be shared. Rows that
+// don't match are hidden on screen only, so a printout always has every finding.
+import { useRef, type KeyboardEvent } from "react";
+import {
+  CONTRAST_RULE,
+  NO_FILTERS,
+  OWNERS,
+  PROBES,
+  TABS,
+  anyFilter,
+  entriesFor,
+  matches,
+  notTestedByReason,
+  notTestedMatches,
+  ruleOptions,
+  tabCounts,
+  type Entry,
+  type Filters,
+  type Tab,
+  type TabCount,
+} from "@/lib/findings";
+import type { NotTested, Report } from "@/lib/report";
+import type { ViewState } from "@/lib/url-state";
 import type { ViewPage } from "@/lib/view-page";
 import {
   contrastProblem,
-  criterionLabel,
-  describeColour,
   formatRatio,
   formatRequired,
   humanReviewReason,
+  levelLimitLabel,
   notTestedReason,
-  unavailableFixReason,
+  notTestedTitle,
+  ownerLabel,
+  ownersWords,
+  plural,
+  probeLabel,
 } from "@/lib/words";
+import { ColourValue, Selector, quoted } from "./Bits";
 import { CopyButton } from "./CopyButton";
 import { Crop } from "./Crop";
 
 interface Props {
   report: Report;
   page: ViewPage;
+  view: ViewState;
+  onViewChange: (next: ViewState) => void;
 }
 
-export function Findings({ report, page }: Props) {
-  const axeFailed = report.axe?.failed ?? [];
-  const axeHuman = report.axe?.needsHuman ?? [];
+const TAB_NAMES: Record<Tab, string> = {
+  failed: "Failed",
+  "needs-human": "Needs a human",
+  "not-tested": "Not tested",
+};
+
+/**
+ * The id of a row's link to its detail. The detail's "Back" link points here, so the browser
+ * lands on the link, which can take focus, when it follows the fragment.
+ */
+export function rowLinkId(anchor: string): string {
+  return `row-${anchor}`;
+}
+
+function countText({ shown, total }: TabCount, filtered: boolean): string {
+  return filtered ? `${shown} of ${total}` : `${total}`;
+}
+
+export function Findings({ report, page, view, onViewChange }: Props) {
+  const entries = entriesFor(report);
+  const filters = view.filters;
+  const filtered = anyFilter(filters);
+  const counts = tabCounts(report, filters);
+  const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ failed: null, "needs-human": null, "not-tested": null });
+
+  function selectTab(tab: Tab, focus: boolean) {
+    onViewChange({ ...view, tab });
+    if (focus) tabRefs.current[tab]?.focus();
+  }
+
+  function onTabKey(event: KeyboardEvent<HTMLButtonElement>, tab: Tab) {
+    const index = TABS.indexOf(tab);
+    let next: Tab | undefined;
+    if (event.key === "ArrowRight") next = TABS[(index + 1) % TABS.length];
+    else if (event.key === "ArrowLeft") next = TABS[(index - 1 + TABS.length) % TABS.length];
+    else if (event.key === "Home") next = TABS[0];
+    else if (event.key === "End") next = TABS[TABS.length - 1];
+    if (next !== undefined) {
+      event.preventDefault();
+      selectTab(next, true);
+    }
+  }
+
   const evidence = { evidence: report.evidence, imageUrl: page.imageUrl };
+  const active = counts[view.tab];
+  const status =
+    `${TAB_NAMES[view.tab]}: showing ${filtered ? `${active.shown} of ${active.total}` : `all ${active.total}`}.` +
+    (filtered ? ` ${filterWords(filters)}` : "");
+
   return (
-    <section aria-labelledby="findings-heading">
-      <h3 id="findings-heading">Findings</h3>
+    <section id="findings" aria-labelledby="findings-heading">
+      <h3 id="findings-heading" tabIndex={-1}>
+        Findings
+      </h3>
       {page.screenshotProblem !== null && <p className="problem">{page.screenshotProblem}</p>}
 
-      <FindingSection id="failed" title="Failed" count={report.failed.length + axeFailed.length}>
-        {report.failed.map((f, i) => (
-          <ContrastItem key={`c${i}`} id={findingId("failed", i)} finding={f} {...evidence} />
-        ))}
-        {axeFailed.map((f, i) => (
-          <AxeItem key={`a${i}`} id={findingId("axe-failed", i)} finding={f} undecided={false} {...evidence} />
-        ))}
-      </FindingSection>
+      <FilterForm report={report} filters={filters} onChange={(next) => onViewChange({ ...view, filters: next })} />
+      <p className="screen-only filter-status" role="status">
+        {status}
+      </p>
 
-      <FindingSection id="needs-human" title="Needs a human" count={report.needsHuman.length + axeHuman.length}>
-        {report.needsHuman.map((f, i) => (
-          <HumanItem key={`c${i}`} id={findingId("needs-human", i)} item={f} {...evidence} />
+      <div className="tabs screen-only" role="tablist" aria-label="Findings by state">
+        {TABS.map((tab) => (
+          <button
+            key={tab}
+            ref={(element) => {
+              tabRefs.current[tab] = element;
+            }}
+            type="button"
+            role="tab"
+            id={`tab-${tab}`}
+            aria-selected={view.tab === tab}
+            aria-controls={`panel-${tab}`}
+            tabIndex={view.tab === tab ? 0 : -1}
+            className="tab"
+            onClick={() => selectTab(tab, false)}
+            onKeyDown={(event) => onTabKey(event, tab)}
+          >
+            {TAB_NAMES[tab]} ({countText(counts[tab], filtered)})
+          </button>
         ))}
-        {axeHuman.map((f, i) => (
-          <AxeItem key={`a${i}`} id={findingId("axe-needs-human", i)} finding={f} undecided {...evidence} />
-        ))}
-      </FindingSection>
+      </div>
 
-      <FindingSection id="not-tested" title="Not tested" count={report.notTested.length}>
-        {report.notTested.map((f, i) => (
-          <NotTestedItem key={i} id={findingId("not-tested", i)} item={f} />
-        ))}
-      </FindingSection>
+      {TABS.map((tab) => (
+        <div
+          key={tab}
+          role="tabpanel"
+          id={`panel-${tab}`}
+          aria-labelledby={`tab-${tab}`}
+          tabIndex={0}
+          className={view.tab === tab ? "tab-panel" : "tab-panel screen-hidden"}
+          data-tab={tab}
+        >
+          <h4 className="print-only">
+            {TAB_NAMES[tab]} ({counts[tab].total})
+          </h4>
+          {tab === "not-tested" ? (
+            <NotTestedPanel items={report.notTested} filters={filters} />
+          ) : (
+            <EntryList
+              entries={entries.filter((e) => e.state === tab)}
+              filters={filters}
+              empty={tab === "failed" ? "Nothing on this page is in the failed list." : "Nothing on this page needs a human decision."}
+              {...evidence}
+            />
+          )}
+        </div>
+      ))}
 
-      {report.exempt.length > 0 && (
-        <FindingSection id="exempt" title="Measured, but not required" count={report.exempt.length}>
-          {report.exempt.map((f, i) => (
-            <ContrastItem key={i} id={findingId("exempt", i)} finding={f} {...evidence} />
-          ))}
-        </FindingSection>
-      )}
+      <section className="finding-section" aria-labelledby="exempt-heading" data-section="exempt">
+        <h4 id="exempt-heading">Measured, but not required ({countText(counts.exempt, filtered)})</h4>
+        <p>
+          Text measured below the contrast WCAG asks for, where WCAG doesn&rsquo;t require it, such as text in a disabled
+          control.
+        </p>
+        <EntryList
+          entries={entries.filter((e) => e.state === "exempt")}
+          filters={filters}
+          empty="None on this page."
+          {...evidence}
+        />
+      </section>
     </section>
   );
 }
 
-function FindingSection({ id, title, count, children }: { id: string; title: string; count: number; children: React.ReactNode }) {
+function filterWords(filters: Filters): string {
+  const parts: string[] = [];
+  if (filters.level !== null) parts.push(`level ${levelLimitLabel(filters.level)}`);
+  if (filters.owner !== null) parts.push(`fixed by ${ownerLabel(filters.owner).toLowerCase()}`);
+  if (filters.rule !== null) parts.push(`rule ${filters.rule}`);
+  if (filters.probe !== null) parts.push(`found by ${probeLabel(filters.probe)}`);
+  return `Filtered to ${parts.join(", ")}.`;
+}
+
+function FilterForm({ report, filters, onChange }: { report: Report; filters: Filters; onChange: (next: Filters) => void }) {
+  const rules = ruleOptions(report);
+  if (filters.rule !== null && !rules.some((r) => r.rule === filters.rule)) {
+    rules.push({ rule: filters.rule, count: 0 });
+  }
   return (
-    <section className="finding-section" aria-labelledby={`${id}-heading`} data-section={id}>
-      <h4 id={`${id}-heading`}>
-        {title} ({count})
-      </h4>
-      {count === 0 ? <p>None.</p> : <ol className="findings">{children}</ol>}
-    </section>
+    <form className="filters screen-only" aria-labelledby="filters-heading" onSubmit={(event) => event.preventDefault()}>
+      <h4 id="filters-heading">Filter the findings</h4>
+      <div className="filter-fields">
+        <div className="field">
+          <label htmlFor="filter-level">WCAG level</label>
+          <select
+            id="filter-level"
+            value={filters.level ?? ""}
+            onChange={(event) => onChange({ ...filters, level: event.currentTarget.value === "" ? null : (event.currentTarget.value as "A" | "AA") })}
+          >
+            <option value="">{levelLimitLabel(null)}</option>
+            <option value="AA">{levelLimitLabel("AA")}</option>
+            <option value="A">{levelLimitLabel("A")}</option>
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="filter-owner">Usually fixed by</label>
+          <select
+            id="filter-owner"
+            value={filters.owner ?? ""}
+            onChange={(event) =>
+              onChange({ ...filters, owner: event.currentTarget.value === "" ? null : (event.currentTarget.value as Filters["owner"]) })
+            }
+          >
+            <option value="">Anyone</option>
+            {OWNERS.map((owner) => (
+              <option key={owner} value={owner}>
+                {ownerLabel(owner)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="filter-rule">Rule</label>
+          <select
+            id="filter-rule"
+            value={filters.rule ?? ""}
+            onChange={(event) => onChange({ ...filters, rule: event.currentTarget.value === "" ? null : event.currentTarget.value })}
+          >
+            <option value="">All rules</option>
+            {rules.map(({ rule, count }) => (
+              <option key={rule} value={rule}>
+                {rule} ({count})
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="filter-probe">Found by</label>
+          <select
+            id="filter-probe"
+            value={filters.probe ?? ""}
+            onChange={(event) =>
+              onChange({ ...filters, probe: event.currentTarget.value === "" ? null : (event.currentTarget.value as Filters["probe"]) })
+            }
+          >
+            <option value="">Either check</option>
+            {PROBES.map((probe) => (
+              <option key={probe} value={probe}>
+                {probeLabel(probe)}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      {anyFilter(filters) && (
+        <p>
+          <button type="button" className="button" onClick={() => onChange(NO_FILTERS)}>
+            Clear the filters
+          </button>
+        </p>
+      )}
+    </form>
   );
 }
 
@@ -82,170 +278,155 @@ interface EvidenceProps {
   imageUrl: string | null;
 }
 
-function quoted(text: string): string {
-  return text.trim() === "" ? "(no text)" : `“${text}”`;
-}
-
-function ColourValue({ colour }: { colour: string }) {
+function EntryList({ entries, filters, empty, ...evidence }: { entries: Entry[]; filters: Filters; empty: string } & EvidenceProps) {
+  if (entries.length === 0) {
+    return <p>{empty}</p>;
+  }
+  const shown = entries.filter((e) => matches(e, filters)).length;
   return (
     <>
-      <span className="chip" style={{ background: colour }} aria-hidden="true" /> {describeColour(colour)}
+      {shown === 0 && <p className="screen-only">None of these match the filters.</p>}
+      <ol className="findings">
+        {entries.map((e) => (
+          <Row key={e.key} entry={e} hidden={!matches(e, filters)} {...evidence} />
+        ))}
+      </ol>
     </>
   );
 }
 
-function Selector({ selector, context }: { selector: string; context: string }) {
+function Row({ entry, hidden, evidence, imageUrl }: { entry: Entry; hidden: boolean } & EvidenceProps) {
+  const item = entry.item;
+  const about = item.finding.about;
+  const subject = item.kind === "axe" ? `${item.finding.rule} on ${item.finding.selector}` : quoted(item.finding.text);
+  const heading = item.kind === "axe" ? item.finding.description : quoted(item.finding.text);
   return (
-    <p className="selector-line">
-      Selector: <code className="selector">{selector}</code>{" "}
-      <CopyButton text={selector} label="Copy selector" context={context} />
-    </p>
+    <li className={hidden ? "finding screen-hidden" : "finding"} data-key={entry.key} data-state={entry.state}>
+      <h5>{heading}</h5>
+      <p>{about.summary}</p>
+      <p className="finding-meta">
+        Affects {about.affects}. Usually fixed by: {ownersWords(about.owners).toLowerCase()}. Level {entry.level}.
+      </p>
+      <RowEvidence entry={entry} />
+      <Selector selector={item.finding.selector} context={`for ${subject}`} />
+      <Crop box={item.finding.box} evidence={evidence} imageUrl={imageUrl} subject={subject} />
+      <p className="row-link screen-only">
+        <a href={`#${entry.anchor}`} id={rowLinkId(entry.anchor)}>
+          Details<span className="visually-hidden">: {subject}</span>
+        </a>
+      </p>
+    </li>
   );
 }
 
-function ContrastItem({ id, finding, evidence, imageUrl }: { id: string; finding: ContrastFinding } & EvidenceProps) {
-  const subject = quoted(finding.text);
-  return (
-    <li id={id} className="finding">
-      <h5>{subject}</h5>
-      <p>
-        {finding.exemption === "inactive-control"
-          ? `Measured at ${formatRatio(finding.ratio)}, but WCAG doesn't require contrast here: it is text in a disabled control.`
-          : contrastProblem(finding)}
-      </p>
-      <dl className="facts compact">
-        <div>
-          <dt>Text colour</dt>
-          <dd>
-            <ColourValue colour={finding.ink} />
-          </dd>
-        </div>
-        <div>
-          <dt>Background (worst pixel)</dt>
-          <dd>
-            <ColourValue colour={finding.ground} />
-          </dd>
-        </div>
-        <div>
-          <dt>Contrast</dt>
-          <dd>
-            {formatRatio(finding.ratio)}; required {formatRequired(finding.requiredAa)} (AA),{" "}
-            {formatRequired(finding.requiredAaa)} (AAA)
-          </dd>
-        </div>
-        <div>
-          <dt>Text size</dt>
-          <dd>
-            {finding.fontSizePx}px, weight {finding.fontWeight}
-            {finding.largeText ? " (large text)" : ""}
-          </dd>
-        </div>
-        <div>
-          <dt>WCAG</dt>
-          <dd>{finding.criteria.map(criterionLabel).join(" and ")}</dd>
-        </div>
-      </dl>
-      {finding.fixes.length > 0 && (
+function RowEvidence({ entry }: { entry: Entry }) {
+  const item = entry.item;
+  switch (item.kind) {
+    case "contrast": {
+      const f = item.finding;
+      const subject = quoted(f.text);
+      return (
         <>
-          <p>Fixes, each measured again in the page with the colour applied:</p>
-          <ul className="fixes">
-            {finding.fixes.map((fix) => (
-              <li key={fix.level}>
-                {fix.level}: <code>{fix.css}</code> reaches {formatRatio(fix.measuredRatio)}.{" "}
-                <CopyButton text={fix.css} label="Copy CSS" context={`${fix.level} fix for ${subject}`} />
-              </li>
-            ))}
-          </ul>
+          <p>
+            {item.state === "exempt"
+              ? `Measured at ${formatRatio(f.ratio)}, but WCAG doesn't require contrast here: it is text in a disabled control.`
+              : contrastProblem(f)}
+          </p>
+          <p>
+            Text <ColourValue colour={f.ink} /> on background <ColourValue colour={f.ground} /> (the worst pixel behind it).
+          </p>
+          {f.fixes.length > 0 && (
+            <ul className="fixes">
+              {f.fixes.map((fix) => (
+                <li key={fix.level}>
+                  {fix.level} fix: <code>{fix.css}</code> reaches {formatRatio(fix.measuredRatio)}.{" "}
+                  <CopyButton text={fix.css} label="Copy CSS" context={`${fix.level} fix for ${subject}`} />
+                </li>
+              ))}
+            </ul>
+          )}
         </>
-      )}
-      {finding.unavailableFixes.map((gap) => (
-        <p key={gap.level} className="unavailable">
-          No {gap.level} fix shown. {unavailableFixReason(gap.reason)}
+      );
+    }
+    case "contrast-review": {
+      const f = item.finding;
+      return (
+        <>
+          <p>{humanReviewReason(f)}</p>
+          <p>
+            Text <ColourValue colour={f.ink} /> on background <ColourValue colour={f.worstGround} /> at the worst pixel:{" "}
+            {formatRatio(f.worstRatio)} there, {formatRatio(f.bestRatio)} at the best; required {formatRequired(f.requiredAa)}{" "}
+            (AA), {formatRequired(f.requiredAaa)} (AAA).
+          </p>
+        </>
+      );
+    }
+    case "axe": {
+      const f = item.finding;
+      return (
+        <>
+          <p>
+            Found by axe-core rule <code>{f.rule}</code>.
+            {item.state === "needs-human" ? " axe-core couldn't decide this one, so a person needs to check it." : ""}
+          </p>
+          {f.messages.length > 0 && (
+            <>
+              <p>What axe-core found:</p>
+              <ul>
+                {f.messages.map((m, i) => (
+                  <li key={i}>{m}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </>
+      );
+    }
+  }
+}
+
+/** Not-tested items, grouped by reason, each reason explained once. */
+function NotTestedPanel({ items, filters }: { items: NotTested[]; filters: Filters }) {
+  if (items.length === 0) {
+    return <p>Every piece of text the contrast check found was measured.</p>;
+  }
+  const shown = items.filter((item) => notTestedMatches(item, filters));
+  return (
+    <>
+      <p>
+        Text the contrast check found but didn&rsquo;t measure, grouped by why. None of it was checked, so none of it is
+        counted as failed or as fine.
+      </p>
+      {(filters.level !== null || filters.owner !== null) && (
+        <p className="screen-only">
+          The level and owner filters don&rsquo;t apply here: these items weren&rsquo;t measured, so they have no level
+          or owner. All of them come from the {CONTRAST_RULE} rule.
         </p>
-      ))}
-      <Selector selector={finding.selector} context={`for ${subject}`} />
-      <Crop box={finding.box} evidence={evidence} imageUrl={imageUrl} subject={subject} />
-    </li>
-  );
-}
-
-function HumanItem({ id, item, evidence, imageUrl }: { id: string; item: HumanReview } & EvidenceProps) {
-  const subject = quoted(item.text);
-  return (
-    <li id={id} className="finding">
-      <h5>{subject}</h5>
-      <p>{humanReviewReason(item)}</p>
-      <dl className="facts compact">
-        <div>
-          <dt>Text colour</dt>
-          <dd>
-            <ColourValue colour={item.ink} />
-          </dd>
-        </div>
-        <div>
-          <dt>Background (worst pixel)</dt>
-          <dd>
-            <ColourValue colour={item.worstGround} />
-          </dd>
-        </div>
-        <div>
-          <dt>Contrast</dt>
-          <dd>
-            {formatRatio(item.worstRatio)} at the worst pixel, {formatRatio(item.bestRatio)} at the best; required{" "}
-            {formatRequired(item.requiredAa)} (AA), {formatRequired(item.requiredAaa)} (AAA)
-          </dd>
-        </div>
-      </dl>
-      <Selector selector={item.selector} context={`for ${subject}`} />
-      <Crop box={item.box} evidence={evidence} imageUrl={imageUrl} subject={subject} />
-    </li>
-  );
-}
-
-function AxeItem({
-  id,
-  finding,
-  undecided,
-  evidence,
-  imageUrl,
-}: { id: string; finding: RuleFinding; undecided: boolean } & EvidenceProps) {
-  const subject = `the element ${finding.selector}`;
-  return (
-    <li id={id} className="finding">
-      <h5>{finding.description}</h5>
-      <p>
-        axe-core rule <code>{finding.rule}</code>, level {finding.level}
-        {finding.criteria.length > 0 ? `, WCAG ${finding.criteria.join(" and ")}` : ""}
-        {finding.impact !== null ? `. axe-core rates its impact ${finding.impact}.` : "."}
-        {undecided ? " axe-core couldn't decide this one, so a person needs to check it." : ""}
-      </p>
-      {finding.messages.length > 0 && (
-        <>
-          <p>What axe-core found:</p>
-          <ul>
-            {finding.messages.map((m, i) => (
-              <li key={i}>{m}</li>
-            ))}
-          </ul>
-        </>
       )}
-      {finding.html !== "" && <pre className="code-block">{finding.html}</pre>}
-      <Selector selector={finding.selector} context={`for ${finding.rule} on ${finding.selector}`} />
-      <p>
-        <a href={finding.helpUrl}>axe-core&rsquo;s page about {finding.rule} (on Deque&rsquo;s site)</a>
-      </p>
-      <Crop box={finding.box} evidence={evidence} imageUrl={imageUrl} subject={subject} />
-    </li>
-  );
-}
-
-function NotTestedItem({ id, item }: { id: string; item: NotTested }) {
-  const subject = quoted(item.text);
-  return (
-    <li id={id} className="finding">
-      <h5>{subject}</h5>
-      <p>{notTestedReason(item.reason)}</p>
-      <Selector selector={item.selector} context={`for ${subject}`} />
-    </li>
+      {shown.length === 0 && <p className="screen-only">None of these match the filters.</p>}
+      {notTestedByReason(items).map((group) => {
+        const groupHidden = !group.items.some((item) => notTestedMatches(item, filters));
+        return (
+          <section
+            key={group.reason}
+            className={groupHidden ? "reason-group screen-hidden" : "reason-group"}
+            aria-labelledby={`reason-${group.reason}`}
+            data-reason={group.reason}
+          >
+            <h5 id={`reason-${group.reason}`}>
+              {notTestedTitle(group.reason)} ({plural(group.items.length, "item", "items")})
+            </h5>
+            <p>{notTestedReason(group.reason)}</p>
+            <ul className="not-tested-items">
+              {group.items.map((item) => (
+                <li key={item.selector} className={notTestedMatches(item, filters) ? undefined : "screen-hidden"}>
+                  {quoted(item.text)} <code className="selector">{item.selector}</code>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </>
   );
 }
