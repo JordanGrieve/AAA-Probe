@@ -24,7 +24,7 @@
   <!-- groupId + artifactId + version identify this project, like a package name in npm. -->
   <groupId>dev.probe</groupId>
   <artifactId>probe-service</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.1.0</version>
   <packaging>jar</packaging>
 
   <properties>
