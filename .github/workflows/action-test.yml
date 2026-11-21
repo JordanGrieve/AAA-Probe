@@ -1,0 +1,113 @@
+# Runs the GitHub Action in this repository (action.yml) the way a user would: against pages
+# served on localhost, then checks its outputs against counts known from the fixture pages.
+# The Java tests check the summary's content; this checks the action's plumbing: building,
+# Chromium, one process per page, outputs, exit codes and the artifact.
+name: Action self-test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: action-test-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  action:
+    name: Run the action on fixture pages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # audit.html: 7 failed, 2 needs a human, 1 not tested, 1 exempt. titled.html: nothing.
+      - name: Serve the fixture pages on localhost
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 --directory service/src/test/resources/pages > /dev/null 2>&1 &
+          for _ in $(seq 1 20); do
+            curl -fsS -o /dev/null http://127.0.0.1:8000/titled.html && exit 0
+            sleep 0.5
+          done
+          echo "::error::The fixture server did not start"
+          exit 1
+
+      - name: "Case 1: failures at AAA fail the step"
+        id: failing
+        continue-on-error: true
+        uses: ./
+        with:
+          urls: |
+            http://127.0.0.1:8000/audit.html
+
+            # comments and blank lines are skipped
+            http://127.0.0.1:8000/titled.html
+          artifact-name: probe-self-test-reports
+
+      - name: "Case 2: report only never fails on findings"
+        id: report-only
+        continue-on-error: true
+        uses: ./
+        with:
+          urls: http://127.0.0.1:8000/audit.html
+          fail-on: never
+          artifact-name: ''
+
+      # Nothing listens on port 59999, so the second page cannot load.
+      - name: "Case 3: a page that cannot be scanned fails even when reporting only"
+        id: unscanned
+        continue-on-error: true
+        uses: ./
+        with:
+          urls: |
+            http://127.0.0.1:8000/titled.html
+            http://127.0.0.1:59999/
+          fail-on: never
+          artifact-name: ''
+
+      - name: Check what the action reported
+        env:
+          C1_OUTCOME: ${{ steps.failing.outcome }}
+          C1_PAGES: ${{ steps.failing.outputs.pages }}
+          C1_FAILED: ${{ steps.failing.outputs.failed }}
+          C1_FAILING: ${{ steps.failing.outputs.failing }}
+          C1_HUMAN: ${{ steps.failing.outputs.needs-human }}
+          C1_NOT_TESTED: ${{ steps.failing.outputs.not-tested }}
+          C1_RESULTS: ${{ steps.failing.outputs.results-dir }}
+          C2_OUTCOME: ${{ steps.report-only.outcome }}
+          C2_FAILED: ${{ steps.report-only.outputs.failed }}
+          C2_FAILING: ${{ steps.report-only.outputs.failing }}
+          C3_OUTCOME: ${{ steps.unscanned.outcome }}
+          C3_PAGES: ${{ steps.unscanned.outputs.pages }}
+          C3_UNSCANNED: ${{ steps.unscanned.outputs.unscanned }}
+        run: |
+          status=0
+          expect() {
+            if [ "$2" = "$3" ]; then
+              echo "ok      $1 = $2"
+            else
+              echo "::error title=Action self-test::$1: expected '$3', got '$2'"
+              status=1
+            fi
+          }
+          expect "case 1 outcome" "$C1_OUTCOME" failure
+          expect "case 1 pages" "$C1_PAGES" 2
+          expect "case 1 failed" "$C1_FAILED" 7
+          expect "case 1 failing" "$C1_FAILING" 7
+          expect "case 1 needs-human" "$C1_HUMAN" 2
+          expect "case 1 not-tested" "$C1_NOT_TESTED" 1
+          expect "case 1 results folder holds its own first page" "$(cat "$C1_RESULTS/page-001.url")" http://127.0.0.1:8000/audit.html
+          expect "case 1 report kept" "$(test -s "$C1_RESULTS/page-001.json" && echo yes)" yes
+          expect "case 2 outcome" "$C2_OUTCOME" success
+          expect "case 2 failed" "$C2_FAILED" 7
+          expect "case 2 failing" "$C2_FAILING" 0
+          expect "case 3 outcome" "$C3_OUTCOME" failure
+          expect "case 3 pages" "$C3_PAGES" 2
+          expect "case 3 unscanned" "$C3_UNSCANNED" 1
+          exit $status

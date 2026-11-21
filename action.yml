@@ -1,0 +1,179 @@
+# Probe as a GitHub Action: measures text contrast on your pages against WCAG 2.2 AA and AAA,
+# in a real Chromium, and lists a verified colour fix for each failure.
+#
+# A composite action: its steps run on your runner itself, so it can scan a site you started
+# on localhost in an earlier step. Linux runners only.
+#
+# Inputs reach the scripts as environment variables, never pasted into a script, so a URL
+# cannot inject shell commands.
+name: Probe contrast audit
+description: Measures text contrast against WCAG 2.2 AA and AAA in Chromium and lists verified colour fixes.
+author: Jordan Grieve
+branding:
+  icon: eye
+  color: purple
+
+inputs:
+  urls:
+    description: >-
+      The pages to scan, one URL per line (http, https or file). Blank lines and lines
+      starting with # are skipped.
+    required: true
+  fail-on:
+    description: >-
+      Which failures fail the job: AAA (misses 1.4.6 or 1.4.3), AA (misses 1.4.3) or never
+      (report only). A page that could not be scanned always fails the job.
+    required: false
+    default: AAA
+  timeout:
+    description: Per-page deadline, after which that page's browser is killed. For example 90s or 2m.
+    required: false
+    default: 120s
+  artifact-name:
+    description: Name of the artifact holding every page's JSON report. Empty to skip the upload.
+    required: false
+    default: probe-reports
+
+outputs:
+  pages:
+    description: Pages given.
+    value: ${{ steps.summary.outputs.pages }}
+  unscanned:
+    description: Pages that could not be scanned (load failure or timeout).
+    value: ${{ steps.summary.outputs.unscanned }}
+  failed:
+    description: Failed findings at any level.
+    value: ${{ steps.summary.outputs.failed }}
+  failing:
+    description: Failed findings at the fail-on level.
+    value: ${{ steps.summary.outputs.failing }}
+  needs-human:
+    description: Measurements a person must judge (varying grounds, translucent groups).
+    value: ${{ steps.summary.outputs.needs-human }}
+  not-tested:
+    description: Text that was not measured, each with a reason in the report.
+    value: ${{ steps.summary.outputs.not-tested }}
+  results-dir:
+    description: Folder with every page's JSON report and error output.
+    value: ${{ steps.scan.outputs.results }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check the runner
+      shell: bash
+      run: |
+        if [ "$RUNNER_OS" != "Linux" ]; then
+          echo "::error title=Probe::This action runs on Linux runners only (for example ubuntu-24.04)."
+          exit 1
+        fi
+
+    - name: Find Java 25
+      id: java
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/action/find-java.sh"
+
+    # Probe keeps its Maven files and browsers under ~/.probe so they never mix with your own.
+    - name: Work out cache keys
+      id: keys
+      shell: bash
+      run: |
+        maven="$(cat "$GITHUB_ACTION_PATH/service/pom.xml" "$GITHUB_ACTION_PATH/service/.mvn/wrapper/maven-wrapper.properties" | sha256sum | cut -c1-16)"
+        echo "maven=$maven" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Probe's Maven files
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.probe/maven
+        key: probe-maven-${{ runner.os }}-${{ runner.arch }}-${{ steps.keys.outputs.maven }}
+
+    # Builds the engine at this action's version. Its tests already ran in Probe's own CI.
+    - name: Build Probe
+      id: build
+      shell: bash
+      env:
+        JAVA_HOME: ${{ steps.java.outputs.java-home }}
+      run: |
+        cd "$GITHUB_ACTION_PATH/service"
+        MAVEN_USER_HOME="$HOME/.probe/maven" ./mvnw -B -q -Dmaven.repo.local="$HOME/.probe/maven/repository" \
+          package -DskipTests
+        jar="$(ls target/probe-service-*.jar | grep -v -- '-plain' | head -n 1)"
+        echo "jar=$PWD/$jar" >> "$GITHUB_OUTPUT"
+
+    # The Chromium build is fixed by the Playwright version, so it makes an exact cache key.
+    - name: Work out the Chromium version
+      id: chromium
+      shell: bash
+      env:
+        JAVA: ${{ steps.java.outputs.java-home }}/bin/java
+        JAR: ${{ steps.build.outputs.jar }}
+      run: |
+        build="$("$JAVA" -Dloader.main=com.microsoft.playwright.CLI -cp "$JAR" \
+          org.springframework.boot.loader.launch.PropertiesLauncher install --dry-run chromium \
+          | grep -o 'playwright chromium v[0-9]*' | head -n 1 | grep -o '[0-9]*$')"
+        echo "build=$build" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Chromium
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.probe/ms-playwright
+        key: probe-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.chromium.outputs.build }}
+
+    # --with-deps installs the system libraries Chromium needs. It runs even on a cache hit,
+    # because those libraries live outside the cached folder.
+    - name: Install Chromium
+      shell: bash
+      env:
+        JAVA: ${{ steps.java.outputs.java-home }}/bin/java
+        JAR: ${{ steps.build.outputs.jar }}
+      run: |
+        PLAYWRIGHT_BROWSERS_PATH="$HOME/.probe/ms-playwright" "$JAVA" -Dloader.main=com.microsoft.playwright.CLI \
+          -cp "$JAR" org.springframework.boot.loader.launch.PropertiesLauncher install --with-deps chromium
+
+    - name: Scan
+      id: scan
+      shell: bash
+      env:
+        URLS: ${{ inputs.urls }}
+        TIMEOUT: ${{ inputs.timeout }}
+        JAVA_HOME_PROBE: ${{ steps.java.outputs.java-home }}
+        JAR: ${{ steps.build.outputs.jar }}
+      run: BROWSERS="$HOME/.probe/ms-playwright" bash "$GITHUB_ACTION_PATH/action/scan.sh"
+
+    # Writes the job summary. Its exit code is kept for the last step, so the reports are
+    # uploaded even when the job is about to fail.
+    - name: Summarise
+      id: summary
+      shell: bash
+      env:
+        FAIL_ON: ${{ inputs.fail-on }}
+        JAVA: ${{ steps.java.outputs.java-home }}/bin/java
+        JAR: ${{ steps.build.outputs.jar }}
+        RESULTS: ${{ steps.scan.outputs.results }}
+      run: |
+        set +e
+        "$JAVA" -jar "$JAR" summary --fail-on "$FAIL_ON" --github-output "$GITHUB_OUTPUT" "$RESULTS" >> "$GITHUB_STEP_SUMMARY"
+        echo "exit-code=$?" >> "$GITHUB_OUTPUT"
+
+    - name: Upload the reports
+      if: always() && inputs.artifact-name != '' && steps.scan.outputs.results != ''
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ steps.scan.outputs.results }}
+        if-no-files-found: ignore
+
+    - name: Decide
+      shell: bash
+      env:
+        CODE: ${{ steps.summary.outputs.exit-code }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        UNSCANNED: ${{ steps.summary.outputs.unscanned }}
+        FAILING: ${{ steps.summary.outputs.failing }}
+      run: |
+        case "$CODE" in
+          0) echo "Done. The job summary lists what was measured." ;;
+          1) echo "::error title=Probe::$UNSCANNED page(s) could not be scanned. See the job summary."; exit 1 ;;
+          4) echo "::error title=Probe::$FAILING failure(s) at fail-on: $FAIL_ON. Fixes are in the job summary."; exit 1 ;;
+          *) echo "::error title=Probe::The summary could not be written (exit code ${CODE:-none}). See the Summarise step."; exit 1 ;;
+        esac
