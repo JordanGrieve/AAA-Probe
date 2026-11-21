@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * {@code probe summary} over a results folder, as the GitHub Action calls it.
@@ -120,7 +121,86 @@ class SummaryCommandTest {
         run("--fail-on", "AA", "--github-output", outputs.toString(), folder.toString());
 
         assertThat(Files.readAllLines(outputs)).containsExactly(
-                "earlier=kept", "pages=1", "unscanned=0", "failed=2", "failing=1", "needs-human=0", "not-tested=0", "exempt=0");
+                "earlier=kept", "pages=1", "unscanned=0", "failed=2", "failing=1", "needs-human=0", "not-tested=0", "exempt=0",
+                "dismissed=0", "needs-human-open=0");
+        Files.delete(outputs);
+    }
+
+    private Path decisionsFile(String json) throws Exception {
+        Path file = folder.resolveSibling(folder.getFileName() + "-decisions.json");
+        Files.writeString(file, json, StandardCharsets.UTF_8);
+        return file;
+    }
+
+    @Test
+    void aDismissalStopsAFailureFailingTheJob() throws Exception {
+        writeReport(1, List.of(grey777()));
+        Path decisions = decisionsFile("""
+                {"decisionsVersion": 1, "decisions": [
+                  {"page": "http://localhost:8000/1", "key": "text-contrast|main > p", "fingerprint": "Grey 777|#777777|#ffffff",
+                   "decision": "false-positive", "note": "On a dark photo the scan missed.", "date": "2026-11-21"}
+                ]}""");
+        Path outputs = folder.resolveSibling(folder.getFileName() + "-outputs.txt");
+
+        assertThat(run("--decisions", decisions.toString(), "--github-output", outputs.toString(), folder.toString()))
+                .isEqualTo(ProbeCli.EXIT_OK);
+
+        assertThat(Files.readAllLines(outputs)).contains("failed=1", "failing=0", "dismissed=1", "needs-human-open=0");
+        assertThat(stdout()).contains("##### Dismissed by your decisions (1)").contains("On a dark photo the scan missed.");
+        Files.delete(outputs);
+        Files.delete(decisions);
+    }
+
+    /** An invalid file is refused whole, with the problem named: a typo must not quietly change what fails. */
+    @Test
+    void anInvalidDecisionsFileIsAUsageError() throws Exception {
+        writeReport(1, List.of(grey777()));
+        Path decisions = decisionsFile("""
+                {"decisionsVersion": 1, "decisions": [
+                  {"page": "http://localhost:8000/1", "key": "text-contrast|main > p", "fingerprint": "Grey 777|#777777|#ffffff",
+                   "decision": "false-positive", "note": "", "date": "2026-11-21"}
+                ]}""");
+
+        assertThat(run("--decisions", decisions.toString(), folder.toString())).isEqualTo(ProbeCli.EXIT_USAGE);
+
+        assertThat(err.toString(StandardCharsets.UTF_8)).contains("decisions[0].note is empty");
+        assertThat(stdout()).contains("The decisions file could not be used").contains("decisions\\[0\\].note is empty");
+        Files.delete(decisions);
+    }
+
+    @Test
+    void aMissingDecisionsFileIsAUsageError() throws Exception {
+        writeReport(1, List.of(grey777()));
+
+        assertThat(run("--decisions", folder.resolve("nope.json").toString(), folder.toString())).isEqualTo(ProbeCli.EXIT_USAGE);
+        assertThat(err.toString(StandardCharsets.UTF_8)).contains("No decisions file at");
+        assertThat(run("--decisions")).isEqualTo(ProbeCli.EXIT_USAGE);
+    }
+
+    /**
+     * The Action self-test's decisions file against the engine's real report of audit.html, as
+     * action-test.yml scans it: the counts that workflow expects, checked here first.
+     */
+    @Test
+    void theActionSelfTestDecisionsGiveTheCountsItExpects() throws Exception {
+        String url = "http://127.0.0.1:8000/service/src/test/resources/pages/audit.html";
+        ObjectNode report = (ObjectNode) JSON.readTree(
+                Files.readString(Path.of("..", "web", "fixtures", "audit.json"), StandardCharsets.UTF_8));
+        ((ObjectNode) report.get("target")).put("requestedUrl", url);
+        writePage(folder, 1, url, 0, JSON.writeValueAsString(report), "");
+        Path outputs = folder.resolveSibling(folder.getFileName() + "-outputs.txt");
+        Path decisions = Path.of("..", ".github", "probe-test", "decisions.json");
+
+        assertThat(run("--decisions", decisions.toString(), "--github-output", outputs.toString(), folder.toString()))
+                .isEqualTo(ProbeCli.EXIT_FINDINGS);
+
+        assertThat(Files.readAllLines(outputs)).contains("failed=7", "failing=5", "dismissed=2", "needs-human=2",
+                "needs-human-open=1");
+        assertThat(stdout())
+                .contains("##### Dismissed by your decisions (2)")
+                .contains("##### Decision needs a fresh look: the element changed (1)")
+                .contains("##### No longer found (1)")
+                .contains("1 decision is for pages this run didn't scan");
         Files.delete(outputs);
     }
 

@@ -253,4 +253,91 @@ class MarkdownSummaryTest {
         assertThat(Arrays.asList("compliant", "compliance", "pass", "conform", "accessible page"))
                 .allSatisfy(word -> assertThat(summary).doesNotContain(word));
     }
+
+    private static String renderWith(FailOn failOn, List<Decision> decisions, PageOutcome... pages) {
+        return MarkdownSummary.render(List.of(pages), failOn, new DecisionsFile("probe-decisions.json", decisions));
+    }
+
+    /** A dismissed failure is never hidden: it stays in the failed table and is listed again with its note. */
+    @Test
+    void aDismissedFailureStaysListedWithItsNote() {
+        Decision dismissal = new Decision(PAGE, "text-contrast|main > p", "Grey 777|#777777|#ffffff",
+                Decision.Kind.FALSE_POSITIVE, "Sits on a dark photo | not white", "Sam", "2026-11-21");
+
+        String summary = renderWith(FailOn.AAA, List.of(dismissal),
+                scanned(report(PAGE, List.of(grey777(), grey5a()), List.of(), List.of())));
+
+        assertThat(summary)
+                .contains("| Grey 777 | `main > p` | 4.47:1 |")
+                .contains("**1 failure at this level fails the job.** 1 failure was dismissed by your decisions")
+                .contains("##### Dismissed by your decisions (1)")
+                .contains("| Grey 777 | `main > p` | false positive | Sits on a dark photo \\| not white | Sam | 2026-11-21 |")
+                .contains("| " + PAGE + " | 2 | 1 | 0 | 0 | 0 | 0 |")
+                .contains("1 decision read from `probe-decisions.json`");
+    }
+
+    /** With everything at the level dismissed, the summary must not say nothing misses the level. */
+    @Test
+    void neverSaysNothingMissesTheLevelWhenFailuresWereDismissed() {
+        Decision dismissal = new Decision(PAGE, "text-contrast|main > p", "Grey 777|#777777|#ffffff",
+                Decision.Kind.NOT_APPLICABLE, "Part of the logo.", null, "2026-11-21");
+
+        String summary = renderWith(FailOn.AAA, List.of(dismissal), scanned(report(PAGE, List.of(grey777()), List.of(), List.of())));
+
+        assertThat(summary)
+                .doesNotContain("No measured text misses this level.")
+                .contains("Once your decisions are applied, no failure at this level is left to fail the job.")
+                .contains("| Grey 777 | `main > p` | not applicable | Part of the logo. | not given | 2026-11-21 |");
+    }
+
+    @Test
+    void listsStaleDecisionsWithThenAndNow() {
+        Decision stale = new Decision(PAGE, "text-contrast|main > p", "Grey 777|#888888|#ffffff",
+                Decision.Kind.FALSE_POSITIVE, "Checked.", null, "2026-11-21");
+
+        String summary = renderWith(FailOn.AAA, List.of(stale), scanned(report(PAGE, List.of(grey777()), List.of(), List.of())));
+
+        assertThat(summary)
+                .contains("**1 failure at this level fails the job.**")
+                .doesNotContain("##### Dismissed by your decisions")
+                .contains("| " + PAGE + " | 1 | 0 | 0 | 0 | 0 | 0 |")
+                .contains("##### Decision needs a fresh look: the element changed (1)")
+                .contains("| Grey 777 | `main > p` | false positive | Checked. | `Grey 777\\|#888888\\|#ffffff` | `Grey 777\\|#777777\\|#ffffff` |");
+    }
+
+    @Test
+    void listsDecidedNotUsedAndNoLongerFound() {
+        List<Decision> decisions = List.of(
+                new Decision(PAGE, "text-contrast|span.hero", "Over a gradient|#000000|#333333", Decision.Kind.MEETS,
+                        "Read it on the real photo.", "Sam", "2026-11-21"),
+                new Decision(PAGE, "text-contrast|main > p", "Grey 777|#777777|#ffffff", Decision.Kind.MEETS,
+                        "Looks fine to me.", null, "2026-11-21"),
+                new Decision(PAGE, "text-contrast|p.gone", "Gone|#777777|#ffffff", Decision.Kind.FALSE_POSITIVE,
+                        "Old.", null, "2026-11-20"),
+                new Decision("http://localhost:8000/elsewhere", "text-contrast|p", "x", Decision.Kind.FALSE_POSITIVE,
+                        "Other page.", null, "2026-11-20"));
+
+        String summary = renderWith(FailOn.AAA, decisions,
+                scanned(report(PAGE, List.of(grey777()), List.of(overGradient()), List.of())));
+
+        assertThat(summary)
+                .contains("##### Needs a human: decided (1)")
+                .contains("| Over a gradient | `span.hero` | meets | Read it on the real photo. | Sam | 2026-11-21 |")
+                .contains("##### Decisions not used (1)")
+                .contains("##### No longer found (1)")
+                .contains("| `text-contrast\\|p.gone` | false positive | Old. | not given | 2026-11-20 |")
+                .contains("1 decision is for pages this run didn't scan, so it was not used.")
+                .contains("| " + PAGE + " | 1 | 0 | 1 | 0 | 0 | 0 |");
+    }
+
+    /** Without a decisions file the summary is exactly as it was. */
+    @Test
+    void withoutADecisionsFileNothingChanges() {
+        PageOutcome page = scanned(report(PAGE, List.of(grey777()), List.of(overGradient()), List.of()));
+
+        assertThat(MarkdownSummary.render(List.of(page), FailOn.AAA, DecisionsFile.NONE))
+                .isEqualTo(render(FailOn.AAA, page))
+                .doesNotContain("decision")
+                .contains("| Page | Failed | Needs a human | Not tested | Exempt |");
+    }
 }

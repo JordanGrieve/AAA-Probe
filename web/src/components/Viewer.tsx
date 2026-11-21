@@ -3,6 +3,7 @@
 // The whole viewer: opening files, the page list and the report. Everything happens in this
 // browser tab; files are read with the File API and never sent anywhere.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { openDecisions, showPages } from "@/lib/decision-store";
 import { EXAMPLE_NAMES, examplePages } from "@/lib/example";
 import { buildSet, type InputFile } from "@/lib/files";
 import { findByAnchor } from "@/lib/findings";
@@ -39,6 +40,11 @@ export function Viewer({ example, examplePage }: Props) {
     }
   }, [opened]);
 
+  // Decisions are kept per page; tell the store which pages are on show.
+  useEffect(() => {
+    showPages(pages === null ? [] : requestedUrls(pages));
+  }, [pages]);
+
   // Free the screenshots' memory when the viewer goes away.
   useEffect(() => {
     const urls = objectUrls.current;
@@ -60,9 +66,20 @@ export function Viewer({ example, examplePage }: Props) {
   }
 
   function openFiles(files: InputFile[]) {
+    const set = buildSet(files);
+    // A decisions file opened on its own applies to the reports already open.
+    if (set.pages.length === 0 && (set.decisions !== null || set.decisionsProblem !== null) && pages !== null) {
+      openDecisions(set.decisions, set.decisionsProblem, requestedUrls(pages));
+      setNotes(set.notes);
+      setStatus(
+        set.decisions === null
+          ? "The decisions file couldn't be used."
+          : `Opened ${set.decisions.name}: ${set.decisions.decisions.length} decisions.`,
+      );
+      return;
+    }
     objectUrls.current.forEach((url) => URL.revokeObjectURL(url));
     objectUrls.current.length = 0;
-    const set = buildSet(files);
     const next = set.pages.map((page): ViewPage => {
       let imageUrl: string | null = null;
       if (page.screenshot !== null) {
@@ -79,6 +96,7 @@ export function Viewer({ example, examplePage }: Props) {
         unscanned: page.unscanned,
       };
     });
+    openDecisions(set.decisions, set.decisionsProblem, requestedUrls(next));
     show(next, set.notes);
   }
 
@@ -156,4 +174,9 @@ export function Viewer({ example, examplePage }: Props) {
       )}
     </>
   );
+}
+
+/** The URL each scanned page was asked for: what decisions are recorded against. */
+function requestedUrls(pages: ViewPage[]): string[] {
+  return pages.flatMap((p) => (p.report === null ? [] : [p.report.target.requestedUrl]));
 }

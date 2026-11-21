@@ -16,6 +16,8 @@ import type { ViewPage } from "@/lib/view-page";
 import { criterionLabel, formatScanDate, limitationText, plural } from "@/lib/words";
 import { CopyButton } from "./CopyButton";
 import { Coverage } from "./Coverage";
+import { DecisionControl } from "./DecisionControl";
+import { DecisionCounts, DecisionsPanel } from "./DecisionsPanel";
 import { FindingDetail } from "./FindingDetail";
 import { Findings, rowLinkId } from "./Findings";
 import { Swatch } from "./Swatch";
@@ -94,7 +96,8 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, fragment }
   useEffect(() => {
     let opened: HTMLDetailsElement[] = [];
     const before = () => {
-      opened = Array.from(document.querySelectorAll<HTMLDetailsElement>(".report details:not([open])"));
+      // Not the decision forms: they are screen-only controls, and opening one resets it.
+      opened = Array.from(document.querySelectorAll<HTMLDetailsElement>(".report details:not([open]):not(.decision-form)"));
       opened.forEach((d) => (d.open = true));
     };
     const after = () => {
@@ -146,7 +149,21 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, fragment }
         </div>
       </dl>
 
-      {open !== null && <FindingDetail entry={open} report={report} imageUrl={page.imageUrl} headingRef={detailHeading} />}
+      {open !== null && (
+        <FindingDetail
+          entry={open}
+          report={report}
+          imageUrl={page.imageUrl}
+          headingRef={detailHeading}
+          actions={
+            // Exempt text isn't failed or for a human, so there is nothing to decide.
+            open.state === "exempt" ? undefined : (
+              // Keyed by the finding, so moving to another finding starts a fresh form.
+              <DecisionControl key={open.key} page={report.target.requestedUrl} finding={open.item.finding} state={open.state} />
+            )
+          }
+        />
+      )}
 
       <div className={open !== null ? "screen-hidden" : undefined} data-testid="report-body">
         <nav className="report-nav screen-only" aria-label="In this report">
@@ -167,7 +184,9 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, fragment }
         </nav>
         <Conditions report={report} />
         <CountCards counts={countsFor(report)} />
+        <DecisionCounts report={report} />
         <FixFirst report={report} />
+        <DecisionsPanel report={report} />
         <Findings report={report} page={page} view={view} onViewChange={onViewChange} />
         <Coverage coverage={report.coverage} filters={view.coverage} onChange={(coverage) => onViewChange({ ...view, coverage })} />
       </div>

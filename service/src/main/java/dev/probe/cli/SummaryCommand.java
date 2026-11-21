@@ -1,5 +1,6 @@
 package dev.probe.cli;
 
+import dev.probe.summary.DecisionsFile;
 import dev.probe.summary.FailOn;
 import dev.probe.summary.MarkdownSummary;
 import dev.probe.summary.PageOutcome;
@@ -17,22 +18,31 @@ import java.util.Optional;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * {@code probe summary [--fail-on AAA|AA|never] [--github-output FILE] <folder>}
+ * {@code probe summary [--fail-on AAA|AA|never] [--decisions FILE] [--github-output FILE] <folder>}
  *
  * <p>Reads the results folder the GitHub Action filled (see {@link ResultsFolder}), prints a
  * Markdown summary on stdout and returns the exit code that decides the job:
  * <ul>
+ *   <li>{@link ProbeCli#EXIT_USAGE} for bad arguments, or a decisions file that is missing or
+ *       not valid (the message says what is wrong)</li>
  *   <li>{@link ProbeCli#EXIT_LOAD_FAILED} if any page could not be scanned</li>
- *   <li>otherwise {@link ProbeCli#EXIT_FINDINGS} if any failed finding is at the fail-on level</li>
+ *   <li>otherwise {@link ProbeCli#EXIT_FINDINGS} if any failed finding is at the fail-on level
+ *       and not dismissed by a decision</li>
  *   <li>otherwise {@link ProbeCli#EXIT_OK}</li>
  * </ul>
  * A page that could not be scanned fails the job even with {@code --fail-on never}: a scan
  * that did not happen must not look like one that found nothing.
+ *
+ * <p>{@code --decisions} names a {@code probe-decisions.json} (see {@link DecisionsFile}): the
+ * decisions people recorded in the report viewer. A failed finding with a current false-positive
+ * or not-applicable decision no longer counts towards failing the job, and is listed with its
+ * note; nothing is hidden.
  */
 final class SummaryCommand {
 
     static final String NAME = "summary";
-    static final String USAGE = "Usage: probe summary [--fail-on AAA|AA|never] [--github-output FILE] <folder>";
+    static final String USAGE =
+            "Usage: probe summary [--fail-on AAA|AA|never] [--decisions FILE] [--github-output FILE] <folder>";
 
     private final JsonMapper json;
 
@@ -52,14 +62,30 @@ final class SummaryCommand {
             err.println("Not a folder: " + options.folder());
             return ProbeCli.EXIT_USAGE;
         }
+        DecisionsFile decisions = DecisionsFile.NONE;
+        if (options.decisions() != null) {
+            if (!Files.isRegularFile(options.decisions())) {
+                err.println("No decisions file at " + options.decisions());
+                return ProbeCli.EXIT_USAGE;
+            }
+            try {
+                decisions = DecisionsFile.read(options.decisions(), json);
+            } catch (DecisionsFile.Invalid e) {
+                // Refused whole, and said in the job summary too, so the run doesn't end with a
+                // blank summary and a failure nobody can explain.
+                err.println(e.getMessage());
+                out.print(MarkdownSummary.decisionsProblem(e.getMessage()));
+                return ProbeCli.EXIT_USAGE;
+            }
+        }
 
         List<PageOutcome> pages = ResultsFolder.read(options.folder(), json);
         if (pages.isEmpty()) {
             err.println("No pages in " + options.folder() + ". Each page needs a page-NNN.url file.");
             return ProbeCli.EXIT_USAGE;
         }
-        Totals totals = Totals.of(pages, options.failOn());
-        out.print(MarkdownSummary.render(pages, options.failOn()));
+        Totals totals = Totals.of(pages, options.failOn(), decisions.decisions());
+        out.print(MarkdownSummary.render(pages, options.failOn(), decisions));
         if (options.githubOutput() != null) {
             writeGithubOutput(options.githubOutput(), totals);
         }
@@ -81,7 +107,9 @@ final class SummaryCommand {
                 + "failing=" + totals.failing() + "\n"
                 + "needs-human=" + totals.needsHuman() + "\n"
                 + "not-tested=" + totals.notTested() + "\n"
-                + "exempt=" + totals.exempt() + "\n";
+                + "exempt=" + totals.exempt() + "\n"
+                + "dismissed=" + totals.dismissed() + "\n"
+                + "needs-human-open=" + totals.needsHumanOpen() + "\n";
         try {
             Files.writeString(file, lines, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         } catch (IOException e) {
@@ -89,10 +117,11 @@ final class SummaryCommand {
         }
     }
 
-    record Options(FailOn failOn, Path githubOutput, Path folder) {
+    record Options(FailOn failOn, Path decisions, Path githubOutput, Path folder) {
 
         static Optional<Options> parse(List<String> args, PrintStream err) {
             FailOn failOn = FailOn.AAA;
+            Path decisions = null;
             Path githubOutput = null;
             Path folder = null;
             for (int i = 0; i < args.size(); i++) {
@@ -116,6 +145,12 @@ final class SummaryCommand {
                         }
                         githubOutput = Path.of(args.get(++i));
                     }
+                    case "--decisions" -> {
+                        if (i + 1 >= args.size()) {
+                            return Optional.empty();
+                        }
+                        decisions = Path.of(args.get(++i));
+                    }
                     default -> {
                         if (arg.startsWith("--") || folder != null) {
                             err.println("Unexpected argument: " + arg);
@@ -125,7 +160,7 @@ final class SummaryCommand {
                     }
                 }
             }
-            return folder == null ? Optional.empty() : Optional.of(new Options(failOn, githubOutput, folder));
+            return folder == null ? Optional.empty() : Optional.of(new Options(failOn, decisions, githubOutput, folder));
         }
     }
 }

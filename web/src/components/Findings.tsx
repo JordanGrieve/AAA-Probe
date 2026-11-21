@@ -48,6 +48,7 @@ import {
 import { ColourValue, Selector, quoted } from "./Bits";
 import { CopyButton } from "./CopyButton";
 import { Crop } from "./Crop";
+import { DecisionStatus } from "./DecisionControl";
 
 interface Props {
   report: Report;
@@ -99,7 +100,7 @@ export function Findings({ report, page, view, onViewChange }: Props) {
     }
   }
 
-  const evidence = { evidence: report.evidence, imageUrl: page.imageUrl };
+  const evidence = { evidence: report.evidence, imageUrl: page.imageUrl, pageUrl: report.target.requestedUrl };
   const active = counts[view.tab];
   const status =
     `${TAB_NAMES[view.tab]}: showing ${filtered ? `${active.shown} of ${active.total}` : `all ${active.total}`}.` +
@@ -276,6 +277,8 @@ function FilterForm({ report, filters, onChange }: { report: Report; filters: Fi
 interface EvidenceProps {
   evidence: Report["evidence"];
   imageUrl: string | null;
+  /** The page as scanned (target.requestedUrl): what decisions are recorded against. */
+  pageUrl: string;
 }
 
 function EntryList({ entries, filters, empty, ...evidence }: { entries: Entry[]; filters: Filters; empty: string } & EvidenceProps) {
@@ -295,7 +298,7 @@ function EntryList({ entries, filters, empty, ...evidence }: { entries: Entry[];
   );
 }
 
-function Row({ entry, hidden, evidence, imageUrl }: { entry: Entry; hidden: boolean } & EvidenceProps) {
+function Row({ entry, hidden, evidence, imageUrl, pageUrl }: { entry: Entry; hidden: boolean } & EvidenceProps) {
   const item = entry.item;
   const about = item.finding.about;
   const subject = item.kind === "axe" ? `${item.finding.rule} on ${item.finding.selector}` : quoted(item.finding.text);
@@ -310,6 +313,7 @@ function Row({ entry, hidden, evidence, imageUrl }: { entry: Entry; hidden: bool
       <RowEvidence entry={entry} />
       <Selector selector={item.finding.selector} context={`for ${subject}`} />
       <Crop box={item.finding.box} evidence={evidence} imageUrl={imageUrl} subject={subject} />
+      {entry.state !== "exempt" && <DecisionStatus page={pageUrl} finding={item.finding} state={entry.state} />}
       <p className="row-link screen-only">
         <a href={`#${entry.anchor}`} id={rowLinkId(entry.anchor)}>
           Details<span className="visually-hidden">: {subject}</span>

@@ -1,0 +1,13 @@
+{
+  "decisionsVersion": 1,
+  "decisions": [
+    {
+      "page": "http://127.0.0.1:8000/service/src/test/resources/pages/audit.html",
+      "key": "text-contrast|html > body > p:nth-of-type(1)",
+      "fingerprint": "Grey 777|#777777|#ffffff",
+      "decision": "false-positive",
+      "note": "",
+      "date": "2026-11-21"
+    }
+  ]
+}

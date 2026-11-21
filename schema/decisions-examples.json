@@ -1,0 +1,162 @@
+{
+  "description": "Example decisions files (schema/decisions.schema.json), valid and not. Checked by the engine (DecisionsFileTest: against the schema and through dev.probe.summary.DecisionsFile) and by the viewer (web/tests/unit/decisions.test.ts, through web/src/lib/decisions.ts), so the schema and both readers agree on what a valid file is. Each invalid example says what its reader's message must mention. The readers check two things the schema can't: that a date is a real day, and that a page and key pair appears once; those examples are under invalidBeyondSchema.",
+  "valid": [
+    {
+      "about": "no decisions yet",
+      "file": { "decisionsVersion": 1, "decisions": [] }
+    },
+    {
+      "about": "every field, and a second decision on another page with the same key",
+      "file": {
+        "decisionsVersion": 1,
+        "decisions": [
+          {
+            "page": "https://example.com/",
+            "key": "text-contrast|main > p",
+            "fingerprint": "Grey 777|#777777|#ffffff",
+            "decision": "false-positive",
+            "note": "This text sits on a dark image the scan did not see.",
+            "by": "Sam",
+            "date": "2026-11-21"
+          },
+          {
+            "page": "https://example.com/about",
+            "key": "text-contrast|main > p",
+            "fingerprint": "Grey 777|#777777|#ffffff",
+            "decision": "not-applicable",
+            "note": "Decorative text, part of a logo.",
+            "date": "2026-11-21"
+          }
+        ]
+      }
+    },
+    {
+      "about": "a needs-a-human decision, with no name",
+      "file": {
+        "decisionsVersion": 1,
+        "decisions": [
+          {
+            "page": "http://127.0.0.1:8000/",
+            "key": "identical-links-same-purpose|a[data-x=\"1|2\"]",
+            "fingerprint": "",
+            "decision": "meets",
+            "note": "Both links go to the same article.",
+            "date": "2024-02-29"
+          }
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "about": "a list, not an object",
+      "file": [],
+      "mentions": "an object"
+    },
+    {
+      "about": "no version",
+      "file": { "decisions": [] },
+      "mentions": "decisionsVersion"
+    },
+    {
+      "about": "a version this reader doesn't know",
+      "file": { "decisionsVersion": 2, "decisions": [] },
+      "mentions": "decisionsVersion"
+    },
+    {
+      "about": "an unknown top-level field",
+      "file": { "decisionsVersion": 1, "decisions": [], "approved": true },
+      "mentions": "approved"
+    },
+    {
+      "about": "decisions is not a list",
+      "file": { "decisionsVersion": 1, "decisions": {} },
+      "mentions": "decisions"
+    },
+    {
+      "about": "a decision that isn't an object",
+      "file": { "decisionsVersion": 1, "decisions": ["meets"] },
+      "mentions": "decisions[0]"
+    },
+    {
+      "about": "no note",
+      "file": { "decisionsVersion": 1, "decisions": [
+        { "page": "https://example.com/", "key": "text-contrast|p", "fingerprint": "a|#777777|#ffffff", "decision": "meets", "date": "2026-11-21" }
+      ] },
+      "mentions": "decisions[0].note"
+    },
+    {
+      "about": "a note of spaces only",
+      "file": { "decisionsVersion": 1, "decisions": [
+        { "page": "https://example.com/", "key": "text-contrast|p", "fingerprint": "a|#777777|#ffffff", "decision": "meets", "note": "   ", "date": "2026-11-21" }
+      ] },
+      "mentions": "decisions[0].note"
+    },
+    {
+      "about": "a decision Probe doesn't know",
+      "file": { "decisionsVersion": 1, "decisions": [
+        { "page": "https://example.com/", "key": "text-contrast|p", "fingerprint": "a|#777777|#ffffff", "decision": "fine", "note": "Looks fine.", "date": "2026-11-21" }
+      ] },
+      "mentions": "decisions[0].decision"
+    },
+    {
+      "about": "a key with no rule part",
+      "file": { "decisionsVersion": 1, "decisions": [
+        { "page": "https://example.com/", "key": "main > p", "fingerprint": "a|#777777|#ffffff", "decision": "meets", "note": "Checked.", "date": "2026-11-21" }
+      ] },
+      "mentions": "decisions[0].key"
+    },
+    {
+      "about": "a date in another format",
+      "file": { "decisionsVersion": 1, "decisions": [
+        { "page": "https://example.com/", "key": "text-contrast|p", "fingerprint": "a|#777777|#ffffff", "decision": "meets", "note": "Checked.", "date": "21/11/2026" }
+      ] },
+      "mentions": "decisions[0].date"
+    },
+    {
+      "about": "an unknown field in a decision",
+      "file": { "decisionsVersion": 1, "decisions": [
+        { "page": "https://example.com/", "key": "text-contrast|p", "fingerprint": "a|#777777|#ffffff", "decision": "meets", "note": "Checked.", "date": "2026-11-21", "pages": ["https://example.com/a"] }
+      ] },
+      "mentions": "decisions[0].pages"
+    },
+    {
+      "about": "a name that isn't text",
+      "file": { "decisionsVersion": 1, "decisions": [
+        { "page": "https://example.com/", "key": "text-contrast|p", "fingerprint": "a|#777777|#ffffff", "decision": "meets", "note": "Checked.", "by": 7, "date": "2026-11-21" }
+      ] },
+      "mentions": "decisions[0].by"
+    },
+    {
+      "about": "an empty page",
+      "file": { "decisionsVersion": 1, "decisions": [
+        { "page": "", "key": "text-contrast|p", "fingerprint": "a|#777777|#ffffff", "decision": "meets", "note": "Checked.", "date": "2026-11-21" }
+      ] },
+      "mentions": "decisions[0].page"
+    },
+    {
+      "about": "no fingerprint",
+      "file": { "decisionsVersion": 1, "decisions": [
+        { "page": "https://example.com/", "key": "text-contrast|p", "decision": "meets", "note": "Checked.", "date": "2026-11-21" }
+      ] },
+      "mentions": "decisions[0].fingerprint"
+    }
+  ],
+  "invalidBeyondSchema": [
+    {
+      "about": "a day that doesn't exist",
+      "file": { "decisionsVersion": 1, "decisions": [
+        { "page": "https://example.com/", "key": "text-contrast|p", "fingerprint": "a|#777777|#ffffff", "decision": "meets", "note": "Checked.", "date": "2026-02-30" }
+      ] },
+      "mentions": "decisions[0].date"
+    },
+    {
+      "about": "two decisions for the same finding on the same page",
+      "file": { "decisionsVersion": 1, "decisions": [
+        { "page": "https://example.com/", "key": "text-contrast|p", "fingerprint": "a|#777777|#ffffff", "decision": "meets", "note": "Checked.", "date": "2026-11-21" },
+        { "page": "https://example.com/", "key": "text-contrast|p", "fingerprint": "a|#777777|#ffffff", "decision": "does-not-meet", "note": "Checked again.", "date": "2026-11-22" }
+      ] },
+      "mentions": "decisions[1]"
+    }
+  ]
+}

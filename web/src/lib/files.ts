@@ -6,6 +6,7 @@
 //   page-001.url  page-001.exit  page-001.json  page-001.err  page-001.jpg
 // A single scan run by hand is usually just a report and the screenshot it names.
 import { unzipSync } from "fflate";
+import { type Decision, isDecisionsFileName, parseDecisionsText } from "./decisions";
 import { parseReportText, type Report } from "./report";
 
 export interface InputFile {
@@ -32,6 +33,10 @@ export interface LoadedSet {
   pages: LoadedPage[];
   /** Things worth saying about the files as a whole, such as files left out. */
   notes: string[];
+  /** The decisions file opened with the reports (probe-decisions.json), when there was one and it could be read. */
+  decisions: { name: string; decisions: Decision[] } | null;
+  /** Why the decisions file opened couldn't be used. */
+  decisionsProblem: string | null;
 }
 
 /** Largest single file taken out of a zip. Evidence screenshots are capped near 15,000px tall. */
@@ -93,7 +98,31 @@ export function buildSet(input: InputFile[]): LoadedSet {
   const used = new Set<string>();
   const pages: LoadedPage[] = [];
 
-  for (const file of files.filter((f) => extension(f.path) === "json").sort((a, b) => byPath(a.path, b.path))) {
+  // The decisions file is recognised by its name (probe-decisions.json), never read as a report.
+  let decisions: LoadedSet["decisions"] = null;
+  let decisionsProblem: string | null = null;
+  const decisionFiles = files.filter((f) => isDecisionsFileName(f.path)).sort((a, b) => byPath(a.path, b.path));
+  const [decisionFile, ...extraDecisionFiles] = decisionFiles;
+  if (decisionFile !== undefined) {
+    used.add(decisionFile.path);
+    const parsed = parseDecisionsText(decode(decisionFile.data), baseName(decisionFile.path));
+    if (parsed.ok) {
+      decisions = { name: baseName(decisionFile.path), decisions: parsed.decisions };
+    } else {
+      decisionsProblem = parsed.message;
+    }
+  }
+  if (extraDecisionFiles.length > 0) {
+    notes.push(
+      `Only one decisions file is read at a time, so ${extraDecisionFiles.map((f) => f.path).join(", ")} ` +
+        `${extraDecisionFiles.length === 1 ? "was" : "were"} left out. ${decisionFile?.path ?? ""} was used.`,
+    );
+    extraDecisionFiles.forEach((f) => used.add(f.path));
+  }
+
+  for (const file of files
+    .filter((f) => extension(f.path) === "json" && !isDecisionsFileName(f.path))
+    .sort((a, b) => byPath(a.path, b.path))) {
     const key = stripExtension(file.path);
     used.add(file.path);
     const text = decode(file.data);
@@ -162,10 +191,14 @@ export function buildSet(input: InputFile[]): LoadedSet {
   if (ignored.length > 0) {
     notes.push(`Left out ${ignored.length === 1 ? "1 file" : `${ignored.length} files`} that no report names: ${ignored.join(", ")}.`);
   }
-  if (pages.length === 0) {
+  // A decisions file on its own is fine: it applies to the reports already open.
+  if (pages.length === 0 && decisionFile === undefined) {
     notes.push("No Probe reports were found. Open the .json report (and its screenshot), a folder of them, or the Action's .zip.");
   }
-  return { pages, notes };
+  if (decisionsProblem !== null) {
+    notes.push(`${decisionsProblem} The decisions in it aren't shown; fix the file and open it again.`);
+  }
+  return { pages, notes, decisions, decisionsProblem };
 }
 
 /** The screenshot next to the report, or failing that, any file with that name. */
