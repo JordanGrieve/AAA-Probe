@@ -135,6 +135,19 @@ class SummaryCommandTest {
         assertThat(stdout()).containsSubsequence("### 1. " + PAGE + "1", "### 2. " + PAGE + "2", "### 3. " + PAGE + "10");
     }
 
+    /** The Action writes each page's screenshot next to its report; the summary reads past it. */
+    @Test
+    void screenshotsInTheFolderAreNotPages() throws Exception {
+        writeReport(1, List.of(grey777()));
+        Files.write(folder.resolve("page-001.jpg"), new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x00});
+        Path outputs = folder.resolveSibling(folder.getFileName() + "-outputs.txt");
+
+        assertThat(run("--github-output", outputs.toString(), folder.toString())).isEqualTo(ProbeCli.EXIT_FINDINGS);
+
+        assertThat(Files.readAllLines(outputs)).contains("pages=1", "unscanned=0", "failed=1");
+        Files.delete(outputs);
+    }
+
     @Test
     void rejectsBadArguments() throws Exception {
         assertThat(run()).isEqualTo(ProbeCli.EXIT_USAGE);

@@ -15,7 +15,7 @@ class FixGroupsTest {
 
     private static RuleFinding axe(String rule, String criterion, String level, String selector) {
         return new RuleFinding("axe", rule, List.of(criterion), level, "serious", "Rule " + rule,
-                "https://dequeuniversity.com/rules/axe/4.14/" + rule, selector, "<x>", List.of("m"));
+                "https://dequeuniversity.com/rules/axe/4.14/" + rule, selector, "<x>", List.of("m"), null);
     }
 
     /** axe reports one finding per element; the group is the rule, with every element that fails it. */

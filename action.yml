@@ -32,7 +32,10 @@ inputs:
     required: false
     default: 120s
   artifact-name:
-    description: Name of the artifact holding every page's JSON report. Empty to skip the upload.
+    description: >-
+      Name of the artifact holding every page's JSON report and screenshot (page-NNN.jpg). The
+      screenshots show the page as scanned, so they can contain personal data. Empty to skip
+      the upload.
     required: false
     default: probe-reports
 
@@ -56,7 +59,7 @@ outputs:
     description: Text that was not measured, each with a reason in the report.
     value: ${{ steps.summary.outputs.not-tested }}
   results-dir:
-    description: Folder with every page's JSON report and error output.
+    description: Folder with every page's JSON report, screenshot and error output.
     value: ${{ steps.scan.outputs.results }}
 
 runs:

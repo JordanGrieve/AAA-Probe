@@ -3,10 +3,15 @@ package dev.probe;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.probe.summary.Reports;
+import java.awt.image.BufferedImage;
 import java.net.URI;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
@@ -44,6 +49,38 @@ class ProbeApplicationTest {
         JsonNode report = JSON.readTree(output.getOut());
         assertThat(report.at("/target/title").asString()).isEqualTo("Probe test page");
         assertThat(report.at("/summary/failed").asInt()).isZero();
+        assertThat(report.get("evidence").isNull()).as("no screenshot was asked for").isTrue();
+    }
+
+    /**
+     * {@code --screenshot} writes the JPEG and the report (still on stdout) names it by file
+     * name only, with a box for each finding it can draw: the axe self-test's image inside an
+     * iframe gets none, the ones on the page itself do.
+     */
+    @Test
+    void writesTheScreenshotTheReportNames(CapturedOutput output, @TempDir Path folder) throws Exception {
+        URI page = ProbeApplicationTest.class.getResource("/probes/selftest/axe.html").toURI();
+        Path file = folder.resolve("page-001.jpg");
+
+        int code = runApp(page.toString(), "--screenshot", file.toString());
+
+        assertThat(code).isEqualTo(0);
+        JsonNode report = JSON.readTree(output.getOut());
+        assertThat(report.at("/evidence/file").asString()).isEqualTo("page-001.jpg");
+        assertThat(report.at("/evidence/width").asInt()).isEqualTo(1280);
+        assertThat(report.at("/evidence/clipped").asBoolean()).isFalse();
+        byte[] jpeg = Files.readAllBytes(file);
+        assertThat(jpeg.length).isGreaterThan(1000);
+        BufferedImage image = ImageIO.read(file.toFile());
+        assertThat(image.getWidth()).isEqualTo(1280);
+        assertThat(image.getHeight()).isEqualTo(report.at("/evidence/height").asInt()).isBetween(720, 15_000);
+
+        Map<String, JsonNode> boxes = new HashMap<>();
+        report.at("/axe/failed").forEach(f -> boxes.put(f.get("selector").asString(), f.get("box")));
+        assertThat(boxes.get("iframe >>> frame >>> #framed").isNull()).as("the image inside the iframe").isTrue();
+        List<String> drawn = boxes.entrySet().stream().filter(e -> e.getValue().isObject()).map(Map.Entry::getKey).toList();
+        assertThat(drawn).as("findings on the page itself").hasSize(boxes.size() - 1);
+        report.get("failed").forEach(f -> assertThat(f.at("/box/width").asDouble()).isPositive());
     }
 
     @Test

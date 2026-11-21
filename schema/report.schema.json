@@ -17,7 +17,8 @@
     "notTested",
     "limitations",
     "axe",
-    "fixGroups"
+    "fixGroups",
+    "evidence"
   ],
   "properties": {
     "schemaVersion": {
@@ -97,6 +98,17 @@
       "items": {
         "$ref": "#/$defs/fixGroup"
       }
+    },
+    "evidence": {
+      "description": "The screenshot taken after measuring and saved next to the report (probe --screenshot). Null when no screenshot was asked for; every box is then null too.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/evidence"
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "$defs": {
@@ -312,7 +324,8 @@
         "requiredAaa",
         "exemption",
         "fixes",
-        "unavailableFixes"
+        "unavailableFixes",
+        "box"
       ],
       "properties": {
         "probe": {
@@ -396,6 +409,10 @@
           "items": {
             "$ref": "#/$defs/unavailableFix"
           }
+        },
+        "box": {
+          "description": "The element's place on the evidence screenshot, or null.",
+          "$ref": "#/$defs/box"
         }
       }
     },
@@ -462,7 +479,8 @@
         "worstRatio",
         "bestRatio",
         "requiredAa",
-        "requiredAaa"
+        "requiredAaa",
+        "box"
       ],
       "properties": {
         "probe": {
@@ -506,6 +524,10 @@
         "requiredAaa": {
           "description": "The ratio 1.4.6 (AAA) requires of this text: 7, or 4.5 for large text.",
           "$ref": "#/$defs/requiredAaa"
+        },
+        "box": {
+          "description": "The element's place on the evidence screenshot, or null.",
+          "$ref": "#/$defs/box"
         }
       }
     },
@@ -617,7 +639,8 @@
         "helpUrl",
         "selector",
         "html",
-        "messages"
+        "messages",
+        "box"
       ],
       "properties": {
         "probe": {
@@ -670,6 +693,10 @@
           "items": {
             "type": "string"
           }
+        },
+        "box": {
+          "description": "The element's place on the evidence screenshot, or null.",
+          "$ref": "#/$defs/box"
         }
       }
     },
@@ -848,6 +875,67 @@
           "type": ["string", "null"]
         }
       }
+    },
+    "evidence": {
+      "description": "One full-page image for every finding: a viewer draws each finding's box on it and crops around it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "width", "height", "clipped"],
+      "properties": {
+        "file": {
+          "description": "The image's file name only, with no folder, so the report still finds it after the two are moved together.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^/\\\\]+$"
+        },
+        "width": {
+          "description": "Image width in CSS pixels (one image pixel per CSS pixel).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "description": "Image height in CSS pixels.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "clipped": {
+          "description": "True when the page was taller than the height cap and only its top part was captured.",
+          "type": "boolean"
+        }
+      }
+    },
+    "box": {
+      "description": "Where a finding's element sits on the evidence screenshot: its border box in CSS pixels, from the top left of the page at scroll 0. Null when there is no screenshot, or the element is inside a frame or shadow root, matches nothing, has no size, or lies wholly below a clipped image.",
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "width", "height"],
+          "properties": {
+            "x": {
+              "description": "Left edge, in CSS pixels from the left of the page.",
+              "type": "number"
+            },
+            "y": {
+              "description": "Top edge, in CSS pixels from the top of the page.",
+              "type": "number"
+            },
+            "width": {
+              "description": "Width in CSS pixels.",
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "height": {
+              "description": "Height in CSS pixels.",
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   }
 }

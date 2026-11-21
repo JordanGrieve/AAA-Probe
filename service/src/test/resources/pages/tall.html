@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Tall fixture</title>
+  <style>
+    html, body { margin: 0; padding: 0; background: #fff; }
+    /* 20,000px tall: taller than the evidence screenshot's 15,000px cap. */
+    body { position: relative; height: 20000px; }
+    .block { position: absolute; background: #def; }
+  </style>
+</head>
+<body>
+  <div id="top" class="block" style="left: 10px; top: 100px; width: 50px; height: 50px"></div>
+  <!-- Wholly below the cap: not in the screenshot, so it has no box. -->
+  <div id="below" class="block" style="left: 10px; top: 16000px; width: 50px; height: 50px"></div>
+</body>
+</html>

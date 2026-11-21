@@ -21,3 +21,6 @@ Thumbs.db
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Claude Code agent worktrees (temporary checkouts)
+.claude/worktrees/

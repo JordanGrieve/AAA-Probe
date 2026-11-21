@@ -9,7 +9,7 @@
     "requestedUrl" : "file:///probe/test-pages/pages/audit.html",
     "finalUrl" : "file:///probe/test-pages/pages/audit.html",
     "title" : "Audit fixture",
-    "scannedAt" : "2026-11-21T21:20:42.480752Z"
+    "scannedAt" : "2026-11-21T21:35:46.427482600Z"
   },
   "conditions" : {
     "browser" : "Chromium 156.0.8078.4",
@@ -60,7 +60,13 @@
       "css" : "color: #595959;",
       "measuredRatio" : 7.004729208035935
     } ],
-    "unavailableFixes" : [ ]
+    "unavailableFixes" : [ ],
+    "box" : {
+      "x" : 16.0,
+      "y" : 16.0,
+      "width" : 1248.0,
+      "height" : 24.0
+    }
   }, {
     "probe" : "contrast",
     "criteria" : [ "1.4.6" ],
@@ -82,7 +88,13 @@
       "css" : "color: #595959;",
       "measuredRatio" : 7.004729208035935
     } ],
-    "unavailableFixes" : [ ]
+    "unavailableFixes" : [ ],
+    "box" : {
+      "x" : 16.0,
+      "y" : 56.0,
+      "width" : 1248.0,
+      "height" : 24.0
+    }
   }, {
     "probe" : "contrast",
     "criteria" : [ "1.4.3", "1.4.6" ],
@@ -110,7 +122,13 @@
       "css" : "color: #b60000;",
       "measuredRatio" : 7.025721867827037
     } ],
-    "unavailableFixes" : [ ]
+    "unavailableFixes" : [ ],
+    "box" : {
+      "x" : 16.0,
+      "y" : 96.0,
+      "width" : 1248.0,
+      "height" : 24.0
+    }
   }, {
     "probe" : "contrast",
     "criteria" : [ "1.4.3", "1.4.6" ],
@@ -138,7 +156,13 @@
       "css" : "-webkit-text-fill-color: #595959;",
       "measuredRatio" : 7.004729208035935
     } ],
-    "unavailableFixes" : [ ]
+    "unavailableFixes" : [ ],
+    "box" : {
+      "x" : 16.0,
+      "y" : 136.0,
+      "width" : 1248.0,
+      "height" : 24.0
+    }
   }, {
     "probe" : "contrast",
     "criteria" : [ "1.4.3", "1.4.6" ],
@@ -160,7 +184,13 @@
     }, {
       "level" : "AAA",
       "reason" : "unreachable-by-colour"
-    } ]
+    } ],
+    "box" : {
+      "x" : 16.0,
+      "y" : 176.0,
+      "width" : 1248.0,
+      "height" : 24.0
+    }
   }, {
     "probe" : "contrast",
     "criteria" : [ "1.4.3", "1.4.6" ],
@@ -182,7 +212,13 @@
     }, {
       "level" : "AAA",
       "reason" : "failed-verification"
-    } ]
+    } ],
+    "box" : {
+      "x" : 16.0,
+      "y" : 216.0,
+      "width" : 1248.0,
+      "height" : 24.0
+    }
   }, {
     "probe" : "contrast",
     "criteria" : [ "1.4.3", "1.4.6" ],
@@ -210,7 +246,13 @@
       "css" : "color: #535353;",
       "measuredRatio" : 7.055643896176242
     } ],
-    "unavailableFixes" : [ ]
+    "unavailableFixes" : [ ],
+    "box" : {
+      "x" : 16.0,
+      "y" : 351.0,
+      "width" : 115.640625,
+      "height" : 25.0
+    }
   } ],
   "needsHuman" : [ {
     "probe" : "contrast",
@@ -222,7 +264,13 @@
     "worstRatio" : 2.1959414311931953,
     "bestRatio" : 2.1959414311931953,
     "requiredAa" : 4.5,
-    "requiredAaa" : 7.0
+    "requiredAaa" : 7.0,
+    "box" : {
+      "x" : 24.0,
+      "y" : 264.0,
+      "width" : 1232.0,
+      "height" : 24.0
+    }
   }, {
     "probe" : "contrast",
     "reason" : "non-uniform-ground",
@@ -233,7 +281,13 @@
     "worstRatio" : 1.0546348570387907,
     "bestRatio" : 19.43163712554589,
     "requiredAa" : 4.5,
-    "requiredAaa" : 7.0
+    "requiredAaa" : 7.0,
+    "box" : {
+      "x" : 16.0,
+      "y" : 311.0,
+      "width" : 123.640625,
+      "height" : 25.0
+    }
   } ],
   "exempt" : [ {
     "probe" : "contrast",
@@ -250,7 +304,13 @@
     "requiredAaa" : 7.0,
     "exemption" : "inactive-control",
     "fixes" : [ ],
-    "unavailableFixes" : [ ]
+    "unavailableFixes" : [ ],
+    "box" : {
+      "x" : 16.0,
+      "y" : 393.0,
+      "width" : 59.875,
+      "height" : 23.0
+    }
   } ],
   "notTested" : [ {
     "probe" : "contrast",
@@ -265,5 +325,120 @@
     "framesNotChecked" : 0,
     "failed" : [ ],
     "needsHuman" : [ ]
+  },
+  "fixGroups" : [ {
+    "id" : "contrast-777777-aa",
+    "kind" : "contrast",
+    "level" : "AA",
+    "criteria" : [ "1.4.3", "1.4.6" ],
+    "count" : 3,
+    "selectors" : [ "html > body > p:nth-of-type(1)", "html > body > p:nth-of-type(6)", "html > body > p:nth-of-type(8) > span" ],
+    "findings" : [ 0, 5, 6 ],
+    "contrast" : {
+      "ink" : "#777777",
+      "grounds" : [ "#ffffff", "#f5f5f5" ],
+      "fixes" : [ {
+        "level" : "AA",
+        "colour" : "#707070",
+        "measuredWorstRatio" : 4.542288769612194
+      } ],
+      "unavailableFixes" : [ {
+        "level" : "AAA",
+        "reason" : "failed-verification"
+      } ]
+    },
+    "axeRule" : null
+  }, {
+    "id" : "contrast-ff0000-aa",
+    "kind" : "contrast",
+    "level" : "AA",
+    "criteria" : [ "1.4.3", "1.4.6" ],
+    "count" : 1,
+    "selectors" : [ "html > body > p:nth-of-type(3)" ],
+    "findings" : [ 2 ],
+    "contrast" : {
+      "ink" : "#ff0000",
+      "grounds" : [ "#ffffff" ],
+      "fixes" : [ {
+        "level" : "AA",
+        "colour" : "#ee0000",
+        "measuredWorstRatio" : 4.530325445433122
+      }, {
+        "level" : "AAA",
+        "colour" : "#b60000",
+        "measuredWorstRatio" : 7.025721867827037
+      } ],
+      "unavailableFixes" : [ ]
+    },
+    "axeRule" : null
+  }, {
+    "id" : "contrast-999999-aa",
+    "kind" : "contrast",
+    "level" : "AA",
+    "criteria" : [ "1.4.3", "1.4.6" ],
+    "count" : 1,
+    "selectors" : [ "html > body > p:nth-of-type(4)" ],
+    "findings" : [ 3 ],
+    "contrast" : {
+      "ink" : "#999999",
+      "grounds" : [ "#ffffff" ],
+      "fixes" : [ {
+        "level" : "AA",
+        "colour" : "#767676",
+        "measuredWorstRatio" : 4.542224959605253
+      }, {
+        "level" : "AAA",
+        "colour" : "#595959",
+        "measuredWorstRatio" : 7.004729208035935
+      } ],
+      "unavailableFixes" : [ ]
+    },
+    "axeRule" : null
+  }, {
+    "id" : "contrast-00000033-aa",
+    "kind" : "contrast",
+    "level" : "AA",
+    "criteria" : [ "1.4.3", "1.4.6" ],
+    "count" : 1,
+    "selectors" : [ "html > body > p:nth-of-type(5)" ],
+    "findings" : [ 4 ],
+    "contrast" : {
+      "ink" : "#00000033",
+      "grounds" : [ "#ffffff" ],
+      "fixes" : [ ],
+      "unavailableFixes" : [ {
+        "level" : "AA",
+        "reason" : "unreachable-by-colour"
+      }, {
+        "level" : "AAA",
+        "reason" : "unreachable-by-colour"
+      } ]
+    },
+    "axeRule" : null
+  }, {
+    "id" : "contrast-5a5a5a-aaa",
+    "kind" : "contrast",
+    "level" : "AAA",
+    "criteria" : [ "1.4.6" ],
+    "count" : 1,
+    "selectors" : [ "html > body > p:nth-of-type(2)" ],
+    "findings" : [ 1 ],
+    "contrast" : {
+      "ink" : "#5a5a5a",
+      "grounds" : [ "#ffffff" ],
+      "fixes" : [ {
+        "level" : "AAA",
+        "colour" : "#595959",
+        "measuredWorstRatio" : 7.004729208035935
+      } ],
+      "unavailableFixes" : [ ]
+    },
+    "axeRule" : null
+  } ],
+  "evidence" : {
+    "file" : "audit.jpg",
+    "width" : 1280,
+    "height" : 720,
+    "clipped" : false
   }
 }

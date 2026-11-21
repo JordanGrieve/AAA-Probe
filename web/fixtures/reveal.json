@@ -9,7 +9,7 @@
     "requestedUrl" : "file:///probe/test-pages/pages/reveal.html",
     "finalUrl" : "file:///probe/test-pages/pages/reveal.html",
     "title" : "Reveal on scroll",
-    "scannedAt" : "2026-11-21T21:20:46.058276200Z"
+    "scannedAt" : "2026-11-21T21:35:49.936570500Z"
   },
   "conditions" : {
     "browser" : "Chromium 156.0.8078.4",
@@ -60,7 +60,13 @@
       "css" : "color: #595959;",
       "measuredRatio" : 7.004729208035935
     } ],
-    "unavailableFixes" : [ ]
+    "unavailableFixes" : [ ],
+    "box" : {
+      "x" : 40.0,
+      "y" : 2018.0,
+      "width" : 1200.0,
+      "height" : 27.0
+    }
   } ],
   "needsHuman" : [ ],
   "exempt" : [ ],
@@ -72,5 +78,35 @@
     "framesNotChecked" : 0,
     "failed" : [ ],
     "needsHuman" : [ ]
+  },
+  "fixGroups" : [ {
+    "id" : "contrast-777777-aa",
+    "kind" : "contrast",
+    "level" : "AA",
+    "criteria" : [ "1.4.3", "1.4.6" ],
+    "count" : 1,
+    "selectors" : [ "#grey" ],
+    "findings" : [ 0 ],
+    "contrast" : {
+      "ink" : "#777777",
+      "grounds" : [ "#ffffff" ],
+      "fixes" : [ {
+        "level" : "AA",
+        "colour" : "#767676",
+        "measuredWorstRatio" : 4.542224959605253
+      }, {
+        "level" : "AAA",
+        "colour" : "#595959",
+        "measuredWorstRatio" : 7.004729208035935
+      } ],
+      "unavailableFixes" : [ ]
+    },
+    "axeRule" : null
+  } ],
+  "evidence" : {
+    "file" : "reveal.jpg",
+    "width" : 1280,
+    "height" : 2940,
+    "clipped" : false
   }
 }

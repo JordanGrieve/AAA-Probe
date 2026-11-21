@@ -45,7 +45,8 @@ public final class Reports {
                 null,
                 List.of(new Fix("AA", "#767676", "color", "color: #767676;", 4.542),
                         new Fix("AAA", "#595959", "color", "color: #595959;", 7.004)),
-                List.of());
+                List.of(),
+                null);
     }
 
     /** #5a5a5a on white: 6.897:1, meets AA, misses only AAA. */
@@ -54,7 +55,8 @@ public final class Reports {
                 "#5a5a5a", "#ffffff", 6.897, 4.5, 7,
                 null,
                 List.of(new Fix("AAA", "#595959", "color", "color: #595959;", 7.004)),
-                List.of());
+                List.of(),
+                null);
     }
 
     /** Text at 20% opacity: no colour can reach either level. */
@@ -64,7 +66,8 @@ public final class Reports {
                 null,
                 List.of(),
                 List.of(new UnavailableFix("AA", UnavailableReason.UNREACHABLE_BY_COLOUR),
-                        new UnavailableFix("AAA", UnavailableReason.UNREACHABLE_BY_COLOUR)));
+                        new UnavailableFix("AAA", UnavailableReason.UNREACHABLE_BY_COLOUR)),
+                null);
     }
 
     /** The first real-site scan's grey: one lighter colour clears it on three grounds. */
@@ -99,7 +102,7 @@ public final class Reports {
 
     public static HumanReview overGradient() {
         return new HumanReview("contrast", Caution.NON_UNIFORM_GROUND, "span.hero", "Over a gradient",
-                "#000000", "#333333", 1.66, 21, 4.5, 7);
+                "#000000", "#333333", 1.66, 21, 4.5, 7, null);
     }
 
     public static AuditReport report(String url, List<ContrastFinding> failed, List<HumanReview> needsHuman,
@@ -111,14 +114,14 @@ public final class Reports {
                 new Target(url, url, "Test page", Instant.parse("2026-11-21T12:00:00Z")),
                 new Conditions("Chromium 140.0", 1280, 720, "light", true, "load event", 1, null),
                 new Summary(failed.size(), needsHuman.size(), 0, notTested.size(), 3),
-                failed, needsHuman, List.of(), notTested, List.of(), null, List.of());
+                failed, needsHuman, List.of(), notTested, List.of(), null, List.of(), null);
     }
 
     /** An axe-core finding at the given WCAG level. */
     public static RuleFinding rule(String id, String criterion, String level, String selector, String helpUrl,
             List<String> messages) {
         return new RuleFinding("axe", id, List.of(criterion), level, "serious", "Rule " + id, helpUrl, selector,
-                "<x>", messages);
+                "<x>", messages, null);
     }
 
     public static AuditReport withAxe(AuditReport report, List<RuleFinding> failed, List<RuleFinding> needsHuman) {

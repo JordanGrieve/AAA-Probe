@@ -8,6 +8,7 @@ import dev.probe.probes.contrast.InkReport.Limitation;
 import dev.probe.probes.contrast.SkipReason;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The result of one audit, as the CLI prints it (JSON). Findings fall into the three states
@@ -30,6 +31,10 @@ import java.util.List;
  * clears each group, ranked. It adds no findings; every member is also in {@code failed} or
  * {@code axe.failed}.
  *
+ * <p>{@code evidence} names the screenshot written next to the report ({@code --screenshot}),
+ * and each contrast and axe finding then carries its element's {@code box} on that image. Both
+ * are null when no screenshot was asked for.
+ *
  * @param schemaVersion the version of the report's shape, {@link #SCHEMA_VERSION}. A change that
  *     would break a reader (a field renamed, removed or retyped) raises it, so a reader built for
  *     an older shape can say so instead of showing something wrong
@@ -47,7 +52,8 @@ public record AuditReport(
         List<NotTested> notTested,
         List<Limitation> limitations,
         Axe axe,
-        List<FixGroup> fixGroups) {
+        List<FixGroup> fixGroups,
+        Evidence evidence) {
 
     /** The report shape this engine writes. Must equal {@code schemaVersion} in the schema file. */
     public static final int SCHEMA_VERSION = 1;
@@ -55,14 +61,51 @@ public record AuditReport(
     /** The same report with axe-core's results added. */
     public AuditReport withAxe(Axe axeResults) {
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
-                limitations, axeResults, fixGroups);
+                limitations, axeResults, fixGroups, evidence);
     }
 
     /** The same report with these fix groups in place of its own. */
     public AuditReport withFixGroups(List<FixGroup> groups) {
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
-                limitations, axe, groups);
+                limitations, axe, groups, evidence);
     }
+
+    /**
+     * The same report naming its screenshot, with each finding's box on it.
+     *
+     * @param boxes by selector; a selector missing from the map, or mapped to null, gets no box
+     */
+    public AuditReport withEvidence(Evidence screenshot, Map<String, Box> boxes) {
+        Axe boxedAxe = axe == null ? null : new Axe(axe.version(), axe.rulesRun(), axe.framesNotChecked(),
+                axe.failed().stream().map(f -> f.withBox(boxes.get(f.selector()))).toList(),
+                axe.needsHuman().stream().map(f -> f.withBox(boxes.get(f.selector()))).toList());
+        return new AuditReport(schemaVersion, notice, tool, target, conditions, summary,
+                failed.stream().map(f -> f.withBox(boxes.get(f.selector()))).toList(),
+                needsHuman.stream().map(h -> h.withBox(boxes.get(h.selector()))).toList(),
+                exempt.stream().map(f -> f.withBox(boxes.get(f.selector()))).toList(),
+                notTested, limitations, boxedAxe, fixGroups, screenshot);
+    }
+
+    /**
+     * The screenshot taken after measuring, saved next to the report. One image for every
+     * finding: a viewer draws each finding's {@link Box} on it and crops around it.
+     *
+     * @param file the image's file name only, no folder, so the report still finds it after the
+     *     two are moved together
+     * @param width image width in CSS pixels (one image pixel per CSS pixel)
+     * @param height image height in CSS pixels
+     * @param clipped true when the page was taller than the cap (about 15,000px) and only its
+     *     top was saved; findings below the cut have no box
+     */
+    public record Evidence(String file, int width, int height, boolean clipped) {}
+
+    /**
+     * Where a finding's element sits on the evidence screenshot: its border box in CSS pixels
+     * from the top-left of the page, scrolled to the top. Null when there is no screenshot, or
+     * the element can't be drawn on it (inside a frame or shadow root, zero size, gone, or below
+     * a clipped screenshot).
+     */
+    public record Box(double x, double y, double width, double height) {}
 
     /** The same report, stating that the page was settled before it was measured, and how. */
     public AuditReport withSettled(PageSettler.Settled settled) {
@@ -72,7 +115,7 @@ public record AuditReport(
                 new Settled(settled.scrollSteps(), settled.reachedBottom(), settled.animationsStillRunning(),
                         settled.endlessAnimationsPaused()));
         return new AuditReport(schemaVersion, notice, tool, target, settledConditions, summary, failed, needsHuman, exempt,
-                notTested, limitations, axe, fixGroups);
+                notTested, limitations, axe, fixGroups, evidence);
     }
 
     /**
@@ -172,9 +215,17 @@ public record AuditReport(
      * @param helpUrl axe's page about the rule
      * @param html the start of the element's markup, for reading only
      * @param messages what axe found, in its own words, one line per check
+     * @param box where the element sits on the evidence screenshot; null without one, or for an
+     *     element inside a frame or shadow root
      */
     public record RuleFinding(String probe, String rule, List<String> criteria, String level, String impact,
-            String description, String helpUrl, String selector, String html, List<String> messages) {}
+            String description, String helpUrl, String selector, String html, List<String> messages, Box box) {
+
+        public RuleFinding withBox(Box newBox) {
+            return new RuleFinding(probe, rule, criteria, level, impact, description, helpUrl, selector, html, messages,
+                    newBox);
+        }
+    }
 
     public record Tool(String name, String version) {}
 
@@ -224,6 +275,7 @@ public record AuditReport(
      * @param ratio ink against that ground
      * @param fixes colours that meet each missed level, re-measured in the page
      * @param unavailableFixes levels with no fix shown, and why
+     * @param box where the element sits on the evidence screenshot; null without one
      */
     public record ContrastFinding(
             String probe,
@@ -240,7 +292,14 @@ public record AuditReport(
             double requiredAaa,
             Exemption exemption,
             List<Fix> fixes,
-            List<UnavailableFix> unavailableFixes) {}
+            List<UnavailableFix> unavailableFixes,
+            Box box) {
+
+        public ContrastFinding withBox(Box newBox) {
+            return new ContrastFinding(probe, criteria, selector, text, fontSizePx, fontWeight, largeText, ink, ground,
+                    ratio, requiredAa, requiredAaa, exemption, fixes, unavailableFixes, newBox);
+        }
+    }
 
     /**
      * @param level "AA" or "AAA"
@@ -266,6 +325,7 @@ public record AuditReport(
         @JsonProperty("failed-verification") FAILED_VERIFICATION
     }
 
+    /** @param box where the element sits on the evidence screenshot; null without one */
     public record HumanReview(
             String probe,
             Caution reason,
@@ -276,7 +336,14 @@ public record AuditReport(
             double worstRatio,
             double bestRatio,
             double requiredAa,
-            double requiredAaa) {}
+            double requiredAaa,
+            Box box) {
+
+        public HumanReview withBox(Box newBox) {
+            return new HumanReview(probe, reason, selector, text, ink, worstGround, worstRatio, bestRatio, requiredAa,
+                    requiredAaa, newBox);
+        }
+    }
 
     public record NotTested(String probe, String selector, String text, SkipReason reason) {}
 }
