@@ -11,7 +11,8 @@
   <!--
     Self-test for the contrast probe. Each data-case element is deliberately broken and the
     probe must still report it. If any of these stops firing, the probe has regressed,
-    whatever else the scan says. Shipped in the jar so the CLI and service can run it too.
+    whatever else the scan says. The test suite runs it on every build. It ships in the jar
+    so the hosted service can run it at startup too, but nothing does that yet.
   -->
   <main>
     <p data-case="grey #777777 on white misses AA (4.48:1)"
