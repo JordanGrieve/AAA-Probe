@@ -42,6 +42,9 @@ Don't copy it.
 | Closest colour meeting a ratio, same hue | `ColourFix.closestMeeting(ink, alpha, ground, required)` | `fixes/ColourFix.java` |
 | One colour, same hue, meeting a ratio on several grounds at once | `ColourFix.closestMeetingAll(ink, List<Goal>)` (`closestMeeting` is this with one goal) | same |
 | Group failures for "what to fix first": axe rule groups, group ids, ranking | `FixGroups.ofAxe`, `contrastId`, `ranked` / `RANKING` (package-private) | `audit/FixGroups.java` |
+| A rule's plain-language explanation for a finding (`about`) | `RuleContent.about(ruleId)`; Probe's contrast rule is `RuleContent.CONTRAST_RULE` | `audit/RuleContent.java`, `content/rules.json` |
+| A report's WCAG 2.2 coverage section | `CoverageMap.of(report, axeRulesRun)` (`AxeAudit.run(page).rulesRun()` gives the map) | `audit/CoverageMap.java`, `content/wcag.json` |
+| axe tag → criterion (`wcag1410` → `1.4.10`), level | `AxeAudit.criteria`, `AxeAudit.level` (package-private) | `audit/AxeAudit.java` |
 
 The sRGB curve exists once, in `Srgb`, and `SrgbTest` checks that its two directions agree.
 Don't write `0.04045` or `2.4` anywhere else.
@@ -80,7 +83,7 @@ rather than paste them; there is no shared JS module yet, so raise it before cop
 | Enum → its JSON name | `FixtureCases.jsonName` | same |
 | The JSON mapper tests use | `FixtureCases.JSON` | same |
 | Run the whole app with real arguments, get its exit code | `ProbeApplicationTest.runApp(args...)` (with `OutputCaptureExtension` for stdout) | `test/.../ProbeApplicationTest.java` |
-| Hand-built reports and findings with known values | `Reports.report`, `grey777`, `ghost`, `overGradient`, `rule`, `withAxe` | `test/.../summary/Reports.java` |
+| Hand-built reports and findings with known values (with `about` and coverage filled in as the engine would) | `Reports.report`, `grey777`, `ghost`, `overGradient`, `rule`, `withAxe`, `CONTRAST` | `test/.../summary/Reports.java` |
 | Check a report's JSON against the contract | `ReportSchemaTest` (add a case there rather than a second validator) | `test/.../ReportSchemaTest.java` |
 | Standard checks for a measured case (worst/best ratio, AA/AAA, cautions, exemption) | `ContrastCaseChecks.check` | `test/.../probes/contrast/ContrastCaseChecks.java` |
 | Compare a screenshot pixel with a colour, allowing for JPEG error | `Pixels.near(rgb, expected)` | `test/.../browser/Pixels.java` |

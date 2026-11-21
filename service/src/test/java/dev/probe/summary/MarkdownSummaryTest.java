@@ -51,13 +51,15 @@ class MarkdownSummaryTest {
         assertThat(summary).contains(String.join("\n",
                 "#### What to fix first (5)",
                 "",
-                "1. Fix `image-alt` (1.1.1, A): 3 elements",
+                "1. Fix `image-alt` (1.1.1, A): 3 elements. Some images have no text alternative, so what they show or"
+                        + " do is lost to anyone who cannot see them.",
                 "2. Change `#777777` to `#767676` (verified, AA) or `#595959` (verified, AAA): clears 2 failures",
                 "3. `#888888` (AA): no single colour clears all 2 failures; no shared AA colour: no one colour meets it on"
                         + " every ground; no shared AAA colour: no one colour meets it on every ground. Each element's own"
                         + " fix is listed below.",
                 "4. Change `#9397ab` to `#abb0c4` (verified, AAA): clears 15 failures",
-                "5. Fix `button-name` (4.1.2, A): 1 element",
+                "5. Fix `button-name` (4.1.2, A): 1 element. Some buttons have no name, so assistive technology cannot"
+                        + " say what they do.",
                 "",
                 "Ranked by WCAG level, then by how many failures one change clears. Each shared colour was applied to"
                         + " every element in its group at once and measured again before it was listed."));
@@ -72,6 +74,32 @@ class MarkdownSummaryTest {
                 .withFixGroups(List.of(Reports.axeGroup("odd|rule", "1.1.1", "A", 2)));
 
         assertThat(render(FailOn.AAA, scanned(report))).contains("1. Fix `odd\\|rule` (1.1.1, A): 2 elements");
+    }
+
+    /**
+     * One line per page on how much of WCAG 2.2 automation reached: counts only, 4.1.1 (obsolete)
+     * left out. With axe's image-alt and identical-links-same-purpose added to contrast's two
+     * criteria, four are reached.
+     */
+    @Test
+    void saysHowManyCriteriaNeedAPerson() {
+        AuditReport contrastOnly = report(PAGE, List.of(grey777()), List.of(), List.of());
+        AuditReport withAxe = Reports.withAxe(contrastOnly,
+                List.of(Reports.rule("image-alt", "1.1.1", "A", "img", IMAGE_ALT_URL, List.of("m"))),
+                List.of(Reports.rule("identical-links-same-purpose", "2.4.9", "AAA", "a", IMAGE_ALT_URL, List.of())));
+
+        assertThat(render(FailOn.AAA, scanned(contrastOnly))).contains("\n\nAutomated checks cover 2 of 86 WCAG 2.2"
+                + " criteria at least in part; the other 84 need a person (see the report's coverage).\n");
+        assertThat(render(FailOn.AAA, scanned(withAxe))).contains("Automated checks cover 4 of 86 WCAG 2.2"
+                + " criteria at least in part; the other 82 need a person (see the report's coverage).");
+    }
+
+    /** A report from before coverage existed has none; the page still renders, without the line. */
+    @Test
+    void aReportWithoutCoverageSkipsTheLine() {
+        AuditReport report = report(PAGE, List.of(grey777()), List.of(), List.of()).withCoverage(null);
+
+        assertThat(render(FailOn.AAA, scanned(report))).doesNotContain("Automated checks cover").contains("Grey 777");
     }
 
     /** A report from before fix groups existed has none; the page still renders. */
@@ -145,7 +173,7 @@ class MarkdownSummaryTest {
         AuditReport base = report(PAGE, List.of(), List.of(), List.of());
         AuditReport ignored = new AuditReport(base.schemaVersion(), base.notice(), base.tool(), base.target(),
                 new AuditReport.Conditions("Chromium 140.0", 1280, 720, "light", false, "load event", 1, null),
-                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe(), base.fixGroups(), base.evidence());
+                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe(), base.fixGroups(), base.evidence(), base.coverage());
 
         assertThat(render(FailOn.AAA, scanned(ignored))).contains("light colour scheme (requested, but the page did not see it)");
     }
@@ -154,7 +182,7 @@ class MarkdownSummaryTest {
         AuditReport base = report(PAGE, List.of(), List.of(), List.of());
         return new AuditReport(base.schemaVersion(), base.notice(), base.tool(), base.target(),
                 new AuditReport.Conditions("Chromium 140.0", 1280, 720, "light", true, "load event, a scroll", 1, settled),
-                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe(), base.fixGroups(), base.evidence());
+                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe(), base.fixGroups(), base.evidence(), base.coverage());
     }
 
     @Test

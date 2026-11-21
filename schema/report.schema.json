@@ -18,7 +18,8 @@
     "limitations",
     "axe",
     "fixGroups",
-    "evidence"
+    "evidence",
+    "coverage"
   ],
   "properties": {
     "schemaVersion": {
@@ -109,6 +110,10 @@
           "type": "null"
         }
       ]
+    },
+    "coverage": {
+      "description": "Every WCAG 2.2 success criterion at the levels audited, and how far automated checks reached it on this page. Most criteria need a person: an automated scan covers only part of WCAG.",
+      "$ref": "#/$defs/coverage"
     }
   },
   "$defs": {
@@ -325,7 +330,8 @@
         "exemption",
         "fixes",
         "unavailableFixes",
-        "box"
+        "box",
+        "about"
       ],
       "properties": {
         "probe": {
@@ -413,6 +419,10 @@
         "box": {
           "description": "The element's place on the evidence screenshot, or null.",
           "$ref": "#/$defs/box"
+        },
+        "about": {
+          "description": "What the contrast rule means, in plain words, who it affects and who usually fixes it. An explanation, never a fix.",
+          "$ref": "#/$defs/about"
         }
       }
     },
@@ -480,7 +490,8 @@
         "bestRatio",
         "requiredAa",
         "requiredAaa",
-        "box"
+        "box",
+        "about"
       ],
       "properties": {
         "probe": {
@@ -528,6 +539,10 @@
         "box": {
           "description": "The element's place on the evidence screenshot, or null.",
           "$ref": "#/$defs/box"
+        },
+        "about": {
+          "description": "What the contrast rule means, in plain words, who it affects and who usually fixes it. An explanation, never a fix.",
+          "$ref": "#/$defs/about"
         }
       }
     },
@@ -640,7 +655,8 @@
         "selector",
         "html",
         "messages",
-        "box"
+        "box",
+        "about"
       ],
       "properties": {
         "probe": {
@@ -697,6 +713,10 @@
         "box": {
           "description": "The element's place on the evidence screenshot, or null.",
           "$ref": "#/$defs/box"
+        },
+        "about": {
+          "description": "What the rule means in Probe's own words, who it affects and who usually fixes it. An explanation, never a fix.",
+          "$ref": "#/$defs/about"
         }
       }
     },
@@ -713,7 +733,8 @@
         "selectors",
         "findings",
         "contrast",
-        "axeRule"
+        "axeRule",
+        "about"
       ],
       "properties": {
         "id": {
@@ -778,6 +799,10 @@
               "type": "null"
             }
           ]
+        },
+        "about": {
+          "description": "What the group's rule means, in plain words, who it affects and who usually fixes it. An explanation, never a fix: a contrast group's verified colour is in contrast.fixes.",
+          "$ref": "#/$defs/about"
         }
       }
     },
@@ -936,6 +961,135 @@
           "type": "null"
         }
       ]
+    },
+    "about": {
+      "description": "What a rule means, copied from Probe's rule content (content/rules.json) so the report stands alone. Written in Probe's own words. It explains the problem; it is never a fix.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule", "summary", "affects", "owners", "criteria"],
+      "properties": {
+        "rule": {
+          "description": "The rule's id: text-contrast for Probe's contrast probe, otherwise axe-core's rule id.",
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "description": "One plain sentence saying what is wrong, without WCAG jargon.",
+          "type": "string",
+          "minLength": 1
+        },
+        "affects": {
+          "description": "Who it affects, concretely, such as people using screen readers.",
+          "type": "string",
+          "minLength": 1
+        },
+        "owners": {
+          "description": "Who usually makes the change: design, development and/or content.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": ["design", "development", "content"]
+          }
+        },
+        "criteria": {
+          "description": "The WCAG success criteria the rule checks.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/criterion"
+          }
+        }
+      }
+    },
+    "criterion": {
+      "description": "A WCAG success criterion number, such as 1.4.3.",
+      "type": "string",
+      "pattern": "^[1-4]\\.[0-9]+\\.[0-9]+$"
+    },
+    "coverage": {
+      "description": "How far automated checks reached each WCAG 2.2 success criterion on this page.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["levels", "criteria"],
+      "properties": {
+        "levels": {
+          "description": "The WCAG levels audited. Probe always audits A, AA and AAA.",
+          "type": "array",
+          "items": {
+            "enum": ["A", "AA", "AAA"]
+          }
+        },
+        "criteria": {
+          "description": "Every WCAG 2.2 success criterion at those levels, in WCAG order, including 4.1.1, which WCAG 2.2 marks obsolete.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/criterionCoverage"
+          }
+        }
+      }
+    },
+    "criterionCoverage": {
+      "description": "One success criterion and how far automated checks reached it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["criterion", "name", "level", "status", "note", "rules", "failed", "needsHuman"],
+      "properties": {
+        "criterion": {
+          "description": "The criterion's number.",
+          "$ref": "#/$defs/criterion"
+        },
+        "name": {
+          "description": "The criterion's short name, such as Contrast (Minimum).",
+          "type": "string",
+          "minLength": 1
+        },
+        "level": {
+          "description": "The criterion's WCAG level.",
+          "enum": ["A", "AA", "AAA"]
+        },
+        "status": {
+          "description": "checked: automated checks cover most of what it asks, and the note says what a person still checks. partly-checked: automated checks find some failures, but a person must still test it. not-checked: only a person can test it (also used when its rules did not run on this page). obsolete: removed in WCAG 2.2 (4.1.1), nothing to check.",
+          "enum": ["checked", "partly-checked", "not-checked", "obsolete"]
+        },
+        "note": {
+          "description": "What a person still needs to check.",
+          "type": "string",
+          "minLength": 1
+        },
+        "rules": {
+          "description": "The rules that ran for this criterion on this page. Empty when none did.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/checkedBy"
+          }
+        },
+        "failed": {
+          "description": "Findings in failed and axe.failed against this criterion.",
+          "$ref": "#/$defs/count"
+        },
+        "needsHuman": {
+          "description": "Findings in needsHuman and axe.needsHuman against this criterion.",
+          "$ref": "#/$defs/count"
+        }
+      }
+    },
+    "checkedBy": {
+      "description": "One rule that ran for a criterion.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["probe", "rule"],
+      "properties": {
+        "probe": {
+          "description": "contrast (Probe's own probe) or axe (axe-core).",
+          "enum": ["contrast", "axe"]
+        },
+        "rule": {
+          "description": "The rule's id, as in about.rule.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
     }
   }
 }

@@ -6,6 +6,9 @@ import dev.probe.audit.AuditReport.Axe;
 import dev.probe.audit.AuditReport.Conditions;
 import dev.probe.audit.AuditReport.ContrastFinding;
 import dev.probe.audit.AuditReport.ContrastGroup;
+import dev.probe.audit.AuditReport.Coverage;
+import dev.probe.audit.AuditReport.CoverageStatus;
+import dev.probe.audit.AuditReport.CriterionCoverage;
 import dev.probe.audit.AuditReport.Fix;
 import dev.probe.audit.AuditReport.FixGroup;
 import dev.probe.audit.AuditReport.FixGroupKind;
@@ -100,6 +103,11 @@ public final class MarkdownSummary {
         lines.add(conditions(report.conditions()));
         settling(lines, report.conditions().settled());
         limitations(lines, report.limitations());
+        // A report written before coverage existed has none.
+        if (report.coverage() != null) {
+            lines.add("");
+            lines.add(coverage(report.coverage()));
+        }
         fixFirst(lines, report.fixGroups());
         failed(lines, report.failed());
         needsHuman(lines, report.needsHuman());
@@ -197,14 +205,36 @@ public final class MarkdownSummary {
         };
     }
 
-    /** "Fix `image-alt` (1.1.1, A): 3 elements". axe describes the problem; no fix is computed. */
+    /**
+     * "Fix `image-alt` (1.1.1, A): 3 elements. Some images have no text alternative, …". axe
+     * finds the problem and Probe's rule content says it in plain words; no fix is computed.
+     */
     private static String axeGroup(FixGroup group) {
         List<String> where = new ArrayList<>(group.criteria());
         if (group.level() != null) {
             where.add(group.level());
         }
-        return "Fix " + Markdown.code(group.axeRule().rule()) + " (" + Markdown.text(String.join(", ", where)) + "): "
-                + plural(group.count(), "element");
+        String line = "Fix " + Markdown.code(group.axeRule().rule()) + " (" + Markdown.text(String.join(", ", where))
+                + "): " + plural(group.count(), "element");
+        // A report written before rule content existed has no about.
+        return group.about() == null ? line : line + ". " + Markdown.escape(group.about().summary());
+    }
+
+    /**
+     * One line on how much of WCAG 2.2 automation reached, so nobody reads the lists above as
+     * the whole story. Counts, never a percentage or a score. 4.1.1, obsolete in WCAG 2.2, is
+     * left out of both numbers.
+     */
+    static String coverage(Coverage coverage) {
+        List<CriterionCoverage> current = coverage.criteria().stream()
+                .filter(c -> c.status() != CoverageStatus.OBSOLETE)
+                .toList();
+        long reached = current.stream()
+                .filter(c -> c.status() == CoverageStatus.CHECKED || c.status() == CoverageStatus.PARTLY_CHECKED)
+                .count();
+        return "Automated checks cover " + reached + " of " + current.size()
+                + " WCAG 2.2 criteria at least in part; the other " + (current.size() - reached)
+                + " need a person (see the report's coverage).";
     }
 
     private static void failed(List<String> lines, List<ContrastFinding> failed) {

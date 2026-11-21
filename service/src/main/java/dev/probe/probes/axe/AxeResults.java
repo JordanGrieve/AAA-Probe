@@ -7,6 +7,7 @@ import java.util.List;
  *
  * @param version the axe-core version that ran (must equal {@link AxeProbe#AXE_VERSION})
  * @param rulesRun how many rules ran, whatever their outcome
+ * @param ran every rule that ran, whatever its outcome, with its tags
  * @param violations rules that failed, each with the elements that failed it
  * @param incomplete rules axe could not decide on these elements; a person must judge
  * @param framesNotChecked frames axe could not be installed in, so their content was not checked
@@ -14,9 +15,17 @@ import java.util.List;
 public record AxeResults(
         String version,
         int rulesRun,
+        List<RanRule> ran,
         List<AxeRule> violations,
         List<AxeRule> incomplete,
         int framesNotChecked) {
+
+    /**
+     * A rule that ran, whatever its outcome.
+     *
+     * @param tags axe's tags, including the WCAG criteria and level, such as wcag111 and wcag2a
+     */
+    public record RanRule(String id, List<String> tags) {}
 
     /**
      * One axe rule's result.
@@ -38,6 +47,6 @@ public record AxeResults(
 
     /** The same results with the count of frames axe could not reach. */
     AxeResults withFramesNotChecked(int count) {
-        return new AxeResults(version, rulesRun, violations, incomplete, count);
+        return new AxeResults(version, rulesRun, ran, violations, incomplete, count);
     }
 }

@@ -42,10 +42,12 @@ public class PageAudit {
         PageSettler.Settled settled = settler.settle(page);
         // axe next, on the settled page: the contrast probe changes styles while it measures
         // (it restores them, but nothing is gained by running axe after it).
-        AuditReport.Axe axeResults = axe.run(page);
-        AuditReport report = contrast.run(page, requestedUrl).withAxe(axeResults).withSettled(settled);
+        AxeAudit.Run axeRun = axe.run(page);
+        AuditReport report = contrast.run(page, requestedUrl).withAxe(axeRun.axe()).withSettled(settled);
         // "What to fix first": the contrast groups and one group per failing axe rule, ranked together.
-        report = report.withFixGroups(FixGroups.ranked(report.fixGroups(), FixGroups.ofAxe(axeResults.failed())));
+        report = report.withFixGroups(FixGroups.ranked(report.fixGroups(), FixGroups.ofAxe(axeRun.axe().failed())));
+        // Every WCAG 2.2 criterion, with the rules that ran for it and what they found.
+        report = report.withCoverage(CoverageMap.of(report, axeRun.rulesRun()));
         // The screenshot comes last: the contrast probe has shown the text again, taken its fix
         // colours off and scrolled back to the top, so the image is the page as it was measured.
         return screenshot == null ? report : withEvidence(page, report, screenshot);

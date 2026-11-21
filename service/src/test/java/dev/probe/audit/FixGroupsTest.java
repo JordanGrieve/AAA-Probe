@@ -15,7 +15,8 @@ class FixGroupsTest {
 
     private static RuleFinding axe(String rule, String criterion, String level, String selector) {
         return new RuleFinding("axe", rule, List.of(criterion), level, "serious", "Rule " + rule,
-                "https://dequeuniversity.com/rules/axe/4.14/" + rule, selector, "<x>", List.of("m"), null);
+                "https://dequeuniversity.com/rules/axe/4.14/" + rule, selector, "<x>", List.of("m"), null,
+                RuleContent.about(rule));
     }
 
     /** axe reports one finding per element; the group is the rule, with every element that fails it. */
@@ -45,7 +46,7 @@ class FixGroupsTest {
         List<Integer> findings = IntStream.range(firstFinding, firstFinding + count).boxed().toList();
         ContrastGroup contrast = kind == FixGroupKind.CONTRAST ? new ContrastGroup("#777777", List.of(), List.of(), List.of()) : null;
         AxeRuleGroup rule = kind == FixGroupKind.AXE_RULE ? new AxeRuleGroup(id, "", "") : null;
-        return new FixGroup(id, kind, level, List.of(), count, List.of(), findings, contrast, rule);
+        return new FixGroup(id, kind, level, List.of(), count, List.of(), findings, contrast, rule, null);
     }
 
     /** Level A before AA before AAA, then most failures cleared, then contrast before axe, then list order. */
