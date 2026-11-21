@@ -24,7 +24,7 @@ public class PageLoader {
      * Set when the page is created, so it applies before first paint. The brief: "Set the theme
      * before first paint. Never flip it at runtime."
      */
-    public static final String COLOR_SCHEME = "light";
+    public static final ColorScheme COLOR_SCHEME = ColorScheme.LIGHT;
     public static final String WAITED_FOR = "load event";
 
     /**
@@ -53,7 +53,7 @@ public class PageLoader {
                 Browser browser = playwright.chromium().launch()) {
             Page page = browser.newPage(new Browser.NewPageOptions()
                     .setViewportSize(VIEWPORT_WIDTH, VIEWPORT_HEIGHT)
-                    .setColorScheme(ColorScheme.LIGHT));
+                    .setColorScheme(COLOR_SCHEME));
             page.navigate(url.toString());
             return work.apply(page);
         }

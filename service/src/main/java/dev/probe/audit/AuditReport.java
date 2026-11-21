@@ -34,12 +34,19 @@ public record AuditReport(
 
     public record Target(String requestedUrl, String finalUrl, String title, Instant scannedAt) {}
 
-    /** What the measurement depended on. The report states these so results can be reproduced. */
+    /**
+     * What the measurement depended on. The report states these so results can be reproduced.
+     *
+     * @param colorScheme the scheme requested before first paint: "light" or "dark"
+     * @param colorSchemeTookEffect whether the page itself saw that scheme, read back with
+     *     {@code matchMedia('(prefers-color-scheme: ...)')} after it loaded
+     */
     public record Conditions(
             String browser,
             int viewportWidth,
             int viewportHeight,
             String colorScheme,
+            boolean colorSchemeTookEffect,
             String waitedFor,
             int screenshots) {}
 

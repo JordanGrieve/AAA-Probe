@@ -25,6 +25,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import org.springframework.stereotype.Component;
@@ -96,6 +97,7 @@ public class ContrastAudit {
                 .map(s -> new NotTested(PROBE, s.selector(), s.text(), s.reason()))
                 .toList();
 
+        String colorScheme = PageLoader.COLOR_SCHEME.name().toLowerCase(Locale.ROOT);
         return new AuditReport(
                 NOTICE,
                 new Tool("probe", toolVersion()),
@@ -104,7 +106,8 @@ public class ContrastAudit {
                         "Chromium " + page.context().browser().version(),
                         report.conditions().viewportWidth(),
                         report.conditions().viewportHeight(),
-                        PageLoader.COLOR_SCHEME,
+                        colorScheme,
+                        colorSchemeTookEffect(page, colorScheme),
                         PageLoader.WAITED_FOR,
                         report.conditions().screenshots()),
                 new Summary(failed.size(), needsHuman.size(), exempt.size(), notTested.size(), fine),
@@ -113,6 +116,12 @@ public class ContrastAudit {
                 exempt,
                 notTested,
                 report.limitations());
+    }
+
+    /** Asks the page itself which scheme it sees, so the report does not just repeat the request. */
+    private static boolean colorSchemeTookEffect(Page page, String scheme) {
+        return Boolean.TRUE.equals(page.evaluate(
+                "scheme => matchMedia('(prefers-color-scheme: ' + scheme + ')').matches", scheme));
     }
 
     /** Why a person must judge this text, or null. Jordan's rule: opacity groups always go to a person. */

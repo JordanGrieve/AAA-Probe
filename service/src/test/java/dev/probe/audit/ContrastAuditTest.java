@@ -160,6 +160,7 @@ class ContrastAuditTest {
         assertThat(report.notice()).isEqualTo("An automated scan can't show a page is accessible. It shows what was measured.");
         assertThat(report.conditions().browser()).startsWith("Chromium ");
         assertThat(report.conditions().colorScheme()).isEqualTo("light");
+        assertThat(report.conditions().colorSchemeTookEffect()).as("the page saw prefers-color-scheme: light").isTrue();
         assertThat(report.target().title()).isEqualTo("Audit fixture");
     }
 
