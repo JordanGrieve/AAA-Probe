@@ -2,12 +2,15 @@
 
 // The whole viewer: opening files, the page list and the report. Everything happens in this
 // browser tab; files are read with the File API and never sent anywhere.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { EXAMPLE_NAMES, examplePages } from "@/lib/example";
 import { buildSet, type InputFile } from "@/lib/files";
+import { findByAnchor } from "@/lib/findings";
+import { fragmentOf, parseViewState, serializeViewState, type ViewState } from "@/lib/url-state";
 import { pageLabel, type ViewPage } from "@/lib/view-page";
 import { OpenPanel } from "./OpenPanel";
 import { ReportView } from "./ReportView";
+import { replaceAddress, useAddress } from "./useAddress";
 
 interface Props {
   /** Open the bundled example reports at first. */
@@ -83,11 +86,28 @@ export function Viewer({ example, examplePage }: Props) {
     show(examplePages(), []);
   }
 
-  const page = pages?.[selected] ?? null;
+  // The filters, tab and open finding come from the address (lib/url-state.ts).
+  const address = useAddress();
+  const view = useMemo(() => parseViewState(address.search), [address.search]);
+  const fragment = fragmentOf(address.hash);
+  function changeView(next: ViewState) {
+    replaceAddress(serializeViewState(next), window.location.hash);
+  }
+
+  // A link to a finding on another of the opened pages shows that page.
+  const linkedPage = fragment === null || pages === null ? -1 : pages.findIndex((p) => p.report !== null && findByAnchor(p.report, fragment) !== null);
+  const shown = linkedPage >= 0 ? linkedPage : selected;
+  const page = pages?.[shown] ?? null;
+
+  function choosePage(index: number) {
+    setSelected(index);
+    // A finding left open from the last page would otherwise keep that page showing.
+    if (linkedPage >= 0) replaceAddress(window.location.search, "");
+  }
 
   return (
     <>
-      <h1>{example ? "Example report" : "Probe report viewer"}</h1>
+      <h1 className="print-hidden">{example ? "Example report" : "Probe report viewer"}</h1>
       <OpenPanel onFiles={openFiles} onExample={openExample} onError={(message) => show([], [message])} />
 
       <p role="status" className="visually-hidden">
@@ -112,8 +132,8 @@ export function Viewer({ example, examplePage }: Props) {
               <li key={p.key}>
                 <button
                   type="button"
-                  aria-current={index === selected ? "true" : undefined}
-                  onClick={() => setSelected(index)}
+                  aria-current={index === shown ? "true" : undefined}
+                  onClick={() => choosePage(index)}
                 >
                   {pageLabel(p)}
                 </button>
@@ -124,7 +144,16 @@ export function Viewer({ example, examplePage }: Props) {
         </nav>
       )}
 
-      {page !== null && <ReportView key={page.key} page={page} headingRef={reportHeading} />}
+      {page !== null && (
+        <ReportView
+          key={page.key}
+          page={page}
+          headingRef={reportHeading}
+          view={view}
+          onViewChange={changeView}
+          fragment={fragment}
+        />
+      )}
     </>
   );
 }

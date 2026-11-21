@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { strToU8, zipSync } from "fflate";
+import { findingKey, type AnyFinding } from "../../src/lib/finding-key";
 import { fixtureBytes, fixtureJson } from "../fixtures";
 import { bannedWordsIn } from "../wording";
 
@@ -26,6 +27,11 @@ async function canvasPixel(canvas: Locator, x: number, y: number): Promise<strin
   );
   expect(rgb, "canvas pixel").not.toBeNull();
   return hex(rgb as [number, number, number]);
+}
+
+/** A finding's row in the findings list, found by its key (lib/finding-key.ts). */
+function row(page: Page, finding: AnyFinding): Locator {
+  return page.locator(`.finding[data-key=${JSON.stringify(findingKey(finding))}]`);
 }
 
 async function showPage(page: Page, title: string) {
@@ -75,7 +81,15 @@ test.describe("start page", () => {
     await expect(page.locator("#report-heading")).toBeFocused();
     await expect(page.locator("#report-heading")).toHaveText("Report: Fix groups fixture");
 
-    // Then on to the first group's list of members, which opens with Enter, and its copy button.
+    // Then the print button, the links to each part of the report, and on to the first group's
+    // list of members, which opens with Enter, and its copy button.
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Print or save as PDF" })).toBeFocused();
+    const nav = page.getByRole("navigation", { name: "In this report" });
+    for (const name of ["How the page was scanned", "What to fix first", "Findings", "Coverage"]) {
+      await page.keyboard.press("Tab");
+      await expect(nav.getByRole("link", { name })).toBeFocused();
+    }
     await page.keyboard.press("Tab");
     await expect(page.locator("details.members summary").first()).toBeFocused();
     await page.keyboard.press("Enter");
@@ -157,7 +171,7 @@ test.describe("example report", () => {
     for (const [index, finding] of report.failed.entries()) {
       const box = finding.box;
       expect(box, `failed[${index}].box`).not.toBeNull();
-      const item = page.locator(`#finding-failed-${index + 1}`);
+      const item = row(page, finding);
       await item.scrollIntoViewIfNeeded();
       const image = await item.locator(".crop-image").boundingBox();
       const outline = await item.getByTestId("crop-outline").boundingBox();
@@ -240,7 +254,7 @@ test.describe("opening files", () => {
       "Reveal on scroll",
     ]);
     await expect(page.locator("#report-heading")).toBeFocused();
-    await expect(page.locator("#finding-failed-1 .crop-image")).toBeVisible();
+    await expect(row(page, audit.failed[0]!).locator(".crop-image")).toBeVisible();
 
     await list.getByRole("button", { name: "Not scanned: http://127.0.0.1:59999/" }).click();
     await expect(page.locator(".report")).toContainText("exit code 3");
@@ -256,7 +270,7 @@ test.describe("opening files", () => {
     });
     await expect(page.locator("#report-heading")).toHaveText("Report: Reveal on scroll");
     await expect(page.locator(".report .problem").first()).toContainText("names its screenshot reveal.jpg");
-    await expect(page.locator("#finding-failed-1 .crop-note")).toHaveText(/No crop: the screenshot \(reveal\.jpg\) wasn.t opened/);
+    await expect(row(page, fixtureJson("reveal").failed[0]!).locator(".crop-note")).toHaveText(/No crop: the screenshot \(reveal\.jpg\) wasn.t opened/);
   });
 
   test("refuses a report from a newer Probe with a clear message", async ({ page }) => {

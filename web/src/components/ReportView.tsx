@@ -1,20 +1,35 @@
+"use client";
+
 // One page's report: the overview (what was scanned and how, the three counts, what to fix
-// first) and the findings under it. No verdict words (HANDOFF §10; tests/wording.ts lists them).
-import type { RefObject } from "react";
+// first), the findings, the coverage table, and the finding detail when the address names one
+// (#finding-<key>). No verdict words (HANDOFF §10; tests/wording.ts lists them).
+//
+// While a finding is open, the rest of the report is hidden on screen only (screen-hidden), so
+// printing always gives the whole report and never the detail on its own.
+import { useEffect, useRef, type RefObject } from "react";
 import { countsFor, groupViews, type Counts, type GroupView } from "@/lib/derive";
+import { findByAnchor } from "@/lib/findings";
+import { printMarginCss } from "@/lib/print";
 import type { Report } from "@/lib/report";
+import type { ViewState } from "@/lib/url-state";
 import type { ViewPage } from "@/lib/view-page";
 import { criterionLabel, formatScanDate, limitationText, plural } from "@/lib/words";
 import { CopyButton } from "./CopyButton";
-import { Findings } from "./Findings";
+import { Coverage } from "./Coverage";
+import { FindingDetail } from "./FindingDetail";
+import { Findings, rowLinkId } from "./Findings";
 import { Swatch } from "./Swatch";
 
 interface Props {
   page: ViewPage;
   headingRef: RefObject<HTMLHeadingElement | null>;
+  view: ViewState;
+  onViewChange: (next: ViewState) => void;
+  /** The address's fragment without the #, or null. */
+  fragment: string | null;
 }
 
-export function ReportView({ page, headingRef }: Props) {
+export function ReportView({ page, headingRef, view, onViewChange, fragment }: Props) {
   if (page.unscanned !== null) {
     return (
       <article className="report" aria-labelledby="report-heading">
@@ -39,13 +54,74 @@ export function ReportView({ page, headingRef }: Props) {
       </article>
     );
   }
-  const report = page.report;
+  return (
+    <LoadedReport
+      report={page.report}
+      page={page}
+      headingRef={headingRef}
+      view={view}
+      onViewChange={onViewChange}
+      fragment={fragment}
+    />
+  );
+}
+
+function LoadedReport({ report, page, headingRef, view, onViewChange, fragment }: Props & { report: Report }) {
+  const open = fragment === null ? null : findByAnchor(report, fragment);
+  const openAnchor = open?.anchor ?? null;
+  const detailHeading = useRef<HTMLHeadingElement>(null);
+  const lastOpen = useRef<string | null>(null);
+
+  // Opening a finding moves focus to its heading; closing it returns focus to its row's link.
+  useEffect(() => {
+    if (openAnchor !== null) {
+      lastOpen.current = openAnchor;
+      detailHeading.current?.focus();
+      return;
+    }
+    const previous = lastOpen.current;
+    lastOpen.current = null;
+    if (previous === null) return;
+    const link = document.getElementById(rowLinkId(previous));
+    if (link !== null && link.offsetParent !== null) {
+      link.focus();
+    } else {
+      document.getElementById("findings-heading")?.focus();
+    }
+  }, [openAnchor]);
+
+  // Closed <details> don't print their contents: open them for printing, then put them back.
+  useEffect(() => {
+    let opened: HTMLDetailsElement[] = [];
+    const before = () => {
+      opened = Array.from(document.querySelectorAll<HTMLDetailsElement>(".report details:not([open])"));
+      opened.forEach((d) => (d.open = true));
+    };
+    const after = () => {
+      opened.forEach((d) => (d.open = false));
+      opened = [];
+    };
+    window.addEventListener("beforeprint", before);
+    window.addEventListener("afterprint", after);
+    return () => {
+      window.removeEventListener("beforeprint", before);
+      window.removeEventListener("afterprint", after);
+    };
+  }, []);
+
   const title = report.target.title.trim() === "" ? report.target.finalUrl : report.target.title;
   return (
     <article className="report" aria-labelledby="report-heading">
+      {/* The printed sheets' running header and footer (lib/print.ts escapes the report's text). */}
+      <style>{printMarginCss(report.target.finalUrl, report.target.scannedAt)}</style>
       <h2 id="report-heading" ref={headingRef} tabIndex={-1}>
         Report: {title}
       </h2>
+      <p className="screen-only">
+        <button type="button" className="button" onClick={() => window.print()}>
+          Print or save as PDF
+        </button>
+      </p>
       <p className="notice">{report.notice}</p>
       <dl className="facts">
         <div>
@@ -70,10 +146,31 @@ export function ReportView({ page, headingRef }: Props) {
         </div>
       </dl>
 
-      <Conditions report={report} />
-      <CountCards counts={countsFor(report)} />
-      <FixFirst report={report} />
-      <Findings report={report} page={page} />
+      {open !== null && <FindingDetail entry={open} report={report} imageUrl={page.imageUrl} headingRef={detailHeading} />}
+
+      <div className={open !== null ? "screen-hidden" : undefined} data-testid="report-body">
+        <nav className="report-nav screen-only" aria-label="In this report">
+          <ul>
+            <li>
+              <a href="#conditions-heading">How the page was scanned</a>
+            </li>
+            <li>
+              <a href="#fix-first-heading">What to fix first</a>
+            </li>
+            <li>
+              <a href="#findings">Findings</a>
+            </li>
+            <li>
+              <a href="#coverage">Coverage</a>
+            </li>
+          </ul>
+        </nav>
+        <Conditions report={report} />
+        <CountCards counts={countsFor(report)} />
+        <FixFirst report={report} />
+        <Findings report={report} page={page} view={view} onViewChange={onViewChange} />
+        <Coverage coverage={report.coverage} filters={view.coverage} onChange={(coverage) => onViewChange({ ...view, coverage })} />
+      </div>
     </article>
   );
 }

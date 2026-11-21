@@ -184,8 +184,3 @@ function memberFinding<T extends ContrastFinding | RuleFinding>(list: T[], index
   }
   return finding;
 }
-
-/** A finding's key within a report, used for element ids and React keys. */
-export function findingId(list: "failed" | "needs-human" | "not-tested" | "exempt" | "axe-failed" | "axe-needs-human", index: number): string {
-  return `finding-${list}-${index + 1}`;
-}

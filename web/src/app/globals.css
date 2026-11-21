@@ -495,6 +495,222 @@ input[type="file"]::file-selector-button {
   font-size: 0.95rem;
 }
 
+/* Shown on screen only, in print only, or hidden on screen while kept for print. */
+.print-only {
+  display: none;
+}
+
+@media screen {
+  .screen-hidden {
+    display: none !important;
+  }
+}
+
+/* In-report links to each part. */
+.report-nav ul {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}
+
+.report-nav a {
+  display: inline-block;
+  padding: 0.5rem 0;
+}
+
+/* Filters: labelled selects side by side, stacking on narrow windows. */
+.filters {
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  padding: 0 var(--space);
+  margin-bottom: var(--space);
+}
+
+.filters h4 {
+  margin-top: 0.75rem;
+}
+
+.filter-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem var(--space);
+  margin-bottom: var(--space);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.field label {
+  font-weight: 600;
+}
+
+select {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  padding: 0.5rem;
+  min-height: 44px;
+  max-width: 100%;
+}
+
+.filter-status {
+  font-weight: 600;
+}
+
+/* Tabs: the selected one has a thick top and side border, bold text and no bottom border, so
+   it joins its panel. Not colour alone. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  border-bottom: 2px solid var(--border);
+}
+
+.tab {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+  padding: 0.5rem 1rem;
+  min-height: 44px;
+  cursor: pointer;
+  margin-bottom: -2px;
+}
+
+.tab[aria-selected="true"] {
+  background: var(--bg);
+  border-width: 4px 4px 0;
+  font-weight: 700;
+  padding-bottom: calc(0.5rem + 2px);
+}
+
+.tab-panel {
+  padding-top: var(--space);
+}
+
+.tab-panel:focus-visible {
+  outline-offset: 4px;
+}
+
+.finding-meta {
+  color: var(--muted);
+}
+
+.reason-group {
+  border-top: 2px solid var(--border);
+}
+
+.not-tested-items {
+  padding-left: 1.5rem;
+}
+
+.row-link a {
+  display: inline-block;
+  padding: 0.5rem 0;
+  font-weight: 600;
+}
+
+/* The finding detail. */
+.detail {
+  border-top: 4px solid var(--border);
+  margin-top: 1.5rem;
+}
+
+.detail h3:focus {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.back-link {
+  display: inline-block;
+  padding: 0.5rem 0;
+  margin-top: 0.75rem;
+}
+
+.method-note {
+  font-weight: 600;
+}
+
+.share-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+/* The coverage table: wide, so it scrolls sideways in its own box on narrow windows. */
+.coverage-summary {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  margin-bottom: var(--space);
+}
+
+.coverage-table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 48rem;
+}
+
+.coverage-table caption {
+  text-align: left;
+  font-weight: 700;
+  padding: 0.5rem 0;
+}
+
+.coverage-table th,
+.coverage-table td {
+  border: 1px solid var(--border);
+  padding: 0.5rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.coverage-table thead th {
+  background: var(--panel);
+}
+
+.coverage-table .col-criterion {
+  width: 13rem;
+}
+
+.coverage-table .col-level {
+  width: 4.5rem;
+}
+
+.coverage-table .col-status {
+  width: 9rem;
+}
+
+.coverage-table .col-rules {
+  width: 24%;
+}
+
+.coverage-table .col-findings {
+  width: 9rem;
+}
+
+.coverage-table td,
+.coverage-table th {
+  overflow-wrap: break-word;
+}
+
+.coverage-table ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
 @media (max-width: 30rem) {
   .facts > div,
   .facts.compact > div {
@@ -510,5 +726,148 @@ input[type="file"]::file-selector-button {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Print and Save as PDF: the report as a document to send on. Every tab's findings print one
+ * after another, whatever tab or filter is showing on screen; controls are left out; links
+ * print their address. The running header and footer (the page's URL, the scan date and the
+ * sheet number) come from lib/print.ts.
+ */
+@page {
+  size: A4;
+  margin: 18mm 14mm 20mm;
+}
+
+@media print {
+  html {
+    font-size: 10.5pt;
+  }
+
+  main {
+    max-width: none;
+    padding: 0;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  /* Controls and the viewer's own furniture. */
+  .screen-only,
+  .print-hidden,
+  .skip-link,
+  .site-header,
+  .site-footer,
+  .open-panel,
+  .page-list,
+  .notes,
+  button,
+  select,
+  .copy,
+  [role="tablist"] {
+    display: none !important;
+  }
+
+  .report {
+    margin-top: 0;
+    border-top: none;
+  }
+
+  /* Backgrounds that carry meaning (the notice, colour chips) print as shown. */
+  .notice,
+  .chip,
+  .crop,
+  .swatch-canvas {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  /* Links to other sites print where they go. */
+  a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    overflow-wrap: anywhere;
+  }
+
+  /* Closed <details> print their contents too (Chromium; other browsers are opened by script). */
+  details::details-content {
+    content-visibility: visible;
+    display: block;
+  }
+
+  /* Keep each finding, group, card and table row on one sheet where it fits. */
+  .finding,
+  .fix-group,
+  .count-card,
+  .reason-group,
+  .crop,
+  .facts > div,
+  .coverage-table tr {
+    break-inside: avoid;
+  }
+
+  h2,
+  h3,
+  h4,
+  h5 {
+    break-after: avoid;
+  }
+
+  /* Each part of the report starts a new sheet. */
+  #findings,
+  #coverage {
+    break-before: page;
+  }
+
+  .tab-panel + .tab-panel {
+    break-before: page;
+  }
+
+  .tab-panel {
+    padding-top: 0;
+  }
+
+  .table-scroll {
+    overflow: visible;
+  }
+
+  .coverage-table {
+    min-width: 0;
+    font-size: 8.5pt;
+    table-layout: fixed;
+  }
+
+  .coverage-table th,
+  .coverage-table td {
+    padding: 0.25rem 0.35rem;
+  }
+
+  .coverage-table .col-criterion {
+    width: 18%;
+  }
+
+  .coverage-table .col-level {
+    width: 6%;
+  }
+
+  .coverage-table .col-status {
+    width: 11%;
+  }
+
+  .coverage-table .col-rules {
+    width: 20%;
+  }
+
+  .coverage-table .col-findings {
+    width: 11%;
+  }
+
+  .coverage-table thead {
+    display: table-header-group;
+  }
+
+  .crop-frame {
+    max-width: 120mm !important;
   }
 }

@@ -89,8 +89,11 @@ jobs:
           echo "::error::The viewer did not start"
           exit 1
 
-      # The Probe Action from this same commit. The start page, and each bundled example
-      # report open in the viewer: together they show every kind of finding the viewer draws.
+      # The Probe Action from this same commit. The start page, each bundled example report open
+      # in the viewer, each findings tab, filtered views, the coverage table one status at a time
+      # (the whole table is longer than Probe's screenshot budget for one page), and a finding
+      # detail of each kind (failed contrast, contrast for a person, exempt, axe-core failed and
+      # needing a person). Together they show everything the viewer draws.
       - name: Audit the viewer with Probe at AAA
         uses: ./
         with:
@@ -100,5 +103,19 @@ jobs:
             http://127.0.0.1:8000/example/audit/
             http://127.0.0.1:8000/example/axe/
             http://127.0.0.1:8000/example/reveal/
+            http://127.0.0.1:8000/example/fix-groups/?cstatus=obsolete
+            http://127.0.0.1:8000/example/audit/?tab=needs-human
+            http://127.0.0.1:8000/example/audit/?tab=not-tested
+            http://127.0.0.1:8000/example/axe/?owner=content&level=A
+            http://127.0.0.1:8000/example/axe/?cstatus=obsolete
+            http://127.0.0.1:8000/example/audit/?cstatus=checked
+            http://127.0.0.1:8000/example/audit/?cstatus=partly-checked
+            http://127.0.0.1:8000/example/audit/?cstatus=not-checked&clevel=AA
+            http://127.0.0.1:8000/example/audit/#finding-text-contrast%7Chtml%20%3E%20body%20%3E%20p%3Anth-of-type(1)
+            http://127.0.0.1:8000/example/audit/#finding-text-contrast%7Chtml%20%3E%20body%20%3E%20div%3Anth-of-type(1)%20%3E%20p
+            http://127.0.0.1:8000/example/audit/#finding-text-contrast%7Chtml%20%3E%20body%20%3E%20p%3Anth-of-type(7)%20%3E%20span
+            http://127.0.0.1:8000/example/audit/#finding-text-contrast%7Chtml%20%3E%20body%20%3E%20button
+            http://127.0.0.1:8000/example/axe/#finding-button-name%7Cbutton
+            http://127.0.0.1:8000/example/axe/#finding-identical-links-same-purpose%7Ca%5Bdata-expect-rule%3D%22identical-links-same-purpose%22%5D
           fail-on: AAA
           artifact-name: probe-viewer-self-audit

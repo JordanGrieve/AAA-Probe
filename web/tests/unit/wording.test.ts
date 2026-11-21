@@ -40,6 +40,13 @@ describe("wording", () => {
     expect(bannedWordsIn("Get the AAA badge", false)).toHaveLength(1);
   });
 
+  it("allows WCAG's own criterion names and wording, and nothing around them", () => {
+    expect(bannedWordsIn("3.3.8 Accessible Authentication (Minimum)", true)).toEqual([]);
+    expect(bannedWordsIn("a person must zoom text to 200% and check", true)).toEqual([]);
+    expect(bannedWordsIn("Accessible Authentication: this page is accessible", true)).toHaveLength(1);
+    expect(bannedWordsIn("Zoom: 200% of criteria", true)).toHaveLength(1);
+  });
+
   it("allows the report's own notice, which says a scan can't show a page is accessible", () => {
     expect(bannedWordsIn("An automated scan can't show a page is accessible. It shows what was measured.", true)).toEqual([]);
   });
