@@ -1,44 +1,12 @@
 package dev.probe.probes.contrast;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.within;
 
-import dev.probe.probes.contrast.InkReport.Rgba;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/** Known WCAG values, worked out by hand from the formula. */
+/** The WCAG text rules: when a requirement is met, and what counts as large text. */
 class ContrastMathTest {
-
-    private static double ratio(int ink, int ground) {
-        return ContrastMath.ratio(ContrastMath.luminance(ink), ContrastMath.luminance(ground));
-    }
-
-    /** @CsvSource gives each row as the method's arguments; 0x prefixes write hex numbers. */
-    @ParameterizedTest(name = "{0} on {1} is {2}:1")
-    @CsvSource({
-        "0x000000, 0xffffff, 21.0",
-        "0xffffff, 0x000000, 21.0",
-        "0x777777, 0xffffff, 4.478",
-        "0x767676, 0xffffff, 4.542",
-        "0x5a5a5a, 0xffffff, 6.897",
-        "0x949494, 0xffffff, 3.033",
-        "0x336699, 0x336699, 1.0",
-    })
-    void ratiosMatchTheWcagFormula(String ink, String ground, double expected) {
-        assertThat(ratio(Integer.decode(ink), Integer.decode(ground))).isCloseTo(expected, within(0.001));
-    }
-
-    @ParameterizedTest(name = "alpha {0} black over white is {1}:1")
-    @CsvSource({
-        "1.0, 21.0",
-        "0.0, 1.0",
-        "0.5, 3.977",
-    })
-    void translucentInkIsBlendedWithTheGroundFirst(double alpha, double expected) {
-        double ink = ContrastMath.compositeLuminance(new Rgba(0, 0, 0, alpha), 0xffffff);
-        assertThat(ContrastMath.ratio(ink, ContrastMath.luminance(0xffffff))).isCloseTo(expected, within(0.001));
-    }
 
     /** WCAG says "at least": exactly 4.5 meets 4.5, and 4.4999 does not round up to it. */
     @ParameterizedTest(name = "{1}:1 against {0}:1 required, met={2}")

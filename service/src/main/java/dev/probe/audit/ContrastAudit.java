@@ -19,7 +19,6 @@ import dev.probe.probes.contrast.ContrastProbe;
 import dev.probe.probes.contrast.ContrastReport;
 import dev.probe.probes.contrast.ContrastReport.TextContrast;
 import dev.probe.probes.contrast.InkReport.InkOverride;
-import dev.probe.probes.contrast.InkReport.Rgba;
 import java.net.URI;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -215,8 +214,8 @@ public class ContrastAudit {
                 text.fontSizePx(),
                 text.fontWeight(),
                 text.largeText(),
-                hex(text.ink()),
-                hex(text.worstGround()),
+                text.ink().hex(),
+                text.worstGround().hex(),
                 text.worstRatio(),
                 text.aa().required(),
                 text.aaa().required(),
@@ -231,21 +230,12 @@ public class ContrastAudit {
                 reason,
                 text.selector(),
                 text.text(),
-                hex(text.ink()),
-                hex(text.worstGround()),
+                text.ink().hex(),
+                text.worstGround().hex(),
                 text.worstRatio(),
                 text.bestRatio(),
                 text.aa().required(),
                 text.aaa().required());
-    }
-
-    /** #rrggbb, or #rrggbbaa when the colour is translucent. */
-    static String hex(Rgba colour) {
-        String rgb = String.format("#%06x", colour.rgb());
-        if (colour.alpha() >= 1) {
-            return rgb;
-        }
-        return rgb + String.format("%02x", (int) Math.round(colour.alpha() * 255));
     }
 
     /** The jar's version from its manifest; "dev" when running from source (tests, IDE). */

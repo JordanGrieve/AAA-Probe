@@ -1,7 +1,7 @@
 package dev.probe.probes.contrast;
 
 import dev.probe.probes.contrast.InkReport.Limitation;
-import dev.probe.probes.contrast.InkReport.Rgba;
+import dev.probe.colour.Rgba;
 import dev.probe.probes.contrast.InkReport.SkippedText;
 import java.util.List;
 

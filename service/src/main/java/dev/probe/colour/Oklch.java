@@ -1,4 +1,4 @@
-package dev.probe.fixes;
+package dev.probe.colour;
 
 /**
  * A colour in OKLCH: perceptual lightness L (0 to 1), chroma C (0 up to about 0.37 in sRGB)
@@ -7,7 +7,7 @@ package dev.probe.fixes;
  *
  * <p>Conversions follow Björn Ottosson's OKLab definition (https://bottosson.github.io/posts/oklab/).
  */
-record Oklch(double l, double c, double h) {
+public record Oklch(double l, double c, double h) {
 
     /** How far outside 0 to 1 a linear channel may stray and still count as in gamut. */
     private static final double GAMUT_EPSILON = 1e-6;
@@ -18,10 +18,11 @@ record Oklch(double l, double c, double h) {
      */
     private static final double ACHROMATIC = 0.0005;
 
-    static Oklch fromRgb(int rgb) {
-        double r = toLinear(((rgb >> 16) & 0xff) / 255.0);
-        double g = toLinear(((rgb >> 8) & 0xff) / 255.0);
-        double b = toLinear((rgb & 0xff) / 255.0);
+    /** From an opaque colour, 0xRRGGBB. */
+    public static Oklch fromRgb(int rgb) {
+        double r = Srgb.toLinear(((rgb >> 16) & 0xff) / 255.0);
+        double g = Srgb.toLinear(((rgb >> 8) & 0xff) / 255.0);
+        double b = Srgb.toLinear((rgb & 0xff) / 255.0);
 
         double l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
         double m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
@@ -44,7 +45,7 @@ record Oklch(double l, double c, double h) {
      * Converts to 8-bit sRGB. If the colour lies outside sRGB, chroma is reduced at the same
      * lightness and hue until it fits, rather than clipping channels (which shifts lightness).
      */
-    int toRgb() {
+    public int toRgb() {
         double low = 0;
         double high = c;
         if (linearRgb(l, c, h) != null) {
@@ -93,11 +94,6 @@ record Oklch(double l, double c, double h) {
 
     private static int to8Bit(double linear) {
         double clamped = Math.min(1, Math.max(0, linear));
-        double encoded = clamped <= 0.0031308 ? 12.92 * clamped : 1.055 * Math.pow(clamped, 1 / 2.4) - 0.055;
-        return (int) Math.round(encoded * 255);
-    }
-
-    private static double toLinear(double encoded) {
-        return encoded <= 0.04045 ? encoded / 12.92 : Math.pow((encoded + 0.055) / 1.055, 2.4);
+        return (int) Math.round(Srgb.toEncoded(clamped) * 255);
     }
 }

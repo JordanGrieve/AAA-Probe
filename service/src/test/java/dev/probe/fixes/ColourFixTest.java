@@ -3,6 +3,7 @@ package dev.probe.fixes;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
+import dev.probe.colour.Oklch;
 import dev.probe.fixes.ColourFix.Proposal;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

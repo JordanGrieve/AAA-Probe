@@ -1,6 +1,7 @@
 package dev.probe.probes.contrast;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import dev.probe.colour.Rgba;
 import java.util.List;
 
 /**
@@ -30,19 +31,6 @@ public record InkReport(List<TextInk> texts, List<SkippedText> skipped, List<Lim
             Rgba ink,
             Exemption exemption,
             List<Caution> cautions) {}
-
-    /** An sRGB colour: channels 0 to 255, alpha 0 to 1. */
-    public record Rgba(int r, int g, int b, double alpha) {
-
-        public static Rgba opaque(int rgb) {
-            return new Rgba((rgb >> 16) & 0xff, (rgb >> 8) & 0xff, rgb & 0xff, 1);
-        }
-
-        /** The colour without alpha, as 0xRRGGBB. */
-        public int rgb() {
-            return (r << 16) | (g << 8) | b;
-        }
-    }
 
     /** A style to apply to one element while re-measuring, e.g. a proposed fix. */
     public record InkOverride(String selector, String property, String value) {}

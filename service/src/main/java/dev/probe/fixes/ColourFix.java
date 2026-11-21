@@ -1,7 +1,8 @@
 package dev.probe.fixes;
 
-import dev.probe.probes.contrast.ContrastMath;
-import dev.probe.probes.contrast.InkReport.Rgba;
+import dev.probe.colour.Contrast;
+import dev.probe.colour.Oklch;
+import dev.probe.colour.Rgba;
 import java.util.Optional;
 
 /**
@@ -24,7 +25,7 @@ public final class ColourFix {
     public record Proposal(int rgb, double ratio) {
 
         public String hex() {
-            return String.format("#%06x", rgb);
+            return Rgba.opaque(rgb).hex();
         }
     }
 
@@ -99,9 +100,8 @@ public final class ColourFix {
         }
 
         private double ratio(int rgb) {
-            Rgba painted = new Rgba((rgb >> 16) & 0xff, (rgb >> 8) & 0xff, rgb & 0xff, alpha);
-            return ContrastMath.ratio(
-                    ContrastMath.compositeLuminance(painted, groundRgb), ContrastMath.luminance(groundRgb));
+            Rgba painted = Rgba.opaque(rgb).withAlpha(alpha);
+            return Contrast.ratio(Contrast.compositeLuminance(painted, groundRgb), Contrast.luminance(groundRgb));
         }
 
         private Proposal proposal(int rgb) {

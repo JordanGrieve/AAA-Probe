@@ -1,7 +1,8 @@
 package dev.probe.probes.contrast;
 
+import dev.probe.colour.Contrast;
+import dev.probe.colour.Rgba;
 import dev.probe.probes.contrast.GlyphBox.Rect;
-import dev.probe.probes.contrast.InkReport.Rgba;
 import java.awt.image.BufferedImage;
 import java.util.HashMap;
 import java.util.List;
@@ -43,7 +44,7 @@ final class GroundSampler {
                 for (int x = x0; x <= x1; x++) {
                     int rgb = screenshot.getRGB(x, y) & 0xffffff;
                     double ratio = ratioByColour.computeIfAbsent(rgb,
-                            c -> ContrastMath.ratio(ContrastMath.compositeLuminance(ink, c), ContrastMath.luminance(c)));
+                            c -> Contrast.ratio(Contrast.compositeLuminance(ink, c), Contrast.luminance(c)));
                     pixels++;
                     if (ratio < worst) {
                         worst = ratio;
