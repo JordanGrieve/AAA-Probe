@@ -1,13 +1,14 @@
-# Probe as a GitHub Action: measures text contrast on your pages against WCAG 2.2 AA and AAA,
-# in a real Chromium, and lists a verified colour fix for each failure.
+# Probe as a GitHub Action: checks your pages against WCAG 2.2 at A, AA and AAA in a real
+# Chromium. It measures text contrast itself, with a verified colour fix for each failure, and
+# runs axe-core for the other rules.
 #
 # A composite action: its steps run on your runner itself, so it can scan a site you started
 # on localhost in an earlier step. Linux runners only.
 #
 # Inputs reach the scripts as environment variables, never pasted into a script, so a URL
 # cannot inject shell commands.
-name: Probe contrast audit
-description: Measures text contrast against WCAG 2.2 AA and AAA in Chromium and lists verified colour fixes.
+name: Probe WCAG audit
+description: Checks pages against WCAG 2.2 in Chromium. Measures text contrast with verified colour fixes, and runs axe-core.
 author: Jordan Grieve
 branding:
   icon: eye
@@ -21,8 +22,9 @@ inputs:
     required: true
   fail-on:
     description: >-
-      Which failures fail the job: AAA (misses 1.4.6 or 1.4.3), AA (misses 1.4.3) or never
-      (report only). A page that could not be scanned always fails the job.
+      Which failures fail the job: AAA (any failure: contrast misses of 1.4.6 or 1.4.3, and
+      every axe-core rule), AA (contrast misses of 1.4.3, and axe-core rules at A or AA) or
+      never (report only). A page that could not be scanned always fails the job.
     required: false
     default: AAA
   timeout:
@@ -48,7 +50,7 @@ outputs:
     description: Failed findings at the fail-on level.
     value: ${{ steps.summary.outputs.failing }}
   needs-human:
-    description: Measurements a person must judge (varying grounds, translucent groups).
+    description: Results a person must judge (varying grounds, translucent groups, axe-core's incomplete checks).
     value: ${{ steps.summary.outputs.needs-human }}
   not-tested:
     description: Text that was not measured, each with a reason in the report.

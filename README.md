@@ -12,7 +12,7 @@ Probe checks web pages against WCAG 2.2, at A, AA and AAA, in a real Chromium.
 An automated scan can't show a page is accessible. It shows what was measured.
 
 Every result falls into one of three groups:
-- **Failed:** measured, misses a level, with fixes.
+- **Failed:** measured, misses a level, with a verified fix where Probe computes one (contrast).
 - **Needs a human:** measured, but a person must judge, for example text over a gradient.
 - **Not tested:** not measured, each with its reason.
 
@@ -20,13 +20,13 @@ Every result falls into one of three groups:
 
 ```yaml
 jobs:
-  contrast:
+  probe:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       # Build and serve your site however you normally do, for example:
       - run: npm ci && npm run build && (npx serve dist -l 3000 &) && sleep 2
-      - uses: JordanGrieve/AAA-Probe@v0.1.0
+      - uses: JordanGrieve/AAA-Probe@v0.2.0
         with:
           urls: |
             http://localhost:3000/
@@ -39,7 +39,7 @@ It needs a Linux runner.
 | Input | Default | Meaning |
 |---|---|---|
 | `urls` | (required) | One URL per line: `http`, `https` or `file`. Blank lines and `#` comments are skipped. |
-| `fail-on` | `AAA` | `AAA` fails the job on anything that misses 1.4.6 or 1.4.3. `AA` fails it only on misses of 1.4.3. `never` only reports. |
+| `fail-on` | `AAA` | `AAA` fails the job on any failure: contrast that misses 1.4.6 or 1.4.3, and every axe-core rule. `AA` fails it only on contrast that misses 1.4.3 and axe-core rules at level A or AA. `never` only reports. |
 | `timeout` | `120s` | Per-page deadline. After it, that page's browser is killed and the page counts as not scanned. |
 | `artifact-name` | `probe-reports` | Artifact that holds each page's JSON report. Set it to empty to skip the upload. |
 
@@ -52,7 +52,7 @@ It needs a Linux runner.
 **Outputs:** `pages`, `unscanned`, `failed`, `failing` (failures at the `fail-on` level), `needs-human`, `not-tested`, `results-dir`.
 
 **Results:**
-- **Job summary:** totals, then each failure with its fixes.
+- **Job summary:** totals, then each failure: contrast failures with their fixes, other WCAG rules with axe-core's description.
 - **Artifact:** the full JSON reports.
 
 The first run builds the engine and downloads Chromium, which takes a few minutes. Later runs use the cache.
