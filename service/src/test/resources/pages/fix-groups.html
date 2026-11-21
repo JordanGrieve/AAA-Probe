@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Fix groups fixture</title>
+  <style>
+    body { margin: 0; color: #fff; background: #151825; font: 16px/1.5 sans-serif; }
+    section { padding: 8px 16px; }
+    p { margin: 4px 0; }
+    .grey { color: #9397ab; }
+    .accent { color: #9184d9; }
+  </style>
+</head>
+<body>
+  <!--
+    The first real-site scan, rebuilt: a dark site whose 20 contrast failures were really two
+    colour decisions. A grey (#9397ab) on the page ground (#151825), a near-identical ground
+    (#161826) and the cards (#232532); an accent (#9184d9) on the first two. All of it meets AA
+    and misses AAA, so each ink is one AAA group, and one lighter colour clears each group:
+    #abb0c4 for the grey (7.05:1 on the cards, the hardest ground) and #a599ef for the accent.
+
+    Each data-case is one failing text for ContrastFixGroupsTest. data-expect-group is the id of
+    the fix group it must be in. Group-level expectations (counts, colours, reasons) are in the test.
+  -->
+  <section style="background: #151825">
+    <p class="grey" data-case="nav link on the page ground" data-expect-group="contrast-9397ab-aaa">Work</p>
+    <p class="grey" data-case="second nav link" data-expect-group="contrast-9397ab-aaa">About</p>
+    <p class="grey" data-case="footer note" data-expect-group="contrast-9397ab-aaa">Built by hand</p>
+    <p class="grey" data-case="footer copyright" data-expect-group="contrast-9397ab-aaa">Copyright 2026</p>
+    <p class="accent" data-case="accent link on the page ground" data-expect-group="contrast-9184d9-aaa">Get in touch</p>
+  </section>
+
+  <section style="background: #161826">
+    <p class="grey" data-case="grey on the near-identical ground" data-expect-group="contrast-9397ab-aaa">Last updated</p>
+    <p class="accent" data-case="accent button" data-expect-group="contrast-9184d9-aaa">See the work</p>
+    <p class="accent" data-case="accent link" data-expect-group="contrast-9184d9-aaa">Read more</p>
+  </section>
+
+  <section style="background: #232532">
+    <p class="grey" data-case="card number" data-expect-group="contrast-9397ab-aaa">01</p>
+    <p class="grey" data-case="card caption" data-expect-group="contrast-9397ab-aaa">A small caption</p>
+    <p class="grey" data-case="second card caption" data-expect-group="contrast-9397ab-aaa">Another caption</p>
+  </section>
+
+  <!--
+    One grey on a dark ground and on a light one, missing AA on both. Each has its own fix, but
+    they point opposite ways (lighter on the dark ground, darker on the light one), so no single
+    colour clears both: the group says so and has no shared colour.
+  -->
+  <section style="background: #333333">
+    <p style="color: #777777" data-case="grey on a dark ground" data-expect-group="contrast-777777-aa">On dark</p>
+  </section>
+  <section style="background: #bbbbbb">
+    <p style="color: #777777" data-case="the same grey on a light ground" data-expect-group="contrast-777777-aa">On light</p>
+  </section>
+
+  <!--
+    A shared colour that does not hold up in the page. The second member's ground is tinted from
+    its own text colour (a badge-style background mixed from currentColor), so lightening the
+    text lightens the ground too. By arithmetic the colour reaches 7:1 on the ground measured
+    before; measured again in the page it does not, so it must not be shown.
+  -->
+  <section style="background: #151825">
+    <p style="color: #8a8fa5" data-case="a member whose ground stays put" data-expect-group="contrast-8a8fa5-aaa">Steady</p>
+    <p style="color: #8a8fa5; background: color-mix(in srgb, currentColor 10%, #151825)"
+       data-case="a member whose ground follows its text colour" data-expect-group="contrast-8a8fa5-aaa">Tinted</p>
+  </section>
+</body>
+</html>

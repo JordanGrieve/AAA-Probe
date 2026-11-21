@@ -40,6 +40,8 @@ Don't copy it.
 | Large-text test, AA / AAA thresholds | `isLargeText`, `requiredAa`, `requiredAaa` (package-private) | `probes/contrast/ContrastMath.java` |
 | Met / not met for a level | `ContrastReport.Requirement.of(required, worstRatio)` | `probes/contrast/ContrastReport.java` |
 | Closest colour meeting a ratio, same hue | `ColourFix.closestMeeting(ink, alpha, ground, required)` | `fixes/ColourFix.java` |
+| One colour, same hue, meeting a ratio on several grounds at once | `ColourFix.closestMeetingAll(ink, List<Goal>)` (`closestMeeting` is this with one goal) | same |
+| Group failures for "what to fix first": axe rule groups, group ids, ranking | `FixGroups.ofAxe`, `contrastId`, `ranked` / `RANKING` (package-private) | `audit/FixGroups.java` |
 
 The sRGB curve exists once, in `Srgb`, and `SrgbTest` checks that its two directions agree.
 Don't write `0.04045` or `2.4` anywhere else.

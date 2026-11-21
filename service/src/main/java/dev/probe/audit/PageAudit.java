@@ -28,6 +28,8 @@ public class PageAudit {
         // axe next, on the settled page: the contrast probe changes styles while it measures
         // (it restores them, but nothing is gained by running axe after it).
         AuditReport.Axe axeResults = axe.run(page);
-        return contrast.run(page, requestedUrl).withAxe(axeResults).withSettled(settled);
+        AuditReport report = contrast.run(page, requestedUrl).withAxe(axeResults).withSettled(settled);
+        // "What to fix first": the contrast groups and one group per failing axe rule, ranked together.
+        return report.withFixGroups(FixGroups.ranked(report.fixGroups(), FixGroups.ofAxe(axeResults.failed())));
     }
 }
