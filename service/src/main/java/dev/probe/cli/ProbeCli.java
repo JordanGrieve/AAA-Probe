@@ -31,7 +31,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 public class ProbeCli implements CommandLineRunner, ExitCodeGenerator {
 
-    /** The audit ran. Findings do not change the exit code yet; CI gating comes with the GitHub Action. */
+    /** The audit ran. A single-page audit never fails on findings; {@code probe summary} decides that. */
     static final int EXIT_OK = 0;
     /** The URL was fine but the page could not be loaded. */
     static final int EXIT_LOAD_FAILED = 1;
@@ -39,8 +39,11 @@ public class ProbeCli implements CommandLineRunner, ExitCodeGenerator {
     static final int EXIT_USAGE = 2;
     /** The audit ran past its deadline (property probe.timeout) and was stopped. */
     static final int EXIT_TIMEOUT = 3;
+    /** {@code probe summary} found failures at the --fail-on level. */
+    static final int EXIT_FINDINGS = 4;
 
-    static final String USAGE = "Usage: probe <url>   (http, https or file)";
+    static final String USAGE = "Usage: probe <url>   (http, https or file)\n"
+            + "       probe summary [--fail-on AAA|AA|never] [--github-output FILE] <folder>";
 
     /** file: lets the CLI audit local builds. The hosted scanner will not accept it. */
     private static final Set<String> ALLOWED_SCHEMES = Set.of("http", "https", "file");
@@ -48,6 +51,7 @@ public class ProbeCli implements CommandLineRunner, ExitCodeGenerator {
     private final PageLoader pageLoader;
     private final ContrastAudit audit;
     private final JsonMapper json;
+    private final SummaryCommand summary;
     private final Duration timeout;
     private int exitCode = EXIT_OK;
 
@@ -68,6 +72,7 @@ public class ProbeCli implements CommandLineRunner, ExitCodeGenerator {
         this.pageLoader = pageLoader;
         this.audit = audit;
         this.json = json;
+        this.summary = new SummaryCommand(json);
         this.timeout = timeout;
     }
 
@@ -93,6 +98,9 @@ public class ProbeCli implements CommandLineRunner, ExitCodeGenerator {
 
     /** Does the real work and returns an exit code, so tests can call it with their own streams. */
     int execute(String[] args, PrintStream out, PrintStream err) {
+        if (args.length > 0 && args[0].equals(SummaryCommand.NAME)) {
+            return summary.execute(List.of(args).subList(1, args.length), out, err);
+        }
         if (args.length != 1) {
             err.println(USAGE);
             return EXIT_USAGE;

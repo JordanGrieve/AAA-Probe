@@ -2,10 +2,12 @@ package dev.probe;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.probe.summary.Reports;
 import java.net.URI;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -60,6 +62,28 @@ class ProbeApplicationTest {
         assertThat(grey.at("/fixes/0/level").asString()).isEqualTo("AA");
         assertThat(grey.at("/fixes/0/colour").asString()).isEqualTo("#767676");
         assertThat(grey.at("/fixes/0/measuredRatio").asDouble()).isGreaterThanOrEqualTo(4.5);
+    }
+
+    /**
+     * The GitHub Action's whole path without GitHub: scan a real page, store the result the way
+     * action.yml does, then summarise. Proves the summary reads the JSON the CLI really writes.
+     */
+    @Test
+    void summarisesARealReport(CapturedOutput output, @TempDir Path results) throws Exception {
+        URI page = ProbeApplicationTest.class.getResource("/pages/audit.html").toURI();
+        assertThat(runApp(page.toString())).isEqualTo(0);
+        String report = output.getOut();
+        Reports.writePage(results, 1, page.toString(), 0, report, "");
+
+        int code = runApp("summary", results.toString());
+
+        assertThat(code).isEqualTo(4);
+        String summary = output.getOut().substring(report.length());
+        assertThat(summary)
+                .contains("## Probe: contrast")
+                .contains("| Grey 777 | `html > body > p:nth-of-type(1)` | 4.47:1 | AA 4.5:1, AAA 7:1 | `color: #767676;` | `color: #595959;` |")
+                .contains("#### Needs a human (2)")
+                .contains("- hidden: 1");
     }
 
     @Test
