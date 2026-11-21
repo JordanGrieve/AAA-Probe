@@ -1,5 +1,6 @@
 # Builds the Probe engine and runs every test, including the end-to-end tests that drive a
-# real headless Chromium. Java's compiler is the type check; there is no separate linter yet.
+# real headless Chromium. Java's compiler is the type check and the linter: javac runs with
+# -Xlint:all -Werror (see pom.xml), so any warning fails the build.
 name: CI
 
 on:

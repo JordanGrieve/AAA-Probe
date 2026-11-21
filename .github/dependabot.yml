@@ -1,0 +1,37 @@
+# Dependabot opens a pull request when a dependency has a newer version or a security fix.
+# Each pull request runs CI (.github/workflows/ci.yml) like any other, so an update that
+# breaks the build or a test shows up red before anyone merges it.
+#
+# Two kinds of dependency are covered:
+# - maven: the libraries in service/pom.xml (Spring Boot, Playwright, Jackson and the rest).
+#   A Playwright update also changes which Chromium the tests run against, so read its CI
+#   result with care: a contrast measurement that moves is a finding, not noise.
+# - github-actions: the actions in ci.yml. They are pinned to commit SHAs; Dependabot updates
+#   the SHA and the "# vX.Y.Z" comment beside it together.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /service
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      # Spring Boot's parts are released together and must move together.
+      spring-boot:
+        patterns:
+          - "org.springframework.boot:*"
+    commit-message:
+      prefix: "deps"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "ci"
