@@ -1,0 +1,114 @@
+import { describe, expect, it } from "vitest";
+import { countsFor, groupView, groupViews, type AxeGroupView, type ContrastGroupView } from "@/lib/derive";
+import { fixtureJson } from "../fixtures";
+
+describe("countsFor", () => {
+  it("adds contrast and axe-core together, per state", () => {
+    expect(countsFor(fixtureJson("audit"))).toEqual({
+      failed: { total: 7, contrast: 7, axe: 0 },
+      needsHuman: { total: 2, contrast: 2, axe: 0 },
+      notTested: { total: 1, contrast: 1 },
+      exempt: 1,
+      axeRan: true,
+    });
+    expect(countsFor(fixtureJson("axe"))).toEqual({
+      failed: { total: 5, contrast: 1, axe: 4 },
+      needsHuman: { total: 1, contrast: 0, axe: 1 },
+      notTested: { total: 0, contrast: 0 },
+      exempt: 0,
+      axeRan: true,
+    });
+  });
+
+  it("says when axe-core didn't run", () => {
+    expect(countsFor({ ...fixtureJson("reveal"), axe: null }).axeRan).toBe(false);
+  });
+});
+
+describe("groupViews", () => {
+  it("keeps the engine's order", () => {
+    const report = fixtureJson("fix-groups");
+    expect(groupViews(report).map((g) => g.id)).toEqual(report.fixGroups.map((g) => g.id));
+  });
+
+  it("shows one shared colour with its swatches on every ground", () => {
+    const report = fixtureJson("fix-groups");
+    const view = groupViews(report).find((g) => g.id === "contrast-9397ab-aaa") as ContrastGroupView;
+    expect(view.headline).toBe("Change text colour #9397ab to #abb0c4 (AAA)");
+    expect(view.count).toBe(8);
+    expect(view.now).toEqual([
+      { ink: "#9397ab", ground: "#151825", label: "Now: #9397ab on #151825: 6.10:1" },
+      { ink: "#9397ab", ground: "#161826", label: "Now: #9397ab on #161826: 6.08:1" },
+      { ink: "#9397ab", ground: "#232532", label: "Now: #9397ab on #232532: 5.24:1" },
+    ]);
+    expect(view.fixes).toEqual([
+      {
+        level: "AAA",
+        colour: "#abb0c4",
+        css: "color: #abb0c4;",
+        swatches: [
+          { ink: "#abb0c4", ground: "#151825", label: "AAA fix: #abb0c4 on #151825" },
+          { ink: "#abb0c4", ground: "#161826", label: "AAA fix: #abb0c4 on #161826" },
+          { ink: "#abb0c4", ground: "#232532", label: "AAA fix: #abb0c4 on #232532" },
+        ],
+        verified: "Verified: applied to all 8 together and measured again in the page, the lowest contrast was 7.04:1.",
+      },
+    ]);
+    expect(view.unavailable).toEqual([]);
+    expect(view.members.map((m) => m.label)).toEqual(
+      report.fixGroups[1]?.findings.map((i) => report.failed[i]?.text),
+    );
+  });
+
+  it("explains a group with no single colour once for both levels", () => {
+    const view = groupViews(fixtureJson("fix-groups")).find((g) => g.id === "contrast-777777-aa") as ContrastGroupView;
+    expect(view.headline).toBe("Text in #777777: no single replacement colour");
+    expect(view.fixes).toEqual([]);
+    expect(view.unavailable).toEqual([
+      { levels: "AA or AAA", reason: expect.stringContaining("some backgrounds are lighter than the text and some darker") },
+    ]);
+  });
+
+  it("shows a fix at one level and the reason there is none at the other", () => {
+    const view = groupViews(fixtureJson("audit")).find((g) => g.id === "contrast-777777-aa") as ContrastGroupView;
+    expect(view.headline).toBe("Change text colour #777777 to #707070 (AA)");
+    expect(view.unavailable).toEqual([{ levels: "AAA", reason: expect.stringContaining("didn't reach the level on every item") }]);
+  });
+
+  it("describes translucent ink in words", () => {
+    const view = groupViews(fixtureJson("audit")).find((g) => g.id === "contrast-00000033-aa") as ContrastGroupView;
+    expect(view.headline).toBe("Text in #000000 at opacity 0.20: no single replacement colour");
+    expect(view.now[0]?.ink).toBe("#00000033");
+  });
+
+  it("offers both levels when an AA group has both colours", () => {
+    const view = groupViews(fixtureJson("reveal"))[0] as ContrastGroupView;
+    expect(view.headline).toBe("Change text colour #777777 to #767676 (AA) or #595959 (AAA)");
+    expect(view.fixes.map((f) => f.verified)).toEqual([
+      "Verified: applied and measured again in the page, the contrast was 4.54:1.",
+      "Verified: applied and measured again in the page, the contrast was 7.00:1.",
+    ]);
+  });
+
+  it("shows axe-core's rule, description and link for axe groups", () => {
+    const report = fixtureJson("axe");
+    const view = groupViews(report)[0] as AxeGroupView;
+    expect(view).toMatchObject({
+      kind: "axe-rule",
+      rule: "image-alt",
+      level: "A",
+      criteria: ["1.1.1"],
+      count: 2,
+      description: "Images must have alternative text",
+      helpUrl: "https://dequeuniversity.com/rules/axe/4.14/image-alt?application=axeAPI",
+      headline: "Images must have alternative text (axe-core rule image-alt)",
+    });
+    expect(view.members.map((m) => m.selector)).toEqual(["img", "iframe >>> frame >>> #framed"]);
+  });
+
+  it("refuses a group that points at a finding the report doesn't have", () => {
+    const report = fixtureJson("reveal");
+    const broken = { ...report.fixGroups[0]!, findings: [5] };
+    expect(() => groupView(report, broken)).toThrow("points at finding 5");
+  });
+});

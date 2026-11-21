@@ -21,6 +21,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -78,11 +79,14 @@ class ReportSchemaTest {
         return Stream.of(
                 Arguments.of("audit", "/pages/audit.html", List.of("/failed/0/fixes/0",
                         "/needsHuman/1", "/exempt/0/exemption", "/notTested/0", "/axe/version",
-                        "/fixGroups/0/contrast/fixes/0", "/failed/0/box/x", "/evidence/file")),
+                        "/fixGroups/0/contrast/fixes/0", "/failed/0/box/x", "/evidence/file",
+                        "/failed/0/about/summary", "/needsHuman/0/about/owners/0", "/exempt/0/about/affects",
+                        "/fixGroups/0/about/rule", "/coverage/levels/2", "/coverage/criteria/86/note")),
                 Arguments.of("reveal", "/pages/reveal.html", List.of("/failed/0/box/y",
-                        "/conditions/settled/scrollSteps", "/fixGroups/0")),
+                        "/conditions/settled/scrollSteps", "/fixGroups/0", "/coverage/criteria/0/rules/0/rule")),
                 Arguments.of("axe", "/probes/selftest/axe.html", List.of("/axe/failed/3/box",
-                        "/axe/needsHuman/0", "/fixGroups/0/axeRule/rule")),
+                        "/axe/needsHuman/0", "/fixGroups/0/axeRule/rule", "/axe/failed/0/about/summary",
+                        "/axe/needsHuman/0/about/criteria/0", "/fixGroups/0/about/owners/0")),
                 Arguments.of("fix-groups", "/pages/fix-groups.html", List.of("/fixGroups/1/contrast/grounds/2",
                         "/fixGroups/1/contrast/fixes/0/measuredWorstRatio", "/fixGroups/0/contrast/unavailableFixes/1",
                         "/fixGroups/3/contrast/unavailableFixes/0/reason")));
@@ -103,6 +107,8 @@ class ReportSchemaTest {
             assertThat(report.at(pointer).isMissingNode()).as("%s in the %s report", pointer, name).isFalse();
         }
         assertMatchesSchema(report);
+        assertEveryFindingIsExplained(report);
+        assertCoverageCountsTheFindings(report);
 
         if (Boolean.getBoolean("probe.writeFixtures")) {
             writeFixture(name, resource, (ObjectNode) report, screenshot);
@@ -149,6 +155,17 @@ class ReportSchemaTest {
         ObjectNode unknownReason = valid.deepCopy();
         ((ObjectNode) unknownReason.at("/needsHuman/0")).put("reason", "non-uniform-background");
         assertThat(messages(unknownReason)).anyMatch(m -> m.contains("/needsHuman/0/reason"));
+
+        // Every finding explains itself: about is an object, never null, with a known owner.
+        ObjectNode noAbout = valid.deepCopy();
+        ((ObjectNode) noAbout.at("/failed/0")).putNull("about");
+        assertThat(messages(noAbout)).anyMatch(m -> m.contains("/failed/0/about"));
+        ObjectNode unknownOwner = valid.deepCopy();
+        ((ObjectNode) unknownOwner.at("/failed/0/about")).putArray("owners").add("marketing");
+        assertThat(messages(unknownOwner)).anyMatch(m -> m.contains("/failed/0/about/owners/0"));
+        ObjectNode unknownStatus = valid.deepCopy();
+        ((ObjectNode) unknownStatus.at("/coverage/criteria/0")).put("status", "passed");
+        assertThat(messages(unknownStatus)).anyMatch(m -> m.contains("/coverage/criteria/0/status"));
 
         ObjectNode missingField = valid.deepCopy();
         ((ObjectNode) missingField.at("/target")).remove("finalUrl");
@@ -220,6 +237,55 @@ class ReportSchemaTest {
         } else if (node.isArray()) {
             for (int i = 0; i < node.size(); i++) {
                 checkObjects(node.get(i), where + "/" + i, problems);
+            }
+        }
+    }
+
+    /**
+     * Every finding and fix group carries the explanation of its own rule, so a report stands
+     * alone: contrast findings the contrast rule's, axe findings their axe rule's.
+     */
+    private static void assertEveryFindingIsExplained(JsonNode report) {
+        List<String> problems = new ArrayList<>();
+        for (String list : List.of("/failed", "/needsHuman", "/exempt")) {
+            report.at(list).forEach(f -> checkAbout(f, "text-contrast", list, problems));
+        }
+        for (String list : List.of("/axe/failed", "/axe/needsHuman")) {
+            report.at(list).forEach(f -> checkAbout(f, f.path("rule").asString(), list, problems));
+        }
+        report.at("/fixGroups").forEach(g -> checkAbout(g,
+                g.path("kind").asString().equals("contrast") ? "text-contrast" : g.at("/axeRule/rule").asString(),
+                "/fixGroups", problems));
+        assertThat(problems).isEmpty();
+    }
+
+    private static void checkAbout(JsonNode item, String rule, String list, List<String> problems) {
+        JsonNode about = item.path("about");
+        if (!about.isObject() || !about.path("rule").asString("").equals(rule) || about.path("summary").asString("").isBlank()) {
+            problems.add(list + " item " + item.path("selector").asString(item.path("id").asString("")) + " has about "
+                    + about + ", expected rule " + rule);
+        }
+    }
+
+    /**
+     * Coverage lists every WCAG 2.2 criterion, and counts each failure against every criterion
+     * the failure names, so nothing found is missing from it.
+     */
+    private static void assertCoverageCountsTheFindings(JsonNode report) {
+        JsonNode criteria = report.at("/coverage/criteria");
+        assertThat(criteria.size()).as("WCAG 2.2 criteria in coverage").isEqualTo(87);
+        Map<String, JsonNode> byNumber = new HashMap<>();
+        criteria.forEach(c -> byNumber.put(c.path("criterion").asString(), c));
+        List<JsonNode> failures = new ArrayList<>();
+        report.at("/failed").forEach(failures::add);
+        report.at("/axe/failed").forEach(failures::add);
+        for (JsonNode failure : failures) {
+            for (JsonNode criterion : failure.path("criteria")) {
+                JsonNode entry = byNumber.get(criterion.asString());
+                assertThat(entry).as("coverage for %s", criterion.asString()).isNotNull();
+                assertThat(entry.path("failed").asInt()).as("failures counted against %s", criterion.asString()).isPositive();
+                assertThat(entry.path("status").asString()).as("status of %s, where a rule found a failure", criterion.asString())
+                        .isIn("checked", "partly-checked");
             }
         }
     }

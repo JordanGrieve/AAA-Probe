@@ -129,7 +129,8 @@ public class ContrastAudit {
                 report.limitations(),
                 null, // PageAudit adds axe-core's results
                 fixGroups, // and ranks axe's rule groups in with these
-                null); // and the evidence screenshot, when asked for
+                null, // and the evidence screenshot, when asked for
+                null); // and the coverage, once axe's rules are known
     }
 
     /** Asks the page itself which scheme it sees, so the report does not just repeat the request. */
@@ -349,7 +350,8 @@ public class ContrastAudit {
                 group.members().stream().map(i -> failing.get(i).selector()).toList(),
                 List.copyOf(group.members()),
                 new ContrastGroup(ink, grounds, fixes, unavailableFixes),
-                null);
+                null,
+                RuleContent.about(RuleContent.CONTRAST_RULE));
     }
 
     private static <T> void addTo(Map<String, List<T>> map, String key, T value) {
@@ -377,7 +379,8 @@ public class ContrastAudit {
                 text.exemption(),
                 fixes,
                 unavailable,
-                null); // PageAudit adds the box when a screenshot is taken
+                null, // PageAudit adds the box when a screenshot is taken
+                RuleContent.about(RuleContent.CONTRAST_RULE));
     }
 
     private static HumanReview humanReview(TextContrast text, Caution reason) {
@@ -392,7 +395,8 @@ public class ContrastAudit {
                 text.bestRatio(),
                 text.aa().required(),
                 text.aaa().required(),
-                null);
+                null,
+                RuleContent.about(RuleContent.CONTRAST_RULE));
     }
 
     /** The jar's version from its manifest; "dev" when running from source (tests, IDE). */

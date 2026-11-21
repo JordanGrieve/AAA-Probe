@@ -1,0 +1,127 @@
+// Reading a report file into the generated types, with the one runtime check the viewer
+// needs: that the file is a Probe report in the shape this viewer was built for.
+//
+// The types come from schema/report.schema.json (npm run types), so a field renamed in the
+// schema breaks `npm run typecheck` wherever this code uses it.
+import type { ProbeReport } from "@/generated/report";
+
+export type {
+  Axe,
+  ContrastFinding,
+  ContrastGroup,
+  Evidence,
+  FixGroup,
+  HumanReview,
+  NotTested,
+  ProbeReport as Report,
+  RuleFinding,
+} from "@/generated/report";
+
+/** The report shape this viewer reads. Typed from the schema's const, so a bump there fails the type check here. */
+export const SUPPORTED_SCHEMA_VERSION: ProbeReport["schemaVersion"] = 1;
+
+/** Every top-level field the schema requires. The type below fails to compile if the schema gains one that is missing here. */
+const TOP_LEVEL_FIELDS = [
+  "schemaVersion",
+  "notice",
+  "tool",
+  "target",
+  "conditions",
+  "summary",
+  "failed",
+  "needsHuman",
+  "exempt",
+  "notTested",
+  "limitations",
+  "axe",
+  "fixGroups",
+  "evidence",
+  "coverage",
+] as const satisfies readonly (keyof ProbeReport)[];
+
+type MissingFromList = Exclude<keyof ProbeReport, (typeof TOP_LEVEL_FIELDS)[number]>;
+// If this line fails to compile, add the new field(s) named in the error to TOP_LEVEL_FIELDS.
+const everyFieldListed: [MissingFromList] extends [never] ? true : MissingFromList = true;
+void everyFieldListed;
+
+const LIST_FIELDS = ["failed", "needsHuman", "exempt", "notTested", "limitations", "fixGroups"] as const;
+
+export type ParseResult =
+  | { ok: true; report: ProbeReport }
+  | { ok: false; message: string };
+
+/** Parses a report file's text. `fileName` only appears in messages. */
+export function parseReportText(text: string, fileName: string): ParseResult {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    return { ok: false, message: `${fileName} isn't valid JSON, so it can't be read as a report (${detail}).` };
+  }
+  return checkReport(value, fileName);
+}
+
+/** Checks a parsed value is a report this viewer can show. */
+export function checkReport(value: unknown, fileName: string): ParseResult {
+  if (!isObject(value)) {
+    return { ok: false, message: notAReport(fileName) };
+  }
+  const madeByProbe = isObject(value.tool) && value.tool.name === "probe";
+  const version = value.schemaVersion;
+
+  if (version === undefined) {
+    return {
+      ok: false,
+      message: madeByProbe
+        ? `${fileName} was made by an older Probe, from before reports carried a format version. ` +
+          `This viewer reads format ${SUPPORTED_SCHEMA_VERSION}. Scan the page again with a newer Probe.`
+        : notAReport(fileName),
+    };
+  }
+  if (typeof version !== "number" || !Number.isInteger(version)) {
+    return { ok: false, message: notAReport(fileName) };
+  }
+  if (version > SUPPORTED_SCHEMA_VERSION) {
+    return {
+      ok: false,
+      message:
+        `This report was made by a newer Probe (report format ${version}). This viewer reads format ` +
+        `${SUPPORTED_SCHEMA_VERSION}, so it won't guess at what changed. Open ${fileName} with a newer version of the viewer.`,
+    };
+  }
+  if (version < SUPPORTED_SCHEMA_VERSION) {
+    return {
+      ok: false,
+      message:
+        `This report was made by an older Probe (report format ${version}). This viewer reads format ` +
+        `${SUPPORTED_SCHEMA_VERSION}. Scan the page again with a newer Probe to open ${fileName} here.`,
+    };
+  }
+
+  const missing = TOP_LEVEL_FIELDS.filter((field) => !(field in value));
+  if (missing.length > 0) {
+    return {
+      ok: false,
+      message: `${fileName} says it is report format ${version}, but it is missing ${missing.join(", ")}. It may have been edited or cut short.`,
+    };
+  }
+  const notLists = LIST_FIELDS.filter((field) => !Array.isArray(value[field]));
+  if (notLists.length > 0) {
+    return {
+      ok: false,
+      message: `${fileName} says it is report format ${version}, but ${notLists.join(", ")} should be lists. It may have been edited.`,
+    };
+  }
+  // The engine's own tests validate its output against the full schema; this viewer trusts a
+  // file that has the right version and the right top-level shape.
+  return { ok: true, report: value as unknown as ProbeReport };
+}
+
+function notAReport(fileName: string): string {
+  return `${fileName} doesn't look like a Probe report: it has no report format version.`;
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}

@@ -52,7 +52,8 @@ final class FixGroups {
                     members.stream().map(i -> failed.get(i).selector()).toList(),
                     List.copyOf(members),
                     null,
-                    new AxeRuleGroup(rule, first.description(), first.helpUrl())));
+                    new AxeRuleGroup(rule, first.description(), first.helpUrl()),
+                    first.about()));
         });
         return groups;
     }

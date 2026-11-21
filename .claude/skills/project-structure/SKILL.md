@@ -16,16 +16,25 @@ the spec; where this file and HANDOFF.md disagree, HANDOFF.md wins and this file
 | `probes/<name>.js` | Browser-side probe code, one file per probe. A function expression returning an API object. No build step. |
 | `probes/vendor/` | Third-party scripts, byte for byte (`-text` in .gitattributes), each with its licence and a test pinning its SHA-512. Today: axe-core. |
 | `probes/selftest/<name>.html` | The probe's self-test page: deliberately broken cases it must keep reporting. Every new probe needs one (HANDOFF §14). |
+| `content/rules.json` | Probe's own plain-language explanation of every rule it can report: `text-contrast` plus each axe-core rule it runs. `summary`, `affects`, `owners`, `criteria`. Copied into each finding as `about` by `audit.RuleContent`. UK English, no compliance wording, never a fix. `RuleContentTest` fails if axe runs a rule with no entry, or an entry's criteria differ from axe's tags. |
+| `content/wcag.json` | Every WCAG 2.2 success criterion (87, with 4.1.1 `obsolete`), its `status` (`checked` / `partly-checked` / `not-checked`) and a `note` on what a person still checks. Which rules cover a criterion is derived from rule criteria, never listed here. Read by `audit.CoverageMap`; `CoverageMapTest` holds it to WCAG 2.2's own list and to the rules. |
 | `service/` | The Java engine: Spring Boot 4, Java 25, Maven wrapper. All commands run from here. |
 | `schema/report.schema.json` | The report contract (JSON Schema 2020-12) between the engine and the viewer. Hand-written. Every object is closed (`additionalProperties: false`) and lists every field as required. `dev.probe.ReportSchemaTest` checks real reports against it. |
-| `web/fixtures/` | Real reports for the viewer's tests, written by `ReportSchemaTest` only when run with `-Dprobe.writeFixtures=true` (file URLs replaced). Regenerate them after changing the report. The viewer itself (`web/`) is not built yet. |
+| `web/` | The report viewer: Next.js (App Router), TypeScript strict, static export (`out/`), npm. No server code; reports are read in the browser and never uploaded. See `web/README.md`. |
+| `web/src/lib/` | The viewer's plain logic, unit tested: `report.ts` (parse, version check), `files.ts` (files, folders and zips into pages), `derive.ts` (counts, fix-group display), `crop.ts`, `words.ts` (all wording). Put new logic here, not in components. |
+| `web/src/components/`, `web/src/app/` | React components and the pages (`/`, `/example/`, `/example/<name>/`). One stylesheet: `src/app/globals.css`. |
+| `web/src/generated/` | Types generated from the schema by `npm run types`. Not committed; never edit. |
+| `web/tests/unit/`, `web/tests/e2e/` | Vitest (logic, in Node) and Playwright (the built site). Both read `web/fixtures/` through `web/tests/fixtures.ts`; don't hand-write reports. `web/tests/wording.ts` lists the banned verdict words. |
+| `web/fixtures/` | Real reports for the viewer's tests and its bundled example, written by `ReportSchemaTest` only when run with `-Dprobe.writeFixtures=true` (file URLs replaced). Regenerate them after changing the report. |
 | `action.yml`, `action/*.sh` | The GitHub Action (composite). Shell only runs things; logic belongs in Java (`summary`). Inputs reach scripts as env vars, never `${{ }}` inside `run:`. |
-| `.github/workflows/` | `ci.yml` (build and test) and `action-test.yml` (runs the action on fixture pages). Actions are pinned by SHA; keep it that way. |
-| `.github/dependabot.yml` | Weekly updates for Maven and the pinned actions. |
+| `.github/workflows/` | `ci.yml` (build and test the engine), `action-test.yml` (runs the action on fixture pages), both path-filtered to `service/`, `probes/`, `schema/`, `action*` and themselves; `web.yml` (the viewer: lint, types, tests, build, then the action on the built viewer at `fail-on: AAA`), path-filtered to `web/`, `schema/` and itself. Actions are pinned by SHA; keep it that way. |
+| `.github/dependabot.yml` | Weekly updates for Maven, npm (`/web`) and the pinned actions. |
 | `reports/`, `research_notes/` | Research input. Not built, not shipped. |
 
 `probes/` sits outside `service/` on purpose: `pom.xml` copies it into the jar under `probes/`,
-so the JS and its self-test ship with the engine and load from the classpath.
+so the JS and its self-test ship with the engine and load from the classpath. `content/` is
+packaged the same way (under `content/`): it is data written for people, which a content editor
+can change and review without touching Java, and which the viewer could read too.
 
 ## Java packages (`service/src/main/java/dev/probe/`)
 
@@ -39,7 +48,7 @@ so the JS and its self-test ship with the engine and load from the classpath.
 | `colour` | Colour types and arithmetic with no WCAG text rules: sRGB curve, OKLCH, luminance, ratio | `Rgba`, `Oklch`, `Srgb`, `Contrast` |
 | `fixes` | Turning a failure into a computed fix | `ColourFix` |
 | `summary` | Reading a results folder of per-page reports and rendering the Markdown job summary; which findings fail a job | `ResultsFolder`, `MarkdownSummary`, `FailOn` |
-| `audit` | Classifying measurements into failed / needs a human / exempt / not tested, verifying fixes, fix groups ("what to fix first"), and the report JSON shape. `PageAudit` runs everything on one page | `PageAudit`, `ContrastAudit`, `AxeAudit`, `FixGroups`, `AuditReport` |
+| `audit` | Classifying measurements into failed / needs a human / exempt / not tested, verifying fixes, fix groups ("what to fix first"), rule explanations (`about`) and WCAG coverage from `content/`, and the report JSON shape. `PageAudit` runs everything on one page | `PageAudit`, `ContrastAudit`, `AxeAudit`, `FixGroups`, `RuleContent`, `CoverageMap`, `AuditReport` |
 
 Resources: `service/src/main/resources/` holds `application.properties` (settings such as
 `probe.timeout`) and `logback-spring.xml` (logs go to stderr; stdout is only the JSON report).
@@ -93,8 +102,18 @@ Rules:
   in the same change, with a `description` and in `required` (`ReportSchemaTest` fails
   otherwise), then regenerate `web/fixtures/`. A change that would break a reader (rename,
   removal, new type) also raises `AuditReport.SCHEMA_VERSION` and the schema's
-  `schemaVersion` const. Never add a score, badge or the words "compliant" / "passes WCAG"
-  (`neverClaimsCompliance` guards this).
+  `schemaVersion` const, and `web/src/lib/report.ts` (`SUPPORTED_SCHEMA_VERSION`, which the type
+  check ties to the const). Then run `npm run typecheck` in `web/`: the viewer's types come from
+  the schema. Never add a score, badge or the words "compliant" / "passes WCAG"
+  (`neverClaimsCompliance` guards the engine; `web/tests/unit/wording.test.ts` the viewer).
+- **An axe-core upgrade or a new Probe rule:** write its entry in `content/rules.json`
+  (`RuleContentTest` lists what is missing). A rule that newly checks a criterion marked
+  `not-checked` in `content/wcag.json` needs that status raised, with a new note
+  (`CoverageMapTest` fails until it is). Mark `checked` only when automation covers most of
+  the criterion; when in doubt, `partly-checked`.
+- **Something the viewer shows:** wording in `web/src/lib/words.ts`, logic in `web/src/lib/`
+  with a Vitest test, the component in `web/src/components/`. Text colours at least 7:1; the
+  viewer's own Probe run in `web.yml` fails otherwise.
 - **A setting:** `application.properties` with a `probe.` prefix, read with `@Value`.
 
 ## Commands (from `service/`, with `JAVA_HOME` pointing at JDK 25)
@@ -106,3 +125,16 @@ Rules:
 | Full build | `./mvnw -B clean verify` |
 | Regenerate `web/fixtures/` | `./mvnw -B -q test -Dtest=ReportSchemaTest -Dprobe.writeFixtures=true` |
 | Chromium (once) | `./mvnw -B -q compile exec:java -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install chromium"` (CI adds `--with-deps`) |
+
+## Commands for the viewer (from `web/`, Node 22+)
+
+| Check | Command |
+|---|---|
+| Install | `npm ci` |
+| Lint | `npm run lint` |
+| Typecheck (generates types from the schema first) | `npm run typecheck` |
+| Unit tests | `npm test` |
+| Build (static site into `out/`) | `npm run build` |
+| Browser tests (after a build; `npx playwright install chromium` once) | `npm run test:e2e` |
+| Serve the build | `npm run serve` (http://127.0.0.1:3000) |
+| Probe on the viewer | serve the build, then `java -jar ../service/target/probe-service-*.jar http://127.0.0.1:3000/example/ --screenshot x.jpg` |

@@ -1,0 +1,80 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { checkReport, parseReportText, SUPPORTED_SCHEMA_VERSION } from "@/lib/report";
+import { FIXTURE_NAMES, fixtureJson, fixtureText } from "../fixtures";
+
+const schema = JSON.parse(
+  readFileSync(fileURLToPath(new URL("../../../schema/report.schema.json", import.meta.url)), "utf-8"),
+) as { properties: { schemaVersion: { const: number } }; required: string[] };
+
+describe("parseReportText", () => {
+  it.each(FIXTURE_NAMES)("reads the engine's %s fixture", (name) => {
+    const result = parseReportText(fixtureText(name), `${name}.json`);
+    expect(result).toEqual({ ok: true, report: fixtureJson(name) });
+  });
+
+  it("reads the version the schema declares", () => {
+    expect(SUPPORTED_SCHEMA_VERSION).toBe(schema.properties.schemaVersion.const);
+  });
+
+  it("rejects a report from a newer Probe, saying so", () => {
+    const newer = { ...fixtureJson("reveal"), schemaVersion: 2 };
+    const result = checkReport(newer, "page-001.json");
+    expect(result).toEqual({
+      ok: false,
+      message: expect.stringContaining("This report was made by a newer Probe (report format 2)"),
+    });
+  });
+
+  it("rejects a report from an older Probe, saying so", () => {
+    const older = { ...fixtureJson("reveal"), schemaVersion: 0 };
+    expect(checkReport(older, "page-001.json")).toEqual({
+      ok: false,
+      message: expect.stringContaining("This report was made by an older Probe (report format 0)"),
+    });
+  });
+
+  it("rejects a Probe report from before versions, as older", () => {
+    const { schemaVersion: _dropped, ...unversioned } = fixtureJson("reveal");
+    expect(_dropped).toBe(1);
+    expect(checkReport(unversioned, "old.json")).toEqual({
+      ok: false,
+      message: expect.stringContaining("was made by an older Probe, from before reports carried a format version"),
+    });
+  });
+
+  it("says a JSON file that isn't a report isn't one", () => {
+    expect(parseReportText('{"name": "my-package"}', "package.json")).toEqual({
+      ok: false,
+      message: "package.json doesn't look like a Probe report: it has no report format version.",
+    });
+    expect(parseReportText("[1, 2]", "list.json")).toMatchObject({ ok: false });
+  });
+
+  it("says when the file isn't JSON at all", () => {
+    expect(parseReportText("{ not json", "broken.json")).toEqual({
+      ok: false,
+      message: expect.stringContaining("broken.json isn't valid JSON"),
+    });
+  });
+
+  it("names the fields a cut-short report is missing", () => {
+    const partial: Record<string, unknown> = { ...fixtureJson("reveal") };
+    delete partial.fixGroups;
+    delete partial.evidence;
+    expect(checkReport(partial, "cut.json")).toEqual({
+      ok: false,
+      message: expect.stringContaining("missing fixGroups, evidence"),
+    });
+  });
+
+  it("checks every top-level field the schema requires", () => {
+    for (const field of schema.required) {
+      const report: Record<string, unknown> = { ...fixtureJson("reveal") };
+      delete report[field];
+      const result = checkReport(report, "r.json");
+      expect(result.ok, `removing ${field}`).toBe(false);
+    }
+  });
+});
