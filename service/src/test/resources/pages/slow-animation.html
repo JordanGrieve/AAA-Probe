@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Slow animation</title>
+  <!-- One animation that ends, but long after the settling budget runs out. -->
+  <style>
+    @keyframes fade { from { opacity: 1; } to { opacity: .5; } }
+    p { animation: fade 60s linear; }
+  </style>
+</head>
+<body>
+  <p>Fading for a minute.</p>
+</body>
+</html>

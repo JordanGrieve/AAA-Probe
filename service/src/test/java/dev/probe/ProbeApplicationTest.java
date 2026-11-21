@@ -109,6 +109,31 @@ class ProbeApplicationTest {
                 .contains("#### Other WCAG rules: needs a human (1)");
     }
 
+    /**
+     * A page that fades its sections in as they scroll into view, as real sites do. Probe settles
+     * it first, so the grey text at the very bottom is measured at full opacity: failed, at the
+     * grey's own ratio, rather than "transparent" or a translucent group for a person to judge.
+     */
+    @Test
+    void measuresContentThatAppearsOnScroll(CapturedOutput output) throws Exception {
+        URI page = ProbeApplicationTest.class.getResource("/pages/reveal.html").toURI();
+
+        assertThat(runApp(page.toString())).isEqualTo(0);
+
+        JsonNode report = JSON.readTree(output.getOut());
+        List<String> notTested = new ArrayList<>();
+        report.get("notTested").forEach(n -> notTested.add(n.get("selector").asString() + " " + n.get("reason").asString()));
+        assertThat(notTested).as("nothing skipped").isEmpty();
+        assertThat(report.get("needsHuman")).as("nothing left for a person").isEmpty();
+        assertThat(report.get("failed")).hasSize(1);
+        assertThat(report.at("/failed/0/selector").asString()).isEqualTo("#grey");
+        assertThat(report.at("/failed/0/ratio").asDouble()).isBetween(4.47, 4.48);
+        assertThat(report.at("/conditions/waitedFor").asString())
+                .isEqualTo("load event, a scroll to the bottom and back, and animations finishing, with 1 endless animation paused");
+        assertThat(report.at("/conditions/settled/reachedBottom").asBoolean()).isTrue();
+        assertThat(report.at("/conditions/settled/animationsStillRunning").asInt()).isZero();
+    }
+
     @Test
     void reportsAPageThatCannotLoadWithExitCodeOne(CapturedOutput output) {
         URI missing = Path.of("does-not-exist", "nowhere.html").toAbsolutePath().toUri();

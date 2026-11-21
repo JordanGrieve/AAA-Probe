@@ -1,6 +1,7 @@
 package dev.probe.audit;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import dev.probe.browser.PageSettler;
 import dev.probe.probes.contrast.Caution;
 import dev.probe.probes.contrast.Exemption;
 import dev.probe.probes.contrast.InkReport.Limitation;
@@ -41,6 +42,17 @@ public record AuditReport(
                 limitations, axeResults);
     }
 
+    /** The same report, stating that the page was settled before it was measured, and how. */
+    public AuditReport withSettled(PageSettler.Settled settled) {
+        Conditions c = conditions;
+        Conditions settledConditions = new Conditions(c.browser(), c.viewportWidth(), c.viewportHeight(),
+                c.colorScheme(), c.colorSchemeTookEffect(), settled.waitedFor(), c.screenshots(),
+                new Settled(settled.scrollSteps(), settled.reachedBottom(), settled.animationsStillRunning(),
+                        settled.endlessAnimationsPaused()));
+        return new AuditReport(notice, tool, target, settledConditions, summary, failed, needsHuman, exempt,
+                notTested, limitations, axe);
+    }
+
     /**
      * What axe-core found, one entry per element per rule.
      *
@@ -79,6 +91,9 @@ public record AuditReport(
      * @param colorScheme the scheme requested before first paint: "light" or "dark"
      * @param colorSchemeTookEffect whether the page itself saw that scheme, read back with
      *     {@code matchMedia('(prefers-color-scheme: ...)')} after it loaded
+     * @param waitedFor what happened between loading the page and measuring it, in words
+     * @param settled what settling the page did (scrolling, animations); null when the page
+     *     was measured straight after loading
      */
     public record Conditions(
             String browser,
@@ -87,7 +102,22 @@ public record AuditReport(
             String colorScheme,
             boolean colorSchemeTookEffect,
             String waitedFor,
-            int screenshots) {}
+            int screenshots,
+            Settled settled) {}
+
+    /**
+     * What settling the page did before it was measured. A copy of the browser package's record,
+     * so code that reads reports (the summary) needs nothing from the browser package.
+     *
+     * @param scrollSteps screens scrolled down before returning to the top
+     * @param reachedBottom false when the step limit stopped the scroll first, so reveals
+     *     further down may not have run
+     * @param animationsStillRunning animations and transitions with an end that had not
+     *     finished when the wait ran out; text they move or fade may be measured part-way
+     * @param endlessAnimationsPaused animations that never end, paused where they were
+     */
+    public record Settled(
+            int scrollSteps, boolean reachedBottom, int animationsStillRunning, int endlessAnimationsPaused) {}
 
     /** @param measuredWithoutFailure text measured with nothing to report against AA or AAA */
     public record Summary(int failed, int needsHuman, int exempt, int notTested, int measuredWithoutFailure) {}

@@ -16,6 +16,13 @@ Every result falls into one of three groups:
 - **Needs a human:** measured, but a person must judge, for example text over a gradient.
 - **Not tested:** not measured, each with its reason.
 
+Before measuring, Probe settles the page:
+- It scrolls to the bottom and back, so sections that appear on scroll are shown.
+- It waits up to 5 seconds for CSS animations and transitions to finish.
+- It pauses animations that never end.
+
+The report says what it did and where it fell short. Animations driven by JavaScript alone (`requestAnimationFrame`) can't be seen, so Probe can't wait for them.
+
 ## GitHub Action
 
 ```yaml

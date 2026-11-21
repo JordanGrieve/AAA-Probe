@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Reveal on scroll</title>
+  <!-- The pattern from a real site: sections start transparent and fade in when scrolled into
+       view. Without settling, everything below the first screen is "transparent". -->
+  <script>document.documentElement.classList.add('js-reveal')</script>
+  <style>
+    /* Smooth scrolling: settling must still move one screen at a time. */
+    html { scroll-behavior: smooth; }
+    body { margin: 0; font: 18px/1.5 sans-serif; background: #ffffff; color: #000000; }
+    section { min-height: 900px; padding: 40px; }
+    /* A long fade, so measuring before it ends would see text part-way. */
+    .js-reveal main > section { opacity: 0; transform: translateY(10px); transition: opacity 1s ease-out, transform 1s ease-out; }
+    .js-reveal main > section.is-in { opacity: 1; transform: none; }
+    @keyframes riseIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    h1 { animation: riseIn .6s ease both; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner { width: 24px; height: 24px; border: 3px solid #000000; border-right-color: transparent; border-radius: 50%; animation: spin 1s linear infinite; }
+  </style>
+</head>
+<body>
+  <main>
+    <section>
+      <h1 id="hero">Animated in on load</h1>
+      <div class="spinner" aria-hidden="true"></div>
+    </section>
+    <section>
+      <p id="middle">Black on white, revealed on scroll.</p>
+    </section>
+    <section>
+      <p id="grey" style="color: #777777">Grey 777 on white, revealed at the very bottom.</p>
+    </section>
+  </main>
+  <script>
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-in');
+          observer.unobserve(entry.target);
+        }
+      }
+    });
+    document.querySelectorAll('main > section').forEach((s) => observer.observe(s));
+  </script>
+</body>
+</html>
