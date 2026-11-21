@@ -24,7 +24,7 @@ import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
-/** Runs the real vendored axe-core on pages/axe.html, which declares its cases in HTML. */
+/** Runs the real vendored axe-core on the axe self-test page (probes/selftest/axe.html), which declares its cases in HTML. */
 class AxeProbeTest {
 
     /**
@@ -44,7 +44,7 @@ class AxeProbeTest {
 
     @BeforeAll
     static void runAxe() throws Exception {
-        URI page = AxeProbeTest.class.getResource("/pages/axe.html").toURI();
+        URI page = AxeProbeTest.class.getResource("/probes/selftest/axe.html").toURI();
         AxeProbe probe = new AxeProbe(FixtureCases.JSON);
 
         new PageLoader().withPage(page, p -> {

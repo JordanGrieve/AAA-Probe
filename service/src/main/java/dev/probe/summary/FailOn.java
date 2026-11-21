@@ -1,6 +1,7 @@
 package dev.probe.summary;
 
 import dev.probe.audit.AuditReport.ContrastFinding;
+import dev.probe.audit.AuditReport.RuleFinding;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -23,6 +24,18 @@ public enum FailOn {
         return switch (this) {
             case AAA -> !finding.criteria().isEmpty();
             case AA -> finding.criteria().contains(AA_CRITERION);
+            case NEVER -> false;
+        };
+    }
+
+    /**
+     * An axe-core finding fails the job by its rule's WCAG level. AAA fails on every WCAG rule
+     * (a rule with no level tag counts too, to err towards reporting); AA on A and AA rules.
+     */
+    public boolean fails(RuleFinding finding) {
+        return switch (this) {
+            case AAA -> true;
+            case AA -> "A".equals(finding.level()) || "AA".equals(finding.level());
             case NEVER -> false;
         };
     }

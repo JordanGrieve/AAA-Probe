@@ -14,6 +14,7 @@ the spec; where this file and HANDOFF.md disagree, HANDOFF.md wins and this file
 |---|---|
 | `HANDOFF.md` | The project brief and rules (§9 security, §10 wording, §14 engineering rules). Read first. |
 | `probes/<name>.js` | Browser-side probe code, one file per probe. A function expression returning an API object. No build step. |
+| `probes/vendor/` | Third-party scripts, byte for byte (`-text` in .gitattributes), each with its licence and a test pinning its SHA-512. Today: axe-core. |
 | `probes/selftest/<name>.html` | The probe's self-test page: deliberately broken cases it must keep reporting. Every new probe needs one (HANDOFF §14). |
 | `service/` | The Java engine: Spring Boot 4, Java 25, Maven wrapper. All commands run from here. |
 | `action.yml`, `action/*.sh` | The GitHub Action (composite). Shell only runs things; logic belongs in Java (`summary`). Inputs reach scripts as env vars, never `${{ }}` inside `run:`. |
@@ -32,11 +33,11 @@ so the JS and its self-test ship with the engine and load from the classpath.
 | `cli` | Argument parsing, exit codes, stdout/stderr, the deadline, subcommands | `ProbeCli`, `SummaryCommand`, `Watchdog` |
 | `browser` | The only code that starts Playwright | `PageLoader.withPage` |
 | `probes` | Loading and installing probe JS into a page | `ProbeScripts` |
-| `probes.<name>` | One probe's Java side: calling its JS, measuring, its result types and enums | `probes.contrast.*` |
+| `probes.<name>` | One probe's Java side: calling its JS, measuring, its result types and enums | `probes.contrast.*`, `probes.axe.*` |
 | `colour` | Colour types and arithmetic with no WCAG text rules: sRGB curve, OKLCH, luminance, ratio | `Rgba`, `Oklch`, `Srgb`, `Contrast` |
 | `fixes` | Turning a failure into a computed fix | `ColourFix` |
 | `summary` | Reading a results folder of per-page reports and rendering the Markdown job summary; which findings fail a job | `ResultsFolder`, `MarkdownSummary`, `FailOn` |
-| `audit` | Classifying measurements into failed / needs a human / exempt / not tested, verifying fixes, and the report JSON shape | `ContrastAudit`, `AuditReport` |
+| `audit` | Classifying measurements into failed / needs a human / exempt / not tested, verifying fixes, and the report JSON shape. `PageAudit` runs everything on one page | `PageAudit`, `ContrastAudit`, `AxeAudit`, `AuditReport` |
 
 Resources: `service/src/main/resources/` holds `application.properties` (settings such as
 `probe.timeout`) and `logback-spring.xml` (logs go to stderr; stdout is only the JSON report).

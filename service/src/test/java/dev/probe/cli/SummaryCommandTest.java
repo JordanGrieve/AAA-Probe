@@ -50,7 +50,7 @@ class SummaryCommandTest {
         writeReport(1, List.of(grey777()));
 
         assertThat(run(folder.toString())).isEqualTo(ProbeCli.EXIT_FINDINGS);
-        assertThat(stdout()).contains("## Probe: contrast").contains("`color: #767676;`");
+        assertThat(stdout()).contains("## Probe").contains("`color: #767676;`");
     }
 
     @Test

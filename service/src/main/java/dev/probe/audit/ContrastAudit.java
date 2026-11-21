@@ -114,7 +114,8 @@ public class ContrastAudit {
                 needsHuman,
                 exempt,
                 notTested,
-                report.limitations());
+                report.limitations(),
+                null); // PageAudit adds axe-core's results
     }
 
     /** Asks the page itself which scheme it sees, so the report does not just repeat the request. */

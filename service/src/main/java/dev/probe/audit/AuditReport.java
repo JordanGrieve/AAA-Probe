@@ -17,6 +17,10 @@ import java.util.List;
  *   <li>notTested: not measured, each with its reason</li>
  * </ul>
  * Ratios are unrounded. Anything displaying them must round down, never up.
+ *
+ * <p>The top-level lists are Probe's contrast probe. {@code axe} holds the other WCAG rules,
+ * checked by axe-core, in the same two states (failed, needs a human); it is null when axe did
+ * not run.
  */
 public record AuditReport(
         String notice,
@@ -28,7 +32,42 @@ public record AuditReport(
         List<HumanReview> needsHuman,
         List<ContrastFinding> exempt,
         List<NotTested> notTested,
-        List<Limitation> limitations) {
+        List<Limitation> limitations,
+        Axe axe) {
+
+    /** The same report with axe-core's results added. */
+    public AuditReport withAxe(Axe axeResults) {
+        return new AuditReport(notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
+                limitations, axeResults);
+    }
+
+    /**
+     * What axe-core found, one entry per element per rule.
+     *
+     * @param version the axe-core version, recorded per audit (HANDOFF §8): results can change
+     *     between versions
+     * @param rulesRun how many rules ran, whatever their outcome
+     * @param framesNotChecked frames axe could not reach, so their content was not checked
+     * @param failed elements that fail a rule (axe "violations")
+     * @param needsHuman elements axe could not decide (axe "incomplete")
+     */
+    public record Axe(String version, int rulesRun, int framesNotChecked, List<RuleFinding> failed,
+            List<RuleFinding> needsHuman) {}
+
+    /**
+     * One element and one axe rule. There is no computed fix: axe describes the problem, and
+     * Probe does not yet compute fixes for these rules.
+     *
+     * @param criteria WCAG success criteria the rule checks, such as 1.1.1
+     * @param level the WCAG level of the rule: A, AA or AAA
+     * @param impact axe's own severity: minor, moderate, serious or critical (may be null)
+     * @param description axe's one-line description of the rule
+     * @param helpUrl axe's page about the rule
+     * @param html the start of the element's markup, for reading only
+     * @param messages what axe found, in its own words, one line per check
+     */
+    public record RuleFinding(String probe, String rule, List<String> criteria, String level, String impact,
+            String description, String helpUrl, String selector, String html, List<String> messages) {}
 
     public record Tool(String name, String version) {}
 

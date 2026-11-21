@@ -4,8 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.PlaywrightException;
+import dev.probe.audit.AxeAudit;
 import dev.probe.audit.ContrastAudit;
+import dev.probe.audit.PageAudit;
 import dev.probe.browser.PageLoader;
+import dev.probe.probes.axe.AxeProbe;
 import dev.probe.probes.contrast.ContrastProbe;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -26,7 +29,8 @@ class ProbeCliTest {
     private final ByteArrayOutputStream out = new ByteArrayOutputStream();
     private final ByteArrayOutputStream err = new ByteArrayOutputStream();
     private final JsonMapper json = JsonMapper.builder().build();
-    private final ProbeCli cli = new ProbeCli(new PageLoader(), new ContrastAudit(new ContrastProbe(json)), json, Duration.ofSeconds(120));
+    private final PageAudit audit = new PageAudit(new AxeAudit(new AxeProbe(json)), new ContrastAudit(new ContrastProbe(json)));
+    private final ProbeCli cli = new ProbeCli(new PageLoader(), audit, json, Duration.ofSeconds(120));
 
     private int run(String... args) {
         return cli.execute(
@@ -54,7 +58,7 @@ class ProbeCliTest {
                 throw new PlaywrightException("Target page, context or browser has been closed");
             }
         };
-        ProbeCli timingOut = new ProbeCli(hangsUntilTheBrowserIsKilled, new ContrastAudit(new ContrastProbe(json)), json,
+        ProbeCli timingOut = new ProbeCli(hangsUntilTheBrowserIsKilled, audit, json,
                 Duration.ofMillis(100), stderr -> deadlinePassed.countDown());
 
         int code = timingOut.execute(new String[] {"https://slow.example"},

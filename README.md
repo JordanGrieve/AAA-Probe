@@ -1,8 +1,13 @@
 # Probe
 
-Probe measures text contrast on web pages against WCAG 2.2, at AA and AAA, in a real
-Chromium. For each failure it lists the closest colour that meets the ratio, after applying
-that colour in the page and measuring it again.
+Probe checks web pages against WCAG 2.2, at A, AA and AAA, in a real Chromium.
+
+- **Contrast**, measured by Probe from the pixels behind the text. For each failure it lists
+  the closest colour that meets the ratio, after applying that colour in the page and
+  measuring it again.
+- **The other WCAG rules axe-core can check** (alt text, names, labels and so on), with axe's
+  description of each problem. Probe does not compute fixes for these yet. axe's own contrast
+  rules are off: contrast comes from Probe's measurement only.
 
 An automated scan can't show a page is accessible. It shows what was measured.
 
@@ -71,6 +76,12 @@ java -jar target/probe-service-*.jar summary --fail-on AA results/
 | 2 | Bad arguments |
 | 3 | The page hit the deadline (`-Dprobe.timeout=60s`) |
 | 4 | `probe summary` found failures at the `--fail-on` level |
+
+## Third-party code
+
+Uses [axe-core](https://github.com/dequelabs/axe-core) 4.14.1 (MPL 2.0), unmodified, in
+`probes/vendor/axe-core/` with its licence. Its SHA-512 is pinned in a test; upgrading it is a
+deliberate change, because results can change between versions.
 
 ## Development
 
