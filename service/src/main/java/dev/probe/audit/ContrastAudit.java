@@ -122,11 +122,21 @@ public class ContrastAudit {
                 return caution;
             }
         }
-        // A varying ground that passes everywhere needs no judgement; one that fails somewhere does.
-        if (missesALevel && text.cautions().contains(Caution.NON_UNIFORM_GROUND)) {
+        // A varying ground needs judgement only where the answer depends on which pixel you pick:
+        // a level missed at the worst pixel but met at the best. Text that misses a level at every
+        // pixel has failed it, whatever the ground does, and gets fixes like any other failure.
+        if (missesALevel
+                && text.cautions().contains(Caution.NON_UNIFORM_GROUND)
+                && LEVELS.stream().anyMatch(level -> dependsOnThePixel(text, level))) {
             return Caution.NON_UNIFORM_GROUND;
         }
         return null;
+    }
+
+    /** Missed at the worst ground pixel, met at the best one. */
+    private static boolean dependsOnThePixel(TextContrast text, Level level) {
+        ContrastReport.Requirement requirement = level.requirement().apply(text);
+        return !requirement.met() && text.bestRatio() >= requirement.required();
     }
 
     private void proposeAndVerify(

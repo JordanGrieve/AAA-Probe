@@ -61,6 +61,16 @@
            data-expect-state="needs-human" data-expect-reason="non-uniform-ground"
            style="color: #000; padding: 4px; background: linear-gradient(to right, #fff, #000)">Gradient ground</span></p>
 
+  <!--
+    #777 misses AA even on pure white (4.48:1), so on this gradient it misses both levels at
+    every pixel. No judgement is needed: it has failed, and the fixes are computed against the
+    worst pixel.
+  -->
+  <p><span data-case="text that fails at every pixel of a gradient is failed, not needs-human"
+           data-expect-state="failed" data-expect-criteria="1.4.3 1.4.6"
+           data-expect-fix-aa="any" data-expect-fix-aaa="any"
+           style="color: #777; padding: 4px; background: linear-gradient(to right, #fff, #f5f5f5)">Subtle gradient</span></p>
+
   <button disabled data-case="disabled button is exempt, not failed"
           data-expect-state="exempt" data-expect-exemption="inactive-control"
           style="color: #aaa; background: #eee; border: 0; padding: 4px">Disabled</button>
