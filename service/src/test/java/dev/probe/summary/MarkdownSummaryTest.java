@@ -55,9 +55,9 @@ class MarkdownSummaryTest {
         String summary = render(FailOn.AAA, scanned(report(PAGE, List.of(), List.of(overGradient()), List.of(hidden(), hidden()))));
 
         assertThat(summary)
-                .contains("#### Needs a human (1)")
+                .contains("#### Contrast: needs a human (1)")
                 .contains("| Over a gradient | `span.hero` | 1.66:1 to 21.00:1 | 4.5:1, 7:1 | non-uniform-ground |")
-                .contains("#### Not tested (2)")
+                .contains("#### Contrast: not tested (2)")
                 .contains("- hidden: 2");
     }
 
@@ -99,9 +99,51 @@ class MarkdownSummaryTest {
         AuditReport base = report(PAGE, List.of(), List.of(), List.of());
         AuditReport ignored = new AuditReport(base.notice(), base.tool(), base.target(),
                 new AuditReport.Conditions("Chromium 140.0", 1280, 720, "light", false, "load event", 1),
-                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations());
+                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe());
 
         assertThat(render(FailOn.AAA, scanned(ignored))).contains("light colour scheme (requested, but the page did not see it)");
+    }
+
+    private static final String IMAGE_ALT_URL = "https://dequeuniversity.com/rules/axe/4.14/image-alt?application=axeAPI";
+
+    @Test
+    void listsAxeFindingsWithTheirRuleAndCriterion() {
+        AuditReport report = Reports.withAxe(report(PAGE, List.of(), List.of(), List.of()),
+                List.of(Reports.rule("image-alt", "1.1.1", "A", "main > img", IMAGE_ALT_URL,
+                        List.of("Element does not have an alt attribute", "aria-label attribute does not exist or is empty"))),
+                List.of(Reports.rule("identical-links-same-purpose", "2.4.9", "AAA", "a.more", IMAGE_ALT_URL, List.of())));
+
+        String summary = render(FailOn.AAA, scanned(report));
+
+        assertThat(summary)
+                .contains("| " + PAGE + " | 1 | 1 | 0 | 0 |")
+                .contains("#### Other WCAG rules: failed (1)")
+                .contains("Checked by axe-core 4.14.1 (57 rules run). axe describes each problem; Probe does not compute fixes for these rules yet.")
+                .contains("| [image-alt](" + IMAGE_ALT_URL + ") | 1.1.1 \\(A\\) | `main > img` | Element does not have an alt attribute (1 more check in the JSON) |")
+                .contains("#### Other WCAG rules: needs a human (1)")
+                .contains("| [identical-links-same-purpose](" + IMAGE_ALT_URL + ") | 2.4.9 \\(AAA\\) | `a.more` | Rule identical-links-same-purpose |");
+    }
+
+    /** Only Deque's own rule pages are linked; anything else is shown as plain text. */
+    @Test
+    void linksOnlyToDequesRulePages() {
+        AuditReport report = Reports.withAxe(report(PAGE, List.of(), List.of(), List.of()),
+                List.of(Reports.rule("odd", "1.1.1", "A", "img", "https://evil.example/x", List.of("m"))), List.of());
+
+        assertThat(render(FailOn.AAA, scanned(report))).contains("| odd | 1.1.1 \\(A\\) |").doesNotContain("evil.example");
+    }
+
+    @Test
+    void axeFindingsFailTheJobByTheirLevel() {
+        AuditReport report = Reports.withAxe(report(PAGE, List.of(), List.of(), List.of()),
+                List.of(Reports.rule("button-name", "4.1.2", "A", "button", IMAGE_ALT_URL, List.of("m")),
+                        Reports.rule("link-in-text-block", "1.4.1", "A", "a", IMAGE_ALT_URL, List.of("m")),
+                        Reports.rule("target-size-enhanced", "2.5.5", "AAA", "a", IMAGE_ALT_URL, List.of("m"))),
+                List.of());
+
+        assertThat(Totals.of(List.of(scanned(report)), FailOn.AAA).failing()).isEqualTo(3);
+        assertThat(Totals.of(List.of(scanned(report)), FailOn.AA).failing()).isEqualTo(2);
+        assertThat(Totals.of(List.of(scanned(report)), FailOn.NEVER).failing()).isZero();
     }
 
     /** HANDOFF §10: never "compliant" or "passes WCAG", even when nothing failed. */

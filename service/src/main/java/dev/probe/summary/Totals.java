@@ -4,7 +4,7 @@ import dev.probe.audit.AuditReport;
 import java.util.List;
 
 /**
- * Counts across every page of one run.
+ * Counts across every page of one run, contrast and axe-core together.
  *
  * @param failing failed findings that fail the job under the chosen {@link FailOn}
  */
@@ -28,6 +28,11 @@ public record Totals(int pages, int unscanned, int failed, int failing, int need
             needsHuman += report.needsHuman().size();
             notTested += report.notTested().size();
             exempt += report.exempt().size();
+            if (report.axe() != null) {
+                failed += report.axe().failed().size();
+                failing += (int) report.axe().failed().stream().filter(failOn::fails).count();
+                needsHuman += report.axe().needsHuman().size();
+            }
         }
         return new Totals(pages.size(), unscanned, failed, failing, needsHuman, notTested, exempt);
     }

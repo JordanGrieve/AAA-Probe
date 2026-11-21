@@ -2,11 +2,13 @@ package dev.probe.summary;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import dev.probe.audit.AuditReport;
+import dev.probe.audit.AuditReport.Axe;
 import dev.probe.audit.AuditReport.Conditions;
 import dev.probe.audit.AuditReport.ContrastFinding;
 import dev.probe.audit.AuditReport.Fix;
 import dev.probe.audit.AuditReport.HumanReview;
 import dev.probe.audit.AuditReport.NotTested;
+import dev.probe.audit.AuditReport.RuleFinding;
 import dev.probe.audit.AuditReport.UnavailableFix;
 import dev.probe.audit.AuditReport.UnavailableReason;
 import dev.probe.probes.contrast.InkReport.Limitation;
@@ -19,7 +21,7 @@ import java.util.TreeMap;
 
 /**
  * The job summary a GitHub Action run shows: totals for every page, then each page's
- * findings with their computed fixes. Everything in it comes from the JSON reports, which stay
+ * findings: contrast with its computed fixes, then the other WCAG rules axe-core checked. Everything in it comes from the JSON reports, which stay
  * the full record; long lists are cut here and point there.
  *
  * <p>Wording follows HANDOFF §10: it says what was measured and never that a page passes.
@@ -29,13 +31,15 @@ public final class MarkdownSummary {
     static final String NOTICE = "An automated scan can't show a page is accessible. It shows what was measured.";
     /** Rows per list per page. GitHub caps a step summary at 1 MiB. */
     static final int MAX_ROWS = 50;
+    /** axe-core's rule pages. */
+    static final String DEQUE_RULES = "https://dequeuniversity.com/rules/axe/";
 
     private MarkdownSummary() {}
 
     public static String render(List<PageOutcome> pages, FailOn failOn) {
         Totals totals = Totals.of(pages, failOn);
         List<String> lines = new ArrayList<>();
-        lines.add("## Probe: contrast");
+        lines.add("## Probe");
         lines.add("");
         lines.add("> " + NOTICE);
         lines.add("");
@@ -45,8 +49,10 @@ public final class MarkdownSummary {
         lines.add("|---|--:|--:|--:|--:|");
         for (PageOutcome page : pages) {
             lines.add(page.report()
-                    .map(r -> row(Markdown.escape(page.url()), r.failed().size(), r.needsHuman().size(),
-                            r.notTested().size(), r.exempt().size()))
+                    .map(r -> {
+                        Totals t = Totals.of(List.of(page), failOn);
+                        return row(Markdown.escape(page.url()), t.failed(), t.needsHuman(), t.notTested(), t.exempt());
+                    })
                     .orElse("| " + Markdown.escape(page.url()) + " | Not scanned | | | |"));
         }
         for (int i = 0; i < pages.size(); i++) {
@@ -90,6 +96,7 @@ public final class MarkdownSummary {
         failed(lines, report.failed());
         needsHuman(lines, report.needsHuman());
         notTested(lines, report.notTested());
+        axe(lines, report.axe());
     }
 
     private static String conditions(Conditions c) {
@@ -113,7 +120,7 @@ public final class MarkdownSummary {
 
     private static void failed(List<String> lines, List<ContrastFinding> failed) {
         lines.add("");
-        lines.add("#### Failed (" + failed.size() + ")");
+        lines.add("#### Contrast: failed (" + failed.size() + ")");
         if (failed.isEmpty()) {
             return;
         }
@@ -167,7 +174,7 @@ public final class MarkdownSummary {
 
     private static void needsHuman(List<String> lines, List<HumanReview> reviews) {
         lines.add("");
-        lines.add("#### Needs a human (" + reviews.size() + ")");
+        lines.add("#### Contrast: needs a human (" + reviews.size() + ")");
         if (reviews.isEmpty()) {
             return;
         }
@@ -185,7 +192,7 @@ public final class MarkdownSummary {
 
     private static void notTested(List<String> lines, List<NotTested> notTested) {
         lines.add("");
-        lines.add("#### Not tested (" + notTested.size() + ")");
+        lines.add("#### Contrast: not tested (" + notTested.size() + ")");
         if (notTested.isEmpty()) {
             return;
         }
@@ -194,6 +201,63 @@ public final class MarkdownSummary {
         notTested.forEach(n -> byReason.merge(jsonName(n.reason()), 1, Integer::sum));
         lines.add("");
         byReason.forEach((reason, count) -> lines.add("- " + reason + ": " + count));
+    }
+
+    /** The WCAG rules axe-core checked, other than contrast, which Probe measures itself. */
+    private static void axe(List<String> lines, Axe axe) {
+        if (axe == null) {
+            return;
+        }
+        lines.add("");
+        lines.add("#### Other WCAG rules: failed (" + axe.failed().size() + ")");
+        lines.add("");
+        String frames = axe.framesNotChecked() == 0 ? ""
+                : " " + plural(axe.framesNotChecked(), "frame") + " could not be checked.";
+        lines.add("Checked by axe-core " + Markdown.escape(axe.version()) + " (" + plural(axe.rulesRun(), "rule")
+                + " run). axe describes each problem; Probe does not compute fixes for these rules yet." + frames);
+        ruleTable(lines, axe.failed());
+        if (!axe.needsHuman().isEmpty()) {
+            lines.add("");
+            lines.add("#### Other WCAG rules: needs a human (" + axe.needsHuman().size() + ")");
+            ruleTable(lines, axe.needsHuman());
+        }
+    }
+
+    private static void ruleTable(List<String> lines, List<RuleFinding> findings) {
+        if (findings.isEmpty()) {
+            return;
+        }
+        lines.add("");
+        lines.add("| Rule | WCAG | Element | What axe found |");
+        lines.add("|---|---|---|---|");
+        for (RuleFinding f : capped(findings)) {
+            lines.add("| " + rule(f) + " | " + Markdown.text(String.join(", ", f.criteria()) + " (" + f.level() + ")")
+                    + " | " + Markdown.code(f.selector()) + " | " + found(f) + " |");
+        }
+        more(lines, findings.size());
+    }
+
+    /**
+     * The rule name, linked to axe's page about it. The link comes from axe-core itself, never
+     * from the scanned page, and is only made for Deque's own site.
+     */
+    private static String rule(RuleFinding f) {
+        String name = Markdown.text(f.rule());
+        String url = f.helpUrl();
+        if (url != null && url.startsWith(DEQUE_RULES) && !url.contains(")") && !url.contains(" ")) {
+            return "[" + name + "](" + url + ")";
+        }
+        return name;
+    }
+
+    /** axe's first message for the element; for "any of" rules the rest are the alternatives it also tried. */
+    private static String found(RuleFinding f) {
+        if (f.messages().isEmpty()) {
+            return Markdown.text(f.description());
+        }
+        String first = Markdown.text(f.messages().getFirst());
+        int others = f.messages().size() - 1;
+        return others == 0 ? first : first + " (" + plural(others, "more check") + " in the JSON)";
     }
 
     private static <T> List<T> capped(List<T> items) {

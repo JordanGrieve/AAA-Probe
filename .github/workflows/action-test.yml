@@ -27,12 +27,14 @@ jobs:
         with:
           persist-credentials: false
 
-      # audit.html: 7 failed, 2 needs a human, 1 not tested, 1 exempt. titled.html: nothing.
+      # Serves the repository root. audit.html: 7 contrast failures, 2 needs a human, 1 not tested,
+      # 1 exempt, nothing for axe. titled.html: nothing. The axe self-test page: 4 axe failures
+      # (all level A) and 1 for a human, plus 1 contrast failure.
       - name: Serve the fixture pages on localhost
         run: |
-          python3 -m http.server 8000 --bind 127.0.0.1 --directory service/src/test/resources/pages > /dev/null 2>&1 &
+          python3 -m http.server 8000 --bind 127.0.0.1 --directory . > /dev/null 2>&1 &
           for _ in $(seq 1 20); do
-            curl -fsS -o /dev/null http://127.0.0.1:8000/titled.html && exit 0
+            curl -fsS -o /dev/null http://127.0.0.1:8000/service/src/test/resources/pages/titled.html && exit 0
             sleep 0.5
           done
           echo "::error::The fixture server did not start"
@@ -44,10 +46,10 @@ jobs:
         uses: ./
         with:
           urls: |
-            http://127.0.0.1:8000/audit.html
+            http://127.0.0.1:8000/service/src/test/resources/pages/audit.html
 
             # comments and blank lines are skipped
-            http://127.0.0.1:8000/titled.html
+            http://127.0.0.1:8000/service/src/test/resources/pages/titled.html
           artifact-name: probe-self-test-reports
 
       - name: "Case 2: report only never fails on findings"
@@ -55,7 +57,7 @@ jobs:
         continue-on-error: true
         uses: ./
         with:
-          urls: http://127.0.0.1:8000/audit.html
+          urls: http://127.0.0.1:8000/service/src/test/resources/pages/audit.html
           fail-on: never
           artifact-name: ''
 
@@ -66,9 +68,18 @@ jobs:
         uses: ./
         with:
           urls: |
-            http://127.0.0.1:8000/titled.html
+            http://127.0.0.1:8000/service/src/test/resources/pages/titled.html
             http://127.0.0.1:59999/
           fail-on: never
+          artifact-name: ''
+
+      - name: "Case 4: axe-core's level A failures fail an AA run"
+        id: axe
+        continue-on-error: true
+        uses: ./
+        with:
+          urls: http://127.0.0.1:8000/probes/selftest/axe.html
+          fail-on: AA
           artifact-name: ''
 
       - name: Check what the action reported
@@ -86,6 +97,10 @@ jobs:
           C3_OUTCOME: ${{ steps.unscanned.outcome }}
           C3_PAGES: ${{ steps.unscanned.outputs.pages }}
           C3_UNSCANNED: ${{ steps.unscanned.outputs.unscanned }}
+          C4_OUTCOME: ${{ steps.axe.outcome }}
+          C4_FAILED: ${{ steps.axe.outputs.failed }}
+          C4_FAILING: ${{ steps.axe.outputs.failing }}
+          C4_HUMAN: ${{ steps.axe.outputs.needs-human }}
         run: |
           status=0
           expect() {
@@ -102,7 +117,7 @@ jobs:
           expect "case 1 failing" "$C1_FAILING" 7
           expect "case 1 needs-human" "$C1_HUMAN" 2
           expect "case 1 not-tested" "$C1_NOT_TESTED" 1
-          expect "case 1 results folder holds its own first page" "$(cat "$C1_RESULTS/page-001.url")" http://127.0.0.1:8000/audit.html
+          expect "case 1 results folder holds its own first page" "$(cat "$C1_RESULTS/page-001.url")" http://127.0.0.1:8000/service/src/test/resources/pages/audit.html
           expect "case 1 report kept" "$(test -s "$C1_RESULTS/page-001.json" && echo yes)" yes
           expect "case 2 outcome" "$C2_OUTCOME" success
           expect "case 2 failed" "$C2_FAILED" 7
@@ -110,4 +125,8 @@ jobs:
           expect "case 3 outcome" "$C3_OUTCOME" failure
           expect "case 3 pages" "$C3_PAGES" 2
           expect "case 3 unscanned" "$C3_UNSCANNED" 1
+          expect "case 4 outcome" "$C4_OUTCOME" failure
+          expect "case 4 failed" "$C4_FAILED" 5
+          expect "case 4 failing" "$C4_FAILING" 5
+          expect "case 4 needs-human" "$C4_HUMAN" 1
           exit $status

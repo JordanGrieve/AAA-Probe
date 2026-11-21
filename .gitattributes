@@ -4,3 +4,5 @@ mvnw text eol=lf
 *.sh text eol=lf
 # Windows batch files expect CRLF.
 *.cmd text eol=crlf
+# Vendored third-party files are kept byte for byte: their checksums are pinned and tested.
+probes/vendor/** -text -diff linguist-vendored

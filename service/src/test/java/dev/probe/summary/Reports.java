@@ -1,11 +1,13 @@
 package dev.probe.summary;
 
 import dev.probe.audit.AuditReport;
+import dev.probe.audit.AuditReport.Axe;
 import dev.probe.audit.AuditReport.Conditions;
 import dev.probe.audit.AuditReport.ContrastFinding;
 import dev.probe.audit.AuditReport.Fix;
 import dev.probe.audit.AuditReport.HumanReview;
 import dev.probe.audit.AuditReport.NotTested;
+import dev.probe.audit.AuditReport.RuleFinding;
 import dev.probe.audit.AuditReport.Summary;
 import dev.probe.audit.AuditReport.Target;
 import dev.probe.audit.AuditReport.Tool;
@@ -71,7 +73,18 @@ public final class Reports {
                 new Target(url, url, "Test page", Instant.parse("2026-11-21T12:00:00Z")),
                 new Conditions("Chromium 140.0", 1280, 720, "light", true, "load event", 1),
                 new Summary(failed.size(), needsHuman.size(), 0, notTested.size(), 3),
-                failed, needsHuman, List.of(), notTested, List.of());
+                failed, needsHuman, List.of(), notTested, List.of(), null);
+    }
+
+    /** An axe-core finding at the given WCAG level. */
+    public static RuleFinding rule(String id, String criterion, String level, String selector, String helpUrl,
+            List<String> messages) {
+        return new RuleFinding("axe", id, List.of(criterion), level, "serious", "Rule " + id, helpUrl, selector,
+                "<x>", messages);
+    }
+
+    public static AuditReport withAxe(AuditReport report, List<RuleFinding> failed, List<RuleFinding> needsHuman) {
+        return report.withAxe(new Axe("4.14.1", 57, 0, failed, needsHuman));
     }
 
     public static NotTested hidden() {

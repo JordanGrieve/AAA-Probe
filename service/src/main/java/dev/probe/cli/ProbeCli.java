@@ -2,7 +2,7 @@ package dev.probe.cli;
 
 import com.microsoft.playwright.PlaywrightException;
 import dev.probe.audit.AuditReport;
-import dev.probe.audit.ContrastAudit;
+import dev.probe.audit.PageAudit;
 import dev.probe.browser.PageLoader;
 import java.io.OutputStream;
 import java.io.PrintStream;
@@ -51,7 +51,7 @@ public class ProbeCli implements CommandLineRunner, ExitCodeGenerator {
     private static final Set<String> ALLOWED_SCHEMES = Set.of("http", "https", "file");
 
     private final PageLoader pageLoader;
-    private final ContrastAudit audit;
+    private final PageAudit audit;
     private final JsonMapper json;
     private final SummaryCommand summary;
     private final Duration timeout;
@@ -74,14 +74,14 @@ public class ProbeCli implements CommandLineRunner, ExitCodeGenerator {
     @Autowired
     public ProbeCli(
             PageLoader pageLoader,
-            ContrastAudit audit,
+            PageAudit audit,
             JsonMapper json,
             @Value("${probe.timeout}") Duration timeout) {
         this(pageLoader, audit, json, timeout, null);
     }
 
     /** @param onTimeout what to do at the deadline; null for the real action, which ends the process */
-    ProbeCli(PageLoader pageLoader, ContrastAudit audit, JsonMapper json, Duration timeout, Consumer<PrintStream> onTimeout) {
+    ProbeCli(PageLoader pageLoader, PageAudit audit, JsonMapper json, Duration timeout, Consumer<PrintStream> onTimeout) {
         this.pageLoader = pageLoader;
         this.audit = audit;
         this.json = json;

@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.probe.summary.Reports;
 import java.net.URI;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
@@ -80,10 +82,31 @@ class ProbeApplicationTest {
         assertThat(code).isEqualTo(4);
         String summary = output.getOut().substring(report.length());
         assertThat(summary)
-                .contains("## Probe: contrast")
+                .contains("## Probe")
                 .contains("| Grey 777 | `html > body > p:nth-of-type(1)` | 4.47:1 | AA 4.5:1, AAA 7:1 | `color: #767676;` | `color: #595959;` |")
-                .contains("#### Needs a human (2)")
+                .contains("#### Contrast: needs a human (2)")
                 .contains("- hidden: 1");
+    }
+
+    /** axe-core's results land in the report and the summary, with the version that produced them. */
+    @Test
+    void reportsAxeFindingsFromTheAxeSelfTest(CapturedOutput output, @TempDir Path results) throws Exception {
+        URI page = ProbeApplicationTest.class.getResource("/probes/selftest/axe.html").toURI();
+        assertThat(runApp(page.toString())).isEqualTo(0);
+        String json = output.getOut();
+
+        JsonNode report = JSON.readTree(json);
+        assertThat(report.at("/axe/version").asString()).isEqualTo("4.14.1");
+        List<String> failedRules = new ArrayList<>();
+        report.at("/axe/failed").forEach(f -> failedRules.add(f.get("rule").asString() + " " + f.get("level").asString()));
+        assertThat(failedRules).containsExactlyInAnyOrder("button-name A", "image-alt A", "image-alt A", "label A");
+        assertThat(report.at("/axe/needsHuman/0/rule").asString()).isEqualTo("identical-links-same-purpose");
+
+        Reports.writePage(results, 1, page.toString(), 0, json, "");
+        assertThat(runApp("summary", "--fail-on", "AA", results.toString())).isEqualTo(4);
+        assertThat(output.getOut().substring(json.length()))
+                .contains("#### Other WCAG rules: failed (4)")
+                .contains("#### Other WCAG rules: needs a human (1)");
     }
 
     @Test
