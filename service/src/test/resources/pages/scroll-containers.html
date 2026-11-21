@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Scroll containers</title>
+  <!-- From a real site: a hero section with overflow: hidden. scrollIntoView scrolled it (a
+       visitor can't), the probe never scrolled it back, and the page was left in a layout no
+       visitor sees. The probe may scroll the window and containers a visitor can scroll
+       (overflow auto), and must leave the page as it found it. -->
+  <style>
+    body { margin: 0; font: 18px/1.5 sans-serif; background: #ffffff; color: #000000; }
+    .spacer { height: 900px; }
+    #clipped { height: 300px; overflow: hidden; position: relative; background: #ffffff; }
+    #clipped .inner { height: 600px; position: relative; }
+    #in-clip { position: absolute; top: 220px; left: 20px; margin: 0; color: #777777; }
+    #out-of-clip { position: absolute; top: 450px; left: 20px; margin: 0; color: #777777; }
+    #panel { height: 150px; overflow: auto; background: #ffffff; border: 1px solid #000000; }
+    #panel .gap { height: 400px; }
+    #in-panel { margin: 0; color: #777777; }
+  </style>
+</head>
+<body>
+  <div class="spacer"></div>
+  <section id="clipped">
+    <div class="inner">
+      <p id="in-clip">Grey in a clipped section</p>
+      <p id="out-of-clip">Grey cut off by the clipped section</p>
+    </div>
+  </section>
+  <div class="spacer"></div>
+  <div id="panel">
+    <div class="gap"></div>
+    <p id="in-panel">Grey at the bottom of a scrolling panel</p>
+  </div>
+  <div class="spacer"></div>
+</body>
+</html>

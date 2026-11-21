@@ -52,7 +52,8 @@ public class ContrastProbe {
     private static final String SHOW_INK = ProbeScripts.method(KEY, "showInk");
     private static final String OVERRIDE_INK = ProbeScripts.method(KEY, "overrideInk");
     private static final String RESTORE_INK = ProbeScripts.method(KEY, "restoreInk");
-    private static final String SCROLL_TO_TOP = "() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' })";
+    /** Puts back every scroll container the probe moved, and the window at the top. */
+    private static final String RESTORE_SCROLL = ProbeScripts.method(KEY, "restoreScroll");
 
     private final JsonMapper json;
 
@@ -117,7 +118,7 @@ public class ContrastProbe {
             }
         } finally {
             page.evaluate(SHOW_INK);
-            page.evaluate(SCROLL_TO_TOP);
+            page.evaluate(RESTORE_SCROLL);
         }
 
         for (TextInk text : pending.values()) {
