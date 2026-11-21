@@ -22,8 +22,16 @@ import java.util.List;
  * <p>The top-level lists are Probe's contrast probe. {@code axe} holds the other WCAG rules,
  * checked by axe-core, in the same two states (failed, needs a human); it is null when axe did
  * not run.
+ *
+ * <p>{@code schema/report.schema.json} at the repository root describes this JSON exactly, and
+ * {@code ReportSchemaTest} checks real reports against it. Change both together.
+ *
+ * @param schemaVersion the version of the report's shape, {@link #SCHEMA_VERSION}. A change that
+ *     would break a reader (a field renamed, removed or retyped) raises it, so a reader built for
+ *     an older shape can say so instead of showing something wrong
  */
 public record AuditReport(
+        int schemaVersion,
         String notice,
         Tool tool,
         Target target,
@@ -36,9 +44,12 @@ public record AuditReport(
         List<Limitation> limitations,
         Axe axe) {
 
+    /** The report shape this engine writes. Must equal {@code schemaVersion} in the schema file. */
+    public static final int SCHEMA_VERSION = 1;
+
     /** The same report with axe-core's results added. */
     public AuditReport withAxe(Axe axeResults) {
-        return new AuditReport(notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
+        return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
                 limitations, axeResults);
     }
 
@@ -49,7 +60,7 @@ public record AuditReport(
                 c.colorScheme(), c.colorSchemeTookEffect(), settled.waitedFor(), c.screenshots(),
                 new Settled(settled.scrollSteps(), settled.reachedBottom(), settled.animationsStillRunning(),
                         settled.endlessAnimationsPaused()));
-        return new AuditReport(notice, tool, target, settledConditions, summary, failed, needsHuman, exempt,
+        return new AuditReport(schemaVersion, notice, tool, target, settledConditions, summary, failed, needsHuman, exempt,
                 notTested, limitations, axe);
     }
 

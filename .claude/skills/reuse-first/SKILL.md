@@ -74,6 +74,9 @@ rather than paste them; there is no shared JS module yet, so raise it before cop
 | Reject misspelt expectation keys | `Case.expectOnly(Set.of(...))` | same |
 | Enum → its JSON name | `FixtureCases.jsonName` | same |
 | The JSON mapper tests use | `FixtureCases.JSON` | same |
+| Run the whole app with real arguments, get its exit code | `ProbeApplicationTest.runApp(args...)` (with `OutputCaptureExtension` for stdout) | `test/.../ProbeApplicationTest.java` |
+| Hand-built reports and findings with known values | `Reports.report`, `grey777`, `ghost`, `overGradient`, `rule`, `withAxe` | `test/.../summary/Reports.java` |
+| Check a report's JSON against the contract | `ReportSchemaTest` (add a case there rather than a second validator) | `test/.../ReportSchemaTest.java` |
 | Standard checks for a measured case (worst/best ratio, AA/AAA, cautions, exemption) | `ContrastCaseChecks.check` | `test/.../probes/contrast/ContrastCaseChecks.java` |
 
 Write a new fixture case as HTML in an existing page under `src/test/resources/pages/`

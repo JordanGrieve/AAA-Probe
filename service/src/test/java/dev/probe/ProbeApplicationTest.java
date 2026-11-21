@@ -28,8 +28,8 @@ class ProbeApplicationTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
-    /** Runs the whole app and returns its exit code, like the shell would see it. */
-    private static int runApp(String... args) {
+    /** Runs the whole app and returns its exit code, like the shell would see it. Shared with ReportSchemaTest. */
+    static int runApp(String... args) {
         return SpringApplication.exit(SpringApplication.run(ProbeApplication.class, args));
     }
 

@@ -68,6 +68,7 @@ public final class Reports {
     public static AuditReport report(String url, List<ContrastFinding> failed, List<HumanReview> needsHuman,
             List<NotTested> notTested) {
         return new AuditReport(
+                AuditReport.SCHEMA_VERSION,
                 MarkdownSummary.NOTICE,
                 new Tool("probe", "test"),
                 new Target(url, url, "Test page", Instant.parse("2026-11-21T12:00:00Z")),

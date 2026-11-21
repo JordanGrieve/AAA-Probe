@@ -63,6 +63,18 @@
       <artifactId>spring-boot-starter-test</artifactId>
       <scope>test</scope>
     </dependency>
+
+    <!-- Checks real reports against ../schema/report.schema.json, the contract between the
+         engine and the web viewer (ReportSchemaTest). Version 3 supports JSON Schema draft
+         2020-12 and is built on Jackson 3 (tools.jackson), the same Jackson the engine uses,
+         so no second Jackson comes in. Spring does not manage its version, so it is pinned.
+         Tests only: nothing in the shipped jar validates. -->
+    <dependency>
+      <groupId>com.networknt</groupId>
+      <artifactId>json-schema-validator</artifactId>
+      <version>3.0.9</version>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 
   <build>
