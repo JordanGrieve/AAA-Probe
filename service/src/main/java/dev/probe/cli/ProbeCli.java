@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ExitCodeGenerator;
@@ -53,6 +55,8 @@ public class ProbeCli implements CommandLineRunner, ExitCodeGenerator {
     private final JsonMapper json;
     private final SummaryCommand summary;
     private final Duration timeout;
+    /** What happens at the deadline. Kills the browser and ends the process; tests swap it. */
+    private final Consumer<PrintStream> onTimeout;
     private int exitCode = EXIT_OK;
 
     /**
@@ -63,17 +67,27 @@ public class ProbeCli implements CommandLineRunner, ExitCodeGenerator {
      * <p>{@code @Value} injects a configuration property instead of a bean. Spring converts
      * text such as "120s" or "2m" into a {@link Duration}. Set it with
      * {@code java -Dprobe.timeout=60s -jar ...} or in application.properties.
+     *
+     * <p>With two constructors Spring can no longer guess, so {@code @Autowired} marks the one
+     * it should use. The other is for tests.
      */
+    @Autowired
     public ProbeCli(
             PageLoader pageLoader,
             ContrastAudit audit,
             JsonMapper json,
             @Value("${probe.timeout}") Duration timeout) {
+        this(pageLoader, audit, json, timeout, null);
+    }
+
+    /** @param onTimeout what to do at the deadline; null for the real action, which ends the process */
+    ProbeCli(PageLoader pageLoader, ContrastAudit audit, JsonMapper json, Duration timeout, Consumer<PrintStream> onTimeout) {
         this.pageLoader = pageLoader;
         this.audit = audit;
         this.json = json;
         this.summary = new SummaryCommand(json);
         this.timeout = timeout;
+        this.onTimeout = onTimeout != null ? onTimeout : this::stopAfterTimeout;
     }
 
     @Override
@@ -113,11 +127,17 @@ public class ProbeCli implements CommandLineRunner, ExitCodeGenerator {
         }
         AuditReport report;
         // HANDOFF §9: "Hard per-audit timeout, then kill the browser."
-        // `_` is an unnamed variable (Java 22+): the watchdog only needs to be closed when the
-        // block ends, never referred to inside it.
-        try (Watchdog _ = new Watchdog(timeout, () -> stopAfterTimeout(err))) {
+        // The watchdog is declared before the try so the catch can still ask it whether it fired.
+        Watchdog watchdog = new Watchdog(timeout, () -> onTimeout.accept(err));
+        try (watchdog) {
             report = pageLoader.withPage(url.get(), page -> audit.run(page, url.get()));
         } catch (PlaywrightException e) {
+            if (watchdog.expired()) {
+                // Killing the browser at the deadline makes Playwright throw here, racing the
+                // watchdog's own exit. It is a timeout, not a page that failed to load, and the
+                // watchdog has already said so on stderr.
+                return EXIT_TIMEOUT;
+            }
             err.println("Could not load " + args[0] + ": " + cause(e.getMessage()));
             return EXIT_LOAD_FAILED;
         }

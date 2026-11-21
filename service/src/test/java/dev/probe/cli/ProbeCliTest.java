@@ -2,13 +2,19 @@ package dev.probe.cli;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.PlaywrightException;
 import dev.probe.audit.ContrastAudit;
 import dev.probe.browser.PageLoader;
 import dev.probe.probes.contrast.ContrastProbe;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -27,6 +33,36 @@ class ProbeCliTest {
                 args,
                 new PrintStream(out, true, StandardCharsets.UTF_8),
                 new PrintStream(err, true, StandardCharsets.UTF_8));
+    }
+
+    /**
+     * At the deadline the watchdog kills the browser, and the Playwright call that was hanging
+     * then throws. That used to be reported as "Could not load" with exit code 1, racing the
+     * watchdog's own exit with 3; CI caught it. A timeout must always come out as a timeout.
+     */
+    @Test
+    void aBrowserKilledAtTheDeadlineIsATimeoutNotALoadFailure() {
+        CountDownLatch deadlinePassed = new CountDownLatch(1);
+        PageLoader hangsUntilTheBrowserIsKilled = new PageLoader() {
+            @Override
+            public <T> T withPage(URI url, Function<Page, T> work) {
+                try {
+                    deadlinePassed.await(5, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                throw new PlaywrightException("Target page, context or browser has been closed");
+            }
+        };
+        ProbeCli timingOut = new ProbeCli(hangsUntilTheBrowserIsKilled, new ContrastAudit(new ContrastProbe(json)), json,
+                Duration.ofMillis(100), stderr -> deadlinePassed.countDown());
+
+        int code = timingOut.execute(new String[] {"https://slow.example"},
+                new PrintStream(out, true, StandardCharsets.UTF_8), new PrintStream(err, true, StandardCharsets.UTF_8));
+
+        assertThat(code).isEqualTo(ProbeCli.EXIT_TIMEOUT);
+        assertThat(err.toString(StandardCharsets.UTF_8)).doesNotContain("Could not load");
+        assertThat(out.toString(StandardCharsets.UTF_8)).isEmpty();
     }
 
     @Test
