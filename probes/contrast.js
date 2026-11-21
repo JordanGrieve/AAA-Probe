@@ -294,8 +294,59 @@
     });
   }
 
+  /*
+   * Scroll containers the probe moved, with where they were, so restoreScroll puts the page
+   * back as it was found.
+   */
+  const movedContainers = new Map();
+
+  function userScrollable(overflow) {
+    return overflow === 'auto' || overflow === 'scroll';
+  }
+
+  /*
+   * Brings a text into the middle of the viewport, as a visitor could: by scrolling the window
+   * and any container they can scroll themselves (overflow auto or scroll). Containers with
+   * overflow hidden or clip are never scrolled: a visitor can't scroll them, so text outside
+   * them is out of sight and stays unmeasured. (scrollIntoView would scroll those too, and
+   * leave the page in a layout no visitor sees.)
+   */
   function scrollToText(index) {
-    measured[index].element.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+    const element = measured[index].element;
+    const root = document.scrollingElement || document.documentElement;
+    for (let node = element.parentElement; node && node !== root && node !== document.body; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      const canY = userScrollable(style.overflowY) && node.scrollHeight > node.clientHeight;
+      const canX = userScrollable(style.overflowX) && node.scrollWidth > node.clientWidth;
+      if (!canY && !canX) {
+        continue;
+      }
+      if (!movedContainers.has(node)) {
+        movedContainers.set(node, { top: node.scrollTop, left: node.scrollLeft });
+      }
+      const box = node.getBoundingClientRect();
+      const target = element.getBoundingClientRect();
+      node.scrollTo({
+        top: node.scrollTop + (canY ? target.top + target.height / 2 - (box.top + box.height / 2) : 0),
+        left: node.scrollLeft + (canX ? target.left + target.width / 2 - (box.left + box.width / 2) : 0),
+        behavior: 'instant',
+      });
+    }
+    const target = element.getBoundingClientRect();
+    window.scrollTo({
+      top: window.scrollY + target.top + target.height / 2 - window.innerHeight / 2,
+      left: window.scrollX + target.left + target.width / 2 - window.innerWidth / 2,
+      behavior: 'instant',
+    });
+  }
+
+  /* Puts every container the probe scrolled back where it was, and the window at the top. */
+  function restoreScroll() {
+    for (const [node, position] of movedContainers) {
+      node.scrollTo({ top: position.top, left: position.left, behavior: 'instant' });
+    }
+    movedContainers.clear();
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }
 
   /*
@@ -388,5 +439,5 @@
     overridden = [];
   }
 
-  return { measureInk, glyphBoxes, scrollToText, hideInk, showInk, overrideInk, restoreInk };
+  return { measureInk, glyphBoxes, scrollToText, restoreScroll, hideInk, showInk, overrideInk, restoreInk };
 })
