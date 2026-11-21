@@ -58,9 +58,4 @@ public class PageLoader {
             return work.apply(page);
         }
     }
-
-    /** Loads the page and reports its final URL and title. */
-    public LoadedPage load(URI url) {
-        return withPage(url, page -> new LoadedPage(page.url(), page.title()));
-    }
 }
