@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>axe fixture</title>
+  <!-- A site that ships its own, older axe. Probe must run its pinned version, not this one. -->
+  <script>window.axe = { version: '3.5.0', run: () => Promise.reject(new Error('the page\'s own axe ran')) };</script>
+</head>
+<body>
+  <!--
+    Each data-case element is one case for AxeProbeTest. data-expect-rule is the axe rule that
+    must report it and data-expect-state is where: failed (a violation) or needs-human (axe
+    could not decide). data-expect-none lists rules that must NOT report it.
+  -->
+  <main>
+    <h1>axe fixture</h1>
+
+    <img data-case="an image with no alt text fails image-alt (1.1.1, A)"
+         data-expect-rule="image-alt" data-expect-state="failed"
+         src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="10" height="10">
+
+    <button data-case="a button with no name fails button-name (4.1.2, A)"
+            data-expect-rule="button-name" data-expect-state="failed"></button>
+
+    <input type="text" data-case="a text field with no label fails label (4.1.2, A)"
+           data-expect-rule="label" data-expect-state="failed">
+
+    <p data-case="low contrast text is left to Probe's own contrast probe"
+       data-expect-none="color-contrast color-contrast-enhanced"
+       style="color: #aaa">Pale text that fails contrast</p>
+
+    <p>
+      <!-- axe reports the first link of a group with the same name. -->
+      <a data-case="two links with the same name and different targets need a human (2.4.9, AAA)"
+         data-expect-rule="identical-links-same-purpose" data-expect-state="needs-human"
+         href="/one.html">Read more</a>
+      <a href="/two.html">Read more</a>
+    </p>
+
+    <iframe title="Framed content" srcdoc="<!doctype html><html lang='en'><title>frame</title><img id='framed' src='data:image/gif;base64,R0lGODlhAQABAAAAACw=' width='10' height='10'></html>"></iframe>
+  </main>
+</body>
+</html>

@@ -31,6 +31,14 @@ public final class ProbeScripts {
         return "arg => window[Symbol.for('" + key + "')]." + methodName + "(arg)";
     }
 
+    /**
+     * A third-party script exactly as vendored under probes/vendor/, for scripts that install
+     * themselves (axe-core sets window.axe) rather than returning an API like Probe's own.
+     */
+    public static String vendored(String relativePath) {
+        return load("vendor/" + relativePath);
+    }
+
     private static String load(String fileName) {
         String path = "probes/" + fileName;
         // The class loader finds files on the classpath, i.e. inside the jar or target/classes.
