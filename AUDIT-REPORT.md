@@ -50,6 +50,7 @@ Nits fixed:
 | `PageLoader.load` and `LoadedPage` were dead code. `ProbeScripts.load` was wider than it needed to be. | `7d122a2` |
 | The Maven wrapper didn't check the distribution's checksum. SHA-256 is now pinned; a tampered value was tried and refused. | `3faa904` |
 | The self-test comment claimed the CLI and service run the self-test. | `8043dae` |
+| No dependency updates or security-fix alerts beyond a one-off manual check. Dependabot now covers `service/pom.xml` and the pinned actions, weekly. It starts working once the repo is on GitHub; Dependabot alerts and security updates are switched on in the repo settings there. | `493288f` |
 | Colour arithmetic was duplicated (two copies of the sRGB curve, two hex formatters), and `fixes` imported `probes.contrast` only for colour types. It now lives in a new `dev.probe.colour` package that imports nothing else from the project. Done after Jordan approved it. | `13a7f09` |
 
 **Red checks:** I broke the thing each new test guards and watched the test fail before trusting it:
@@ -65,14 +66,13 @@ Nits fixed:
 
 | Finding | Severity | Why not / decision needed |
 |---|---|---|
-| **"Hidden" text is counted as Not tested.** Text hidden with `display:none` etc. is listed with reason `hidden`, which adds noise. | Nit (needs a decision) | **Jordan decides:** keep listing it (honest, but noisy), or count it without listing. |
+| **"Hidden" text is counted as Not tested.** Text hidden with `display:none` etc. is listed with reason `hidden`. | Decided: keep | Jordan chose to keep listing it: the report says what was not measured, even when that adds lines. No change. |
 | **No SSRF guard; `file://` is accepted.** | Important for the hosted scanner, n/a for the CLI | The CLI deliberately takes `file://` for local pages. HANDOFF §9's rules (block private ranges, re-check after redirects, no `file://`) must be built into the hosted scanner before it takes outside URLs. |
 | **The probe is installed in the page's own JS world under a `Symbol.for` global**, so a hostile page could tamper with it. | Important before hosting | Needs Playwright isolated worlds or a fresh-context design. That's an architecture change, not a minimum fix. |
 | **Three full measure passes per audit** (measure, then one verification per level) | Nit (performance) | Correct but slow on long pages. Merging the AA and AAA verification passes is possible; do it once performance matters. |
 | **The jar is 220 MB**, about 205 MB of it Playwright's driver bundle. | Nit | Matters for the Cloud Run image. Deal with it during containerisation (slim driver, or a Playwright base image). |
 | **The app starts as CLI-only.** It has no profile for the future API. | Nit | Belongs to the hosted-scanner step. |
 | **No per-finding note** of how the ground was sampled (HANDOFF §11). | Nit | The conditions and limitations are reported. A per-finding note is a report-format decision. |
-| **No Dependabot or dependency scan in CI** | Nit (CI gap) | A manual OSV check found 0 known vulnerabilities across 60 artifacts. Adding Dependabot is a repo-settings choice for Jordan. |
 | **`groundPixels` is computed but never read** | Nit | Harmless; remove it or show it when the report format is next revisited. |
 | **Fixes are verified on the element, not at rule level** | Maybe | Rule-level verification would need trustworthy selectors. The `Fix.css` field documentation now says it was verified on this element. |
 | **Duplicated test setup** across the fixture tests | Nit | Each test class is short and readable; a shared base class would hide the setup. |
@@ -104,4 +104,4 @@ New project skills: `.claude/skills/project-structure` and `.claude/skills/reuse
 2. Isolating the probe from the page's JS.
 3. The image size.
 
-Jordan has one open product decision: how "hidden" text is reported.
+No product decisions are open from this audit.
