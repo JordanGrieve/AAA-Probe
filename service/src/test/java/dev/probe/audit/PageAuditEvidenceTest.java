@@ -1,0 +1,116 @@
+package dev.probe.audit;
+
+import static dev.probe.browser.Pixels.near;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.probe.audit.AuditReport.Box;
+import dev.probe.audit.AuditReport.ContrastFinding;
+import dev.probe.browser.PageEvidence;
+import dev.probe.browser.PageLoader;
+import dev.probe.browser.PageSettler;
+import dev.probe.probes.axe.AxeProbe;
+import dev.probe.probes.contrast.ContrastProbe;
+import dev.probe.probes.contrast.FixtureCases;
+import java.awt.image.BufferedImage;
+import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * The whole audit with an evidence screenshot, on pages/evidence.html: the image is taken after
+ * the contrast probe has put the page back, and each finding's box lines up with it.
+ */
+class PageAuditEvidenceTest {
+
+    /** The fixture's light pink text, the page's one contrast failure. */
+    private static final int PINK = 0xffaaaa;
+
+    @TempDir
+    Path folder;
+
+    private static PageAudit audit() {
+        return new PageAudit(new PageSettler(), new AxeAudit(new AxeProbe(FixtureCases.JSON)),
+                new ContrastAudit(new ContrastProbe(FixtureCases.JSON)), new PageEvidence());
+    }
+
+    private static URI page() throws Exception {
+        return PageAuditEvidenceTest.class.getResource("/pages/evidence.html").toURI();
+    }
+
+    @Test
+    void withoutAScreenshotThereIsNoEvidenceAndNoBox() throws Exception {
+        URI page = page();
+        AuditReport report = new PageLoader().withPage(page, p -> audit().run(p, page));
+
+        assertThat(report.evidence()).isNull();
+        assertThat(report.failed()).hasSize(1);
+        assertThat(report.failed()).extracting(ContrastFinding::box).containsOnlyNulls();
+        assertThat(report.axe().failed()).hasSize(1);
+        assertThat(report.axe().failed()).extracting(AuditReport.RuleFinding::box).containsOnlyNulls();
+        try (var files = Files.list(folder)) {
+            assertThat(files).as("nothing written").isEmpty();
+        }
+    }
+
+    /** Every contrast list gets boxes: failed, needs a human and exempt (audit.html has all three). */
+    @Test
+    void everyContrastFindingGetsABox() throws Exception {
+        URI page = PageAuditEvidenceTest.class.getResource("/pages/audit.html").toURI();
+        AuditReport report = new PageLoader().withPage(page, p -> audit().run(p, page, folder.resolve("audit.jpg")));
+
+        assertThat(report.failed()).isNotEmpty().allSatisfy(f -> assertThat(f.box()).as(f.selector()).isNotNull());
+        assertThat(report.needsHuman()).isNotEmpty().allSatisfy(h -> assertThat(h.box()).as(h.selector()).isNotNull());
+        assertThat(report.exempt()).isNotEmpty().allSatisfy(e -> assertThat(e.box()).as(e.selector()).isNotNull());
+    }
+
+    /**
+     * The pixels inside the failure's box are its ink colour. That proves three things at once:
+     * the box and the image line up, the ink was visible (the contrast probe hides it for its
+     * own screenshots) and its colour was the page's own, not a fix still applied.
+     */
+    @Test
+    void theFailuresBoxOnTheScreenshotShowsItsInk() throws Exception {
+        URI page = page();
+        Path file = folder.resolve("reports").resolve("page-001.jpg");
+        AuditReport report = new PageLoader().withPage(page, p -> audit().run(p, page, file));
+
+        assertThat(report.evidence()).isEqualTo(new AuditReport.Evidence("page-001.jpg", 1280, 2400, false));
+        assertThat(report.failed()).hasSize(1);
+        ContrastFinding pink = report.failed().getFirst();
+        assertThat(pink.selector()).isEqualTo("#ink");
+        assertThat(pink.ink()).isEqualTo("#ffaaaa");
+        assertThat(pink.fixes()).as("fixes were applied and verified in the page").isNotEmpty();
+        Box box = pink.box();
+        assertThat(box).isNotNull();
+        assertThat(box.x()).isEqualTo(100);
+        assertThat(box.y()).isEqualTo(1200);
+        assertThat(report.axe().failed()).singleElement().satisfies(rule -> {
+            assertThat(rule.selector()).isEqualTo("#noalt");
+            assertThat(rule.box()).isEqualTo(new Box(500, 400, 40, 30));
+        });
+
+        BufferedImage image = ImageIO.read(file.toFile());
+        assertThat(image.getWidth()).isEqualTo(report.evidence().width());
+        assertThat(image.getHeight()).isEqualTo(report.evidence().height());
+        int inkPixels = 0;
+        int nearInk = 0;
+        for (int y = (int) box.y(); y < box.y() + box.height(); y++) {
+            for (int x = (int) box.x(); x < box.x() + box.width(); x++) {
+                int rgb = image.getRGB(x, y) & 0xffffff;
+                if (rgb != 0xffffff) {
+                    inkPixels++;
+                }
+                if (near(rgb, PINK)) {
+                    nearInk++;
+                }
+            }
+        }
+        assertThat(nearInk).as("pixels of the pink ink inside the box (of %d not white)", inkPixels)
+                .isGreaterThan(500);
+        // Just outside the box, to its left, is white page.
+        assertThat(near(image.getRGB((int) box.x() - 20, (int) (box.y() + box.height() / 2)) & 0xffffff, 0xffffff)).isTrue();
+    }
+}

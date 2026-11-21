@@ -17,6 +17,8 @@ the spec; where this file and HANDOFF.md disagree, HANDOFF.md wins and this file
 | `probes/vendor/` | Third-party scripts, byte for byte (`-text` in .gitattributes), each with its licence and a test pinning its SHA-512. Today: axe-core. |
 | `probes/selftest/<name>.html` | The probe's self-test page: deliberately broken cases it must keep reporting. Every new probe needs one (HANDOFF §14). |
 | `service/` | The Java engine: Spring Boot 4, Java 25, Maven wrapper. All commands run from here. |
+| `schema/report.schema.json` | The report contract (JSON Schema 2020-12) between the engine and the viewer. Hand-written. Every object is closed (`additionalProperties: false`) and lists every field as required. `dev.probe.ReportSchemaTest` checks real reports against it. |
+| `web/fixtures/` | Real reports for the viewer's tests, written by `ReportSchemaTest` only when run with `-Dprobe.writeFixtures=true` (file URLs replaced). Regenerate them after changing the report. The viewer itself (`web/`) is not built yet. |
 | `action.yml`, `action/*.sh` | The GitHub Action (composite). Shell only runs things; logic belongs in Java (`summary`). Inputs reach scripts as env vars, never `${{ }}` inside `run:`. |
 | `.github/workflows/` | `ci.yml` (build and test) and `action-test.yml` (runs the action on fixture pages). Actions are pinned by SHA; keep it that way. |
 | `.github/dependabot.yml` | Weekly updates for Maven and the pinned actions. |
@@ -31,13 +33,13 @@ so the JS and its self-test ship with the engine and load from the classpath.
 |---|---|---|
 | `dev.probe` | The Spring Boot entry point only | `ProbeApplication` |
 | `cli` | Argument parsing, exit codes, stdout/stderr, the deadline, subcommands | `ProbeCli`, `SummaryCommand`, `Watchdog` |
-| `browser` | The only code that starts Playwright, and settling a loaded page (scroll reveals, animations) before anything measures it. Its JS sits next to it in `src/main/resources/dev/probe/browser/` | `PageLoader.withPage`, `PageSettler.settle` |
+| `browser` | The only code that starts Playwright, settling a loaded page (scroll reveals, animations) before anything measures it, and the evidence screenshot with element boxes after it is measured. Page work that belongs to no probe. Its JS sits next to it in `src/main/resources/dev/probe/browser/` | `PageLoader.withPage`, `PageSettler.settle`, `PageEvidence.capture` |
 | `probes` | Loading and installing probe JS into a page | `ProbeScripts` |
 | `probes.<name>` | One probe's Java side: calling its JS, measuring, its result types and enums | `probes.contrast.*`, `probes.axe.*` |
 | `colour` | Colour types and arithmetic with no WCAG text rules: sRGB curve, OKLCH, luminance, ratio | `Rgba`, `Oklch`, `Srgb`, `Contrast` |
 | `fixes` | Turning a failure into a computed fix | `ColourFix` |
 | `summary` | Reading a results folder of per-page reports and rendering the Markdown job summary; which findings fail a job | `ResultsFolder`, `MarkdownSummary`, `FailOn` |
-| `audit` | Classifying measurements into failed / needs a human / exempt / not tested, verifying fixes, and the report JSON shape. `PageAudit` runs everything on one page | `PageAudit`, `ContrastAudit`, `AxeAudit`, `AuditReport` |
+| `audit` | Classifying measurements into failed / needs a human / exempt / not tested, verifying fixes, fix groups ("what to fix first"), and the report JSON shape. `PageAudit` runs everything on one page | `PageAudit`, `ContrastAudit`, `AxeAudit`, `FixGroups`, `AuditReport` |
 
 Resources: `service/src/main/resources/` holds `application.properties` (settings such as
 `probe.timeout`) and `logback-spring.xml` (logs go to stderr; stdout is only the JSON report).
@@ -53,7 +55,7 @@ cli ──► audit ──► fixes ──────────────�
  │        │                               ▲
  │        ├──► probes.<name> ─────────────┘
  │        │         └──► probes
- │        └──► browser               (PageLoader's constants, PageSettler)
+ │        └──► browser               (PageLoader's constants, PageSettler, PageEvidence)
  └──► browser
 ```
 
@@ -62,6 +64,8 @@ Rules:
   that is not a WCAG rule about text belongs there.
 - `browser` and `probes` import nothing else from `dev.probe`; `probes.<name>` may import
   `probes` and `colour`.
+- `summary` must not import `browser`, so a browser record that ends up in the report is
+  copied into `AuditReport` (`Settled`, `Box`) rather than used directly.
 - Nothing imports `cli`. It is the outermost layer.
 - `summary` reads finished reports; it must not import `browser`, `probes` or `fixes`. That is
   why `AuditReport.Settled` copies `PageSettler.Settled`.
@@ -85,8 +89,12 @@ Rules:
 - **A probe:** `probes/<name>.js` + `probes/selftest/<name>.html` + `dev.probe.probes.<name>` +
   a `<Name>SelfTestTest`, all in one change. No probe without its self-test case.
 - **A report field:** add it to the record in `audit/AuditReport.java`, document it with
-  `@param`, and assert it in `audit/ContrastAuditTest`. Never add a score, badge or the words
-  "compliant" / "passes WCAG" (`neverClaimsCompliance` guards this).
+  `@param`, and assert it in `audit/ContrastAuditTest`. Add it to `schema/report.schema.json`
+  in the same change, with a `description` and in `required` (`ReportSchemaTest` fails
+  otherwise), then regenerate `web/fixtures/`. A change that would break a reader (rename,
+  removal, new type) also raises `AuditReport.SCHEMA_VERSION` and the schema's
+  `schemaVersion` const. Never add a score, badge or the words "compliant" / "passes WCAG"
+  (`neverClaimsCompliance` guards this).
 - **A setting:** `application.properties` with a `probe.` prefix, read with `@Value`.
 
 ## Commands (from `service/`, with `JAVA_HOME` pointing at JDK 25)
@@ -96,4 +104,5 @@ Rules:
 | Typecheck + lint | `./mvnw -B compile test-compile` (javac `-Xlint:all -Werror`) |
 | Tests | `./mvnw -B test` |
 | Full build | `./mvnw -B clean verify` |
+| Regenerate `web/fixtures/` | `./mvnw -B -q test -Dtest=ReportSchemaTest -Dprobe.writeFixtures=true` |
 | Chromium (once) | `./mvnw -B -q compile exec:java -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install chromium"` (CI adds `--with-deps`) |

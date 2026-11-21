@@ -2,9 +2,12 @@ package dev.probe.audit;
 
 import static dev.probe.probes.contrast.FixtureCases.jsonName;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import dev.probe.audit.AuditReport.ContrastFinding;
 import dev.probe.audit.AuditReport.Fix;
+import dev.probe.audit.AuditReport.FixGroup;
+import dev.probe.audit.AuditReport.GroupFix;
 import dev.probe.audit.AuditReport.HumanReview;
 import dev.probe.audit.AuditReport.NotTested;
 import dev.probe.browser.PageLoader;
@@ -139,6 +142,35 @@ class ContrastAuditTest {
                 .orElseThrow();
 
         assertThat(grey.fixes()).extracting(Fix::css).containsExactly("color: #767676;", "color: #595959;");
+    }
+
+    /**
+     * A group of one reuses its text's own verified fix rather than searching and measuring
+     * again: the same colours, the same measured ratios.
+     */
+    @Test
+    void aGroupOfOneCarriesItsTextsOwnVerifiedFixes() {
+        ContrastFinding red = report.failed().stream().filter(f -> f.text().equals("Red text")).findFirst().orElseThrow();
+        FixGroup group = report.fixGroups().stream()
+                .filter(g -> g.selectors().equals(List.of(red.selector())))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(group.id()).isEqualTo("contrast-ff0000-aa");
+        assertThat(group.contrast().fixes()).extracting(GroupFix::level, GroupFix::colour,
+                        GroupFix::measuredWorstRatio)
+                .containsExactlyElementsOf(red.fixes().stream()
+                        .map(f -> tuple(f.level(), f.colour(), f.measuredRatio()))
+                        .toList());
+        assertThat(group.contrast().fixes()).hasSize(2);
+    }
+
+    /** Needs-a-human and exempt text is never grouped; every failure is in exactly one group. */
+    @Test
+    void onlyFailuresAreGrouped() {
+        List<String> grouped = report.fixGroups().stream().flatMap(g -> g.selectors().stream()).sorted().toList();
+
+        assertThat(grouped).isEqualTo(report.failed().stream().map(ContrastFinding::selector).sorted().toList());
     }
 
     @Test

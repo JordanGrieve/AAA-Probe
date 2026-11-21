@@ -40,6 +40,8 @@ Don't copy it.
 | Large-text test, AA / AAA thresholds | `isLargeText`, `requiredAa`, `requiredAaa` (package-private) | `probes/contrast/ContrastMath.java` |
 | Met / not met for a level | `ContrastReport.Requirement.of(required, worstRatio)` | `probes/contrast/ContrastReport.java` |
 | Closest colour meeting a ratio, same hue | `ColourFix.closestMeeting(ink, alpha, ground, required)` | `fixes/ColourFix.java` |
+| One colour, same hue, meeting a ratio on several grounds at once | `ColourFix.closestMeetingAll(ink, List<Goal>)` (`closestMeeting` is this with one goal) | same |
+| Group failures for "what to fix first": axe rule groups, group ids, ranking | `FixGroups.ofAxe`, `contrastId`, `ranked` / `RANKING` (package-private) | `audit/FixGroups.java` |
 
 The sRGB curve exists once, in `Srgb`, and `SrgbTest` checks that its two directions agree.
 Don't write `0.04045` or `2.4` anywhere else.
@@ -51,6 +53,9 @@ Don't write `0.04045` or `2.4` anywhere else.
 | Open a URL in Chromium, do work, close everything | `PageLoader.withPage(uri, page -> ...)` | `browser/PageLoader.java` |
 | Viewport, colour scheme, wait condition | `PageLoader.VIEWPORT_*`, `COLOR_SCHEME`, `WAITED_FOR` | same |
 | Scroll through a page and wait for its animations before measuring | `PageSettler.settle(page)` (`PageAudit` already calls it) | `browser/PageSettler.java`, `settle.js` |
+| Read a script that sits next to the `browser` classes | `PageSettler.readScript(name)` (package-private) | `browser/PageSettler.java` |
+| Elements' boxes in page coordinates, one call for many selectors | `PageEvidence.boxes(page, selectors)` | `browser/PageEvidence.java`, `boxes.js` |
+| Full-page JPEG screenshot (height-capped) plus boxes | `PageEvidence.capture(page, selectors, file)` (`PageAudit` calls it for `--screenshot`) | same |
 | Install a probe's JS once per page | `ProbeScripts.installer(file, key)` | `probes/ProbeScripts.java` |
 | Call one method of an installed probe | `ProbeScripts.method(key, name)` | same |
 | Measure contrast: ink only / full / with overrides | `ContrastProbe.measureInk`, `measure`, `measureWith` | `probes/contrast/ContrastProbe.java` |
@@ -74,7 +79,11 @@ rather than paste them; there is no shared JS module yet, so raise it before cop
 | Reject misspelt expectation keys | `Case.expectOnly(Set.of(...))` | same |
 | Enum → its JSON name | `FixtureCases.jsonName` | same |
 | The JSON mapper tests use | `FixtureCases.JSON` | same |
+| Run the whole app with real arguments, get its exit code | `ProbeApplicationTest.runApp(args...)` (with `OutputCaptureExtension` for stdout) | `test/.../ProbeApplicationTest.java` |
+| Hand-built reports and findings with known values | `Reports.report`, `grey777`, `ghost`, `overGradient`, `rule`, `withAxe` | `test/.../summary/Reports.java` |
+| Check a report's JSON against the contract | `ReportSchemaTest` (add a case there rather than a second validator) | `test/.../ReportSchemaTest.java` |
 | Standard checks for a measured case (worst/best ratio, AA/AAA, cautions, exemption) | `ContrastCaseChecks.check` | `test/.../probes/contrast/ContrastCaseChecks.java` |
+| Compare a screenshot pixel with a colour, allowing for JPEG error | `Pixels.near(rgb, expected)` | `test/.../browser/Pixels.java` |
 
 Write a new fixture case as HTML in an existing page under `src/test/resources/pages/`
 before writing a new test class. Most behaviour changes need one `data-case` element, not

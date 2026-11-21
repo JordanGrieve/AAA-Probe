@@ -16,6 +16,16 @@ Every result falls into one of three groups:
 - **Needs a human:** measured, but a person must judge, for example text over a gradient.
 - **Not tested:** not measured, each with its reason.
 
+The report also groups the failures into **fix groups** ("what to fix first"):
+- **Contrast:** text in the same colour that misses the same level. Probe looks for one colour,
+  same hue, that meets the level on every ground the text sits on, applies it to all of them
+  at once and measures again. Text that misses AA is grouped at AA and gets a colour for AA and
+  one for AAA; text that misses only AAA gets an AAA colour. When no one colour works (for
+  example the same grey on a dark ground and a light one), the group says so and each element
+  keeps its own fix.
+- **Other WCAG rules:** one group per axe-core rule, with every element that fails it. These
+  have no computed fix.
+
 Before measuring, Probe settles the page:
 - It scrolls to the bottom and back, so sections that appear on scroll are shown.
 - It waits up to 5 seconds for CSS animations and transitions to finish.
@@ -48,7 +58,7 @@ It needs a Linux runner.
 | `urls` | (required) | One URL per line: `http`, `https` or `file`. Blank lines and `#` comments are skipped. |
 | `fail-on` | `AAA` | `AAA` fails the job on any failure: contrast that misses 1.4.6 or 1.4.3, and every axe-core rule. `AA` fails it only on contrast that misses 1.4.3 and axe-core rules at level A or AA. `never` only reports. |
 | `timeout` | `120s` | Per-page deadline. After it, that page's browser is killed and the page counts as not scanned. |
-| `artifact-name` | `probe-reports` | Artifact that holds each page's JSON report. Set it to empty to skip the upload. |
+| `artifact-name` | `probe-reports` | Artifact that holds each page's JSON report and screenshot. Set it to empty to skip the upload. |
 
 **What fails the job:**
 - any failure at the `fail-on` level;
@@ -59,8 +69,13 @@ It needs a Linux runner.
 **Outputs:** `pages`, `unscanned`, `failed`, `failing` (failures at the `fail-on` level), `needs-human`, `not-tested`, `results-dir`.
 
 **Results:**
-- **Job summary:** totals, then each failure: contrast failures with their fixes, other WCAG rules with axe-core's description.
-- **Artifact:** the full JSON reports.
+- **Job summary:** totals, then for each page:
+  - **What to fix first:** the failures grouped so that one change clears each group, one line
+    per group, for example "Change `#9397ab` to `#abb0c4` (verified, AAA): clears 15 failures"
+    or "Fix `image-alt` (1.1.1, A): 3 elements". Ranked by level (A, then AA, then AAA), then by
+    how many failures the change clears. There is no score.
+  - each failure: contrast failures with their fixes, other WCAG rules with axe-core's description.
+- **Artifact:** the full JSON reports, each with its page's screenshot (`page-001.json` and `page-001.jpg`). The screenshots can contain personal data shown on the page; see [Screenshots](#screenshots).
 
 The first run builds the engine and downloads Chromium, which takes a few minutes. Later runs use the cache.
 
@@ -71,10 +86,13 @@ You need Java 25. Run these from `service/`:
 ```sh
 ./mvnw -B package                       # builds target/probe-service-*.jar
 java -jar target/probe-service-*.jar https://example.com > report.json
+java -jar target/probe-service-*.jar https://example.com --screenshot report.jpg > report.json
 java -jar target/probe-service-*.jar summary --fail-on AA results/
 ```
 
-`probe <url>` prints one page's JSON report on stdout. Exit codes:
+`probe <url>` prints one page's JSON report on stdout. Its shape is defined by
+[`schema/report.schema.json`](schema/report.schema.json) (JSON Schema 2020-12), and the
+report's `schemaVersion` says which version of that shape it follows. Exit codes:
 
 | Code | Meaning |
 |---|---|
@@ -83,6 +101,17 @@ java -jar target/probe-service-*.jar summary --fail-on AA results/
 | 2 | Bad arguments |
 | 3 | The page hit the deadline (`-Dprobe.timeout=60s`) |
 | 4 | `probe summary` found failures at the `--fail-on` level |
+
+### Screenshots
+
+`--screenshot <file>` also saves one full-page screenshot as JPEG, taken after everything is measured. The report still goes to stdout.
+
+- **The image:** the page as it was measured, at one pixel per CSS pixel (1280 wide). Pages taller than 15,000px are cut off there, and the report says so.
+- **In the report:** `evidence` gives the image's file name (no folder, so keep the two together), its size and whether it was cut off.
+- **Boxes:** each contrast and axe-core finding gets a `box`: where its element sits on the image. It is `null` for an element inside an iframe or shadow root, an element with no size, or one below the cut.
+- **Without the option:** no screenshot is taken, and `evidence` and every `box` are `null`.
+
+**Privacy:** a screenshot shows whatever the page showed, which can include personal data (names, emails, account details). Probe writes it only to the file you name, and the Action only to its results folder and the artifact in your own repository, the same places as the JSON report. Treat both the same way.
 
 ## Third-party code
 

@@ -3,8 +3,12 @@ package dev.probe.fixes;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
+import dev.probe.colour.Contrast;
 import dev.probe.colour.Oklch;
 import dev.probe.fixes.ColourFix.Proposal;
+import dev.probe.fixes.ColourFix.Goal;
+import java.util.Arrays;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -80,6 +84,53 @@ class ColourFixTest {
     @Test
     void noColourAtAll20PercentOpacityReaches4point5OnWhite() {
         assertThat(ColourFix.closestMeeting(0x000000, 0.2, WHITE, 4.5)).isEmpty();
+    }
+
+    /**
+     * The first real-site scan: one grey on three dark grounds, and one accent on two. A single
+     * lighter colour each clears every ground; the card ground #232532 is the hardest.
+     */
+    @ParameterizedTest(name = "#{0} on {1} needs one colour for 7:1 -> {2}")
+    @CsvSource({
+        "9397ab, 151825 161826 232532, #abb0c4",
+        "9184d9, 151825 161826,        #a599ef",
+    })
+    void oneColourMeetsTheRatioOnEveryGround(String ink, String grounds, String expected) {
+        List<Goal> goals = Arrays.stream(grounds.split(" "))
+                .map(g -> new Goal(Integer.parseInt(g, 16), 1, 7))
+                .toList();
+
+        Proposal fix = ColourFix.closestMeetingAll(Integer.parseInt(ink, 16), goals).orElseThrow();
+
+        assertThat(fix.hex()).isEqualTo(expected);
+        assertThat(goals).allSatisfy(t -> assertThat(ratio(fix.rgb(), t.groundRgb())).as("on #%06x", t.groundRgb())
+                .isGreaterThanOrEqualTo(7));
+        assertThat(fix.ratio()).as("the lowest ratio across the grounds")
+                .isEqualTo(goals.stream().mapToDouble(t -> ratio(fix.rgb(), t.groundRgb())).min().orElseThrow());
+    }
+
+    /** Each ground alone has a fix, but they point opposite ways, so no one colour works for both. */
+    @Test
+    void groundsOnBothSidesOfTheInkHaveNoSingleColour() {
+        Goal dark = new Goal(0x333333, 1, 4.5);
+        Goal light = new Goal(0xbbbbbb, 1, 4.5);
+
+        assertThat(ColourFix.closestMeetingAll(0x777777, List.of(dark))).isPresent();
+        assertThat(ColourFix.closestMeetingAll(0x777777, List.of(light))).isPresent();
+        assertThat(ColourFix.closestMeetingAll(0x777777, List.of(dark, light))).isEmpty();
+    }
+
+    /** Different text sizes in one group need different ratios; each goal keeps its own. */
+    @Test
+    void eachTargetIsJudgedAgainstItsOwnRequiredRatio() {
+        Proposal fix = ColourFix.closestMeetingAll(0x777777, List.of(new Goal(WHITE, 1, 3), new Goal(WHITE, 1, 4.5)))
+                .orElseThrow();
+
+        assertThat(fix.hex()).isEqualTo("#767676");
+    }
+
+    private static double ratio(int rgb, int ground) {
+        return Contrast.ratio(Contrast.luminance(rgb), Contrast.luminance(ground));
     }
 
     @Test

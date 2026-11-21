@@ -28,7 +28,7 @@ public class PageSettler {
     /** How long to wait for running animations and transitions to finish. */
     static final Duration ANIMATION_BUDGET = Duration.ofSeconds(5);
 
-    private static final String SETTLE = readScript();
+    private static final String SETTLE = readScript("settle.js");
 
     private final int maxSteps;
     private final Duration animationBudget;
@@ -60,10 +60,11 @@ public class PageSettler {
                 ((Number) settled.get("endlessAnimationsPaused")).intValue());
     }
 
-    private static String readScript() {
-        try (InputStream in = PageSettler.class.getResourceAsStream("settle.js")) {
+    /** A script that sits next to this package's classes, in src/main/resources/dev/probe/browser/. */
+    static String readScript(String name) {
+        try (InputStream in = PageSettler.class.getResourceAsStream(name)) {
             if (in == null) {
-                throw new IllegalStateException("settle.js is missing from the classpath");
+                throw new IllegalStateException(name + " is missing from the classpath");
             }
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {

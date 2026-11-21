@@ -1,0 +1,941 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Probe report",
+  "description": "One page's audit, as `probe <url>` prints it. The contract between the Java engine (service/, record dev.probe.audit.AuditReport) and the report viewer (web/). Every field is always present; fields that can be empty are null, never missing. Ratios are unrounded: anything displaying them must round down, never up. A change that would break a reader raises schemaVersion.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "notice",
+    "tool",
+    "target",
+    "conditions",
+    "summary",
+    "failed",
+    "needsHuman",
+    "exempt",
+    "notTested",
+    "limitations",
+    "axe",
+    "fixGroups",
+    "evidence"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "description": "The version of the report's shape. A change that would break a reader raises it, so a reader built for an older shape can say so instead of showing something wrong.",
+      "const": 1
+    },
+    "notice": {
+      "description": "What an automated scan can and cannot show, to be displayed with the results.",
+      "type": "string",
+      "minLength": 1
+    },
+    "tool": {
+      "description": "The program that made the report.",
+      "$ref": "#/$defs/tool"
+    },
+    "target": {
+      "description": "The page that was audited.",
+      "$ref": "#/$defs/target"
+    },
+    "conditions": {
+      "description": "What the measurement depended on, so results can be reproduced.",
+      "$ref": "#/$defs/conditions"
+    },
+    "summary": {
+      "description": "How many pieces of text the contrast probe put in each state.",
+      "$ref": "#/$defs/summary"
+    },
+    "failed": {
+      "description": "Contrast: text measured that misses AA and/or AAA, each with computed fixes.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/contrastFinding"
+      }
+    },
+    "needsHuman": {
+      "description": "Contrast: text measured, but a person must judge the result (a varying ground, an opacity group).",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/humanReview"
+      }
+    },
+    "exempt": {
+      "description": "Contrast: text that misses a level but that WCAG does not require to meet it, such as text in a disabled control. Measured and kept, with its reason; never has fixes.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/contrastFinding"
+      }
+    },
+    "notTested": {
+      "description": "Contrast: text that was not measured, each with its reason.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/notTested"
+      }
+    },
+    "limitations": {
+      "description": "Parts of the page the contrast probe does not reach yet, with how many there were.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/limitation"
+      }
+    },
+    "axe": {
+      "description": "The other WCAG rules, checked by axe-core; null when axe did not run.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/axe"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "fixGroups": {
+      "description": "What to fix first: the failures in failed and axe.failed, grouped so that one change clears each group, and ranked: level A before AA before AAA, then most failures cleared, then contrast before axe rules, then list order. Adds no findings. There is no score.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/fixGroup"
+      }
+    },
+    "evidence": {
+      "description": "The screenshot taken after measuring and saved next to the report (probe --screenshot). Null when no screenshot was asked for; every box is then null too.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/evidence"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "ratio": {
+      "description": "A WCAG contrast ratio, unrounded: 1 (no contrast) to 21 (black on white).",
+      "type": "number",
+      "minimum": 1
+    },
+    "requiredAa": {
+      "description": "The ratio 1.4.3 (AA) requires of this text: 4.5, or 3 for large text.",
+      "enum": [4.5, 3]
+    },
+    "requiredAaa": {
+      "description": "The ratio 1.4.6 (AAA) requires of this text: 7, or 4.5 for large text.",
+      "enum": [7, 4.5]
+    },
+    "level": {
+      "description": "A WCAG level that a contrast fix or gap refers to.",
+      "enum": ["AA", "AAA"]
+    },
+    "opaqueColour": {
+      "description": "An opaque colour as lowercase #rrggbb.",
+      "type": "string",
+      "pattern": "^#[0-9a-f]{6}$"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "tool": {
+      "description": "The program that made the report.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": {
+          "description": "Always \"probe\".",
+          "const": "probe"
+        },
+        "version": {
+          "description": "Probe's version from its jar, or \"dev\" when run from source.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "target": {
+      "description": "The page that was audited.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requestedUrl", "finalUrl", "title", "scannedAt"],
+      "properties": {
+        "requestedUrl": {
+          "description": "The URL Probe was asked to audit.",
+          "type": "string",
+          "minLength": 1
+        },
+        "finalUrl": {
+          "description": "The URL the browser ended on, after any redirects.",
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "description": "The page's title; empty when it has none.",
+          "type": "string"
+        },
+        "scannedAt": {
+          "description": "When the audit ran, as an ISO 8601 UTC time.",
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "conditions": {
+      "description": "What the measurement depended on, so results can be reproduced.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "browser",
+        "viewportWidth",
+        "viewportHeight",
+        "colorScheme",
+        "colorSchemeTookEffect",
+        "waitedFor",
+        "screenshots",
+        "settled"
+      ],
+      "properties": {
+        "browser": {
+          "description": "The browser and its version, such as \"Chromium 140.0.7339.16\".",
+          "type": "string",
+          "minLength": 1
+        },
+        "viewportWidth": {
+          "description": "Viewport width in CSS pixels.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "viewportHeight": {
+          "description": "Viewport height in CSS pixels.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "colorScheme": {
+          "description": "The colour scheme requested before first paint.",
+          "enum": ["light", "dark"]
+        },
+        "colorSchemeTookEffect": {
+          "description": "Whether the page itself saw that scheme, read back with matchMedia('(prefers-color-scheme: ...)') after it loaded.",
+          "type": "boolean"
+        },
+        "waitedFor": {
+          "description": "What happened between loading the page and measuring it, in words.",
+          "type": "string",
+          "minLength": 1
+        },
+        "screenshots": {
+          "description": "How many screenshots the contrast probe took to sample grounds.",
+          "$ref": "#/$defs/count"
+        },
+        "settled": {
+          "description": "What settling the page did (scrolling, animations); null when the page was measured straight after loading.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/settled"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "settled": {
+      "description": "What settling the page did before it was measured.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scrollSteps",
+        "reachedBottom",
+        "animationsStillRunning",
+        "endlessAnimationsPaused"
+      ],
+      "properties": {
+        "scrollSteps": {
+          "description": "Screens scrolled down before returning to the top.",
+          "$ref": "#/$defs/count"
+        },
+        "reachedBottom": {
+          "description": "False when the step limit stopped the scroll first, so reveals further down may not have run.",
+          "type": "boolean"
+        },
+        "animationsStillRunning": {
+          "description": "Animations and transitions with an end that had not finished when the wait ran out; text they move or fade may be measured part-way.",
+          "$ref": "#/$defs/count"
+        },
+        "endlessAnimationsPaused": {
+          "description": "Animations that never end, paused where they were.",
+          "$ref": "#/$defs/count"
+        }
+      }
+    },
+    "summary": {
+      "description": "How many pieces of text the contrast probe put in each state. Counts only: there is no score.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "failed",
+        "needsHuman",
+        "exempt",
+        "notTested",
+        "measuredWithoutFailure"
+      ],
+      "properties": {
+        "failed": {
+          "description": "Entries in the top-level failed list.",
+          "$ref": "#/$defs/count"
+        },
+        "needsHuman": {
+          "description": "Entries in the top-level needsHuman list.",
+          "$ref": "#/$defs/count"
+        },
+        "exempt": {
+          "description": "Entries in the top-level exempt list.",
+          "$ref": "#/$defs/count"
+        },
+        "notTested": {
+          "description": "Entries in the top-level notTested list.",
+          "$ref": "#/$defs/count"
+        },
+        "measuredWithoutFailure": {
+          "description": "Text measured with nothing to report against AA or AAA.",
+          "$ref": "#/$defs/count"
+        }
+      }
+    },
+    "contrastFinding": {
+      "description": "One piece of text that misses a contrast level (failed or exempt).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "probe",
+        "criteria",
+        "selector",
+        "text",
+        "fontSizePx",
+        "fontWeight",
+        "largeText",
+        "ink",
+        "ground",
+        "ratio",
+        "requiredAa",
+        "requiredAaa",
+        "exemption",
+        "fixes",
+        "unavailableFixes",
+        "box"
+      ],
+      "properties": {
+        "probe": {
+          "description": "The probe that measured it.",
+          "const": "contrast"
+        },
+        "criteria": {
+          "description": "The WCAG success criteria missed: 1.4.3 (AA) and/or 1.4.6 (AAA).",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": ["1.4.3", "1.4.6"]
+          }
+        },
+        "selector": {
+          "description": "A CSS selector for the element holding the text.",
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "description": "The start of the element's text.",
+          "type": "string"
+        },
+        "fontSizePx": {
+          "description": "The computed font size in CSS pixels.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "fontWeight": {
+          "description": "The computed font weight, such as 400 or 700.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "largeText": {
+          "description": "Whether WCAG counts it as large text (at least 24px, or 18.66px and bold), which lowers the ratios required.",
+          "type": "boolean"
+        },
+        "ink": {
+          "description": "The text colour as painted: #rrggbb, or #rrggbbaa when translucent (every opacity folded into the alpha).",
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+        },
+        "ground": {
+          "description": "The worst ground pixel behind the text.",
+          "$ref": "#/$defs/opaqueColour"
+        },
+        "ratio": {
+          "description": "Ink against that ground, unrounded.",
+          "$ref": "#/$defs/ratio"
+        },
+        "requiredAa": {
+          "description": "The ratio 1.4.3 (AA) requires of this text: 4.5, or 3 for large text.",
+          "$ref": "#/$defs/requiredAa"
+        },
+        "requiredAaa": {
+          "description": "The ratio 1.4.6 (AAA) requires of this text: 7, or 4.5 for large text.",
+          "$ref": "#/$defs/requiredAaa"
+        },
+        "exemption": {
+          "description": "Why WCAG does not require contrast for this text; null for a failure.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/exemption"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fixes": {
+          "description": "Colours that meet each missed level, re-measured in the page. Empty when none could be shown (see unavailableFixes) and always empty for exempt text.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fix"
+          }
+        },
+        "unavailableFixes": {
+          "description": "Levels with no fix shown, and why. Often empty.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/unavailableFix"
+          }
+        },
+        "box": {
+          "description": "The element's place on the evidence screenshot, or null.",
+          "$ref": "#/$defs/box"
+        }
+      }
+    },
+    "exemption": {
+      "description": "inactive-control: text in a disabled or aria-disabled control (the 1.4.3 and 1.4.6 exception).",
+      "enum": ["inactive-control"]
+    },
+    "fix": {
+      "description": "A text colour that meets one level, verified by measuring it again in the page.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "colour", "property", "css", "measuredRatio"],
+      "properties": {
+        "level": {
+          "description": "The WCAG level this entry is for: AA (1.4.3) or AAA (1.4.6).",
+          "$ref": "#/$defs/level"
+        },
+        "colour": {
+          "description": "The proposed text colour: the closest to the original, in the same hue, that meets the level.",
+          "$ref": "#/$defs/opaqueColour"
+        },
+        "property": {
+          "description": "The CSS property the fix sets: color, or -webkit-text-fill-color when that overrides it.",
+          "enum": ["color", "-webkit-text-fill-color"]
+        },
+        "css": {
+          "description": "The declaration to copy, such as \"color: #767676;\". It was verified applied directly to this element; which rule in the site's own CSS should carry it is the author's call.",
+          "type": "string",
+          "minLength": 1
+        },
+        "measuredRatio": {
+          "description": "The ratio measured again in the page with the fix applied, unrounded.",
+          "$ref": "#/$defs/ratio"
+        }
+      }
+    },
+    "unavailableFix": {
+      "description": "A level with no fix shown, and why.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "reason"],
+      "properties": {
+        "level": {
+          "description": "The WCAG level this entry is for: AA (1.4.3) or AAA (1.4.6).",
+          "$ref": "#/$defs/level"
+        },
+        "reason": {
+          "description": "unreachable-by-colour: no text colour reaches the ratio against this ground at this opacity, so the ground or opacity has to change. failed-verification: the computed colour did not reach the ratio when measured in the page, so it is not shown.",
+          "enum": ["unreachable-by-colour", "failed-verification"]
+        }
+      }
+    },
+    "humanReview": {
+      "description": "Text that was measured, but whose result a person must judge.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "probe",
+        "reason",
+        "selector",
+        "text",
+        "ink",
+        "worstGround",
+        "worstRatio",
+        "bestRatio",
+        "requiredAa",
+        "requiredAaa",
+        "box"
+      ],
+      "properties": {
+        "probe": {
+          "description": "The probe that measured it.",
+          "const": "contrast"
+        },
+        "reason": {
+          "description": "non-uniform-ground: the ground varies behind the text (gradient, image, overlap) and a level is missed at the worst pixel but met at the best. opacity-group-ground: a translucent ancestor also holds a background behind the text, so the ratio is an approximation.",
+          "enum": ["opacity-group-ground", "non-uniform-ground"]
+        },
+        "selector": {
+          "description": "A CSS selector for the element holding the text.",
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "description": "The start of the element's text.",
+          "type": "string"
+        },
+        "ink": {
+          "description": "The text colour as painted: #rrggbb, or #rrggbbaa when translucent.",
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+        },
+        "worstGround": {
+          "description": "The ground pixel behind the text that gives the lowest ratio.",
+          "$ref": "#/$defs/opaqueColour"
+        },
+        "worstRatio": {
+          "description": "Ink against the worst ground pixel, unrounded.",
+          "$ref": "#/$defs/ratio"
+        },
+        "bestRatio": {
+          "description": "Ink against the best ground pixel, unrounded.",
+          "$ref": "#/$defs/ratio"
+        },
+        "requiredAa": {
+          "description": "The ratio 1.4.3 (AA) requires of this text: 4.5, or 3 for large text.",
+          "$ref": "#/$defs/requiredAa"
+        },
+        "requiredAaa": {
+          "description": "The ratio 1.4.6 (AAA) requires of this text: 7, or 4.5 for large text.",
+          "$ref": "#/$defs/requiredAaa"
+        },
+        "box": {
+          "description": "The element's place on the evidence screenshot, or null.",
+          "$ref": "#/$defs/box"
+        }
+      }
+    },
+    "notTested": {
+      "description": "Text that was not measured.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["probe", "selector", "text", "reason"],
+      "properties": {
+        "probe": {
+          "description": "The probe that skipped it.",
+          "const": "contrast"
+        },
+        "selector": {
+          "description": "A CSS selector for the element holding the text.",
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "description": "The start of the element's text.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Why it was not measured. hidden: display none, visibility hidden, or inside something that is. zero-size: no painted area. visually-hidden: inside a clipping box of 1px or less. loading-skeleton: a loading placeholder. background-clipped-text: glyphs painted with a background, which ink sampling cannot see. unresolvable-colour: the colour could not be read. transparent: the ink is fully transparent. obscured-or-offscreen: never fully inside the viewport and uncovered, even after scrolling to it. scan-limit-reached: the screenshot budget ran out first. no-ground-pixels: the glyph boxes covered no whole pixel.",
+          "enum": [
+            "hidden",
+            "zero-size",
+            "visually-hidden",
+            "loading-skeleton",
+            "background-clipped-text",
+            "unresolvable-colour",
+            "transparent",
+            "obscured-or-offscreen",
+            "scan-limit-reached",
+            "no-ground-pixels"
+          ]
+        }
+      }
+    },
+    "limitation": {
+      "description": "A kind of content the contrast probe does not measure yet.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "count"],
+      "properties": {
+        "kind": {
+          "description": "shadow-root: elements with a shadow root, whose content is not measured. frame: iframes and frames, whose content is not measured.",
+          "enum": ["shadow-root", "frame"]
+        },
+        "count": {
+          "description": "How many there were on the page.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "axe": {
+      "description": "What axe-core found, one entry per element per rule.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "rulesRun",
+        "framesNotChecked",
+        "failed",
+        "needsHuman"
+      ],
+      "properties": {
+        "version": {
+          "description": "The axe-core version, recorded per audit: results can change between versions.",
+          "type": "string",
+          "minLength": 1
+        },
+        "rulesRun": {
+          "description": "How many rules ran, whatever their outcome.",
+          "$ref": "#/$defs/count"
+        },
+        "framesNotChecked": {
+          "description": "Frames axe could not reach, so their content was not checked.",
+          "$ref": "#/$defs/count"
+        },
+        "failed": {
+          "description": "Elements that fail a rule (axe \"violations\").",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ruleFinding"
+          }
+        },
+        "needsHuman": {
+          "description": "Elements axe could not decide (axe \"incomplete\").",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ruleFinding"
+          }
+        }
+      }
+    },
+    "ruleFinding": {
+      "description": "One element and one axe rule. There is no computed fix: axe describes the problem.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "probe",
+        "rule",
+        "criteria",
+        "level",
+        "impact",
+        "description",
+        "helpUrl",
+        "selector",
+        "html",
+        "messages",
+        "box"
+      ],
+      "properties": {
+        "probe": {
+          "description": "The probe that checked it.",
+          "const": "axe"
+        },
+        "rule": {
+          "description": "axe's rule id, such as image-alt.",
+          "type": "string",
+          "minLength": 1
+        },
+        "criteria": {
+          "description": "WCAG success criteria the rule checks, such as 1.1.1.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[1-4]\\.[0-9]+\\.[0-9]+$"
+          }
+        },
+        "level": {
+          "description": "The WCAG level of the rule. Probe only runs rules tagged with a WCAG level.",
+          "enum": ["A", "AA", "AAA"]
+        },
+        "impact": {
+          "description": "axe's own severity; null when axe gives none.",
+          "enum": ["minor", "moderate", "serious", "critical", null]
+        },
+        "description": {
+          "description": "axe's one-line description of the rule.",
+          "type": "string",
+          "minLength": 1
+        },
+        "helpUrl": {
+          "description": "axe's page about the rule.",
+          "type": "string",
+          "format": "uri"
+        },
+        "selector": {
+          "description": "Where the element is; frames and shadow roots are joined with >>>.",
+          "type": "string",
+          "minLength": 1
+        },
+        "html": {
+          "description": "The start of the element's markup, for reading only.",
+          "type": "string"
+        },
+        "messages": {
+          "description": "What axe found, in its own words, one line per check.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "box": {
+          "description": "The element's place on the evidence screenshot, or null.",
+          "$ref": "#/$defs/box"
+        }
+      }
+    },
+    "fixGroup": {
+      "description": "Failures that one change clears together.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "level",
+        "criteria",
+        "count",
+        "selectors",
+        "findings",
+        "contrast",
+        "axeRule"
+      ],
+      "properties": {
+        "id": {
+          "description": "Stable within a report and across scans of the same page: kind, then the ink (contrast) or rule (axe), then the level, such as contrast-9397ab-aaa or axe-rule-image-alt.",
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "description": "contrast: failing text with the same ink that misses the same lowest level. axe-rule: every element failing one axe-core rule.",
+          "enum": ["contrast", "axe-rule"]
+        },
+        "level": {
+          "description": "The lowest WCAG level every member misses. Null only for an axe rule that carries no level tag.",
+          "enum": ["A", "AA", "AAA", null]
+        },
+        "criteria": {
+          "description": "The WCAG success criteria the members miss, such as 1.4.3.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "count": {
+          "description": "How many failures the group holds, which a working shared change clears.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "selectors": {
+          "description": "Each member's selector, in list order.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "findings": {
+          "description": "Each member's index in failed (contrast) or axe.failed (axe-rule).",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "contrast": {
+          "description": "The shared colour and the grounds it was checked on. Null for axe-rule groups.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/contrastGroup"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "axeRule": {
+          "description": "The rule, as axe-core describes it. Null for contrast groups.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/axeRuleGroup"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "contrastGroup": {
+      "description": "One colour change for a contrast group.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ink", "grounds", "fixes", "unavailableFixes"],
+      "properties": {
+        "ink": {
+          "description": "The colour every member is painted in now, as in a contrast finding's ink.",
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+        },
+        "grounds": {
+          "description": "The distinct worst grounds behind the members, in list order.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/opaqueColour"
+          }
+        },
+        "fixes": {
+          "description": "One colour per level that meets it against every member at once, applied to all of them together and measured again in the page. An AA group has an AA and an AAA colour; an AAA group only an AAA colour.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/groupFix"
+          }
+        },
+        "unavailableFixes": {
+          "description": "Levels with no shared colour, and why. Each member's own fix in failed still applies.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/groupUnavailableFix"
+          }
+        }
+      }
+    },
+    "groupFix": {
+      "description": "A shared colour for one level, verified in the page on every member.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "colour", "measuredWorstRatio"],
+      "properties": {
+        "level": {
+          "description": "The WCAG level this colour meets: AA (1.4.3) or AAA (1.4.6).",
+          "$ref": "#/$defs/level"
+        },
+        "colour": {
+          "description": "The one colour to use in place of the ink.",
+          "$ref": "#/$defs/opaqueColour"
+        },
+        "measuredWorstRatio": {
+          "description": "The lowest ratio measured across the members with the colour applied to all of them, unrounded. Each member reached its own required ratio.",
+          "$ref": "#/$defs/ratio"
+        }
+      }
+    },
+    "groupUnavailableFix": {
+      "description": "A level with no shared colour, and why.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "reason"],
+      "properties": {
+        "level": {
+          "description": "The WCAG level this entry is for: AA (1.4.3) or AAA (1.4.6).",
+          "$ref": "#/$defs/level"
+        },
+        "reason": {
+          "description": "unreachable-by-colour: at least one member can't reach the level with any text colour at its opacity. no-single-colour: each member has a colour, but no one colour meets every ground, typically because some grounds are lighter than the ink and some darker. failed-verification: the shared colour did not reach the level on every member when measured in the page.",
+          "enum": [
+            "unreachable-by-colour",
+            "no-single-colour",
+            "failed-verification"
+          ]
+        }
+      }
+    },
+    "axeRuleGroup": {
+      "description": "One axe-core rule. No fix is computed: axe's description is guidance, not a computed fix.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule", "description", "helpUrl"],
+      "properties": {
+        "rule": {
+          "description": "The axe-core rule id, such as image-alt.",
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "description": "axe-core's one-line description of the rule.",
+          "type": "string"
+        },
+        "helpUrl": {
+          "description": "axe-core's page about the rule, or null.",
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "evidence": {
+      "description": "One full-page image for every finding: a viewer draws each finding's box on it and crops around it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "width", "height", "clipped"],
+      "properties": {
+        "file": {
+          "description": "The image's file name only, with no folder, so the report still finds it after the two are moved together.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^/\\\\]+$"
+        },
+        "width": {
+          "description": "Image width in CSS pixels (one image pixel per CSS pixel).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "description": "Image height in CSS pixels.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "clipped": {
+          "description": "True when the page was taller than the height cap and only its top part was captured.",
+          "type": "boolean"
+        }
+      }
+    },
+    "box": {
+      "description": "Where a finding's element sits on the evidence screenshot: its border box in CSS pixels, from the top left of the page at scroll 0. Null when there is no screenshot, or the element is inside a frame or shadow root, matches nothing, has no size, or lies wholly below a clipped image.",
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "width", "height"],
+          "properties": {
+            "x": {
+              "description": "Left edge, in CSS pixels from the left of the page.",
+              "type": "number"
+            },
+            "y": {
+              "description": "Top edge, in CSS pixels from the top of the page.",
+              "type": "number"
+            },
+            "width": {
+              "description": "Width in CSS pixels.",
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "height": {
+              "description": "Height in CSS pixels.",
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

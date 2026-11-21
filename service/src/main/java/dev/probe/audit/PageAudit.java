@@ -1,13 +1,20 @@
 package dev.probe.audit;
 
 import com.microsoft.playwright.Page;
+import dev.probe.browser.PageEvidence;
 import dev.probe.browser.PageSettler;
 import java.net.URI;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Component;
 
 /**
  * Everything Probe checks on one loaded page: settles it (scrolls through it and waits for
- * animations), then runs axe-core's WCAG rules, then Probe's contrast probe.
+ * animations), then runs axe-core's WCAG rules, then Probe's contrast probe, and last, when
+ * asked, takes the evidence screenshot.
  */
 @Component
 public class PageAudit {
@@ -15,19 +22,58 @@ public class PageAudit {
     private final PageSettler settler;
     private final AxeAudit axe;
     private final ContrastAudit contrast;
+    private final PageEvidence evidence;
 
-    public PageAudit(PageSettler settler, AxeAudit axe, ContrastAudit contrast) {
+    public PageAudit(PageSettler settler, AxeAudit axe, ContrastAudit contrast, PageEvidence evidence) {
         this.settler = settler;
         this.axe = axe;
         this.contrast = contrast;
+        this.evidence = evidence;
     }
 
+    /** Audits the page without a screenshot: the report's evidence and boxes are null. */
     public AuditReport run(Page page, URI requestedUrl) {
+        return run(page, requestedUrl, null);
+    }
+
+    /** @param screenshot where to write the evidence screenshot (JPEG), or null for none */
+    public AuditReport run(Page page, URI requestedUrl, Path screenshot) {
         // Settle first, so both checks see the page at rest, with its scroll reveals shown.
         PageSettler.Settled settled = settler.settle(page);
         // axe next, on the settled page: the contrast probe changes styles while it measures
         // (it restores them, but nothing is gained by running axe after it).
         AuditReport.Axe axeResults = axe.run(page);
-        return contrast.run(page, requestedUrl).withAxe(axeResults).withSettled(settled);
+        AuditReport report = contrast.run(page, requestedUrl).withAxe(axeResults).withSettled(settled);
+        // "What to fix first": the contrast groups and one group per failing axe rule, ranked together.
+        report = report.withFixGroups(FixGroups.ranked(report.fixGroups(), FixGroups.ofAxe(axeResults.failed())));
+        // The screenshot comes last: the contrast probe has shown the text again, taken its fix
+        // colours off and scrolled back to the top, so the image is the page as it was measured.
+        return screenshot == null ? report : withEvidence(page, report, screenshot);
+    }
+
+    private AuditReport withEvidence(Page page, AuditReport report, Path file) {
+        List<String> selectors = new ArrayList<>();
+        report.failed().forEach(f -> selectors.add(f.selector()));
+        report.needsHuman().forEach(h -> selectors.add(h.selector()));
+        report.exempt().forEach(e -> selectors.add(e.selector()));
+        if (report.axe() != null) {
+            report.axe().failed().forEach(f -> selectors.add(f.selector()));
+            report.axe().needsHuman().forEach(f -> selectors.add(f.selector()));
+        }
+        List<String> distinct = selectors.stream().distinct().toList();
+
+        PageEvidence.Capture capture = evidence.capture(page, distinct, file);
+
+        // HashMap, unlike Map.of, holds the nulls for elements that have no box.
+        Map<String, AuditReport.Box> boxes = new HashMap<>();
+        for (int i = 0; i < distinct.size(); i++) {
+            PageEvidence.Box box = capture.boxes().get(i);
+            boxes.put(distinct.get(i), box == null ? null : new AuditReport.Box(box.x(), box.y(), box.width(), box.height()));
+        }
+        PageEvidence.Screenshot shot = capture.screenshot();
+        // The file name only: the report and the image travel together, so a folder would be wrong
+        // as soon as they are moved (an Action artifact, a zip).
+        String fileName = file.getFileName().toString();
+        return report.withEvidence(new AuditReport.Evidence(fileName, shot.width(), shot.height(), shot.clipped()), boxes);
     }
 }

@@ -7,6 +7,7 @@ import com.microsoft.playwright.PlaywrightException;
 import dev.probe.audit.AxeAudit;
 import dev.probe.audit.ContrastAudit;
 import dev.probe.audit.PageAudit;
+import dev.probe.browser.PageEvidence;
 import dev.probe.browser.PageLoader;
 import dev.probe.browser.PageSettler;
 import dev.probe.probes.axe.AxeProbe;
@@ -15,11 +16,13 @@ import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.json.JsonMapper;
@@ -30,7 +33,8 @@ class ProbeCliTest {
     private final ByteArrayOutputStream out = new ByteArrayOutputStream();
     private final ByteArrayOutputStream err = new ByteArrayOutputStream();
     private final JsonMapper json = JsonMapper.builder().build();
-    private final PageAudit audit = new PageAudit(new PageSettler(), new AxeAudit(new AxeProbe(json)), new ContrastAudit(new ContrastProbe(json)));
+    private final PageAudit audit = new PageAudit(new PageSettler(), new AxeAudit(new AxeProbe(json)),
+            new ContrastAudit(new ContrastProbe(json)), new PageEvidence());
     private final ProbeCli cli = new ProbeCli(new PageLoader(), audit, json, Duration.ofSeconds(120));
 
     private int run(String... args) {
@@ -90,6 +94,43 @@ class ProbeCliTest {
     @Test
     void twoArgumentsAreRejected() {
         assertThat(run("https://a.example", "https://b.example")).isEqualTo(ProbeCli.EXIT_USAGE);
+    }
+
+    /** Each of these fails on its arguments, before any browser starts. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "https://a.example --screenshot",
+        "--screenshot",
+        "https://a.example --screenshot --other",
+        "https://a.example --screenshot a.jpg --screenshot b.jpg",
+        "--screenshot a.jpg",
+        "https://a.example --shot a.jpg"})
+    void screenshotWithoutAFileOrAUrlIsAUsageError(String line) {
+        assertThat(run(line.split(" "))).isEqualTo(ProbeCli.EXIT_USAGE);
+        assertThat(err.toString(StandardCharsets.UTF_8)).contains(ProbeCli.USAGE);
+        assertThat(out.toString(StandardCharsets.UTF_8)).isEmpty();
+    }
+
+    @Test
+    void screenshotWithoutAValueSaysSo() {
+        assertThat(run("https://a.example", "--screenshot")).isEqualTo(ProbeCli.EXIT_USAGE);
+        assertThat(err.toString(StandardCharsets.UTF_8)).startsWith("--screenshot needs a file name");
+    }
+
+    @Test
+    void screenshotIntoAFolderIsAUsageError(@TempDir Path folder) {
+        assertThat(run("https://a.example", "--screenshot", folder.toString())).isEqualTo(ProbeCli.EXIT_USAGE);
+        assertThat(err.toString(StandardCharsets.UTF_8)).startsWith("--screenshot needs a file, not a folder");
+    }
+
+    @Test
+    void theScreenshotOptionMayComeBeforeOrAfterTheUrl() {
+        assertThat(ProbeCli.AuditArgs.parse(new String[] {"--screenshot", "a.jpg", "https://a.example"}, System.err))
+                .contains(new ProbeCli.AuditArgs("https://a.example", Path.of("a.jpg")));
+        assertThat(ProbeCli.AuditArgs.parse(new String[] {"https://a.example", "--screenshot", "a.jpg"}, System.err))
+                .contains(new ProbeCli.AuditArgs("https://a.example", Path.of("a.jpg")));
+        assertThat(ProbeCli.AuditArgs.parse(new String[] {"https://a.example"}, System.err))
+                .contains(new ProbeCli.AuditArgs("https://a.example", null));
     }
 
     /** @ParameterizedTest runs the same test once per value, like test.each in Jest. */

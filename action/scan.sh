@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Scans each URL in $URLS (one per line) in its own process, filling the results folder that
 # "probe summary" reads. The folder layout is defined in ResultsFolder.java:
-#   page-001.url  page-001.exit  page-001.json  page-001.err
+#   page-001.url  page-001.exit  page-001.json  page-001.err  page-001.jpg
+# The .jpg is the evidence screenshot the report names. It can show personal data on the page,
+# so it only goes where the report goes: this folder, and the artifact the user asked for.
 #
 # A separate process per page means the per-page deadline (probe.timeout) can stop a page
 # that hangs without losing the pages after it.
@@ -33,7 +35,7 @@ while IFS= read -r line || [ -n "$line" ]; do
 
   echo "::group::Scanning $url"
   PLAYWRIGHT_BROWSERS_PATH="$BROWSERS" "$JAVA_HOME_PROBE/bin/java" -Dprobe.timeout="$TIMEOUT" -jar "$JAR" "$url" \
-    > "$base.json" 2> "$base.err"
+    --screenshot "$base.jpg" > "$base.json" 2> "$base.err"
   code=$?
   printf '%s\n' "$code" > "$base.exit"
   cat "$base.err"

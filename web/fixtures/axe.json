@@ -1,0 +1,237 @@
+{
+  "schemaVersion" : 1,
+  "notice" : "An automated scan can't show a page is accessible. It shows what was measured.",
+  "tool" : {
+    "name" : "probe",
+    "version" : "dev"
+  },
+  "target" : {
+    "requestedUrl" : "file:///probe/test-pages/probes/selftest/axe.html",
+    "finalUrl" : "file:///probe/test-pages/probes/selftest/axe.html",
+    "title" : "axe fixture",
+    "scannedAt" : "2026-11-21T21:35:52.051772Z"
+  },
+  "conditions" : {
+    "browser" : "Chromium 156.0.8078.4",
+    "viewportWidth" : 1280,
+    "viewportHeight" : 720,
+    "colorScheme" : "light",
+    "colorSchemeTookEffect" : true,
+    "waitedFor" : "load event, a scroll to the bottom and back, and animations finishing",
+    "screenshots" : 1,
+    "settled" : {
+      "scrollSteps" : 0,
+      "reachedBottom" : true,
+      "animationsStillRunning" : 0,
+      "endlessAnimationsPaused" : 0
+    }
+  },
+  "summary" : {
+    "failed" : 1,
+    "needsHuman" : 0,
+    "exempt" : 0,
+    "notTested" : 0,
+    "measuredWithoutFailure" : 3
+  },
+  "failed" : [ {
+    "probe" : "contrast",
+    "criteria" : [ "1.4.3", "1.4.6" ],
+    "selector" : "html > body > main > p:nth-of-type(1)",
+    "text" : "Pale text that fails contrast",
+    "fontSizePx" : 16.0,
+    "fontWeight" : 400,
+    "largeText" : false,
+    "ink" : "#aaaaaa",
+    "ground" : "#ffffff",
+    "ratio" : 2.3231230535045992,
+    "requiredAa" : 4.5,
+    "requiredAaa" : 7.0,
+    "exemption" : null,
+    "fixes" : [ {
+      "level" : "AA",
+      "colour" : "#767676",
+      "property" : "color",
+      "css" : "color: #767676;",
+      "measuredRatio" : 4.542224959605253
+    }, {
+      "level" : "AAA",
+      "colour" : "#595959",
+      "property" : "color",
+      "css" : "color: #595959;",
+      "measuredRatio" : 7.004729208035935
+    } ],
+    "unavailableFixes" : [ ],
+    "box" : {
+      "x" : 8.0,
+      "y" : 116.875,
+      "width" : 1264.0,
+      "height" : 18.0
+    }
+  } ],
+  "needsHuman" : [ ],
+  "exempt" : [ ],
+  "notTested" : [ ],
+  "limitations" : [ {
+    "kind" : "frame",
+    "count" : 1
+  } ],
+  "axe" : {
+    "version" : "4.14.1",
+    "rulesRun" : 65,
+    "framesNotChecked" : 0,
+    "failed" : [ {
+      "probe" : "axe",
+      "rule" : "button-name",
+      "criteria" : [ "4.1.2" ],
+      "level" : "A",
+      "impact" : "critical",
+      "description" : "Buttons must have discernible text",
+      "helpUrl" : "https://dequeuniversity.com/rules/axe/4.14/button-name?application=axeAPI",
+      "selector" : "button",
+      "html" : "<button data-case=\"a button with no name fails button-name (4.1.2, A)\" data-expect-rule=\"button-name\" data-expect-state=\"failed\"></button>",
+      "messages" : [ "Element does not have inner text that is visible to screen readers", "aria-label attribute does not exist or is empty", "aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty", "Element has no title attribute", "Element does not have an implicit (wrapped) <label>", "Element does not have an explicit <label>", "Element's default semantics were not overridden with role=\"none\" or role=\"presentation\"" ],
+      "box" : {
+        "x" : 22.0,
+        "y" : 91.875,
+        "width" : 16.0,
+        "height" : 6.0
+      }
+    }, {
+      "probe" : "axe",
+      "rule" : "image-alt",
+      "criteria" : [ "1.1.1" ],
+      "level" : "A",
+      "impact" : "critical",
+      "description" : "Images must have alternative text",
+      "helpUrl" : "https://dequeuniversity.com/rules/axe/4.14/image-alt?application=axeAPI",
+      "selector" : "img",
+      "html" : "<img data-case=\"an image with no alt text fails image-alt (1.1.1, A)\" data-expect-rule=\"image-alt\" data-expect-state=\"failed\" src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" width=\"10\" height=\"10\">",
+      "messages" : [ "Element does not have an alt attribute", "aria-label attribute does not exist or is empty", "aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty", "Element has no title attribute", "Element's default semantics were not overridden with role=\"none\" or role=\"presentation\"" ],
+      "box" : {
+        "x" : 8.0,
+        "y" : 84.875,
+        "width" : 10.0,
+        "height" : 10.0
+      }
+    }, {
+      "probe" : "axe",
+      "rule" : "image-alt",
+      "criteria" : [ "1.1.1" ],
+      "level" : "A",
+      "impact" : "critical",
+      "description" : "Images must have alternative text",
+      "helpUrl" : "https://dequeuniversity.com/rules/axe/4.14/image-alt?application=axeAPI",
+      "selector" : "iframe >>> frame >>> #framed",
+      "html" : "<img id=\"framed\" src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" width=\"10\" height=\"10\">",
+      "messages" : [ "Element does not have an alt attribute", "aria-label attribute does not exist or is empty", "aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty", "Element has no title attribute", "Element's default semantics were not overridden with role=\"none\" or role=\"presentation\"" ],
+      "box" : null
+    }, {
+      "probe" : "axe",
+      "rule" : "label",
+      "criteria" : [ "4.1.2" ],
+      "level" : "A",
+      "impact" : "critical",
+      "description" : "Form elements must have labels",
+      "helpUrl" : "https://dequeuniversity.com/rules/axe/4.14/label?application=axeAPI",
+      "selector" : "input",
+      "html" : "<input type=\"text\" data-case=\"a text field with no label fails label (4.1.2, A)\" data-expect-rule=\"label\" data-expect-state=\"failed\">",
+      "messages" : [ "Element does not have an implicit (wrapped) <label>", "Element does not have an explicit <label>", "aria-label attribute does not exist or is empty", "aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty", "Element has no title attribute", "Element has no placeholder attribute", "Element's default semantics were not overridden with role=\"none\" or role=\"presentation\"" ],
+      "box" : {
+        "x" : 42.0,
+        "y" : 79.875,
+        "width" : 177.0,
+        "height" : 21.0
+      }
+    } ],
+    "needsHuman" : [ {
+      "probe" : "axe",
+      "rule" : "identical-links-same-purpose",
+      "criteria" : [ "2.4.9" ],
+      "level" : "AAA",
+      "impact" : "minor",
+      "description" : "Links with the same name must have a similar purpose",
+      "helpUrl" : "https://dequeuniversity.com/rules/axe/4.14/identical-links-same-purpose?application=axeAPI",
+      "selector" : "a[data-expect-rule=\"identical-links-same-purpose\"]",
+      "html" : "<a data-case=\"two links with the same name and different targets need a human (2.4.9, AAA)\" data-expect-rule=\"identical-links-same-purpose\" data-expect-state=\"needs-human\" href=\"/one.html\">Read more</a>",
+      "messages" : [ "Check that links have the same purpose, or are intentionally ambiguous." ],
+      "box" : {
+        "x" : 8.0,
+        "y" : 150.875,
+        "width" : 69.75,
+        "height" : 17.0
+      }
+    } ]
+  },
+  "fixGroups" : [ {
+    "id" : "axe-rule-image-alt",
+    "kind" : "axe-rule",
+    "level" : "A",
+    "criteria" : [ "1.1.1" ],
+    "count" : 2,
+    "selectors" : [ "img", "iframe >>> frame >>> #framed" ],
+    "findings" : [ 1, 2 ],
+    "contrast" : null,
+    "axeRule" : {
+      "rule" : "image-alt",
+      "description" : "Images must have alternative text",
+      "helpUrl" : "https://dequeuniversity.com/rules/axe/4.14/image-alt?application=axeAPI"
+    }
+  }, {
+    "id" : "axe-rule-button-name",
+    "kind" : "axe-rule",
+    "level" : "A",
+    "criteria" : [ "4.1.2" ],
+    "count" : 1,
+    "selectors" : [ "button" ],
+    "findings" : [ 0 ],
+    "contrast" : null,
+    "axeRule" : {
+      "rule" : "button-name",
+      "description" : "Buttons must have discernible text",
+      "helpUrl" : "https://dequeuniversity.com/rules/axe/4.14/button-name?application=axeAPI"
+    }
+  }, {
+    "id" : "axe-rule-label",
+    "kind" : "axe-rule",
+    "level" : "A",
+    "criteria" : [ "4.1.2" ],
+    "count" : 1,
+    "selectors" : [ "input" ],
+    "findings" : [ 3 ],
+    "contrast" : null,
+    "axeRule" : {
+      "rule" : "label",
+      "description" : "Form elements must have labels",
+      "helpUrl" : "https://dequeuniversity.com/rules/axe/4.14/label?application=axeAPI"
+    }
+  }, {
+    "id" : "contrast-aaaaaa-aa",
+    "kind" : "contrast",
+    "level" : "AA",
+    "criteria" : [ "1.4.3", "1.4.6" ],
+    "count" : 1,
+    "selectors" : [ "html > body > main > p:nth-of-type(1)" ],
+    "findings" : [ 0 ],
+    "contrast" : {
+      "ink" : "#aaaaaa",
+      "grounds" : [ "#ffffff" ],
+      "fixes" : [ {
+        "level" : "AA",
+        "colour" : "#767676",
+        "measuredWorstRatio" : 4.542224959605253
+      }, {
+        "level" : "AAA",
+        "colour" : "#595959",
+        "measuredWorstRatio" : 7.004729208035935
+      } ],
+      "unavailableFixes" : [ ]
+    },
+    "axeRule" : null
+  } ],
+  "evidence" : {
+    "file" : "axe.jpg",
+    "width" : 1280,
+    "height" : 720,
+    "clipped" : false
+  }
+}
