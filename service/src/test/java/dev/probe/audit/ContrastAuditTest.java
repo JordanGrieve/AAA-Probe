@@ -18,6 +18,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -58,7 +59,8 @@ class ContrastAuditTest {
     }
 
     private static void check(Case expected, List<String> selectors) {
-        Map<String, String> expect = expected.expect();
+        Map<String, String> expect = expected.expectOnly(Set.of(
+                "state", "criteria", "fix-aa", "fix-aaa", "property", "unavailable", "exemption", "reason"));
         String state = required(expect, "state");
         if (state.equals("fine")) {
             assertThat(selectors).as("text that meets both levels is in no list").isEmpty();

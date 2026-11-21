@@ -14,6 +14,8 @@ import dev.probe.probes.contrast.InkReport.TextInk;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicTest;
@@ -63,7 +65,11 @@ class ContrastProbeInkTest {
     }
 
     private static void checkCase(Case expected, String selector) {
-        String expectedInk = expected.expect().get("ink");
+        Map<String, String> expect = expected.expectOnly(Set.of("ink", "skip"));
+        assertThat(expect.containsKey("ink") != expect.containsKey("skip"))
+                .as("case '%s' declares exactly one of data-expect-ink and data-expect-skip", expected.name())
+                .isTrue();
+        String expectedInk = expect.get("ink");
         if (expectedInk != null) {
             TextInk measured = report.texts().stream()
                     .filter(t -> t.selector().equals(selector))

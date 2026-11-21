@@ -28,10 +28,13 @@ final class ContrastCaseChecks {
 
     private static final double DEFAULT_TOLERANCE = 0.02;
 
+    private static final Set<String> KNOWN = Set.of(
+            "skip", "worst", "best", "worst-max", "best-min", "tolerance", "aa", "aaa", "large", "caution", "exemption");
+
     private ContrastCaseChecks() {}
 
     static void check(ContrastReport report, Case expected, String selector) {
-        Map<String, String> expect = expected.expect();
+        Map<String, String> expect = expected.expectOnly(KNOWN);
         if (expect.containsKey("skip")) {
             SkippedText skipped = report.skipped().stream()
                     .filter(s -> s.selector().equals(selector))
