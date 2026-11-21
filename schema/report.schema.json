@@ -16,7 +16,8 @@
     "exempt",
     "notTested",
     "limitations",
-    "axe"
+    "axe",
+    "fixGroups"
   ],
   "properties": {
     "schemaVersion": {
@@ -89,6 +90,13 @@
           "type": "null"
         }
       ]
+    },
+    "fixGroups": {
+      "description": "What to fix first: the failures in failed and axe.failed, grouped so that one change clears each group, and ranked: level A before AA before AAA, then most failures cleared, then contrast before axe rules, then list order. Adds no findings. There is no score.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/fixGroup"
+      }
     }
   },
   "$defs": {
@@ -226,7 +234,12 @@
       "description": "What settling the page did before it was measured.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["scrollSteps", "reachedBottom", "animationsStillRunning", "endlessAnimationsPaused"],
+      "required": [
+        "scrollSteps",
+        "reachedBottom",
+        "animationsStillRunning",
+        "endlessAnimationsPaused"
+      ],
       "properties": {
         "scrollSteps": {
           "description": "Screens scrolled down before returning to the top.",
@@ -250,7 +263,13 @@
       "description": "How many pieces of text the contrast probe put in each state. Counts only: there is no score.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["failed", "needsHuman", "exempt", "notTested", "measuredWithoutFailure"],
+      "required": [
+        "failed",
+        "needsHuman",
+        "exempt",
+        "notTested",
+        "measuredWithoutFailure"
+      ],
       "properties": {
         "failed": {
           "description": "Entries in the top-level failed list.",
@@ -547,7 +566,13 @@
       "description": "What axe-core found, one entry per element per rule.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "rulesRun", "framesNotChecked", "failed", "needsHuman"],
+      "required": [
+        "version",
+        "rulesRun",
+        "framesNotChecked",
+        "failed",
+        "needsHuman"
+      ],
       "properties": {
         "version": {
           "description": "The axe-core version, recorded per audit: results can change between versions.",
@@ -645,6 +670,182 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "fixGroup": {
+      "description": "Failures that one change clears together.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "level",
+        "criteria",
+        "count",
+        "selectors",
+        "findings",
+        "contrast",
+        "axeRule"
+      ],
+      "properties": {
+        "id": {
+          "description": "Stable within a report and across scans of the same page: kind, then the ink (contrast) or rule (axe), then the level, such as contrast-9397ab-aaa or axe-rule-image-alt.",
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "description": "contrast: failing text with the same ink that misses the same lowest level. axe-rule: every element failing one axe-core rule.",
+          "enum": ["contrast", "axe-rule"]
+        },
+        "level": {
+          "description": "The lowest WCAG level every member misses. Null only for an axe rule that carries no level tag.",
+          "enum": ["A", "AA", "AAA", null]
+        },
+        "criteria": {
+          "description": "The WCAG success criteria the members miss, such as 1.4.3.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "count": {
+          "description": "How many failures the group holds, which a working shared change clears.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "selectors": {
+          "description": "Each member's selector, in list order.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "findings": {
+          "description": "Each member's index in failed (contrast) or axe.failed (axe-rule).",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "contrast": {
+          "description": "The shared colour and the grounds it was checked on. Null for axe-rule groups.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/contrastGroup"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "axeRule": {
+          "description": "The rule, as axe-core describes it. Null for contrast groups.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/axeRuleGroup"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "contrastGroup": {
+      "description": "One colour change for a contrast group.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ink", "grounds", "fixes", "unavailableFixes"],
+      "properties": {
+        "ink": {
+          "description": "The colour every member is painted in now, as in a contrast finding's ink.",
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+        },
+        "grounds": {
+          "description": "The distinct worst grounds behind the members, in list order.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/opaqueColour"
+          }
+        },
+        "fixes": {
+          "description": "One colour per level that meets it against every member at once, applied to all of them together and measured again in the page. An AA group has an AA and an AAA colour; an AAA group only an AAA colour.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/groupFix"
+          }
+        },
+        "unavailableFixes": {
+          "description": "Levels with no shared colour, and why. Each member's own fix in failed still applies.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/groupUnavailableFix"
+          }
+        }
+      }
+    },
+    "groupFix": {
+      "description": "A shared colour for one level, verified in the page on every member.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "colour", "measuredWorstRatio"],
+      "properties": {
+        "level": {
+          "description": "The WCAG level this colour meets: AA (1.4.3) or AAA (1.4.6).",
+          "$ref": "#/$defs/level"
+        },
+        "colour": {
+          "description": "The one colour to use in place of the ink.",
+          "$ref": "#/$defs/opaqueColour"
+        },
+        "measuredWorstRatio": {
+          "description": "The lowest ratio measured across the members with the colour applied to all of them, unrounded. Each member reached its own required ratio.",
+          "$ref": "#/$defs/ratio"
+        }
+      }
+    },
+    "groupUnavailableFix": {
+      "description": "A level with no shared colour, and why.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "reason"],
+      "properties": {
+        "level": {
+          "description": "The WCAG level this entry is for: AA (1.4.3) or AAA (1.4.6).",
+          "$ref": "#/$defs/level"
+        },
+        "reason": {
+          "description": "unreachable-by-colour: at least one member can't reach the level with any text colour at its opacity. no-single-colour: each member has a colour, but no one colour meets every ground, typically because some grounds are lighter than the ink and some darker. failed-verification: the shared colour did not reach the level on every member when measured in the page.",
+          "enum": [
+            "unreachable-by-colour",
+            "no-single-colour",
+            "failed-verification"
+          ]
+        }
+      }
+    },
+    "axeRuleGroup": {
+      "description": "One axe-core rule. No fix is computed: axe's description is guidance, not a computed fix.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule", "description", "helpUrl"],
+      "properties": {
+        "rule": {
+          "description": "The axe-core rule id, such as image-alt.",
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "description": "axe-core's one-line description of the rule.",
+          "type": "string"
+        },
+        "helpUrl": {
+          "description": "axe-core's page about the rule, or null.",
+          "type": ["string", "null"]
         }
       }
     }

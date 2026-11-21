@@ -39,7 +39,7 @@ so the JS and its self-test ship with the engine and load from the classpath.
 | `colour` | Colour types and arithmetic with no WCAG text rules: sRGB curve, OKLCH, luminance, ratio | `Rgba`, `Oklch`, `Srgb`, `Contrast` |
 | `fixes` | Turning a failure into a computed fix | `ColourFix` |
 | `summary` | Reading a results folder of per-page reports and rendering the Markdown job summary; which findings fail a job | `ResultsFolder`, `MarkdownSummary`, `FailOn` |
-| `audit` | Classifying measurements into failed / needs a human / exempt / not tested, verifying fixes, and the report JSON shape. `PageAudit` runs everything on one page | `PageAudit`, `ContrastAudit`, `AxeAudit`, `AuditReport` |
+| `audit` | Classifying measurements into failed / needs a human / exempt / not tested, verifying fixes, fix groups ("what to fix first"), and the report JSON shape. `PageAudit` runs everything on one page | `PageAudit`, `ContrastAudit`, `AxeAudit`, `FixGroups`, `AuditReport` |
 
 Resources: `service/src/main/resources/` holds `application.properties` (settings such as
 `probe.timeout`) and `logback-spring.xml` (logs go to stderr; stdout is only the JSON report).

@@ -2,9 +2,16 @@ package dev.probe.summary;
 
 import dev.probe.audit.AuditReport;
 import dev.probe.audit.AuditReport.Axe;
+import dev.probe.audit.AuditReport.AxeRuleGroup;
 import dev.probe.audit.AuditReport.Conditions;
 import dev.probe.audit.AuditReport.ContrastFinding;
+import dev.probe.audit.AuditReport.ContrastGroup;
 import dev.probe.audit.AuditReport.Fix;
+import dev.probe.audit.AuditReport.FixGroup;
+import dev.probe.audit.AuditReport.FixGroupKind;
+import dev.probe.audit.AuditReport.GroupFix;
+import dev.probe.audit.AuditReport.GroupUnavailableFix;
+import dev.probe.audit.AuditReport.GroupUnavailableReason;
 import dev.probe.audit.AuditReport.HumanReview;
 import dev.probe.audit.AuditReport.NotTested;
 import dev.probe.audit.AuditReport.RuleFinding;
@@ -60,6 +67,36 @@ public final class Reports {
                         new UnavailableFix("AAA", UnavailableReason.UNREACHABLE_BY_COLOUR)));
     }
 
+    /** The first real-site scan's grey: one lighter colour clears it on three grounds. */
+    public static FixGroup greyGroup() {
+        return new FixGroup("contrast-9397ab-aaa", FixGroupKind.CONTRAST, "AAA", List.of("1.4.6"), 15,
+                List.of("nav a"), List.of(0), new ContrastGroup("#9397ab", List.of("#151825", "#161826", "#232532"),
+                        List.of(new GroupFix("AAA", "#abb0c4", 7.05)), List.of()),
+                null);
+    }
+
+    /** An AA group with both colours verified. */
+    public static FixGroup grey777Group() {
+        return new FixGroup("contrast-777777-aa", FixGroupKind.CONTRAST, "AA", List.of("1.4.3", "1.4.6"), 2,
+                List.of("main > p", "aside > p"), List.of(1, 2), new ContrastGroup("#777777", List.of("#ffffff"),
+                        List.of(new GroupFix("AA", "#767676", 4.54), new GroupFix("AAA", "#595959", 7.0)), List.of()),
+                null);
+    }
+
+    /** One grey on a dark and a light ground: no single colour. */
+    public static FixGroup bothSidesGroup() {
+        return new FixGroup("contrast-888888-aa", FixGroupKind.CONTRAST, "AA", List.of("1.4.3", "1.4.6"), 2,
+                List.of("p.dark", "p.light"), List.of(3, 4), new ContrastGroup("#888888", List.of("#333333", "#bbbbbb"),
+                        List.of(), List.of(new GroupUnavailableFix("AA", GroupUnavailableReason.NO_SINGLE_COLOUR),
+                                new GroupUnavailableFix("AAA", GroupUnavailableReason.NO_SINGLE_COLOUR))),
+                null);
+    }
+
+    public static FixGroup axeGroup(String rule, String criterion, String level, int count) {
+        return new FixGroup("axe-rule-" + rule, FixGroupKind.AXE_RULE, level, List.of(criterion), count,
+                List.of("img"), List.of(0), null, new AxeRuleGroup(rule, "Rule " + rule, null));
+    }
+
     public static HumanReview overGradient() {
         return new HumanReview("contrast", Caution.NON_UNIFORM_GROUND, "span.hero", "Over a gradient",
                 "#000000", "#333333", 1.66, 21, 4.5, 7);
@@ -74,7 +111,7 @@ public final class Reports {
                 new Target(url, url, "Test page", Instant.parse("2026-11-21T12:00:00Z")),
                 new Conditions("Chromium 140.0", 1280, 720, "light", true, "load event", 1, null),
                 new Summary(failed.size(), needsHuman.size(), 0, notTested.size(), 3),
-                failed, needsHuman, List.of(), notTested, List.of(), null);
+                failed, needsHuman, List.of(), notTested, List.of(), null, List.of());
     }
 
     /** An axe-core finding at the given WCAG level. */

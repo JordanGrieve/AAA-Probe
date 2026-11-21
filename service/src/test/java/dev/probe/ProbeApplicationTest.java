@@ -102,11 +102,53 @@ class ProbeApplicationTest {
         assertThat(failedRules).containsExactlyInAnyOrder("button-name A", "image-alt A", "image-alt A", "label A");
         assertThat(report.at("/axe/needsHuman/0/rule").asString()).isEqualTo("identical-links-same-purpose");
 
+        // What to fix first: one group per failing rule, level A first and the biggest first,
+        // then the pale text Probe measured itself (AA). axe groups carry no computed fix.
+        List<String> groups = new ArrayList<>();
+        report.get("fixGroups").forEach(g -> groups.add(g.get("id").asString() + " " + g.get("level").asString()
+                + " " + g.get("count").asInt()));
+        assertThat(groups.getFirst()).isEqualTo("axe-rule-image-alt A 2");
+        assertThat(groups.subList(1, 3)).containsExactlyInAnyOrder("axe-rule-button-name A 1", "axe-rule-label A 1");
+        assertThat(groups.subList(3, groups.size())).containsExactly("contrast-aaaaaa-aa AA 1");
+        assertThat(report.at("/fixGroups/0/kind").asString()).isEqualTo("axe-rule");
+        assertThat(report.at("/fixGroups/0/criteria/0").asString()).isEqualTo("1.1.1");
+        assertThat(report.at("/fixGroups/0/axeRule/rule").asString()).isEqualTo("image-alt");
+        assertThat(report.at("/fixGroups/0/contrast").isNull()).as("no computed fix for an axe rule").isTrue();
+
         Reports.writePage(results, 1, page.toString(), 0, json, "");
         assertThat(runApp("summary", "--fail-on", "AA", results.toString())).isEqualTo(4);
         assertThat(output.getOut().substring(json.length()))
+                .contains("#### What to fix first (4)\n\n1. Fix `image-alt` (1.1.1, A): 2 elements\n")
+                .contains("4. Change `#aaaaaa` to `#767676` (verified, AA) or `#595959` (verified, AAA): clears 1 failure\n")
                 .contains("#### Other WCAG rules: failed (4)")
                 .contains("#### Other WCAG rules: needs a human (1)");
+    }
+
+    /**
+     * The first real-site scan rebuilt: its contrast failures come out as a few verified colour
+     * decisions in the JSON, and the job summary leads with them.
+     */
+    @Test
+    void groupsTheRealSiteFailuresIntoVerifiedColours(CapturedOutput output, @TempDir Path results) throws Exception {
+        URI page = ProbeApplicationTest.class.getResource("/pages/fix-groups.html").toURI();
+        assertThat(runApp(page.toString())).isEqualTo(0);
+        String json = output.getOut();
+
+        JsonNode report = JSON.readTree(json);
+        List<String> groups = new ArrayList<>();
+        report.get("fixGroups").forEach(g -> groups.add(g.get("id").asString() + " " + g.get("count").asInt()));
+        assertThat(groups).containsExactly(
+                "contrast-777777-aa 2", "contrast-9397ab-aaa 8", "contrast-9184d9-aaa 3", "contrast-8a8fa5-aaa 2");
+        assertThat(report.at("/fixGroups/1/contrast/fixes/0/colour").asString()).isEqualTo("#abb0c4");
+        assertThat(report.at("/fixGroups/1/contrast/fixes/0/measuredWorstRatio").asDouble()).isGreaterThanOrEqualTo(7);
+        assertThat(report.at("/fixGroups/0/contrast/unavailableFixes/0/reason").asString()).isEqualTo("no-single-colour");
+
+        Reports.writePage(results, 1, page.toString(), 0, json, "");
+        assertThat(runApp("summary", results.toString())).isEqualTo(4);
+        assertThat(output.getOut().substring(json.length()))
+                .contains("#### What to fix first (4)")
+                .contains("2. Change `#9397ab` to `#abb0c4` (verified, AAA): clears 8 failures\n")
+                .contains("3. Change `#9184d9` to `#a599ef` (verified, AAA): clears 3 failures\n");
     }
 
     /**

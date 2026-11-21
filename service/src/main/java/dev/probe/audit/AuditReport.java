@@ -26,6 +26,10 @@ import java.util.List;
  * <p>{@code schema/report.schema.json} at the repository root describes this JSON exactly, and
  * {@code ReportSchemaTest} checks real reports against it. Change both together.
  *
+ * <p>{@code fixGroups} is "what to fix first": the failures above, grouped so that one change
+ * clears each group, ranked. It adds no findings; every member is also in {@code failed} or
+ * {@code axe.failed}.
+ *
  * @param schemaVersion the version of the report's shape, {@link #SCHEMA_VERSION}. A change that
  *     would break a reader (a field renamed, removed or retyped) raises it, so a reader built for
  *     an older shape can say so instead of showing something wrong
@@ -42,7 +46,8 @@ public record AuditReport(
         List<ContrastFinding> exempt,
         List<NotTested> notTested,
         List<Limitation> limitations,
-        Axe axe) {
+        Axe axe,
+        List<FixGroup> fixGroups) {
 
     /** The report shape this engine writes. Must equal {@code schemaVersion} in the schema file. */
     public static final int SCHEMA_VERSION = 1;
@@ -50,7 +55,13 @@ public record AuditReport(
     /** The same report with axe-core's results added. */
     public AuditReport withAxe(Axe axeResults) {
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
-                limitations, axeResults);
+                limitations, axeResults, fixGroups);
+    }
+
+    /** The same report with these fix groups in place of its own. */
+    public AuditReport withFixGroups(List<FixGroup> groups) {
+        return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
+                limitations, axe, groups);
     }
 
     /** The same report, stating that the page was settled before it was measured, and how. */
@@ -61,8 +72,81 @@ public record AuditReport(
                 new Settled(settled.scrollSteps(), settled.reachedBottom(), settled.animationsStillRunning(),
                         settled.endlessAnimationsPaused()));
         return new AuditReport(schemaVersion, notice, tool, target, settledConditions, summary, failed, needsHuman, exempt,
-                notTested, limitations, axe);
+                notTested, limitations, axe, fixGroups);
     }
+
+    /**
+     * Failures that one change clears together. Ranked: level A before AA before AAA, then by
+     * how many failures the change clears (most first), then contrast before axe rules, then
+     * the order the first member appears in its list. There is no score.
+     *
+     * <p>Contrast groups are failing text with the same ink (exact colour and alpha) that misses
+     * the same lowest level. Text that misses AA is in an AA group, whose colours meet AA and
+     * AAA; text that misses only AAA is in an AAA group. So one ink can have two groups.
+     * Needs-a-human and exempt text is never grouped.
+     *
+     * @param id stable within a report and across scans of the same page: kind, then the ink
+     *     (contrast) or rule (axe), then the level, e.g. {@code contrast-9397ab-aaa},
+     *     {@code axe-rule-image-alt}
+     * @param level the lowest WCAG level every member misses: "A", "AA" or "AAA" (null only for
+     *     an axe rule that carries no level tag)
+     * @param criteria the WCAG success criteria the members miss
+     * @param count how many failures the group holds (and a working shared change clears)
+     * @param selectors each member's selector, in list order
+     * @param findings each member's index in {@code failed} (contrast) or {@code axe.failed} (axe-rule)
+     * @param contrast the shared colour and the grounds it was checked on; null for axe-rule groups
+     * @param axeRule the rule, as axe describes it; null for contrast groups
+     */
+    public record FixGroup(String id, FixGroupKind kind, String level, List<String> criteria, int count,
+            List<String> selectors, List<Integer> findings, ContrastGroup contrast, AxeRuleGroup axeRule) {}
+
+    public enum FixGroupKind {
+        @JsonProperty("contrast") CONTRAST,
+        @JsonProperty("axe-rule") AXE_RULE
+    }
+
+    /**
+     * @param ink the colour every member is painted in now, as in {@link ContrastFinding#ink()}
+     * @param grounds the distinct worst grounds behind the members, in list order
+     * @param fixes one colour per level that meets it against every member at once, applied to
+     *     all of them together and measured again in the page. An AA group has an AA and an AAA
+     *     colour; an AAA group only an AAA colour
+     * @param unavailableFixes levels with no shared colour, and why. Each member's own fix in
+     *     {@code failed} still applies
+     */
+    public record ContrastGroup(String ink, List<String> grounds, List<GroupFix> fixes,
+            List<GroupUnavailableFix> unavailableFixes) {}
+
+    /**
+     * @param level "AA" or "AAA"
+     * @param colour the one colour to use in place of the ink, #rrggbb
+     * @param measuredWorstRatio the lowest ratio measured across the members with the colour
+     *     applied to all of them; each member reached its own required ratio
+     */
+    public record GroupFix(String level, String colour, double measuredWorstRatio) {}
+
+    public record GroupUnavailableFix(String level, GroupUnavailableReason reason) {}
+
+    public enum GroupUnavailableReason {
+        /** At least one member can't reach the level with any text colour at its opacity. */
+        @JsonProperty("unreachable-by-colour") UNREACHABLE_BY_COLOUR,
+        /**
+         * Each member has a colour, but no one colour meets every ground: typically grounds on
+         * both sides of the ink, some lighter and some darker.
+         */
+        @JsonProperty("no-single-colour") NO_SINGLE_COLOUR,
+        /** The shared colour did not reach the level on every member when measured in the page. */
+        @JsonProperty("failed-verification") FAILED_VERIFICATION
+    }
+
+    /**
+     * One axe rule. No fix is computed: axe describes the problem, and its description is
+     * guidance, not a computed fix.
+     *
+     * @param description axe's one-line description of the rule
+     * @param helpUrl axe's page about the rule
+     */
+    public record AxeRuleGroup(String rule, String description, String helpUrl) {}
 
     /**
      * What axe-core found, one entry per element per rule.

@@ -5,7 +5,11 @@ import dev.probe.audit.AuditReport;
 import dev.probe.audit.AuditReport.Axe;
 import dev.probe.audit.AuditReport.Conditions;
 import dev.probe.audit.AuditReport.ContrastFinding;
+import dev.probe.audit.AuditReport.ContrastGroup;
 import dev.probe.audit.AuditReport.Fix;
+import dev.probe.audit.AuditReport.FixGroup;
+import dev.probe.audit.AuditReport.FixGroupKind;
+import dev.probe.audit.AuditReport.GroupUnavailableReason;
 import dev.probe.audit.AuditReport.HumanReview;
 import dev.probe.audit.AuditReport.NotTested;
 import dev.probe.audit.AuditReport.RuleFinding;
@@ -22,7 +26,8 @@ import java.util.TreeMap;
 
 /**
  * The job summary a GitHub Action run shows: totals for every page, then each page's
- * findings: contrast with its computed fixes, then the other WCAG rules axe-core checked. Everything in it comes from the JSON reports, which stay
+ * findings: what to fix first (the report's fix groups), contrast with its computed fixes, then
+ * the other WCAG rules axe-core checked. Everything in it comes from the JSON reports, which stay
  * the full record; long lists are cut here and point there.
  *
  * <p>Wording follows HANDOFF §10: it says what was measured and never that a page passes.
@@ -95,6 +100,7 @@ public final class MarkdownSummary {
         lines.add(conditions(report.conditions()));
         settling(lines, report.conditions().settled());
         limitations(lines, report.limitations());
+        fixFirst(lines, report.fixGroups());
         failed(lines, report.failed());
         needsHuman(lines, report.needsHuman());
         notTested(lines, report.notTested());
@@ -135,6 +141,70 @@ public final class MarkdownSummary {
                 .toList();
         lines.add("");
         lines.add("Not looked inside: " + String.join(", ", parts) + ".");
+    }
+
+    /**
+     * The report's fix groups, one line each, in the report's order: by level, then by how many
+     * failures one change clears. A report written before fix groups existed has none (null).
+     */
+    private static void fixFirst(List<String> lines, List<FixGroup> groups) {
+        if (groups == null) {
+            return;
+        }
+        lines.add("");
+        lines.add("#### What to fix first (" + groups.size() + ")");
+        if (groups.isEmpty()) {
+            return;
+        }
+        lines.add("");
+        List<FixGroup> shown = capped(groups);
+        for (int i = 0; i < shown.size(); i++) {
+            FixGroup group = shown.get(i);
+            lines.add((i + 1) + ". " + (group.kind() == FixGroupKind.CONTRAST ? contrastGroup(group) : axeGroup(group)));
+        }
+        more(lines, groups.size());
+        lines.add("");
+        boolean anyColour = groups.stream().anyMatch(g -> g.contrast() != null && !g.contrast().fixes().isEmpty());
+        lines.add("Ranked by WCAG level, then by how many failures one change clears."
+                + (anyColour ? " Each shared colour was applied to every element in its group at once and measured"
+                        + " again before it was listed." : ""));
+    }
+
+    /** "Change `#9397ab` to `#abb0c4` (verified, AAA): clears 15 failures", or why no one colour does. */
+    private static String contrastGroup(FixGroup group) {
+        ContrastGroup contrast = group.contrast();
+        String ink = Markdown.code(contrast.ink());
+        String failures = plural(group.count(), "failure");
+        List<String> missing = contrast.unavailableFixes().stream()
+                .map(u -> "no shared " + u.level() + " colour: " + groupUnavailable(u.reason()))
+                .toList();
+        if (contrast.fixes().isEmpty()) {
+            return ink + " (" + group.level() + "): no single colour clears all " + failures + "; "
+                    + String.join("; ", missing) + ". Each element's own fix is listed below.";
+        }
+        List<String> colours = contrast.fixes().stream()
+                .map(fix -> Markdown.code(fix.colour()) + " (verified, " + fix.level() + ")")
+                .toList();
+        String line = "Change " + ink + " to " + String.join(" or ", colours) + ": clears " + failures;
+        return missing.isEmpty() ? line : line + "; " + String.join("; ", missing);
+    }
+
+    private static String groupUnavailable(GroupUnavailableReason reason) {
+        return switch (reason) {
+            case UNREACHABLE_BY_COLOUR -> "no text colour reaches it on at least one ground";
+            case NO_SINGLE_COLOUR -> "no one colour meets it on every ground";
+            case FAILED_VERIFICATION -> "the shared colour did not hold up when measured again";
+        };
+    }
+
+    /** "Fix `image-alt` (1.1.1, A): 3 elements". axe describes the problem; no fix is computed. */
+    private static String axeGroup(FixGroup group) {
+        List<String> where = new ArrayList<>(group.criteria());
+        if (group.level() != null) {
+            where.add(group.level());
+        }
+        return "Fix " + Markdown.code(group.axeRule().rule()) + " (" + Markdown.text(String.join(", ", where)) + "): "
+                + plural(group.count(), "element");
     }
 
     private static void failed(List<String> lines, List<ContrastFinding> failed) {

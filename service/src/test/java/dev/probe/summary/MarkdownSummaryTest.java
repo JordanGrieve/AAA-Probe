@@ -36,6 +36,52 @@ class MarkdownSummaryTest {
                 .contains("**2 failures at this level fail the job.**");
     }
 
+    /** One line per group, in the report's order, above the full lists. */
+    @Test
+    void showsWhatToFixFirstAboveTheFindings() {
+        AuditReport report = report(PAGE, List.of(grey777()), List.of(), List.of()).withFixGroups(List.of(
+                Reports.axeGroup("image-alt", "1.1.1", "A", 3),
+                Reports.grey777Group(),
+                Reports.bothSidesGroup(),
+                Reports.greyGroup(),
+                Reports.axeGroup("button-name", "4.1.2", "A", 1)));
+
+        String summary = render(FailOn.AAA, scanned(report));
+
+        assertThat(summary).contains(String.join("\n",
+                "#### What to fix first (5)",
+                "",
+                "1. Fix `image-alt` (1.1.1, A): 3 elements",
+                "2. Change `#777777` to `#767676` (verified, AA) or `#595959` (verified, AAA): clears 2 failures",
+                "3. `#888888` (AA): no single colour clears all 2 failures; no shared AA colour: no one colour meets it on"
+                        + " every ground; no shared AAA colour: no one colour meets it on every ground. Each element's own"
+                        + " fix is listed below.",
+                "4. Change `#9397ab` to `#abb0c4` (verified, AAA): clears 15 failures",
+                "5. Fix `button-name` (4.1.2, A): 1 element",
+                "",
+                "Ranked by WCAG level, then by how many failures one change clears. Each shared colour was applied to"
+                        + " every element in its group at once and measured again before it was listed."));
+        assertThat(summary.indexOf("#### What to fix first")).as("near the top of the page section")
+                .isLessThan(summary.indexOf("#### Contrast: failed"));
+    }
+
+    /** Ink and rule names come from the scanned page or axe; they go through the Markdown helpers. */
+    @Test
+    void fixGroupNamesAreEscaped() {
+        AuditReport report = report(PAGE, List.of(), List.of(), List.of())
+                .withFixGroups(List.of(Reports.axeGroup("odd|rule", "1.1.1", "A", 2)));
+
+        assertThat(render(FailOn.AAA, scanned(report))).contains("1. Fix `odd\\|rule` (1.1.1, A): 2 elements");
+    }
+
+    /** A report from before fix groups existed has none; the page still renders. */
+    @Test
+    void aReportWithoutFixGroupsSkipsTheSection() {
+        AuditReport report = report(PAGE, List.of(grey777()), List.of(), List.of()).withFixGroups(null);
+
+        assertThat(render(FailOn.AAA, scanned(report))).doesNotContain("What to fix first").contains("| Grey 777 |");
+    }
+
     @Test
     void saysWhyNoFixIsShown() {
         String summary = render(FailOn.AAA, scanned(report(PAGE, List.of(ghost()), List.of(), List.of())));
@@ -99,7 +145,7 @@ class MarkdownSummaryTest {
         AuditReport base = report(PAGE, List.of(), List.of(), List.of());
         AuditReport ignored = new AuditReport(base.schemaVersion(), base.notice(), base.tool(), base.target(),
                 new AuditReport.Conditions("Chromium 140.0", 1280, 720, "light", false, "load event", 1, null),
-                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe());
+                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe(), base.fixGroups());
 
         assertThat(render(FailOn.AAA, scanned(ignored))).contains("light colour scheme (requested, but the page did not see it)");
     }
@@ -108,7 +154,7 @@ class MarkdownSummaryTest {
         AuditReport base = report(PAGE, List.of(), List.of(), List.of());
         return new AuditReport(base.schemaVersion(), base.notice(), base.tool(), base.target(),
                 new AuditReport.Conditions("Chromium 140.0", 1280, 720, "light", true, "load event, a scroll", 1, settled),
-                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe());
+                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe(), base.fixGroups());
     }
 
     @Test
