@@ -144,6 +144,18 @@ report's `schemaVersion` says which version of that shape it follows. Exit codes
 
 **Privacy:** a screenshot shows whatever the page showed, which can include personal data (names, emails, account details). Probe writes it only to the file you name, and the Action only to its results folder and the artifact in your own repository, the same places as the JSON report. Treat both the same way.
 
+## Report viewer
+
+`web/` is a static site that opens Probe's reports in the browser: a report and its
+screenshot, a folder of them, or the `.zip` the Action uploads. It shows the scan conditions,
+the three counts, what to fix first (with before and after colour samples) and every finding,
+with the screenshot cropped around the element and outlined. There is also a bundled example
+(`/example/`).
+
+Reports are read in your browser and never uploaded: the site has no server code. CI runs
+Probe on the built viewer at `fail-on: AAA` (`.github/workflows/web.yml`). See
+[web/README.md](web/README.md) to run, test and build it.
+
 ## Third-party code
 
 Uses [axe-core](https://github.com/dequelabs/axe-core) 4.14.1 (MPL 2.0), unmodified, in
@@ -160,3 +172,4 @@ deliberate change, because results can change between versions.
   page meets WCAG.
 - `AUDIT-REPORT.md` is the last code audit.
 - CI runs `./mvnw -B verify` and runs the action against fixture pages (`.github/workflows/action-test.yml`).
+  Both run only when the engine, the action or the schema change; changes to `web/` run `.github/workflows/web.yml`.

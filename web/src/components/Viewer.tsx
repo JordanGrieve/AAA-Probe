@@ -1,0 +1,130 @@
+"use client";
+
+// The whole viewer: opening files, the page list and the report. Everything happens in this
+// browser tab; files are read with the File API and never sent anywhere.
+import { useEffect, useRef, useState } from "react";
+import { EXAMPLE_NAMES, examplePages } from "@/lib/example";
+import { buildSet, type InputFile } from "@/lib/files";
+import { pageLabel, type ViewPage } from "@/lib/view-page";
+import { OpenPanel } from "./OpenPanel";
+import { ReportView } from "./ReportView";
+
+interface Props {
+  /** Open the bundled example reports at first. */
+  example: boolean;
+  /** Which example to show first, by name (see EXAMPLE_NAMES); the first when not given. */
+  examplePage?: string;
+}
+
+export function Viewer({ example, examplePage }: Props) {
+  const [pages, setPages] = useState<ViewPage[] | null>(() => (example ? examplePages() : null));
+  const [selected, setSelected] = useState(() =>
+    examplePage === undefined ? 0 : Math.max(0, EXAMPLE_NAMES.indexOf(examplePage)),
+  );
+  const [notes, setNotes] = useState<string[]>([]);
+  const [status, setStatus] = useState("");
+  // Counts the times files were opened; each one moves focus to the report.
+  const [opened, setOpened] = useState(0);
+  // One array for the viewer's life, emptied in place, so the cleanup below sees every URL.
+  const objectUrls = useRef<string[]>([]);
+  const reportHeading = useRef<HTMLHeadingElement>(null);
+
+  // Move focus to the report once it has rendered, so keyboard and screen-reader users land on it.
+  useEffect(() => {
+    if (opened > 0) {
+      reportHeading.current?.focus();
+    }
+  }, [opened]);
+
+  // Free the screenshots' memory when the viewer goes away.
+  useEffect(() => {
+    const urls = objectUrls.current;
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+  }, []);
+
+  function show(next: ViewPage[], nextNotes: string[]) {
+    setNotes(nextNotes);
+    if (next.length === 0) {
+      setPages(null);
+      setStatus("No reports were opened.");
+      return;
+    }
+    setPages(next);
+    const firstReport = next.findIndex((p) => p.report !== null);
+    setSelected(firstReport < 0 ? 0 : firstReport);
+    setStatus(next.length === 1 ? "Opened 1 page." : `Opened ${next.length} pages.`);
+    setOpened((count) => count + 1);
+  }
+
+  function openFiles(files: InputFile[]) {
+    objectUrls.current.forEach((url) => URL.revokeObjectURL(url));
+    objectUrls.current.length = 0;
+    const set = buildSet(files);
+    const next = set.pages.map((page): ViewPage => {
+      let imageUrl: string | null = null;
+      if (page.screenshot !== null) {
+        const type = page.screenshot.path.toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg";
+        imageUrl = URL.createObjectURL(new Blob([new Uint8Array(page.screenshot.data)], { type }));
+        objectUrls.current.push(imageUrl);
+      }
+      return {
+        key: page.key,
+        report: page.report,
+        imageUrl,
+        screenshotProblem: page.screenshotProblem,
+        problem: page.problem,
+        unscanned: page.unscanned,
+      };
+    });
+    show(next, set.notes);
+  }
+
+  function openExample() {
+    show(examplePages(), []);
+  }
+
+  const page = pages?.[selected] ?? null;
+
+  return (
+    <>
+      <h1>{example ? "Example report" : "Probe report viewer"}</h1>
+      <OpenPanel onFiles={openFiles} onExample={openExample} onError={(message) => show([], [message])} />
+
+      <p role="status" className="visually-hidden">
+        {status}
+      </p>
+      {notes.length > 0 && (
+        <div className="notes" role={pages === null ? "alert" : undefined}>
+          <h2>About the files opened</h2>
+          <ul>
+            {notes.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {pages !== null && pages.length > 1 && (
+        <nav className="page-list" aria-labelledby="page-list-heading">
+          <h2 id="page-list-heading">Pages ({pages.length})</h2>
+          <ol>
+            {pages.map((p, index) => (
+              <li key={p.key}>
+                <button
+                  type="button"
+                  aria-current={index === selected ? "true" : undefined}
+                  onClick={() => setSelected(index)}
+                >
+                  {pageLabel(p)}
+                </button>
+                {p.report !== null && <span className="page-url">{p.report.target.finalUrl}</span>}
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
+
+      {page !== null && <ReportView key={page.key} page={page} headingRef={reportHeading} />}
+    </>
+  );
+}
