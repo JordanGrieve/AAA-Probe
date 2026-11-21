@@ -36,6 +36,7 @@ const TOP_LEVEL_FIELDS = [
   "axe",
   "fixGroups",
   "evidence",
+  "coverage",
 ] as const satisfies readonly (keyof ProbeReport)[];
 
 type MissingFromList = Exclude<keyof ProbeReport, (typeof TOP_LEVEL_FIELDS)[number]>;
