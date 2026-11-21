@@ -71,7 +71,7 @@ public final class Reports {
                 MarkdownSummary.NOTICE,
                 new Tool("probe", "test"),
                 new Target(url, url, "Test page", Instant.parse("2026-11-21T12:00:00Z")),
-                new Conditions("Chromium 140.0", 1280, 720, "light", true, "load event", 1),
+                new Conditions("Chromium 140.0", 1280, 720, "light", true, "load event", 1, null),
                 new Summary(failed.size(), needsHuman.size(), 0, notTested.size(), 3),
                 failed, needsHuman, List.of(), notTested, List.of(), null);
     }

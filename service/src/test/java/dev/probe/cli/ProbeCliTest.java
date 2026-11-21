@@ -8,6 +8,7 @@ import dev.probe.audit.AxeAudit;
 import dev.probe.audit.ContrastAudit;
 import dev.probe.audit.PageAudit;
 import dev.probe.browser.PageLoader;
+import dev.probe.browser.PageSettler;
 import dev.probe.probes.axe.AxeProbe;
 import dev.probe.probes.contrast.ContrastProbe;
 import java.io.ByteArrayOutputStream;
@@ -29,7 +30,7 @@ class ProbeCliTest {
     private final ByteArrayOutputStream out = new ByteArrayOutputStream();
     private final ByteArrayOutputStream err = new ByteArrayOutputStream();
     private final JsonMapper json = JsonMapper.builder().build();
-    private final PageAudit audit = new PageAudit(new AxeAudit(new AxeProbe(json)), new ContrastAudit(new ContrastProbe(json)));
+    private final PageAudit audit = new PageAudit(new PageSettler(), new AxeAudit(new AxeProbe(json)), new ContrastAudit(new ContrastProbe(json)));
     private final ProbeCli cli = new ProbeCli(new PageLoader(), audit, json, Duration.ofSeconds(120));
 
     private int run(String... args) {

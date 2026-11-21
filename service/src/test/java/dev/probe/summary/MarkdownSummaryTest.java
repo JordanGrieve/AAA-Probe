@@ -98,10 +98,34 @@ class MarkdownSummaryTest {
     void saysWhenTheColourSchemeDidNotTakeEffect() {
         AuditReport base = report(PAGE, List.of(), List.of(), List.of());
         AuditReport ignored = new AuditReport(base.notice(), base.tool(), base.target(),
-                new AuditReport.Conditions("Chromium 140.0", 1280, 720, "light", false, "load event", 1),
+                new AuditReport.Conditions("Chromium 140.0", 1280, 720, "light", false, "load event", 1, null),
                 base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe());
 
         assertThat(render(FailOn.AAA, scanned(ignored))).contains("light colour scheme (requested, but the page did not see it)");
+    }
+
+    private static AuditReport settled(AuditReport.Settled settled) {
+        AuditReport base = report(PAGE, List.of(), List.of(), List.of());
+        return new AuditReport(base.notice(), base.tool(), base.target(),
+                new AuditReport.Conditions("Chromium 140.0", 1280, 720, "light", true, "load event, a scroll", 1, settled),
+                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe());
+    }
+
+    @Test
+    void saysWhereSettlingThePageFellShort() {
+        String summary = render(FailOn.AAA, scanned(settled(new AuditReport.Settled(30, false, 2, 0))));
+
+        assertThat(summary)
+                .contains("after the load event, a scroll, from 1 screenshot.")
+                .contains("The page kept growing, so Probe stopped scrolling after 30 screens.")
+                .contains("2 animations had not finished when Probe measured.");
+    }
+
+    @Test
+    void saysNothingMoreWhenThePageSettled() {
+        String summary = render(FailOn.AAA, scanned(settled(new AuditReport.Settled(3, true, 0, 1))));
+
+        assertThat(summary).doesNotContain("kept growing").doesNotContain("had not finished");
     }
 
     private static final String IMAGE_ALT_URL = "https://dequeuniversity.com/rules/axe/4.14/image-alt?application=axeAPI";

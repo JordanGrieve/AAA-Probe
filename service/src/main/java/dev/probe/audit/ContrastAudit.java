@@ -108,7 +108,8 @@ public class ContrastAudit {
                         colorScheme,
                         colorSchemeTookEffect(page, colorScheme),
                         PageLoader.WAITED_FOR,
-                        report.conditions().screenshots()),
+                        report.conditions().screenshots(),
+                        null), // PageAudit adds how the page was settled
                 new Summary(failed.size(), needsHuman.size(), exempt.size(), notTested.size(), fine),
                 failed,
                 needsHuman,

@@ -50,6 +50,7 @@ Don't write `0.04045` or `2.4` anywhere else.
 |---|---|---|
 | Open a URL in Chromium, do work, close everything | `PageLoader.withPage(uri, page -> ...)` | `browser/PageLoader.java` |
 | Viewport, colour scheme, wait condition | `PageLoader.VIEWPORT_*`, `COLOR_SCHEME`, `WAITED_FOR` | same |
+| Scroll through a page and wait for its animations before measuring | `PageSettler.settle(page)` (`PageAudit` already calls it) | `browser/PageSettler.java`, `settle.js` |
 | Install a probe's JS once per page | `ProbeScripts.installer(file, key)` | `probes/ProbeScripts.java` |
 | Call one method of an installed probe | `ProbeScripts.method(key, name)` | same |
 | Measure contrast: ink only / full / with overrides | `ContrastProbe.measureInk`, `measure`, `measureWith` | `probes/contrast/ContrastProbe.java` |

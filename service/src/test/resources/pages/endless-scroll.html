@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Endless scroll</title>
+  <!-- Adds another screen of content whenever the reader nears the bottom, like an infinite
+       feed. Settling must stop at its step limit rather than scroll for ever. -->
+  <style>
+    body { margin: 0; font: 18px/1.5 sans-serif; }
+    .item { height: 800px; padding: 40px; }
+  </style>
+</head>
+<body>
+  <div id="feed"><div class="item">Item 1</div></div>
+  <script>
+    const feed = document.getElementById('feed');
+    let count = 1;
+    window.addEventListener('scroll', () => {
+      if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1000) {
+        count++;
+        const item = document.createElement('div');
+        item.className = 'item';
+        item.textContent = 'Item ' + count;
+        feed.appendChild(item);
+      }
+    });
+  </script>
+</body>
+</html>

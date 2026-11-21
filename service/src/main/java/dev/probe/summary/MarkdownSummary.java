@@ -9,6 +9,7 @@ import dev.probe.audit.AuditReport.Fix;
 import dev.probe.audit.AuditReport.HumanReview;
 import dev.probe.audit.AuditReport.NotTested;
 import dev.probe.audit.AuditReport.RuleFinding;
+import dev.probe.audit.AuditReport.Settled;
 import dev.probe.audit.AuditReport.UnavailableFix;
 import dev.probe.audit.AuditReport.UnavailableReason;
 import dev.probe.probes.contrast.InkReport.Limitation;
@@ -92,6 +93,7 @@ public final class MarkdownSummary {
         }
         AuditReport report = page.report().get();
         lines.add(conditions(report.conditions()));
+        settling(lines, report.conditions().settled());
         limitations(lines, report.limitations());
         failed(lines, report.failed());
         needsHuman(lines, report.needsHuman());
@@ -105,6 +107,23 @@ public final class MarkdownSummary {
         return "Measured in " + Markdown.escape(c.browser()) + " at " + c.viewportWidth() + "×" + c.viewportHeight()
                 + ", " + scheme + ", after the " + Markdown.escape(c.waitedFor()) + ", from "
                 + plural(c.screenshots(), "screenshot") + ".";
+    }
+
+    /** Says where settling the page fell short, because results below that point may be off. */
+    private static void settling(List<String> lines, Settled settled) {
+        if (settled == null) {
+            return;
+        }
+        if (!settled.reachedBottom()) {
+            lines.add("");
+            lines.add("The page kept growing, so Probe stopped scrolling after " + plural(settled.scrollSteps(), "screen")
+                    + ". Sections further down that appear on scroll may be listed as not tested.");
+        }
+        if (settled.animationsStillRunning() > 0) {
+            lines.add("");
+            lines.add(plural(settled.animationsStillRunning(), "animation")
+                    + " had not finished when Probe measured. Text they move or fade may have been measured part-way.");
+        }
     }
 
     private static void limitations(List<String> lines, List<Limitation> limitations) {
