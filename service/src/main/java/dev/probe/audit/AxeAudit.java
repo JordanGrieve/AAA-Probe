@@ -8,6 +8,7 @@ import dev.probe.probes.axe.AxeResults;
 import dev.probe.probes.axe.AxeResults.AxeNode;
 import dev.probe.probes.axe.AxeResults.AxeRule;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -35,10 +36,22 @@ public class AxeAudit {
         this.probe = probe;
     }
 
-    public Axe run(Page page) {
+    /**
+     * What axe found on one page, and which rules ran.
+     *
+     * @param axe the report's axe section
+     * @param rulesRun every rule that ran, whatever its outcome, mapped to the WCAG criteria its
+     *     tags name, in the order axe returned them. The report's coverage is built from it
+     */
+    public record Run(Axe axe, Map<String, List<String>> rulesRun) {}
+
+    public Run run(Page page) {
         AxeResults results = probe.run(page);
-        return new Axe(results.version(), results.rulesRun(), results.framesNotChecked(),
+        Axe axe = new Axe(results.version(), results.rulesRun(), results.framesNotChecked(),
                 findings(results.violations()), findings(results.incomplete()));
+        Map<String, List<String>> rulesRun = new LinkedHashMap<>();
+        results.ran().forEach(rule -> rulesRun.put(rule.id(), criteria(rule.tags())));
+        return new Run(axe, rulesRun);
     }
 
     static List<RuleFinding> findings(List<AxeRule> rules) {
@@ -49,7 +62,8 @@ public class AxeAudit {
             for (AxeNode node : rule.nodes()) {
                 findings.add(new RuleFinding(PROBE, rule.id(), criteria, level,
                         node.impact() != null ? node.impact() : rule.impact(),
-                        rule.help(), rule.helpUrl(), node.selector(), node.html(), node.messages(), null));
+                        rule.help(), rule.helpUrl(), node.selector(), node.html(), node.messages(), null,
+                        RuleContent.about(rule.id())));
             }
         }
         return findings;

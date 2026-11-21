@@ -16,6 +16,8 @@ the spec; where this file and HANDOFF.md disagree, HANDOFF.md wins and this file
 | `probes/<name>.js` | Browser-side probe code, one file per probe. A function expression returning an API object. No build step. |
 | `probes/vendor/` | Third-party scripts, byte for byte (`-text` in .gitattributes), each with its licence and a test pinning its SHA-512. Today: axe-core. |
 | `probes/selftest/<name>.html` | The probe's self-test page: deliberately broken cases it must keep reporting. Every new probe needs one (HANDOFF §14). |
+| `content/rules.json` | Probe's own plain-language explanation of every rule it can report: `text-contrast` plus each axe-core rule it runs. `summary`, `affects`, `owners`, `criteria`. Copied into each finding as `about` by `audit.RuleContent`. UK English, no compliance wording, never a fix. `RuleContentTest` fails if axe runs a rule with no entry, or an entry's criteria differ from axe's tags. |
+| `content/wcag.json` | Every WCAG 2.2 success criterion (87, with 4.1.1 `obsolete`), its `status` (`checked` / `partly-checked` / `not-checked`) and a `note` on what a person still checks. Which rules cover a criterion is derived from rule criteria, never listed here. Read by `audit.CoverageMap`; `CoverageMapTest` holds it to WCAG 2.2's own list and to the rules. |
 | `service/` | The Java engine: Spring Boot 4, Java 25, Maven wrapper. All commands run from here. |
 | `schema/report.schema.json` | The report contract (JSON Schema 2020-12) between the engine and the viewer. Hand-written. Every object is closed (`additionalProperties: false`) and lists every field as required. `dev.probe.ReportSchemaTest` checks real reports against it. |
 | `web/fixtures/` | Real reports for the viewer's tests, written by `ReportSchemaTest` only when run with `-Dprobe.writeFixtures=true` (file URLs replaced). Regenerate them after changing the report. The viewer itself (`web/`) is not built yet. |
@@ -25,7 +27,9 @@ the spec; where this file and HANDOFF.md disagree, HANDOFF.md wins and this file
 | `reports/`, `research_notes/` | Research input. Not built, not shipped. |
 
 `probes/` sits outside `service/` on purpose: `pom.xml` copies it into the jar under `probes/`,
-so the JS and its self-test ship with the engine and load from the classpath.
+so the JS and its self-test ship with the engine and load from the classpath. `content/` is
+packaged the same way (under `content/`): it is data written for people, which a content editor
+can change and review without touching Java, and which the viewer could read too.
 
 ## Java packages (`service/src/main/java/dev/probe/`)
 
@@ -39,7 +43,7 @@ so the JS and its self-test ship with the engine and load from the classpath.
 | `colour` | Colour types and arithmetic with no WCAG text rules: sRGB curve, OKLCH, luminance, ratio | `Rgba`, `Oklch`, `Srgb`, `Contrast` |
 | `fixes` | Turning a failure into a computed fix | `ColourFix` |
 | `summary` | Reading a results folder of per-page reports and rendering the Markdown job summary; which findings fail a job | `ResultsFolder`, `MarkdownSummary`, `FailOn` |
-| `audit` | Classifying measurements into failed / needs a human / exempt / not tested, verifying fixes, fix groups ("what to fix first"), and the report JSON shape. `PageAudit` runs everything on one page | `PageAudit`, `ContrastAudit`, `AxeAudit`, `FixGroups`, `AuditReport` |
+| `audit` | Classifying measurements into failed / needs a human / exempt / not tested, verifying fixes, fix groups ("what to fix first"), rule explanations (`about`) and WCAG coverage from `content/`, and the report JSON shape. `PageAudit` runs everything on one page | `PageAudit`, `ContrastAudit`, `AxeAudit`, `FixGroups`, `RuleContent`, `CoverageMap`, `AuditReport` |
 
 Resources: `service/src/main/resources/` holds `application.properties` (settings such as
 `probe.timeout`) and `logback-spring.xml` (logs go to stderr; stdout is only the JSON report).
@@ -95,6 +99,11 @@ Rules:
   removal, new type) also raises `AuditReport.SCHEMA_VERSION` and the schema's
   `schemaVersion` const. Never add a score, badge or the words "compliant" / "passes WCAG"
   (`neverClaimsCompliance` guards this).
+- **An axe-core upgrade or a new Probe rule:** write its entry in `content/rules.json`
+  (`RuleContentTest` lists what is missing). A rule that newly checks a criterion marked
+  `not-checked` in `content/wcag.json` needs that status raised, with a new note
+  (`CoverageMapTest` fails until it is). Mark `checked` only when automation covers most of
+  the criterion; when in doubt, `partly-checked`.
 - **A setting:** `application.properties` with a `probe.` prefix, read with `@Value`.
 
 ## Commands (from `service/`, with `JAVA_HOME` pointing at JDK 25)

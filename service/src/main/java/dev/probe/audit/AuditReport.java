@@ -35,9 +35,17 @@ import java.util.Map;
  * and each contrast and axe finding then carries its element's {@code box} on that image. Both
  * are null when no screenshot was asked for.
  *
+ * <p>Every finding and fix group carries {@code about}: what its rule means in plain words, who
+ * it affects and who usually fixes it, copied from {@code content/rules.json} so the report
+ * stands alone. It explains the problem; it is never a fix.
+ *
  * @param schemaVersion the version of the report's shape, {@link #SCHEMA_VERSION}. A change that
  *     would break a reader (a field renamed, removed or retyped) raises it, so a reader built for
  *     an older shape can say so instead of showing something wrong
+ * @param coverage every WCAG 2.2 criterion at the levels audited, with how far automation
+ *     reached it on this page and which rules ran for it. The honest answer to "is that
+ *     everything?": most criteria need a person. Null only in a report written before coverage
+ *     existed
  */
 public record AuditReport(
         int schemaVersion,
@@ -53,7 +61,8 @@ public record AuditReport(
         List<Limitation> limitations,
         Axe axe,
         List<FixGroup> fixGroups,
-        Evidence evidence) {
+        Evidence evidence,
+        Coverage coverage) {
 
     /** The report shape this engine writes. Must equal {@code schemaVersion} in the schema file. */
     public static final int SCHEMA_VERSION = 1;
@@ -61,13 +70,80 @@ public record AuditReport(
     /** The same report with axe-core's results added. */
     public AuditReport withAxe(Axe axeResults) {
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
-                limitations, axeResults, fixGroups, evidence);
+                limitations, axeResults, fixGroups, evidence, coverage);
+    }
+
+    /** The same report with this coverage in place of its own. */
+    public AuditReport withCoverage(Coverage newCoverage) {
+        return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
+                limitations, axe, fixGroups, evidence, newCoverage);
+    }
+
+    /**
+     * What a rule means, in plain words, copied from {@code content/rules.json} into each
+     * finding so the report stands alone. An explanation of the problem, never a fix.
+     *
+     * @param rule the rule's id: {@code text-contrast} for Probe's contrast probe, otherwise
+     *     axe-core's rule id
+     * @param summary one plain sentence saying what is wrong, without WCAG jargon
+     * @param affects who it affects, concretely, such as "people using screen readers"
+     * @param owners who usually makes the change: design, development and/or content
+     * @param criteria the WCAG success criteria the rule checks
+     */
+    public record About(String rule, String summary, String affects, List<Owner> owners, List<String> criteria) {}
+
+    /** Who usually makes the change a finding needs. */
+    public enum Owner {
+        @JsonProperty("design") DESIGN,
+        @JsonProperty("development") DEVELOPMENT,
+        @JsonProperty("content") CONTENT
+    }
+
+    /**
+     * Every WCAG 2.2 success criterion at the levels audited, and how far automation reached it.
+     *
+     * @param levels the WCAG levels audited: Probe always audits A, AA and AAA
+     * @param criteria one entry per criterion, in WCAG order
+     */
+    public record Coverage(List<String> levels, List<CriterionCoverage> criteria) {}
+
+    /**
+     * One success criterion.
+     *
+     * @param criterion its number, such as 1.4.3
+     * @param name its short name, such as "Contrast (Minimum)"
+     * @param level A, AA or AAA
+     * @param status how far automation reached it on this page. A criterion whose rules did not
+     *     run (axe failed to run, say) is not-checked whatever the map says
+     * @param note what a person still needs to check
+     * @param rules the rules that ran for it on this page; empty when none did
+     * @param failed findings in {@code failed} and {@code axe.failed} against it
+     * @param needsHuman findings in {@code needsHuman} and {@code axe.needsHuman} against it
+     */
+    public record CriterionCoverage(String criterion, String name, String level, CoverageStatus status, String note,
+            List<CheckedBy> rules, int failed, int needsHuman) {}
+
+    /**
+     * @param probe "contrast" (Probe's own) or "axe"
+     * @param rule the rule id, as in {@link About#rule()}
+     */
+    public record CheckedBy(String probe, String rule) {}
+
+    public enum CoverageStatus {
+        /** Automation covers most of what the criterion asks; a person still checks what the note says. */
+        @JsonProperty("checked") CHECKED,
+        /** Automation finds some failures, but a person must still test the criterion. */
+        @JsonProperty("partly-checked") PARTLY_CHECKED,
+        /** No automated check: only a person can test it. */
+        @JsonProperty("not-checked") NOT_CHECKED,
+        /** Removed from WCAG 2.2 (4.1.1 Parsing), so there is nothing to check. */
+        @JsonProperty("obsolete") OBSOLETE
     }
 
     /** The same report with these fix groups in place of its own. */
     public AuditReport withFixGroups(List<FixGroup> groups) {
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
-                limitations, axe, groups, evidence);
+                limitations, axe, groups, evidence, coverage);
     }
 
     /**
@@ -83,7 +159,7 @@ public record AuditReport(
                 failed.stream().map(f -> f.withBox(boxes.get(f.selector()))).toList(),
                 needsHuman.stream().map(h -> h.withBox(boxes.get(h.selector()))).toList(),
                 exempt.stream().map(f -> f.withBox(boxes.get(f.selector()))).toList(),
-                notTested, limitations, boxedAxe, fixGroups, screenshot);
+                notTested, limitations, boxedAxe, fixGroups, screenshot, coverage);
     }
 
     /**
@@ -115,7 +191,7 @@ public record AuditReport(
                 new Settled(settled.scrollSteps(), settled.reachedBottom(), settled.animationsStillRunning(),
                         settled.endlessAnimationsPaused()));
         return new AuditReport(schemaVersion, notice, tool, target, settledConditions, summary, failed, needsHuman, exempt,
-                notTested, limitations, axe, fixGroups, evidence);
+                notTested, limitations, axe, fixGroups, evidence, coverage);
     }
 
     /**
@@ -139,9 +215,10 @@ public record AuditReport(
      * @param findings each member's index in {@code failed} (contrast) or {@code axe.failed} (axe-rule)
      * @param contrast the shared colour and the grounds it was checked on; null for axe-rule groups
      * @param axeRule the rule, as axe describes it; null for contrast groups
+     * @param about what the group's rule means, who it affects and who usually fixes it
      */
     public record FixGroup(String id, FixGroupKind kind, String level, List<String> criteria, int count,
-            List<String> selectors, List<Integer> findings, ContrastGroup contrast, AxeRuleGroup axeRule) {}
+            List<String> selectors, List<Integer> findings, ContrastGroup contrast, AxeRuleGroup axeRule, About about) {}
 
     public enum FixGroupKind {
         @JsonProperty("contrast") CONTRAST,
@@ -217,13 +294,15 @@ public record AuditReport(
      * @param messages what axe found, in its own words, one line per check
      * @param box where the element sits on the evidence screenshot; null without one, or for an
      *     element inside a frame or shadow root
+     * @param about what the rule means in Probe's words, who it affects and who usually fixes it
      */
     public record RuleFinding(String probe, String rule, List<String> criteria, String level, String impact,
-            String description, String helpUrl, String selector, String html, List<String> messages, Box box) {
+            String description, String helpUrl, String selector, String html, List<String> messages, Box box,
+            About about) {
 
         public RuleFinding withBox(Box newBox) {
             return new RuleFinding(probe, rule, criteria, level, impact, description, helpUrl, selector, html, messages,
-                    newBox);
+                    newBox, about);
         }
     }
 
@@ -276,6 +355,7 @@ public record AuditReport(
      * @param fixes colours that meet each missed level, re-measured in the page
      * @param unavailableFixes levels with no fix shown, and why
      * @param box where the element sits on the evidence screenshot; null without one
+     * @param about what the contrast rule means, who it affects and who usually fixes it
      */
     public record ContrastFinding(
             String probe,
@@ -293,11 +373,12 @@ public record AuditReport(
             Exemption exemption,
             List<Fix> fixes,
             List<UnavailableFix> unavailableFixes,
-            Box box) {
+            Box box,
+            About about) {
 
         public ContrastFinding withBox(Box newBox) {
             return new ContrastFinding(probe, criteria, selector, text, fontSizePx, fontWeight, largeText, ink, ground,
-                    ratio, requiredAa, requiredAaa, exemption, fixes, unavailableFixes, newBox);
+                    ratio, requiredAa, requiredAaa, exemption, fixes, unavailableFixes, newBox, about);
         }
     }
 
@@ -325,7 +406,10 @@ public record AuditReport(
         @JsonProperty("failed-verification") FAILED_VERIFICATION
     }
 
-    /** @param box where the element sits on the evidence screenshot; null without one */
+    /**
+     * @param box where the element sits on the evidence screenshot; null without one
+     * @param about what the contrast rule means, who it affects and who usually fixes it
+     */
     public record HumanReview(
             String probe,
             Caution reason,
@@ -337,11 +421,12 @@ public record AuditReport(
             double bestRatio,
             double requiredAa,
             double requiredAaa,
-            Box box) {
+            Box box,
+            About about) {
 
         public HumanReview withBox(Box newBox) {
             return new HumanReview(probe, reason, selector, text, ink, worstGround, worstRatio, bestRatio, requiredAa,
-                    requiredAaa, newBox);
+                    requiredAaa, newBox, about);
         }
     }
 

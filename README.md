@@ -26,6 +26,35 @@ The report also groups the failures into **fix groups** ("what to fix first"):
 - **Other WCAG rules:** one group per axe-core rule, with every element that fails it. These
   have no computed fix.
 
+Every finding and fix group carries **`about`**: what its rule means in plain words, who it
+affects and who usually makes the change (design, development and/or content), with the WCAG
+criteria. For example, for `image-alt`: "Some images have no text alternative, so what they show
+or do is lost to anyone who cannot see them", affecting "people who are blind or use screen
+readers, and people browsing with images turned off". It is copied into the report, so a report
+explains itself. It explains the problem; it is never a fix. The text is Probe's own, kept in
+[`content/rules.json`](content/rules.json): one entry for Probe's contrast check
+(`text-contrast`) and one for each of the 65 axe-core rules Probe runs. A test runs axe-core and
+fails if it runs a rule with no entry.
+
+The report also has a **`coverage`** section: every WCAG 2.2 success criterion at A, AA and
+AAA, with:
+- `status`, how far automated checks reached it on this page:
+  - `checked`: automation covers most of what it asks. Only text contrast (1.4.3 and 1.4.6),
+    which Probe measures on all visible text, is marked this way, and even there the `note` lists
+    what a person still checks (text in images, hover and focus states);
+  - `partly-checked`: automation finds some failures, but a person must still test it (24
+    criteria, from the axe-core rules tagged with them);
+  - `not-checked`: only a person can test it. This is most of WCAG (60 criteria). A criterion
+    whose rules did not run on the page is also `not-checked`;
+  - `obsolete`: 4.1.1 Parsing, which WCAG 2.2 removed;
+- `note`: what a person still needs to check;
+- `rules`: the rules that ran for it on this page;
+- `failed` and `needsHuman`: how many findings on the page are against it.
+
+The statuses and notes are in [`content/wcag.json`](content/wcag.json). Which rules check a
+criterion comes from the rules' WCAG tags, not from a list kept by hand. Coverage is the honest
+answer to "is that everything?": no, most criteria need a person.
+
 Before measuring, Probe settles the page:
 - It scrolls to the bottom and back, so sections that appear on scroll are shown.
 - It waits up to 5 seconds for CSS animations and transitions to finish.
@@ -72,8 +101,10 @@ It needs a Linux runner.
 - **Job summary:** totals, then for each page:
   - **What to fix first:** the failures grouped so that one change clears each group, one line
     per group, for example "Change `#9397ab` to `#abb0c4` (verified, AAA): clears 15 failures"
-    or "Fix `image-alt` (1.1.1, A): 3 elements". Ranked by level (A, then AA, then AAA), then by
-    how many failures the change clears. There is no score.
+    or "Fix `image-alt` (1.1.1, A): 3 elements. Some images have no text alternative, …". Ranked
+    by level (A, then AA, then AAA), then by how many failures the change clears. There is no score.
+  - one line on coverage, for example "Automated checks cover 26 of 86 WCAG 2.2 criteria at least
+    in part; the other 60 need a person (see the report's coverage)."
   - each failure: contrast failures with their fixes, other WCAG rules with axe-core's description.
 - **Artifact:** the full JSON reports, each with its page's screenshot (`page-001.json` and `page-001.jpg`). The screenshots can contain personal data shown on the page; see [Screenshots](#screenshots).
 
@@ -123,5 +154,9 @@ deliberate change, because results can change between versions.
 
 - `HANDOFF.md` is the brief.
 - `.claude/skills/project-structure` shows where things go.
+- `content/` holds Probe's own words: rule explanations (`rules.json`) and the WCAG 2.2 coverage
+  map (`wcag.json`). Edit them like code: the tests check every axe rule has an entry, every
+  WCAG 2.2 criterion is listed, statuses agree with the rules, and the wording never claims a
+  page meets WCAG.
 - `AUDIT-REPORT.md` is the last code audit.
 - CI runs `./mvnw -B verify` and runs the action against fixture pages (`.github/workflows/action-test.yml`).

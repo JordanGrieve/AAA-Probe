@@ -92,6 +92,12 @@
         <directory>${project.basedir}/../probes</directory>
         <targetPath>probes</targetPath>
       </resource>
+      <!-- Rule explanations and the WCAG coverage map: data, not code, kept beside probes/ so
+           they can be edited and reviewed without touching Java. Loaded from the classpath. -->
+      <resource>
+        <directory>${project.basedir}/../content</directory>
+        <targetPath>content</targetPath>
+      </resource>
     </resources>
     <plugins>
       <!--

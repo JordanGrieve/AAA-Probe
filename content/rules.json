@@ -1,0 +1,533 @@
+{
+  "description": "What each rule Probe reports means, in Probe's own words: one entry per rule Probe can report (its own contrast probe, and every axe-core rule it runs). The engine copies an entry into each finding as `about`. An explanation, never a fix. Criteria must match axe-core's own tags for the rule (RuleContentTest checks this). UK English, plain words, no WCAG jargon in `summary`.",
+  "rules": [
+    {
+      "id": "text-contrast",
+      "probe": "contrast",
+      "criteria": ["1.4.3", "1.4.6"],
+      "summary": "Some text is too close in colour to what is behind it, so it is hard to read.",
+      "affects": "people with low vision or colour blindness, many older people, and anyone reading a screen in bright light",
+      "owners": ["design"]
+    },
+    {
+      "id": "area-alt",
+      "probe": "axe",
+      "criteria": ["2.4.4", "4.1.2"],
+      "summary": "Some clickable areas of an image map have no text saying where they lead.",
+      "affects": "people using screen readers or voice control",
+      "owners": ["content", "development"]
+    },
+    {
+      "id": "aria-allowed-attr",
+      "probe": "axe",
+      "criteria": ["4.1.2"],
+      "summary": "Some elements carry accessibility attributes that do not apply to them, which can mislead assistive technology.",
+      "affects": "people using screen readers and other assistive technology",
+      "owners": ["development"]
+    },
+    {
+      "id": "aria-braille-equivalent",
+      "probe": "axe",
+      "criteria": ["4.1.2"],
+      "summary": "Some elements give a braille-only label or description with no ordinary text version.",
+      "affects": "people using screen readers with speech rather than a braille display",
+      "owners": ["development"]
+    },
+    {
+      "id": "aria-command-name",
+      "probe": "axe",
+      "criteria": ["4.1.2"],
+      "summary": "Some custom buttons, links or menu items have no name, so assistive technology cannot say what they do.",
+      "affects": "people using screen readers or voice control",
+      "owners": ["development", "content"]
+    },
+    {
+      "id": "aria-conditional-attr",
+      "probe": "axe",
+      "criteria": ["4.1.2"],
+      "summary": "Some accessibility attributes are used in a way their element does not allow, so assistive technology may report the wrong state.",
+      "affects": "people using screen readers and other assistive technology",
+      "owners": ["development"]
+    },
+    {
+      "id": "aria-deprecated-role",
+      "probe": "axe",
+      "criteria": ["4.1.2"],
+      "summary": "Some elements use outdated roles that assistive technology may no longer recognise.",
+      "affects": "people using screen readers and other assistive technology",
+      "owners": ["development"]
+    },
+    {
+      "id": "aria-hidden-body",
+      "probe": "axe",
+      "criteria": ["1.3.1", "4.1.2"],
+      "summary": "The whole page is hidden from assistive technology, so a screen reader cannot read any of it.",
+      "affects": "people using screen readers",
+      "owners": ["development"]
+    },
+    {
+      "id": "aria-hidden-focus",
+      "probe": "axe",
+      "criteria": ["4.1.2"],
+      "summary": "Some elements are hidden from screen readers but can still be reached with the keyboard, so focus lands on something that is not announced.",
+      "affects": "people using a screen reader with a keyboard",
+      "owners": ["development"]
+    },
+    {
+      "id": "aria-input-field-name",
+      "probe": "axe",
+      "criteria": ["4.1.2"],
+      "summary": "Some custom input fields have no name, so assistive technology cannot say what to enter.",
+      "affects": "people using screen readers or voice control",
+      "owners": ["development", "content"]
+    },
+    {
+      "id": "aria-meter-name",
+      "probe": "axe",
+      "criteria": ["1.1.1"],
+      "summary": "Some meters have no name, so assistive technology cannot say what they measure.",
+      "affects": "people using screen readers",
+      "owners": ["development", "content"]
+    },
+    {
+      "id": "aria-progressbar-name",
+      "probe": "axe",
+      "criteria": ["1.1.1"],
+      "summary": "Some progress bars have no name, so assistive technology cannot say what is in progress.",
+      "affects": "people using screen readers",
+      "owners": ["development", "content"]
+    },
+    {
+      "id": "aria-prohibited-attr",
+      "probe": "axe",
+      "criteria": ["4.1.2"],
+      "summary": "Some elements have a label or description that their role does not allow, so it may never be read out.",
+      "affects": "people using screen readers",
+      "owners": ["development"]
+    },
+    {
+      "id": "aria-required-attr",
+      "probe": "axe",
+      "criteria": ["4.1.2"],
+      "summary": "Some elements are missing an attribute their role needs, such as whether they are checked or expanded.",
+      "affects": "people using screen readers and other assistive technology",
+      "owners": ["development"]
+    },
+    {
+      "id": "aria-required-children",
+      "probe": "axe",
+      "criteria": ["1.3.1"],
+      "summary": "Some custom lists, menus or tab sets are missing the items they must contain, so their structure is lost.",
+      "affects": "people using screen readers",
+      "owners": ["development"]
+    },
+    {
+      "id": "aria-required-parent",
+      "probe": "axe",
+      "criteria": ["1.3.1"],
+      "summary": "Some custom list items, menu items or tabs are not inside the container they belong to, so their structure is lost.",
+      "affects": "people using screen readers",
+      "owners": ["development"]
+    },
+    {
+      "id": "aria-roles",
+      "probe": "axe",
+      "criteria": ["4.1.2"],
+      "summary": "Some elements have a role that does not exist, so assistive technology cannot tell what they are.",
+      "affects": "people using screen readers and other assistive technology",
+      "owners": ["development"]
+    },
+    {
+      "id": "aria-tab-name",
+      "probe": "axe",
+      "criteria": ["4.1.2"],
+      "summary": "Some tabs have no name, so assistive technology cannot say which tab is which.",
+      "affects": "people using screen readers or voice control",
+      "owners": ["development", "content"]
+    },
+    {
+      "id": "aria-toggle-field-name",
+      "probe": "axe",
+      "criteria": ["4.1.2"],
+      "summary": "Some custom checkboxes, switches or radio buttons have no name, so assistive technology cannot say what they control.",
+      "affects": "people using screen readers or voice control",
+      "owners": ["development", "content"]
+    },
+    {
+      "id": "aria-tooltip-name",
+      "probe": "axe",
+      "criteria": ["4.1.2"],
+      "summary": "Some tooltips have no text that assistive technology can read.",
+      "affects": "people using screen readers",
+      "owners": ["development", "content"]
+    },
+    {
+      "id": "aria-valid-attr",
+      "probe": "axe",
+      "criteria": ["4.1.2"],
+      "summary": "Some accessibility attribute names are misspelt or do not exist, so assistive technology ignores them.",
+      "affects": "people using screen readers and other assistive technology",
+      "owners": ["development"]
+    },
+    {
+      "id": "aria-valid-attr-value",
+      "probe": "axe",
+      "criteria": ["4.1.2"],
+      "summary": "Some accessibility attributes have values that are not allowed, so assistive technology may report the wrong state or relationship.",
+      "affects": "people using screen readers and other assistive technology",
+      "owners": ["development"]
+    },
+    {
+      "id": "autocomplete-valid",
+      "probe": "axe",
+      "criteria": ["1.3.5"],
+      "summary": "Some form fields have an autocomplete value browsers do not recognise, so they cannot be filled in automatically.",
+      "affects": "people with memory, motor or cognitive disabilities who rely on autofill",
+      "owners": ["development"]
+    },
+    {
+      "id": "avoid-inline-spacing",
+      "probe": "axe",
+      "criteria": ["1.4.12"],
+      "summary": "Some text has its letter, word or line spacing locked, so people cannot increase it.",
+      "affects": "people with dyslexia or low vision who widen text spacing to read",
+      "owners": ["development"]
+    },
+    {
+      "id": "blink",
+      "probe": "axe",
+      "criteria": ["2.2.2"],
+      "summary": "Some text blinks and cannot be stopped.",
+      "affects": "people with attention or reading difficulties, and people who find movement distracting",
+      "owners": ["development", "content"]
+    },
+    {
+      "id": "button-name",
+      "probe": "axe",
+      "criteria": ["4.1.2"],
+      "summary": "Some buttons have no name, so assistive technology cannot say what they do.",
+      "affects": "people using screen readers or voice control",
+      "owners": ["development", "content"]
+    },
+    {
+      "id": "bypass",
+      "probe": "axe",
+      "criteria": ["2.4.1"],
+      "summary": "There is no way to skip past repeated blocks, such as the navigation, to the main content.",
+      "affects": "people using a keyboard or a screen reader, who have to move through every repeated link",
+      "owners": ["development"]
+    },
+    {
+      "id": "definition-list",
+      "probe": "axe",
+      "criteria": ["1.3.1"],
+      "summary": "A definition list contains elements that do not belong in it, so its terms and descriptions are not paired correctly.",
+      "affects": "people using screen readers",
+      "owners": ["development"]
+    },
+    {
+      "id": "dlitem",
+      "probe": "axe",
+      "criteria": ["1.3.1"],
+      "summary": "Some terms or descriptions sit outside a definition list, so their relationship is lost.",
+      "affects": "people using screen readers",
+      "owners": ["development"]
+    },
+    {
+      "id": "document-title",
+      "probe": "axe",
+      "criteria": ["2.4.2"],
+      "summary": "The page has no title, so it is hard to tell which page or browser tab is which.",
+      "affects": "people using screen readers, and anyone switching between several tabs",
+      "owners": ["content", "development"]
+    },
+    {
+      "id": "duplicate-id-aria",
+      "probe": "axe",
+      "criteria": ["4.1.2"],
+      "summary": "Two or more elements share an ID that a label or description points to, so the wrong text may be read out.",
+      "affects": "people using screen readers",
+      "owners": ["development"]
+    },
+    {
+      "id": "form-field-multiple-labels",
+      "probe": "axe",
+      "criteria": ["3.3.2"],
+      "summary": "Some form fields have more than one label, so assistive technology may read only one of them, or read them differently.",
+      "affects": "people using screen readers or voice control",
+      "owners": ["development", "content"]
+    },
+    {
+      "id": "frame-focusable-content",
+      "probe": "axe",
+      "criteria": ["2.1.1"],
+      "summary": "A frame holds things to click or type in, but it has been taken out of the keyboard order, so they cannot be reached with a keyboard.",
+      "affects": "people who use a keyboard instead of a mouse",
+      "owners": ["development"]
+    },
+    {
+      "id": "frame-title",
+      "probe": "axe",
+      "criteria": ["4.1.2"],
+      "summary": "Some frames have no name, so assistive technology cannot say what they contain.",
+      "affects": "people using screen readers",
+      "owners": ["development", "content"]
+    },
+    {
+      "id": "frame-title-unique",
+      "probe": "axe",
+      "criteria": ["4.1.2"],
+      "summary": "Two or more frames have the same name, so they are hard to tell apart.",
+      "affects": "people using screen readers",
+      "owners": ["development", "content"]
+    },
+    {
+      "id": "html-has-lang",
+      "probe": "axe",
+      "criteria": ["3.1.1"],
+      "summary": "The page does not say what language it is in, so screen readers may pronounce it wrongly.",
+      "affects": "people using screen readers or text-to-speech, and people using translation tools",
+      "owners": ["development"]
+    },
+    {
+      "id": "html-lang-valid",
+      "probe": "axe",
+      "criteria": ["3.1.1"],
+      "summary": "The page's language is given as a code that is not a real language, so screen readers may pronounce it wrongly.",
+      "affects": "people using screen readers or text-to-speech, and people using translation tools",
+      "owners": ["development"]
+    },
+    {
+      "id": "html-xml-lang-mismatch",
+      "probe": "axe",
+      "criteria": ["3.1.1"],
+      "summary": "The page gives two different languages in two places, so assistive technology may pick the wrong one.",
+      "affects": "people using screen readers or text-to-speech",
+      "owners": ["development"]
+    },
+    {
+      "id": "identical-links-same-purpose",
+      "probe": "axe",
+      "criteria": ["2.4.9"],
+      "summary": "Links with the same text lead to different places, so the text alone does not say where each one goes.",
+      "affects": "people using screen readers who move through a list of links, and people with cognitive disabilities",
+      "owners": ["content"]
+    },
+    {
+      "id": "image-alt",
+      "probe": "axe",
+      "criteria": ["1.1.1"],
+      "summary": "Some images have no text alternative, so what they show or do is lost to anyone who cannot see them.",
+      "affects": "people who are blind or use screen readers, and people browsing with images turned off",
+      "owners": ["content", "development"]
+    },
+    {
+      "id": "input-button-name",
+      "probe": "axe",
+      "criteria": ["4.1.2"],
+      "summary": "Some input buttons have no text, so assistive technology cannot say what they do.",
+      "affects": "people using screen readers or voice control",
+      "owners": ["development", "content"]
+    },
+    {
+      "id": "input-image-alt",
+      "probe": "axe",
+      "criteria": ["1.1.1", "4.1.2"],
+      "summary": "Some image buttons have no text alternative, so assistive technology cannot say what they do.",
+      "affects": "people using screen readers or voice control",
+      "owners": ["content", "development"]
+    },
+    {
+      "id": "label",
+      "probe": "axe",
+      "criteria": ["4.1.2"],
+      "summary": "Some form fields have no label, so assistive technology cannot say what to enter.",
+      "affects": "people using screen readers or voice control",
+      "owners": ["content", "development"]
+    },
+    {
+      "id": "label-content-name-mismatch",
+      "probe": "axe",
+      "criteria": ["2.5.3"],
+      "summary": "Some controls have a hidden name that does not include the words shown on them, so saying what you see may not work.",
+      "affects": "people using voice control, and screen reader users who can also see the screen",
+      "owners": ["content", "development"]
+    },
+    {
+      "id": "link-in-text-block",
+      "probe": "axe",
+      "criteria": ["1.4.1"],
+      "summary": "Some links inside text are marked out only by colour, so they are hard to tell apart from the words around them.",
+      "affects": "people with colour blindness or low vision",
+      "owners": ["design"]
+    },
+    {
+      "id": "link-name",
+      "probe": "axe",
+      "criteria": ["2.4.4", "4.1.2"],
+      "summary": "Some links have no text, so assistive technology cannot say where they lead.",
+      "affects": "people using screen readers or voice control",
+      "owners": ["content", "development"]
+    },
+    {
+      "id": "list",
+      "probe": "axe",
+      "criteria": ["1.3.1"],
+      "summary": "A list contains elements other than list items, so screen readers may announce it wrongly.",
+      "affects": "people using screen readers",
+      "owners": ["development"]
+    },
+    {
+      "id": "listitem",
+      "probe": "axe",
+      "criteria": ["1.3.1"],
+      "summary": "Some list items sit outside a list, so assistive technology cannot tell they belong together.",
+      "affects": "people using screen readers",
+      "owners": ["development"]
+    },
+    {
+      "id": "marquee",
+      "probe": "axe",
+      "criteria": ["2.2.2"],
+      "summary": "Some text scrolls across the page by itself and cannot be stopped.",
+      "affects": "people with attention or reading difficulties, and people who find movement distracting",
+      "owners": ["development", "content"]
+    },
+    {
+      "id": "meta-refresh",
+      "probe": "axe",
+      "criteria": ["2.2.1"],
+      "summary": "The page reloads or sends people elsewhere after a short delay that they cannot turn off or extend.",
+      "affects": "people who read slowly, people using screen readers, and people with cognitive disabilities, who can lose their place",
+      "owners": ["development"]
+    },
+    {
+      "id": "meta-refresh-no-exceptions",
+      "probe": "axe",
+      "criteria": ["2.2.4", "3.2.5"],
+      "summary": "The page reloads or sends people elsewhere after a delay, without being asked to.",
+      "affects": "people who read slowly, people using screen readers, and people with cognitive disabilities, who can lose their place",
+      "owners": ["development"]
+    },
+    {
+      "id": "meta-viewport",
+      "probe": "axe",
+      "criteria": ["1.4.4"],
+      "summary": "The page stops people from zooming in on phones and tablets.",
+      "affects": "people with low vision who zoom in to read",
+      "owners": ["development"]
+    },
+    {
+      "id": "nested-interactive",
+      "probe": "axe",
+      "criteria": ["4.1.2"],
+      "summary": "Some controls sit inside other controls, so the inner one may not be announced and can be hard to reach.",
+      "affects": "people using screen readers or a keyboard",
+      "owners": ["development"]
+    },
+    {
+      "id": "no-autoplay-audio",
+      "probe": "axe",
+      "criteria": ["1.4.2"],
+      "summary": "Some audio or video plays sound by itself for more than a few seconds, with no way to stop it.",
+      "affects": "people using screen readers, whose speech it drowns out, and people who are easily distracted",
+      "owners": ["content", "development"]
+    },
+    {
+      "id": "object-alt",
+      "probe": "axe",
+      "criteria": ["1.1.1"],
+      "summary": "Some embedded objects have no text alternative, so what they show is lost to anyone who cannot see them.",
+      "affects": "people who are blind or use screen readers",
+      "owners": ["content", "development"]
+    },
+    {
+      "id": "role-img-alt",
+      "probe": "axe",
+      "criteria": ["1.1.1"],
+      "summary": "Some elements marked as images have no text alternative.",
+      "affects": "people who are blind or use screen readers",
+      "owners": ["content", "development"]
+    },
+    {
+      "id": "scrollable-region-focusable",
+      "probe": "axe",
+      "criteria": ["2.1.1", "2.1.3"],
+      "summary": "Some areas that scroll cannot be reached or scrolled with a keyboard.",
+      "affects": "people who use a keyboard instead of a mouse",
+      "owners": ["development"]
+    },
+    {
+      "id": "select-name",
+      "probe": "axe",
+      "criteria": ["4.1.2"],
+      "summary": "Some drop-down lists have no name, so assistive technology cannot say what to choose.",
+      "affects": "people using screen readers or voice control",
+      "owners": ["content", "development"]
+    },
+    {
+      "id": "server-side-image-map",
+      "probe": "axe",
+      "criteria": ["2.1.1"],
+      "summary": "An image map works out where it was clicked on the server, so its links cannot be used with a keyboard.",
+      "affects": "people who use a keyboard instead of a mouse, and people using screen readers",
+      "owners": ["development"]
+    },
+    {
+      "id": "summary-name",
+      "probe": "axe",
+      "criteria": ["4.1.2"],
+      "summary": "Some expandable sections have a heading with no text, so assistive technology cannot say what they open.",
+      "affects": "people using screen readers or voice control",
+      "owners": ["content", "development"]
+    },
+    {
+      "id": "svg-img-alt",
+      "probe": "axe",
+      "criteria": ["1.1.1"],
+      "summary": "Some SVG images have no text alternative.",
+      "affects": "people who are blind or use screen readers",
+      "owners": ["content", "development"]
+    },
+    {
+      "id": "target-size",
+      "probe": "axe",
+      "criteria": ["2.5.8"],
+      "summary": "Some buttons or links are too small, or too close together, to tap or click reliably.",
+      "affects": "people with tremors or limited hand movement, and anyone using a touch screen",
+      "owners": ["design", "development"]
+    },
+    {
+      "id": "td-headers-attr",
+      "probe": "axe",
+      "criteria": ["1.3.1"],
+      "summary": "Some table cells point to headers that are not in the same table, so the wrong headers, or none, are read out.",
+      "affects": "people using screen readers",
+      "owners": ["development"]
+    },
+    {
+      "id": "th-has-data-cells",
+      "probe": "axe",
+      "criteria": ["1.3.1"],
+      "summary": "Some table headers do not label any cells, so the table's layout is unclear to assistive technology.",
+      "affects": "people using screen readers",
+      "owners": ["development"]
+    },
+    {
+      "id": "valid-lang",
+      "probe": "axe",
+      "criteria": ["3.1.2"],
+      "summary": "Part of the page is marked as being in a language whose code is not a real language, so it may be pronounced wrongly.",
+      "affects": "people using screen readers or text-to-speech",
+      "owners": ["development", "content"]
+    },
+    {
+      "id": "video-caption",
+      "probe": "axe",
+      "criteria": ["1.2.2"],
+      "summary": "Some videos have no captions.",
+      "affects": "people who are deaf or hard of hearing, and anyone watching without sound",
+      "owners": ["content"]
+    }
+  ]
+}

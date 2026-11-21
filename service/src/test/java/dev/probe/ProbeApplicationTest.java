@@ -155,7 +155,10 @@ class ProbeApplicationTest {
         Reports.writePage(results, 1, page.toString(), 0, json, "");
         assertThat(runApp("summary", "--fail-on", "AA", results.toString())).isEqualTo(4);
         assertThat(output.getOut().substring(json.length()))
-                .contains("#### What to fix first (4)\n\n1. Fix `image-alt` (1.1.1, A): 2 elements\n")
+                .contains("#### What to fix first (4)\n\n1. Fix `image-alt` (1.1.1, A): 2 elements. Some images have no text"
+                        + " alternative, so what they show or do is lost to anyone who cannot see them.\n")
+                .contains("Automated checks cover 26 of 86 WCAG 2.2 criteria at least in part; the other 60 need a person"
+                        + " (see the report's coverage).")
                 .contains("4. Change `#aaaaaa` to `#767676` (verified, AA) or `#595959` (verified, AAA): clears 1 failure\n")
                 .contains("#### Other WCAG rules: failed (4)")
                 .contains("#### Other WCAG rules: needs a human (1)");

@@ -54,10 +54,13 @@
    */
   async function finish({ partials, options }) {
     const results = await window.axe.finishRun(partials, options);
+    const ran = [...results.passes, ...results.violations, ...results.incomplete, ...results.inapplicable];
     return {
       version: results.testEngine.version,
-      rulesRun: results.passes.length + results.violations.length + results.incomplete.length
-        + results.inapplicable.length,
+      rulesRun: ran.length,
+      // Every rule that ran, whatever its outcome, with its tags: the report's coverage says
+      // which rules ran for each WCAG criterion, read from these tags.
+      ran: ran.map((result) => ({ id: result.id, tags: result.tags })),
       violations: results.violations.map(ruleOf),
       incomplete: results.incomplete.map(ruleOf),
       // Only the Java side knows which frames could not be checked; it fills this in.

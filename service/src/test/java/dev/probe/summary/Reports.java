@@ -1,6 +1,7 @@
 package dev.probe.summary;
 
 import dev.probe.audit.AuditReport;
+import dev.probe.audit.AuditReport.About;
 import dev.probe.audit.AuditReport.Axe;
 import dev.probe.audit.AuditReport.AxeRuleGroup;
 import dev.probe.audit.AuditReport.Conditions;
@@ -20,6 +21,8 @@ import dev.probe.audit.AuditReport.Target;
 import dev.probe.audit.AuditReport.Tool;
 import dev.probe.audit.AuditReport.UnavailableFix;
 import dev.probe.audit.AuditReport.UnavailableReason;
+import dev.probe.audit.CoverageMap;
+import dev.probe.audit.RuleContent;
 import dev.probe.probes.contrast.Caution;
 import dev.probe.probes.contrast.SkipReason;
 import java.io.IOException;
@@ -27,14 +30,20 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Small hand-built reports for the summary tests, with values worked out from WCAG by hand. */
 public final class Reports {
 
     public static final JsonMapper JSON = JsonMapper.builder().build();
+
+    /** What every contrast finding carries: the contrast rule's entry in content/rules.json. */
+    public static final About CONTRAST = RuleContent.about(RuleContent.CONTRAST_RULE);
 
     private Reports() {}
 
@@ -46,7 +55,8 @@ public final class Reports {
                 List.of(new Fix("AA", "#767676", "color", "color: #767676;", 4.542),
                         new Fix("AAA", "#595959", "color", "color: #595959;", 7.004)),
                 List.of(),
-                null);
+                null,
+                CONTRAST);
     }
 
     /** #5a5a5a on white: 6.897:1, meets AA, misses only AAA. */
@@ -56,7 +66,8 @@ public final class Reports {
                 null,
                 List.of(new Fix("AAA", "#595959", "color", "color: #595959;", 7.004)),
                 List.of(),
-                null);
+                null,
+                CONTRAST);
     }
 
     /** Text at 20% opacity: no colour can reach either level. */
@@ -67,7 +78,8 @@ public final class Reports {
                 List.of(),
                 List.of(new UnavailableFix("AA", UnavailableReason.UNREACHABLE_BY_COLOUR),
                         new UnavailableFix("AAA", UnavailableReason.UNREACHABLE_BY_COLOUR)),
-                null);
+                null,
+                CONTRAST);
     }
 
     /** The first real-site scan's grey: one lighter colour clears it on three grounds. */
@@ -75,7 +87,7 @@ public final class Reports {
         return new FixGroup("contrast-9397ab-aaa", FixGroupKind.CONTRAST, "AAA", List.of("1.4.6"), 15,
                 List.of("nav a"), List.of(0), new ContrastGroup("#9397ab", List.of("#151825", "#161826", "#232532"),
                         List.of(new GroupFix("AAA", "#abb0c4", 7.05)), List.of()),
-                null);
+                null, CONTRAST);
     }
 
     /** An AA group with both colours verified. */
@@ -83,7 +95,7 @@ public final class Reports {
         return new FixGroup("contrast-777777-aa", FixGroupKind.CONTRAST, "AA", List.of("1.4.3", "1.4.6"), 2,
                 List.of("main > p", "aside > p"), List.of(1, 2), new ContrastGroup("#777777", List.of("#ffffff"),
                         List.of(new GroupFix("AA", "#767676", 4.54), new GroupFix("AAA", "#595959", 7.0)), List.of()),
-                null);
+                null, CONTRAST);
     }
 
     /** One grey on a dark and a light ground: no single colour. */
@@ -92,40 +104,62 @@ public final class Reports {
                 List.of("p.dark", "p.light"), List.of(3, 4), new ContrastGroup("#888888", List.of("#333333", "#bbbbbb"),
                         List.of(), List.of(new GroupUnavailableFix("AA", GroupUnavailableReason.NO_SINGLE_COLOUR),
                                 new GroupUnavailableFix("AAA", GroupUnavailableReason.NO_SINGLE_COLOUR))),
-                null);
+                null, CONTRAST);
     }
 
     public static FixGroup axeGroup(String rule, String criterion, String level, int count) {
         return new FixGroup("axe-rule-" + rule, FixGroupKind.AXE_RULE, level, List.of(criterion), count,
-                List.of("img"), List.of(0), null, new AxeRuleGroup(rule, "Rule " + rule, null));
+                List.of("img"), List.of(0), null, new AxeRuleGroup(rule, "Rule " + rule, null),
+                aboutOf(rule));
     }
 
     public static HumanReview overGradient() {
         return new HumanReview("contrast", Caution.NON_UNIFORM_GROUND, "span.hero", "Over a gradient",
-                "#000000", "#333333", 1.66, 21, 4.5, 7, null);
+                "#000000", "#333333", 1.66, 21, 4.5, 7, null, CONTRAST);
     }
 
+    /**
+     * A contrast-only report, with the coverage a real one would have had if axe had not run:
+     * contrast's criteria checked, every other criterion not checked.
+     */
     public static AuditReport report(String url, List<ContrastFinding> failed, List<HumanReview> needsHuman,
             List<NotTested> notTested) {
-        return new AuditReport(
+        AuditReport report = new AuditReport(
                 AuditReport.SCHEMA_VERSION,
                 MarkdownSummary.NOTICE,
                 new Tool("probe", "test"),
                 new Target(url, url, "Test page", Instant.parse("2026-11-21T12:00:00Z")),
                 new Conditions("Chromium 140.0", 1280, 720, "light", true, "load event", 1, null),
                 new Summary(failed.size(), needsHuman.size(), 0, notTested.size(), 3),
-                failed, needsHuman, List.of(), notTested, List.of(), null, List.of(), null);
+                failed, needsHuman, List.of(), notTested, List.of(), null, List.of(), null, null);
+        return report.withCoverage(CoverageMap.of(report, Map.of()));
+    }
+
+    /**
+     * The rule's entry in content/rules.json, or null for the made-up rule ids some tests use
+     * (as in a report written before rule content existed).
+     */
+    private static About aboutOf(String rule) {
+        try {
+            return RuleContent.about(rule);
+        } catch (IllegalArgumentException noEntry) {
+            return null;
+        }
     }
 
     /** An axe-core finding at the given WCAG level. */
     public static RuleFinding rule(String id, String criterion, String level, String selector, String helpUrl,
             List<String> messages) {
         return new RuleFinding("axe", id, List.of(criterion), level, "serious", "Rule " + id, helpUrl, selector,
-                "<x>", messages, null);
+                "<x>", messages, null, aboutOf(id));
     }
 
     public static AuditReport withAxe(AuditReport report, List<RuleFinding> failed, List<RuleFinding> needsHuman) {
-        return report.withAxe(new Axe("4.14.1", 57, 0, failed, needsHuman));
+        AuditReport withAxe = report.withAxe(new Axe("4.14.1", 57, 0, failed, needsHuman));
+        // Coverage counts these findings' rules as the only ones that ran.
+        Map<String, List<String>> rulesRun = new LinkedHashMap<>();
+        Stream.concat(failed.stream(), needsHuman.stream()).forEach(f -> rulesRun.put(f.rule(), f.criteria()));
+        return withAxe.withCoverage(CoverageMap.of(withAxe, rulesRun));
     }
 
     public static NotTested hidden() {
