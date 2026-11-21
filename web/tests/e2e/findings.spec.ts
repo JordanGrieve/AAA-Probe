@@ -1,0 +1,328 @@
+// The findings tabs, filters, finding detail, not-tested and coverage views, and printing, on
+// the built viewer with the engine's real reports.
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { coverageSummary } from "../../src/lib/coverage";
+import { findingAnchor, findingKey, type AnyFinding } from "../../src/lib/finding-key";
+import { entriesFor } from "../../src/lib/findings";
+import { findingMarkdown, githubIssue } from "../../src/lib/markdown";
+import { fixtureJson } from "../fixtures";
+import { bannedWordsIn } from "../wording";
+
+function row(page: Page, finding: AnyFinding): Locator {
+  return page.locator(`.finding[data-key=${JSON.stringify(findingKey(finding))}]`);
+}
+
+const tabs = (page: Page) => page.getByRole("tablist", { name: "Findings by state" });
+const detailHeading = (page: Page) => page.locator("section.detail h3.detail-heading");
+/** The clipboard as text; Windows turns line breaks into CRLF on the way in. */
+const clipboard = async (page: Page) => (await page.evaluate(() => navigator.clipboard.readText())).replaceAll("\r\n", "\n");
+
+test.describe("findings tabs", () => {
+  test("follow the tabs pattern: one tab stop, arrows, Home and End", async ({ page }) => {
+    await page.goto("/example/audit/");
+    const list = tabs(page);
+    await expect(list.getByRole("tab")).toHaveText(["Failed (7)", "Needs a human (2)", "Not tested (1)"]);
+    const failed = list.getByRole("tab", { name: /^Failed/ });
+    const human = list.getByRole("tab", { name: /^Needs a human/ });
+    const notTested = list.getByRole("tab", { name: /^Not tested/ });
+    await expect(failed).toHaveAttribute("aria-selected", "true");
+    await expect(failed).toHaveAttribute("tabindex", "0");
+    await expect(human).toHaveAttribute("tabindex", "-1");
+    await expect(page.getByRole("tabpanel", { name: /^Failed/ })).toBeVisible();
+    await expect(page.locator("#panel-needs-human")).toBeHidden();
+
+    await failed.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(human).toBeFocused();
+    await expect(human).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tabpanel", { name: /^Needs a human/ })).toBeVisible();
+    await expect(page.locator("#panel-failed")).toBeHidden();
+    await expect(page).toHaveURL(/\?tab=needs-human$/);
+
+    await page.keyboard.press("End");
+    await expect(notTested).toBeFocused();
+    await expect(notTested).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("ArrowRight");
+    await expect(failed).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect(notTested).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(failed).toBeFocused();
+    await expect(failed).toHaveAttribute("aria-selected", "true");
+
+    // Tab leaves the tab list for the panel: the other tabs are not tab stops.
+    await page.keyboard.press("Tab");
+    await expect(page.locator("#panel-failed")).toBeFocused();
+  });
+
+  test("each row has the plain-language problem, who it affects, the evidence and a crop", async ({ page }) => {
+    await page.goto("/example/audit/");
+    const grey = fixtureJson("audit").failed[0]!;
+    const item = row(page, grey);
+    await expect(item.locator("h5")).toHaveText("“Grey 777”");
+    await expect(item).toContainText(grey.about.summary);
+    await expect(item).toContainText(`Affects ${grey.about.affects}.`);
+    await expect(item).toContainText("The contrast is 4.47:1. For text of this size, WCAG asks for at least 4.5:1 at AA");
+    await expect(item).toContainText("Text #777777 on background #ffffff");
+    await expect(item.locator(".crop-image")).toBeVisible();
+  });
+});
+
+test.describe("filters", () => {
+  test("filter by owner, show and announce the count, and put the filter in the address", async ({ page }) => {
+    await page.goto("/example/axe/");
+    const report = fixtureJson("axe");
+    const status = page.locator("#findings .filter-status");
+    await expect(status).toHaveAttribute("role", "status");
+    await expect(status).toHaveText("Failed: showing all 5.");
+
+    await page.getByLabel("Usually fixed by").selectOption("content");
+    await expect(page).toHaveURL(/\?owner=content$/);
+    await expect(status).toHaveText("Failed: showing 4 of 5. Filtered to fixed by content.");
+    await expect(tabs(page).getByRole("tab")).toHaveText(["Failed (4 of 5)", "Needs a human (1 of 1)", "Not tested (0 of 0)"]);
+    // The contrast finding is design's; it is hidden, and the axe-core rows show.
+    await expect(row(page, report.failed[0]!)).toBeHidden();
+    for (const finding of report.axe!.failed) {
+      await expect(row(page, finding)).toBeVisible();
+    }
+
+    await page.getByLabel("Usually fixed by").selectOption("design");
+    await expect(page).toHaveURL(/\?owner=design$/);
+    await expect(row(page, report.failed[0]!)).toBeVisible();
+    await expect(row(page, report.axe!.failed[0]!)).toBeHidden();
+
+    await page.getByRole("button", { name: "Clear the filters" }).click();
+    await expect(page).toHaveURL(/\/example\/axe\/$/);
+    await expect(status).toHaveText("Failed: showing all 5.");
+  });
+
+  test("a shared link opens with its tab and filters", async ({ page }) => {
+    const report = fixtureJson("axe");
+    await page.goto("/example/axe/?tab=failed&level=A&rule=image-alt&probe=axe");
+    await expect(page.getByLabel("WCAG level", { exact: true }).first()).toHaveValue("A");
+    await expect(page.getByLabel("Rule", { exact: true })).toHaveValue("image-alt");
+    await expect(page.getByLabel("Found by")).toHaveValue("axe");
+    await expect(page.locator("#findings .filter-status")).toHaveText(
+      "Failed: showing 2 of 5. Filtered to level A only, rule image-alt, found by axe-core.",
+    );
+    const images = report.axe!.failed.filter((f) => f.rule === "image-alt");
+    for (const finding of images) await expect(row(page, finding)).toBeVisible();
+    await expect(row(page, report.axe!.failed.find((f) => f.rule === "label")!)).toBeHidden();
+
+    await page.goto("/example/axe/?tab=needs-human&owner=design");
+    await expect(tabs(page).getByRole("tab", { name: /^Needs a human/ })).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("#panel-needs-human")).toContainText("None of these match the filters.");
+  });
+});
+
+test.describe("finding detail", () => {
+  test("a deep link opens the right finding, with focus on its heading", async ({ page }) => {
+    const report = fixtureJson("audit");
+    const target = report.failed[2]!;
+    await page.goto(`/example/audit/#${findingAnchor(target)}`);
+    const detail = page.locator("section.detail");
+    await expect(detail).toHaveAttribute("data-key", findingKey(target));
+    await expect(detailHeading(page)).toBeFocused();
+    await expect(detailHeading(page)).toContainText(`“${target.text}”`);
+    await expect(page.getByTestId("report-body")).toBeHidden();
+    await expect(detail).toContainText(target.about.summary);
+    await expect(detail).toContainText("Ground measured from pixels behind the text. Fix re-measured before showing.");
+    for (const fix of target.fixes) {
+      await expect(detail.getByRole("button", { name: `Copy CSS, ${fix.level} fix for “${target.text}”` })).toBeVisible();
+    }
+    await expect(detail.locator('[data-role="fix"] canvas')).toHaveCount(target.fixes.length);
+  });
+
+  test("opens from a row's link and goes back to it", async ({ page }) => {
+    const report = fixtureJson("audit");
+    const target = report.failed[1]!;
+    await page.goto("/example/audit/?owner=design");
+    const link = row(page, target).getByRole("link", { name: /^Details/ });
+    await link.click();
+    await expect(detailHeading(page)).toBeFocused();
+    await expect(page.locator("section.detail")).toHaveAttribute("data-key", findingKey(target));
+    // The filters stay in the address while the detail is open.
+    expect(new URL(page.url()).search).toBe("?owner=design");
+
+    await page.getByRole("link", { name: "Back to the findings list" }).click();
+    await expect(page.locator("section.detail")).toHaveCount(0);
+    await expect(link).toBeFocused();
+    await page.goBack();
+    await expect(detailHeading(page)).toBeFocused();
+  });
+
+  test("explains a needs-a-human contrast item, with worst and best ratios", async ({ page }) => {
+    const review = fixtureJson("audit").needsHuman.find((r) => r.reason === "non-uniform-ground")!;
+    await page.goto(`/example/audit/#${findingAnchor(review)}`);
+    const detail = page.locator("section.detail");
+    await expect(detail.getByRole("heading", { name: "Why automated checks couldn’t decide" })).toBeVisible();
+    await expect(detail).toContainText("Worst contrast1.05:1");
+    await expect(detail).toContainText("Best contrast19.43:1");
+    await expect(detail.getByRole("heading", { name: "What a person should look at" })).toBeVisible();
+  });
+
+  test("shows axe-core's messages, the HTML as text and the rule's page", async ({ page }) => {
+    const finding = fixtureJson("axe").axe!.failed.find((f) => f.rule === "button-name")!;
+    await page.goto(`/example/axe/#${findingAnchor(finding)}`);
+    const detail = page.locator("section.detail");
+    await expect(detail.locator("pre.code-block")).toHaveText(finding.html);
+    // Escaped: the markup is shown, not made into a button.
+    await expect(detail.locator("pre.code-block button")).toHaveCount(0);
+    for (const message of finding.messages) await expect(detail).toContainText(message);
+    await expect(detail.getByRole("link", { name: /axe-core’s page about button-name/ })).toHaveAttribute("href", finding.helpUrl);
+  });
+
+  test("a link to a finding on another opened page shows that page", async ({ page }) => {
+    const finding = fixtureJson("axe").axe!.needsHuman[0]!;
+    await page.goto(`/example/#${findingAnchor(finding)}`);
+    await expect(page.locator("#report-heading")).toHaveText("Report: axe fixture");
+    await expect(page.locator("section.detail")).toHaveAttribute("data-key", findingKey(finding));
+  });
+
+  test("every finding link in the self-audit (web.yml) still opens a finding", async ({ page }) => {
+    const workflow = readFileSync(fileURLToPath(new URL("../../../.github/workflows/web.yml", import.meta.url)), "utf-8");
+    const links = workflow
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.startsWith("http://127.0.0.1:8000/") && line.includes("#finding-"));
+    expect(links.length).toBeGreaterThanOrEqual(6);
+    for (const link of links) {
+      await page.goto(link.replace("http://127.0.0.1:8000", ""));
+      await expect(page.locator("section.detail"), link).toBeVisible();
+    }
+  });
+
+  test("copies the finding as a GitHub issue and as Markdown", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    const report = fixtureJson("audit");
+    const entry = entriesFor(report).find((e) => e.state === "failed")!;
+    const page_ = { url: report.target.finalUrl, title: report.target.title, scannedAt: report.target.scannedAt, notice: report.notice };
+    await page.goto(`/example/audit/#${entry.anchor}`);
+    const detail = page.locator("section.detail");
+
+    await detail.getByRole("button", { name: /^Copy as GitHub issue/ }).click();
+    await expect(detail.locator(".share-buttons .copy-status").first()).toHaveText("Copied.");
+    expect(await clipboard(page)).toBe(githubIssue(entry.item, page_));
+
+    await detail.getByRole("button", { name: /^Copy as Markdown/ }).click();
+    await expect(detail.locator(".share-buttons .copy-status").nth(1)).toHaveText("Copied.");
+    expect(await clipboard(page)).toBe(findingMarkdown(entry.item, page_));
+  });
+});
+
+test.describe("not tested", () => {
+  test("groups items by reason and explains each reason", async ({ page }) => {
+    await page.goto("/example/audit/?tab=not-tested");
+    const panel = page.getByRole("tabpanel", { name: /^Not tested/ });
+    await expect(panel).toBeVisible();
+    const group = panel.locator('[data-reason="hidden"]');
+    await expect(group.getByRole("heading")).toHaveText("Hidden (1 item)");
+    await expect(group).toContainText("Nothing is drawn on screen, so there is no contrast to measure.");
+    await expect(group).toContainText("“Hidden”");
+  });
+});
+
+test.describe("coverage", () => {
+  test("leads with an honest summary and lists every criterion", async ({ page }) => {
+    await page.goto("/example/audit/");
+    const coverage = fixtureJson("audit").coverage;
+    const summary = coverageSummary(coverage);
+    const section = page.locator("#coverage");
+    await expect(section.locator(".coverage-summary")).toHaveText(
+      `Automated checks looked at ${summary.looked} of ${summary.total} WCAG 2.2 criteria at least in part. The other ${summary.needPerson} need a person.`,
+    );
+    await expect(section.locator("tbody tr")).toHaveCount(coverage.criteria.length);
+    const contrast = section.locator('tr[data-criterion="1.4.3"]');
+    await expect(contrast).toContainText("Contrast (Minimum)");
+    await expect(contrast).toContainText("Probe's contrast check: text-contrast");
+    const counts = coverage.criteria.find((c) => c.criterion === "1.4.3")!;
+    expect(counts.failed).toBeGreaterThan(0);
+    await expect(contrast).toContainText(`${counts.failed} failed, ${counts.needsHuman} for a person to decide`);
+    expect(bannedWordsIn(await section.innerText(), true)).toEqual([]);
+  });
+
+  test("filters by status and level, in the address", async ({ page }) => {
+    await page.goto("/example/audit/");
+    const coverage = fixtureJson("audit").coverage;
+    await page.getByLabel("Status").selectOption("not-checked");
+    await expect(page).toHaveURL(/\?cstatus=not-checked$/);
+    const rows = page.locator("#coverage tbody tr:visible");
+    await expect(rows).toHaveCount(coverage.criteria.filter((c) => c.status === "not-checked").length);
+    await page.locator("#coverage-level").selectOption("A");
+    await expect(rows).toHaveCount(coverage.criteria.filter((c) => c.status === "not-checked" && c.level === "A").length);
+    await page.reload();
+    await expect(rows).toHaveCount(coverage.criteria.filter((c) => c.status === "not-checked" && c.level === "A").length);
+  });
+});
+
+test.describe("print", () => {
+  test("prints every tab's findings and the coverage table, without controls", async ({ page }) => {
+    const report = fixtureJson("audit");
+    // A tab, filters and coverage filters chosen on screen don't change what prints.
+    await page.goto("/example/audit/?tab=not-tested&owner=development&cstatus=obsolete");
+    await page.emulateMedia({ media: "print" });
+
+    for (const tab of ["failed", "needs-human", "not-tested"]) {
+      await expect(page.locator(`#panel-${tab}`), tab).toBeVisible();
+    }
+    for (const finding of [...report.failed, ...report.needsHuman, ...report.exempt]) {
+      await expect(row(page, finding), finding.selector).toBeVisible();
+    }
+    await expect(page.locator("#panel-not-tested")).toContainText("“Hidden”");
+    await expect(page.locator(".print-only").first()).toBeVisible();
+    await expect(page.locator(".finding .crop-image").first()).toBeVisible();
+    await expect(page.locator("#coverage tbody tr:visible")).toHaveCount(report.coverage.criteria.length);
+    await expect(page.locator("#coverage .coverage-summary")).toBeVisible();
+    await expect(page.locator(".notice")).toBeVisible();
+    await expect(page.locator(".fix-groups, #fix-first-heading").first()).toBeVisible();
+
+    // No controls: buttons, selects, tabs, the row links and the viewer's own panels.
+    for (const selector of ["button", "select", '[role="tablist"]', ".row-link", ".open-panel", ".page-list", ".site-header"]) {
+      await expect(page.locator(`${selector}:visible`), selector).toHaveCount(0);
+    }
+  });
+
+  test("prints the address of links to other sites after them", async ({ page }) => {
+    await page.goto("/example/axe/");
+    await page.emulateMedia({ media: "print" });
+    const links = page.locator(".report a[href^='http']");
+    expect(await links.count()).toBeGreaterThan(0);
+    const after = await links.evaluateAll((all) =>
+      all.map((a) => ({ href: a.getAttribute("href"), content: getComputedStyle(a, "::after").content })),
+    );
+    for (const { href, content } of after) expect(content).toContain(`(${href})`);
+    await page.emulateMedia({ media: "screen" });
+    expect(await links.first().evaluate((a) => getComputedStyle(a, "::after").content)).toBe("none");
+  });
+
+  test("prints the whole report, not the detail, while a finding is open", async ({ page }) => {
+    const target = fixtureJson("audit").failed[0]!;
+    await page.goto(`/example/audit/#${findingAnchor(target)}`);
+    await expect(page.locator("section.detail")).toBeVisible();
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator("section.detail")).toBeHidden();
+    await expect(page.getByTestId("report-body")).toBeVisible();
+    await expect(row(page, target)).toBeVisible();
+  });
+
+  test("Save as PDF makes a document of several sheets", async ({ page, browserName }, testInfo) => {
+    test.skip(browserName !== "chromium", "page.pdf() is Chromium only");
+    await page.goto("/example/audit/");
+    await expect(page.locator(".finding .crop-image").first()).toBeVisible();
+    await page.locator(".crop-image").evaluateAll((images) =>
+      Promise.all(images.map((img) => (img as HTMLImageElement).decode().catch(() => undefined))),
+    );
+    const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+    const text = pdf.toString("latin1");
+    expect(text.startsWith("%PDF-")).toBe(true);
+    expect(pdf.length).toBeGreaterThan(100_000);
+    const sheets = text.match(/\/Type\s*\/Page[^s]/g) ?? [];
+    expect(sheets.length).toBeGreaterThanOrEqual(4);
+    const out = process.env.PROBE_PDF_OUT ?? testInfo.outputPath("audit-report.pdf");
+    mkdirSync(dirname(out), { recursive: true });
+    writeFileSync(out, pdf);
+  });
+});

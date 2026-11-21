@@ -20,13 +20,16 @@ the spec; where this file and HANDOFF.md disagree, HANDOFF.md wins and this file
 | `content/wcag.json` | Every WCAG 2.2 success criterion (87, with 4.1.1 `obsolete`), its `status` (`checked` / `partly-checked` / `not-checked`) and a `note` on what a person still checks. Which rules cover a criterion is derived from rule criteria, never listed here. Read by `audit.CoverageMap`; `CoverageMapTest` holds it to WCAG 2.2's own list and to the rules. |
 | `service/` | The Java engine: Spring Boot 4, Java 25, Maven wrapper. All commands run from here. |
 | `schema/report.schema.json` | The report contract (JSON Schema 2020-12) between the engine and the viewer. Hand-written. Every object is closed (`additionalProperties: false`) and lists every field as required. `dev.probe.ReportSchemaTest` checks real reports against it. |
+| `schema/decisions.schema.json` | The decisions file contract (`probe-decisions.json`, committed to the scanned site's repo): what people decided about findings. Written by the viewer, read by `probe summary --decisions` (`summary.DecisionsFile`, which checks it by hand: the validator is test-only). |
+| `schema/decision-key-vectors.json`, `schema/decisions-examples.json` | Shared test data that keeps Java and TypeScript in step: a finding's key and fingerprint (`FindingKeyTest` and `web/tests/unit/decisions.test.ts` both check every vector against `web/fixtures/`), and valid / invalid decisions files (`DecisionsFileTest` checks the schema and the Java reader, the viewer test checks its reader). Change the key or the file format: change these first. |
+| `.github/probe-test/` | Decisions files the Action self-test (`action-test.yml`) uses. `DecisionsFileTest` and `SummaryCommandTest` check them against the counts the workflow expects. |
 | `web/` | The report viewer: Next.js (App Router), TypeScript strict, static export (`out/`), npm. No server code; reports are read in the browser and never uploaded. See `web/README.md`. |
-| `web/src/lib/` | The viewer's plain logic, unit tested: `report.ts` (parse, version check), `files.ts` (files, folders and zips into pages), `derive.ts` (counts, fix-group display), `crop.ts`, `words.ts` (all wording). Put new logic here, not in components. |
+| `web/src/lib/` | The viewer's plain logic, unit tested: `report.ts` (parse, version check), `files.ts` (files, folders and zips into pages, and the decisions file by its name), `derive.ts` (counts, fix-group display), `crop.ts`, `words.ts` (all wording), `finding-key.ts` (the one id for a finding, and its fingerprint: detail links and decisions), `findings.ts` (the findings list and its filters), `url-state.ts` (tab and filters in the query), `markdown.ts` (copy as GitHub issue / Markdown, escaped), `coverage.ts`, `print.ts` (printed header and footer), `decisions.ts` (reading, merging, writing and applying decisions, with the engine's rules), `decision-store.ts` (the one piece of shared client state: the opened decisions file plus this browser's changes, kept in localStorage per page). Put new logic here, not in components. |
 | `web/src/components/`, `web/src/app/` | React components and the pages (`/`, `/example/`, `/example/<name>/`). One stylesheet: `src/app/globals.css`. |
 | `web/src/generated/` | Types generated from the schema by `npm run types`. Not committed; never edit. |
 | `web/tests/unit/`, `web/tests/e2e/` | Vitest (logic, in Node) and Playwright (the built site). Both read `web/fixtures/` through `web/tests/fixtures.ts`; don't hand-write reports. `web/tests/wording.ts` lists the banned verdict words. |
 | `web/fixtures/` | Real reports for the viewer's tests and its bundled example, written by `ReportSchemaTest` only when run with `-Dprobe.writeFixtures=true` (file URLs replaced). Regenerate them after changing the report. |
-| `action.yml`, `action/*.sh` | The GitHub Action (composite). Shell only runs things; logic belongs in Java (`summary`). Inputs reach scripts as env vars, never `${{ }}` inside `run:`. |
+| `action.yml`, `action/*.sh` | The GitHub Action (composite). Shell only runs things; logic belongs in Java (`summary`). Inputs reach scripts as env vars, never `${{ }}` inside `run:`. `scan.sh` fills the results folder; `summarise.sh` runs `probe summary`, with `--decisions` when the `decisions` input names a file that exists. |
 | `.github/workflows/` | `ci.yml` (build and test the engine), `action-test.yml` (runs the action on fixture pages), both path-filtered to `service/`, `probes/`, `schema/`, `action*` and themselves; `web.yml` (the viewer: lint, types, tests, build, then the action on the built viewer at `fail-on: AAA`), path-filtered to `web/`, `schema/` and itself. Actions are pinned by SHA; keep it that way. |
 | `.github/dependabot.yml` | Weekly updates for Maven, npm (`/web`) and the pinned actions. |
 | `reports/`, `research_notes/` | Research input. Not built, not shipped. |
@@ -47,7 +50,7 @@ can change and review without touching Java, and which the viewer could read too
 | `probes.<name>` | One probe's Java side: calling its JS, measuring, its result types and enums | `probes.contrast.*`, `probes.axe.*` |
 | `colour` | Colour types and arithmetic with no WCAG text rules: sRGB curve, OKLCH, luminance, ratio | `Rgba`, `Oklch`, `Srgb`, `Contrast` |
 | `fixes` | Turning a failure into a computed fix | `ColourFix` |
-| `summary` | Reading a results folder of per-page reports and rendering the Markdown job summary; which findings fail a job | `ResultsFolder`, `MarkdownSummary`, `FailOn` |
+| `summary` | Reading a results folder of per-page reports and rendering the Markdown job summary; which findings fail a job; reading `probe-decisions.json` and applying it (a finding's key and fingerprint, as the viewer computes them) | `ResultsFolder`, `MarkdownSummary`, `FailOn`, `DecisionsFile`, `FindingKey`, `PageDecisions` |
 | `audit` | Classifying measurements into failed / needs a human / exempt / not tested, verifying fixes, fix groups ("what to fix first"), rule explanations (`about`) and WCAG coverage from `content/`, and the report JSON shape. `PageAudit` runs everything on one page | `PageAudit`, `ContrastAudit`, `AxeAudit`, `FixGroups`, `RuleContent`, `CoverageMap`, `AuditReport` |
 
 Resources: `service/src/main/resources/` holds `application.properties` (settings such as
@@ -114,6 +117,11 @@ Rules:
 - **Something the viewer shows:** wording in `web/src/lib/words.ts`, logic in `web/src/lib/`
   with a Vitest test, the component in `web/src/components/`. Text colours at least 7:1; the
   viewer's own Probe run in `web.yml` fails otherwise.
+- **Anything about decisions:** the rules live twice, in `summary.PageDecisions` (Java) and
+  `web/src/lib/decisions.ts` (`pageDecisions`), and must stay the same: same page only, same
+  fingerprint only, only false-positive / not-applicable dismiss a failure, nothing hidden. A
+  change to the key, the fingerprint or the file shape goes into the shared files under
+  `schema/` first, so both test suites hold both sides to it.
 - **A setting:** `application.properties` with a `probe.` prefix, read with `@Value`.
 
 ## Commands (from `service/`, with `JAVA_HOME` pointing at JDK 25)

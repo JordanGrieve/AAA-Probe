@@ -25,8 +25,8 @@ Node 22 or newer, from this folder:
 | Unit tests (Vitest) | `npm test` |
 | Browser tests (Playwright, on the build) | `npm run build`, then `npx playwright install chromium` once, then `npm run test:e2e` |
 
-`npm run types` generates `src/generated/report.ts` from `../schema/report.schema.json`
-(json-schema-to-typescript). It runs before `dev`, `build` and `typecheck`, and the output is not
+`npm run types` generates `src/generated/report.ts` from `../schema/report.schema.json`, and
+`src/generated/decisions.ts` from `../schema/decisions.schema.json` (json-schema-to-typescript). It runs before `dev`, `build` and `typecheck`, and the output is not
 committed, so a schema change the viewer doesn't follow fails the type check.
 
 ## Opening reports
@@ -56,9 +56,42 @@ For the chosen page:
   (Failed, Needs a human, Not tested), and **What to fix first**: each fix group in the engine's
   order, with before and after colour samples and the measured ratios for contrast, or axe-core's
   rule, description and link for axe groups. Groups with no shared colour say why.
-- **Findings:** Failed, Needs a human and Not tested (plus exempt text), each with the problem,
-  the measured evidence, the fixes with **Copy CSS**, the selector with **Copy selector**, and a
-  crop of the screenshot with the element outlined.
+- **Findings:** three tabs of equal weight, Failed, Needs a human and Not tested (WAI-ARIA tabs:
+  one tab stop, arrow keys, Home and End), with exempt text listed under them. Filters: WCAG
+  level (up to A, up to AA, or all), who usually fixes it (`about.owners`), rule and check
+  (contrast or axe-core). Each row has the plain-language problem, who it affects, the evidence,
+  the selector and a crop of the screenshot with the element outlined. Not tested is grouped by
+  reason, each reason explained once.
+- **Finding detail:** opened from a row's Details link, or directly with
+  `#finding-<key>` (`lib/finding-key.ts`). Focus moves to its heading. Contrast: ink, ground,
+  ratio, required ratios, the verified fixes with swatches and **Copy CSS**. Needs a human: why
+  automation couldn't decide, worst and best ratios, what a person should look at. axe-core: its
+  messages, the HTML as text, a link to its rule page. **Copy as GitHub issue** and **Copy as
+  Markdown** (`lib/markdown.ts`, which escapes everything taken from the page). The component
+  takes an `actions` prop, rendered after the evidence, for controls such as recording a decision.
+- **Coverage:** every WCAG 2.2 criterion at the audited levels from `report.coverage`, led by
+  "Automated checks looked at N of M WCAG 2.2 criteria at least in part. The other K need a
+  person." Filters by status and level.
+- **Print or save as PDF:** a print stylesheet lays the report out as a document: every tab's
+  findings in turn whatever is showing on screen, crops, the full coverage table, no controls,
+  link addresses printed, each sheet headed with the page's URL and footed with the scan date
+  and sheet number (CSS `@page` margin boxes, `lib/print.ts`).
+
+The tab, the filters and the open finding live in the address
+(`?tab=needs-human&level=AA&owner=design&rule=image-alt&probe=axe&cstatus=not-checked&clevel=A#finding-<key>`,
+`lib/url-state.ts`), so a filtered view or one finding can be shared as a link.
+
+- **Your decisions:** each failed and needs-a-human finding has a "Record a decision" form: a
+  decision (false positive or not applicable for a failure; meets, doesn't meet or not
+  applicable for a needs-a-human item), a required note and an optional name. Decisions are kept
+  in this browser's localStorage, per page URL, until you download them as
+  `probe-decisions.json` (the "Your decisions" panel). Open that file with the reports, or on its
+  own after them, to see and change the decisions already made; a renamed download such as
+  `probe-decisions (1).json` is recognised too. Beside the counts: how many needs-a-human items
+  are decided and open, and how many failures your decisions dismissed (still counted in Failed
+  and still listed). A decision whose element changed is flagged "Re-check", and decisions
+  matching nothing on the page are listed as "No longer found". The rules match the GitHub
+  Action's (`../README.md`, Decisions).
 
 The colour samples are drawn on a canvas, so they are pictures, not page text: the "now" sample
 is low contrast on purpose. Their colours and ratios are always written beside them.
@@ -70,9 +103,13 @@ No score, no badge, no percentage, never "compliant" or "passes" (HANDOFF §10).
 
 ```
 src/app/            pages: / and /example/, /example/<name>/
-src/components/     Viewer (state), OpenPanel, ReportView (overview), Findings, Swatch, Crop, CopyButton
+src/components/     Viewer (state), OpenPanel, ReportView (overview), Findings (tabs, filters),
+                    FindingDetail, Coverage, Swatch, Crop, CopyButton, useAddress (the URL as state),
+                    DecisionControl (one finding's decision), DecisionsPanel (counts, download)
 src/lib/            plain logic, unit tested: report (parse and version check), files (pairing
-                    files into pages, zips), derive (counts, fix group display), crop, words
+                    files into pages, zips), derive (counts, fix group display), crop, words,
+                    finding-key, findings (list and filters), url-state, markdown, coverage, print,
+                    decisions (read, merge, write, apply), decision-store (shared state)
 src/generated/      types from the schema (generated, not committed)
 fixtures/           the engine's example reports (written by ReportSchemaTest)
 tests/unit/         Vitest
@@ -91,4 +128,9 @@ Playwright.
 
 `.github/workflows/web.yml` runs on changes to `web/`, `schema/` or itself: install, lint, type
 check, unit tests, build, browser tests, then serves `out/` and runs the Probe Action from the
-same commit on the start page and every example page at `fail-on: AAA`.
+same commit at `fail-on: AAA` on the start page, every example page, each tab, filtered views,
+the coverage table one status at a time, and a finding detail of each kind.
+
+Browser tests that install or use Playwright's Chromium locally: set `PLAYWRIGHT_BROWSERS_PATH`
+to a folder of your own first, so the Node Playwright doesn't replace the Chromium the Java
+engine uses in the default folder.

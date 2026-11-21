@@ -45,7 +45,8 @@ export function OpenPanel({ onFiles, onExample, onError }: Props) {
       <h2 id="open-heading">Open a report</h2>
       <p>
         Open a Probe report (<code>.json</code>) together with the screenshot it names (<code>.jpg</code>), a folder of
-        them, or the <code>.zip</code> the GitHub Action uploads. Everything is read here in your browser: nothing is
+        them, or the <code>.zip</code> the GitHub Action uploads. Add your <code>probe-decisions.json</code>, with the
+        reports or on its own, to see the decisions already made. Everything is read here in your browser: nothing is
         uploaded.
       </p>
       <div

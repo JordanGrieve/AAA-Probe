@@ -1,5 +1,57 @@
 import { describe, expect, it } from "vitest";
-import { describeColour, formatRatio, formatScanDate } from "@/lib/words";
+import {
+  NOT_TESTED_REASONS,
+  describeColour,
+  formatRatio,
+  formatScanDate,
+  humanLookAt,
+  levelLimitLabel,
+  notTestedReason,
+  ownersWords,
+} from "@/lib/words";
+import { fixtureJson } from "../fixtures";
+import { bannedWordsIn } from "../wording";
+
+describe("ownersWords", () => {
+  it("lists owners in a sentence", () => {
+    expect(ownersWords(["design"])).toBe("Design");
+    expect(ownersWords(["development", "content"])).toBe("Development and content");
+    expect(ownersWords(["design", "development", "content"])).toBe("Design, development and content");
+    expect(ownersWords([])).toBe("");
+  });
+});
+
+describe("not-tested reasons", () => {
+  it("explain visually hidden text as screen-reader text with no contrast to measure", () => {
+    expect(notTestedReason("visually-hidden")).toContain("Screen-reader text");
+    expect(notTestedReason("visually-hidden")).toContain("not drawn on screen, and it has no contrast to measure");
+  });
+
+  it("have a title and an explanation with no verdict words, for every reason", () => {
+    for (const [reason, words] of Object.entries(NOT_TESTED_REASONS)) {
+      expect(words.title, reason).not.toBe("");
+      expect(bannedWordsIn(`${words.title}\n${words.explanation}`, true), reason).toEqual([]);
+    }
+  });
+});
+
+describe("humanLookAt", () => {
+  it("says what a person should look at, for each reason", () => {
+    const [opacity, gradient] = fixtureJson("audit").needsHuman;
+    expect(opacity?.reason).toBe("opacity-group-ground");
+    expect(gradient?.reason).toBe("non-uniform-ground");
+    expect(humanLookAt(opacity!)).toContain("colour picker");
+    expect(humanLookAt(gradient!)).toContain("lightest and darkest");
+  });
+});
+
+describe("levelLimitLabel", () => {
+  it("says the levels included", () => {
+    expect(levelLimitLabel(null)).toBe("All levels (A, AA and AAA)");
+    expect(levelLimitLabel("AA")).toBe("A and AA");
+    expect(levelLimitLabel("A")).toBe("A only");
+  });
+});
 
 describe("formatRatio", () => {
   it("rounds down, never up", () => {

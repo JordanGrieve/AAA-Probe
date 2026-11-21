@@ -15,10 +15,17 @@ export const BANNED_WORDS: { pattern: RegExp; why: string }[] = [
 export const PERCENTAGE = /\d\s*%/;
 
 /**
- * The only sentence allowed to say "accessible": the report's own notice, which says a scan
- * can't show it. Every fixture carries it.
+ * The only text allowed to say "accessible" or give a percentage: the report's own notice, which
+ * says a scan can't show it (every fixture carries it), and WCAG's own words, exactly.
  */
-export const ALLOWED_SENTENCES = ["An automated scan can't show a page is accessible."];
+export const ALLOWED_SENTENCES = [
+  "An automated scan can't show a page is accessible.",
+  // WCAG 2.2's own names for 3.3.8 and 3.3.9, shown in the coverage table: names, not verdicts.
+  "Accessible Authentication (Minimum)",
+  "Accessible Authentication (Enhanced)",
+  // WCAG 1.4.4's own requirement, in the coverage table's note: an amount of zoom, not a score.
+  "zoom text to 200%",
+];
 
 /** Every banned word in `text`, with the line it is on, after removing the allowed sentences. */
 export function bannedWordsIn(text: string, checkPercentages: boolean): string[] {

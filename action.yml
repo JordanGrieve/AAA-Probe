@@ -38,6 +38,15 @@ inputs:
       the upload.
     required: false
     default: probe-reports
+  decisions:
+    description: >-
+      Path, in your repository, to the decisions file the report viewer writes
+      (probe-decisions.json). A failed finding someone marked false-positive or not-applicable
+      no longer fails the job, as long as its element hasn't changed since; it stays listed in
+      the job summary with their note. If the file doesn't exist, every finding counts as
+      found. If it exists but isn't valid, the job fails and says what is wrong.
+    required: false
+    default: probe-decisions.json
 
 outputs:
   pages:
@@ -47,14 +56,22 @@ outputs:
     description: Pages that could not be scanned (load failure or timeout).
     value: ${{ steps.summary.outputs.unscanned }}
   failed:
-    description: Failed findings at any level.
+    description: Failed findings at any level, including those dismissed by your decisions.
     value: ${{ steps.summary.outputs.failed }}
   failing:
-    description: Failed findings at the fail-on level.
+    description: Failed findings at the fail-on level that your decisions don't dismiss. These fail the job.
     value: ${{ steps.summary.outputs.failing }}
+  dismissed:
+    description: >-
+      Failed findings dismissed by a current decision in the decisions file (false-positive or
+      not-applicable), at any level. Still counted in failed and listed in the job summary.
+    value: ${{ steps.summary.outputs.dismissed }}
   needs-human:
     description: Results a person must judge (varying grounds, translucent groups, axe-core's incomplete checks).
     value: ${{ steps.summary.outputs.needs-human }}
+  needs-human-open:
+    description: Needs-a-human results with no current decision in the decisions file.
+    value: ${{ steps.summary.outputs.needs-human-open }}
   not-tested:
     description: Text that was not measured, each with a reason in the report.
     value: ${{ steps.summary.outputs.not-tested }}
@@ -146,19 +163,18 @@ runs:
       run: BROWSERS="$HOME/.probe/ms-playwright" bash "$GITHUB_ACTION_PATH/action/scan.sh"
 
     # Writes the job summary. Its exit code is kept for the last step, so the reports are
-    # uploaded even when the job is about to fail.
+    # uploaded even when the job is about to fail. The decisions file is read from your
+    # repository's checkout (the working folder), and only if it is there.
     - name: Summarise
       id: summary
       shell: bash
       env:
         FAIL_ON: ${{ inputs.fail-on }}
+        DECISIONS: ${{ inputs.decisions }}
         JAVA: ${{ steps.java.outputs.java-home }}/bin/java
         JAR: ${{ steps.build.outputs.jar }}
         RESULTS: ${{ steps.scan.outputs.results }}
-      run: |
-        set +e
-        "$JAVA" -jar "$JAR" summary --fail-on "$FAIL_ON" --github-output "$GITHUB_OUTPUT" "$RESULTS" >> "$GITHUB_STEP_SUMMARY"
-        echo "exit-code=$?" >> "$GITHUB_OUTPUT"
+      run: bash "$GITHUB_ACTION_PATH/action/summarise.sh"
 
     - name: Upload the reports
       if: always() && inputs.artifact-name != '' && steps.scan.outputs.results != ''
@@ -175,10 +191,12 @@ runs:
         FAIL_ON: ${{ inputs.fail-on }}
         UNSCANNED: ${{ steps.summary.outputs.unscanned }}
         FAILING: ${{ steps.summary.outputs.failing }}
+        PROBLEM: ${{ steps.summary.outputs.problem }}
       run: |
         case "$CODE" in
           0) echo "Done. The job summary lists what was measured." ;;
           1) echo "::error title=Probe::$UNSCANNED page(s) could not be scanned. See the job summary."; exit 1 ;;
           4) echo "::error title=Probe::$FAILING failure(s) at fail-on: $FAIL_ON. The job summary lists each one, with a fix where Probe computed one."; exit 1 ;;
+          2) echo "::error title=Probe::The summary refused its input: ${PROBLEM:-see the Summarise step.}"; exit 1 ;;
           *) echo "::error title=Probe::The summary could not be written (exit code ${CODE:-none}). See the Summarise step."; exit 1 ;;
         esac
