@@ -31,7 +31,7 @@ so the JS and its self-test ship with the engine and load from the classpath.
 |---|---|---|
 | `dev.probe` | The Spring Boot entry point only | `ProbeApplication` |
 | `cli` | Argument parsing, exit codes, stdout/stderr, the deadline, subcommands | `ProbeCli`, `SummaryCommand`, `Watchdog` |
-| `browser` | The only code that starts Playwright, and settling a loaded page (scroll reveals, animations) before anything measures it. Its JS sits next to it in `src/main/resources/dev/probe/browser/` | `PageLoader.withPage`, `PageSettler.settle` |
+| `browser` | The only code that starts Playwright, settling a loaded page (scroll reveals, animations) before anything measures it, and the evidence screenshot with element boxes after it is measured. Page work that belongs to no probe. Its JS sits next to it in `src/main/resources/dev/probe/browser/` | `PageLoader.withPage`, `PageSettler.settle`, `PageEvidence.capture` |
 | `probes` | Loading and installing probe JS into a page | `ProbeScripts` |
 | `probes.<name>` | One probe's Java side: calling its JS, measuring, its result types and enums | `probes.contrast.*`, `probes.axe.*` |
 | `colour` | Colour types and arithmetic with no WCAG text rules: sRGB curve, OKLCH, luminance, ratio | `Rgba`, `Oklch`, `Srgb`, `Contrast` |
@@ -53,7 +53,7 @@ cli ──► audit ──► fixes ──────────────�
  │        │                               ▲
  │        ├──► probes.<name> ─────────────┘
  │        │         └──► probes
- │        └──► browser               (PageLoader's constants, PageSettler)
+ │        └──► browser               (PageLoader's constants, PageSettler, PageEvidence)
  └──► browser
 ```
 
@@ -62,6 +62,8 @@ Rules:
   that is not a WCAG rule about text belongs there.
 - `browser` and `probes` import nothing else from `dev.probe`; `probes.<name>` may import
   `probes` and `colour`.
+- `summary` must not import `browser`, so a browser record that ends up in the report is
+  copied into `AuditReport` (`Settled`, `Box`) rather than used directly.
 - Nothing imports `cli`. It is the outermost layer.
 - `summary` reads finished reports; it must not import `browser`, `probes` or `fixes`. That is
   why `AuditReport.Settled` copies `PageSettler.Settled`.

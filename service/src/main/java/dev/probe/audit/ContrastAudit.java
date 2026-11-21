@@ -116,7 +116,8 @@ public class ContrastAudit {
                 exempt,
                 notTested,
                 report.limitations(),
-                null); // PageAudit adds axe-core's results
+                null, // PageAudit adds axe-core's results
+                null); // and the evidence screenshot, when asked for
     }
 
     /** Asks the page itself which scheme it sees, so the report does not just repeat the request. */
@@ -223,7 +224,8 @@ public class ContrastAudit {
                 text.aaa().required(),
                 text.exemption(),
                 fixes,
-                unavailable);
+                unavailable,
+                null); // PageAudit adds the box when a screenshot is taken
     }
 
     private static HumanReview humanReview(TextContrast text, Caution reason) {
@@ -237,7 +239,8 @@ public class ContrastAudit {
                 text.worstRatio(),
                 text.bestRatio(),
                 text.aa().required(),
-                text.aaa().required());
+                text.aaa().required(),
+                null);
     }
 
     /** The jar's version from its manifest; "dev" when running from source (tests, IDE). */

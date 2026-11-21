@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Evidence fixture</title>
+  <style>
+    /* No margins, so every position below is also the element's page coordinate. */
+    html, body { margin: 0; padding: 0; background: #fff; }
+    body { position: relative; height: 2400px; }
+    .block { position: absolute; background: #def; }
+  </style>
+</head>
+<body>
+  <!--
+    Elements at known places for PageEvidenceTest and PageAuditEvidenceTest. Their boxes must
+    come back exactly as placed here: x = left, y = top, in CSS pixels from the top of the page.
+  -->
+  <div id="near" class="block" style="left: 100px; top: 200px; width: 300px; height: 50px"></div>
+
+  <!-- Below the first screen (the viewport is 720px tall). -->
+  <div id="far" class="block" style="left: 40px; top: 2000px; width: 120px; height: 80px"></div>
+
+  <!-- No size: nothing to outline. -->
+  <div id="empty" style="position: absolute; left: 10px; top: 10px; width: 0; height: 0"></div>
+
+  <!--
+    The one contrast failure on this page, also below the first screen: light pink on white
+    (1.6:1). Bold and large, so the strokes are thick enough to hold whole pixels of its colour
+    in the screenshot. Its verified fixes are much darker reds, so a screenshot taken with a fix
+    still applied would not show this pink.
+  -->
+  <p id="ink" style="position: absolute; left: 100px; top: 1200px; margin: 0; color: #ffaaaa; font: bold 96px/1 sans-serif">Pink</p>
+
+  <!-- The one axe failure on this page: an image without alt text (image-alt). -->
+  <img id="noalt" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" style="position: absolute; left: 500px; top: 400px; width: 40px; height: 30px">
+
+  <iframe id="frame" title="Framed content" style="position: absolute; left: 600px; top: 100px; width: 300px; height: 150px; border: 0"
+          srcdoc="<!doctype html><html lang='en'><title>frame</title><div id='inside' style='width: 50px; height: 50px'></div></html>"></iframe>
+</body>
+</html>

@@ -49,7 +49,7 @@ public class AxeAudit {
             for (AxeNode node : rule.nodes()) {
                 findings.add(new RuleFinding(PROBE, rule.id(), criteria, level,
                         node.impact() != null ? node.impact() : rule.impact(),
-                        rule.help(), rule.helpUrl(), node.selector(), node.html(), node.messages()));
+                        rule.help(), rule.helpUrl(), node.selector(), node.html(), node.messages(), null));
             }
         }
         return findings;

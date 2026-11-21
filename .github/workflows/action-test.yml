@@ -119,6 +119,8 @@ jobs:
           expect "case 1 not-tested" "$C1_NOT_TESTED" 1
           expect "case 1 results folder holds its own first page" "$(cat "$C1_RESULTS/page-001.url")" http://127.0.0.1:8000/service/src/test/resources/pages/audit.html
           expect "case 1 report kept" "$(test -s "$C1_RESULTS/page-001.json" && echo yes)" yes
+          expect "case 1 screenshot kept" "$(test -s "$C1_RESULTS/page-001.jpg" && echo yes)" yes
+          expect "case 1 report names its screenshot" "$(grep -c '"file" : "page-001.jpg"' "$C1_RESULTS/page-001.json")" 1
           expect "case 2 outcome" "$C2_OUTCOME" success
           expect "case 2 failed" "$C2_FAILED" 7
           expect "case 2 failing" "$C2_FAILING" 0

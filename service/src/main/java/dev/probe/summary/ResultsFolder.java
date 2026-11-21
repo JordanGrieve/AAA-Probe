@@ -14,14 +14,16 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The folder the GitHub Action fills while it scans, one page at a time. Each page gets four
+ * The folder the GitHub Action fills while it scans, one page at a time. Each page gets these
  * files with the same name and a running number, so they sort in scan order:
  * <pre>
  *   page-001.url    the URL, as the user gave it
  *   page-001.exit   the CLI's exit code
  *   page-001.json   the CLI's stdout: the report (empty if the scan failed)
  *   page-001.err    the CLI's stderr: why it failed, if it did
+ *   page-001.jpg    the evidence screenshot (--screenshot), named in the report; not read here
  * </pre>
+ * Pages are found by their .url file, so the screenshots and any other file are passed over.
  * A separate process per page means a page that hangs is stopped without losing the others.
  * This class is the one place that layout is defined; action.yml only writes it.
  */

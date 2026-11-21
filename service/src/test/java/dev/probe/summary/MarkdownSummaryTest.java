@@ -99,7 +99,7 @@ class MarkdownSummaryTest {
         AuditReport base = report(PAGE, List.of(), List.of(), List.of());
         AuditReport ignored = new AuditReport(base.notice(), base.tool(), base.target(),
                 new AuditReport.Conditions("Chromium 140.0", 1280, 720, "light", false, "load event", 1, null),
-                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe());
+                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe(), base.evidence());
 
         assertThat(render(FailOn.AAA, scanned(ignored))).contains("light colour scheme (requested, but the page did not see it)");
     }
@@ -108,7 +108,7 @@ class MarkdownSummaryTest {
         AuditReport base = report(PAGE, List.of(), List.of(), List.of());
         return new AuditReport(base.notice(), base.tool(), base.target(),
                 new AuditReport.Conditions("Chromium 140.0", 1280, 720, "light", true, "load event, a scroll", 1, settled),
-                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe());
+                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe(), base.evidence());
     }
 
     @Test

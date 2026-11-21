@@ -9,6 +9,8 @@ import java.io.PrintStream;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
@@ -25,6 +27,7 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * The command-line mode of the Probe engine: {@code probe <url>} audits one page and prints
  * the report as JSON on stdout. Errors go to stderr, so stdout is always valid JSON or empty.
+ * {@code --screenshot FILE} also writes the evidence screenshot there, which the report names.
  *
  * <p>{@code @Component} makes Spring create this class at startup. Because it implements
  * {@link CommandLineRunner}, Spring calls {@link #run(String...)} with the program's arguments
@@ -44,7 +47,7 @@ public class ProbeCli implements CommandLineRunner, ExitCodeGenerator {
     /** {@code probe summary} found failures at the --fail-on level. */
     static final int EXIT_FINDINGS = 4;
 
-    static final String USAGE = "Usage: probe <url>   (http, https or file)\n"
+    static final String USAGE = "Usage: probe <url> [--screenshot FILE]   (http, https or file; FILE is written as JPEG)\n"
             + "       probe summary [--fail-on AAA|AA|never] [--github-output FILE] <folder>";
 
     /** file: lets the CLI audit local builds. The hosted scanner will not accept it. */
@@ -115,13 +118,16 @@ public class ProbeCli implements CommandLineRunner, ExitCodeGenerator {
         if (args.length > 0 && args[0].equals(SummaryCommand.NAME)) {
             return summary.execute(List.of(args).subList(1, args.length), out, err);
         }
-        if (args.length != 1) {
+        Optional<AuditArgs> parsed = AuditArgs.parse(args, err);
+        if (parsed.isEmpty()) {
             err.println(USAGE);
             return EXIT_USAGE;
         }
-        Optional<URI> url = parseUrl(args[0]);
+        String rawUrl = parsed.get().url();
+        Path screenshot = parsed.get().screenshot();
+        Optional<URI> url = parseUrl(rawUrl);
         if (url.isEmpty()) {
-            err.println("Not an http, https or file URL: " + args[0]);
+            err.println("Not an http, https or file URL: " + rawUrl);
             err.println(USAGE);
             return EXIT_USAGE;
         }
@@ -130,7 +136,7 @@ public class ProbeCli implements CommandLineRunner, ExitCodeGenerator {
         // The watchdog is declared before the try so the catch can still ask it whether it fired.
         Watchdog watchdog = new Watchdog(timeout, () -> onTimeout.accept(err));
         try (watchdog) {
-            report = pageLoader.withPage(url.get(), page -> audit.run(page, url.get()));
+            report = pageLoader.withPage(url.get(), page -> audit.run(page, url.get(), screenshot));
         } catch (PlaywrightException e) {
             if (watchdog.expired()) {
                 // Killing the browser at the deadline makes Playwright throw here, racing the
@@ -138,7 +144,7 @@ public class ProbeCli implements CommandLineRunner, ExitCodeGenerator {
                 // watchdog has already said so on stderr.
                 return EXIT_TIMEOUT;
             }
-            err.println("Could not load " + args[0] + ": " + cause(e.getMessage()));
+            err.println("Could not load " + rawUrl + ": " + cause(e.getMessage()));
             return EXIT_LOAD_FAILED;
         }
         out.println(json.writerWithDefaultPrettyPrinter().writeValueAsString(report));
@@ -186,6 +192,47 @@ public class ProbeCli implements CommandLineRunner, ExitCodeGenerator {
             return Optional.of(uri);
         } catch (URISyntaxException e) {
             return Optional.empty();
+        }
+    }
+
+    /**
+     * The arguments of a single-page audit: one URL, and optionally where to write the evidence
+     * screenshot. Options may come before or after the URL.
+     *
+     * @param screenshot the JPEG to write, or null for no screenshot
+     */
+    record AuditArgs(String url, Path screenshot) {
+
+        static final String SCREENSHOT = "--screenshot";
+
+        /** Empty, after saying what is wrong where the usage line alone would not, on a bad call. */
+        static Optional<AuditArgs> parse(String[] args, PrintStream err) {
+            String url = null;
+            Path screenshot = null;
+            for (int i = 0; i < args.length; i++) {
+                String arg = args[i];
+                if (arg.equals(SCREENSHOT)) {
+                    if (screenshot != null) {
+                        err.println(SCREENSHOT + " was given twice");
+                        return Optional.empty();
+                    }
+                    if (i + 1 >= args.length || args[i + 1].isBlank() || args[i + 1].startsWith("--")) {
+                        err.println(SCREENSHOT + " needs a file name");
+                        return Optional.empty();
+                    }
+                    screenshot = Path.of(args[++i]);
+                    if (Files.isDirectory(screenshot)) {
+                        err.println(SCREENSHOT + " needs a file, not a folder: " + screenshot);
+                        return Optional.empty();
+                    }
+                } else if (arg.startsWith("--") || url != null) {
+                    err.println("Unexpected argument: " + arg);
+                    return Optional.empty();
+                } else {
+                    url = arg;
+                }
+            }
+            return url == null ? Optional.empty() : Optional.of(new AuditArgs(url, screenshot));
         }
     }
 
