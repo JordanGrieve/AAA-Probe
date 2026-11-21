@@ -31,7 +31,8 @@ so the JS and its self-test ship with the engine and load from the classpath.
 | `browser` | The only code that starts Playwright | `PageLoader.withPage` |
 | `probes` | Loading and installing probe JS into a page | `ProbeScripts` |
 | `probes.<name>` | One probe's Java side: calling its JS, measuring, its result types and enums | `probes.contrast.*` |
-| `fixes` | Turning a failure into a computed fix (colour maths) | `ColourFix`, `Oklch` |
+| `colour` | Colour types and arithmetic with no WCAG text rules: sRGB curve, OKLCH, luminance, ratio | `Rgba`, `Oklch`, `Srgb`, `Contrast` |
+| `fixes` | Turning a failure into a computed fix | `ColourFix` |
 | `audit` | Classifying measurements into failed / needs a human / exempt / not tested, verifying fixes, and the report JSON shape | `ContrastAudit`, `AuditReport` |
 
 Resources: `service/src/main/resources/` holds `application.properties` (settings such as
@@ -42,21 +43,23 @@ Resources: `service/src/main/resources/` holds `application.properties` (setting
 Allowed today (arrows mean "may import"):
 
 ```
-cli ──► audit ──► fixes ──► probes.<name>   (only for its colour types)
- │        │                    │
- │        ├──► probes.<name> ──┴──► probes
+cli ──► audit ──► fixes ──────────────► colour
+ │        │                               ▲
+ │        ├──► probes.<name> ─────────────┘
+ │        │         └──► probes
  │        └──► browser               (only for PageLoader's constants)
  └──► browser
 ```
 
 Rules:
-- `browser`, `probes` and `probes.<name>` import nothing else from `dev.probe` (except
-  `probes.<name>` → `probes`). Keep them at the bottom.
+- `colour` imports nothing from `dev.probe`. It is the bottom layer: anything about colours
+  that is not a WCAG rule about text belongs there.
+- `browser` and `probes` import nothing else from `dev.probe`; `probes.<name>` may import
+  `probes` and `colour`.
 - Nothing imports `cli`. It is the outermost layer.
 - `audit` is the only package that combines probes, fixes and the browser.
-- Do not add new `fixes → probes.<name>` imports beyond the colour types (`InkReport.Rgba`);
-  the audit already flagged that dependency. A shared `dev.probe.colour` package is the
-  proposed fix, not yet decided.
+- `fixes` must not import `probes.<name>`. If a fix needs something a probe has, it is
+  probably colour maths: move it down into `colour`.
 - No cycles. If two packages need the same type, move it down, don't import upward.
 
 ## Tests (`service/src/test/`)

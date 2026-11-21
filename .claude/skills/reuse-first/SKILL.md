@@ -14,7 +14,7 @@ Search by the domain noun, not by the name you were going to give it:
 
 ```
 rg -n -i "luminance|ratio|contrast"   service/src probes
-rg -n -i "oklch|srgb|linear|hex"      service/src probes
+rg -n -i "oklch|srgb|linear|hex|0x[0-9a-f]{6}|>> 16" service/src probes
 rg -n -i "selector|evaluate|Symbol.for" service/src probes
 rg -n "static .*\("                    service/src/main/java   # every static helper
 ```
@@ -30,19 +30,19 @@ Don't copy it.
 
 | Need | Use | Where |
 |---|---|---|
-| WCAG contrast ratio of two luminances (unrounded) | `ContrastMath.ratio` | `probes/contrast/ContrastMath.java` |
-| Relative luminance of an sRGB int | `ContrastMath.luminance` | same |
-| Luminance of translucent ink over a ground | `ContrastMath.compositeLuminance(Rgba, int)` | same |
-| Large-text test, AA / AAA thresholds | `isLargeText`, `requiredAa`, `requiredAaa` (package-private) | same |
+| WCAG contrast ratio of two luminances (unrounded) | `Contrast.ratio` | `colour/Contrast.java` |
+| Relative luminance of an sRGB int | `Contrast.luminance` | same |
+| Luminance of translucent ink over a ground | `Contrast.compositeLuminance(Rgba, int)` | same |
+| sRGB curve, either direction (0 to 1) | `Srgb.toLinear`, `Srgb.toEncoded` | `colour/Srgb.java` |
+| An opaque colour from an int, and back | `Rgba.opaque(int)`, `.rgb()`; `.withAlpha(a)` | `colour/Rgba.java` |
+| `#rrggbb` / `#rrggbbaa` text | `Rgba.hex()` | same |
+| sRGB ↔ OKLCH | `Oklch.fromRgb(int)`, `oklch.toRgb()` (gamut-mapped) | `colour/Oklch.java` |
+| Large-text test, AA / AAA thresholds | `isLargeText`, `requiredAa`, `requiredAaa` (package-private) | `probes/contrast/ContrastMath.java` |
 | Met / not met for a level | `ContrastReport.Requirement.of(required, worstRatio)` | `probes/contrast/ContrastReport.java` |
-| An opaque colour from an int | `InkReport.Rgba.opaque(int)`; `.rgb()` back to an int | `probes/contrast/InkReport.java` |
-| `#rrggbb` / `#rrggbbaa` text | `ContrastAudit.hex(Rgba)` (package-private) | `audit/ContrastAudit.java` |
-| sRGB ↔ OKLCH | `Oklch.fromRgb`, then its instance methods | `fixes/Oklch.java` |
 | Closest colour meeting a ratio, same hue | `ColourFix.closestMeeting(ink, alpha, ground, required)` | `fixes/ColourFix.java` |
 
-Known duplicate: `Oklch.toLinear` and `ContrastMath.linear` both do the sRGB transfer
-function. Don't add a third; if you touch either, merge them (the audit proposed a
-`dev.probe.colour` package for this).
+The sRGB curve exists once, in `Srgb`, and `SrgbTest` checks that its two directions agree.
+Don't write `0.04045` or `2.4` anywhere else.
 
 ### Browser and probe calls (Java)
 

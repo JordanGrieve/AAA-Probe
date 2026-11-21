@@ -21,7 +21,7 @@ All commands run from `service/` with `JAVA_HOME` set to JDK 25.
 |---|---|---|
 | Typecheck (`compile test-compile`) | Passes. The only warnings come from Maven's own `sun.misc.Unsafe` use, not from the code. | Passes. |
 | Lint | **Not configured** (a finding in itself) | javac `-Xlint:all -Werror`: **0 warnings**, and any new warning fails the build |
-| Tests (`test`) | 107 run, 0 failures | **113 run, 0 failures** |
+| Tests (`test`) | 107 run, 0 failures | **122 run, 0 failures** |
 | Build (`clean verify`) | Succeeds in about 13s; the jar is 220 MB | Succeeds in about 23s; the jar is 220 MB |
 
 - **Why the build is slower:** the new `ProbeTimeoutTest` starts a child JVM and waits out a 5s deadline.
@@ -50,6 +50,7 @@ Nits fixed:
 | `PageLoader.load` and `LoadedPage` were dead code. `ProbeScripts.load` was wider than it needed to be. | `7d122a2` |
 | The Maven wrapper didn't check the distribution's checksum. SHA-256 is now pinned; a tampered value was tried and refused. | `3faa904` |
 | The self-test comment claimed the CLI and service run the self-test. | `8043dae` |
+| Colour arithmetic was duplicated (two copies of the sRGB curve, two hex formatters), and `fixes` imported `probes.contrast` only for colour types. It now lives in a new `dev.probe.colour` package that imports nothing else from the project. Done after Jordan approved it. | `13a7f09` |
 
 **Red checks:** I broke the thing each new test guards and watched the test fail before trusting it:
 - #1: timeout
@@ -67,7 +68,6 @@ Nits fixed:
 | **"Hidden" text is counted as Not tested.** Text hidden with `display:none` etc. is listed with reason `hidden`, which adds noise. | Nit (needs a decision) | **Jordan decides:** keep listing it (honest, but noisy), or count it without listing. |
 | **No SSRF guard; `file://` is accepted.** | Important for the hosted scanner, n/a for the CLI | The CLI deliberately takes `file://` for local pages. HANDOFF §9's rules (block private ranges, re-check after redirects, no `file://`) must be built into the hosted scanner before it takes outside URLs. |
 | **The probe is installed in the page's own JS world under a `Symbol.for` global**, so a hostile page could tamper with it. | Important before hosting | Needs Playwright isolated worlds or a fresh-context design. That's an architecture change, not a minimum fix. |
-| **Colour arithmetic is duplicated.** `Oklch.toLinear` duplicates `ContrastMath.linear`, and `fixes` imports `probes.contrast` only for colour types. | Nit (design) | Proposal: a `dev.probe.colour` package. It's a refactor of working code, so it needs Jordan's go-ahead. |
 | **Three full measure passes per audit** (measure, then one verification per level) | Nit (performance) | Correct but slow on long pages. Merging the AA and AAA verification passes is possible; do it once performance matters. |
 | **The jar is 220 MB**, about 205 MB of it Playwright's driver bundle. | Nit | Matters for the Cloud Run image. Deal with it during containerisation (slim driver, or a Playwright base image). |
 | **The app starts as CLI-only.** It has no profile for the future API. | Nit | Belongs to the hosted-scanner step. |
