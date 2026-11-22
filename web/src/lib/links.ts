@@ -21,3 +21,12 @@ export function scanHref(id: string): string {
 export function permalinkHref(id: string): string {
   return `${PERMALINK_PATH}?id=${encodeURIComponent(id)}`;
 }
+
+/** The GitHub Action at the version the README's example uses: the landing page shows it to copy. */
+export const ACTION_USES = "JordanGrieve/AAA-Probe@v0.2.0";
+
+/** The step the landing page shows to copy, as it goes in a workflow's steps. */
+export const ACTION_SNIPPET = `- uses: ${ACTION_USES}
+  with:
+    urls: |
+      http://localhost:3000/`;

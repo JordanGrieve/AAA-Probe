@@ -16,7 +16,7 @@ focus scrolls to clear of it (2.4.11, 2.4.12); on narrower or shorter windows it
 
 | Address | What |
 |---|---|
-| `/` | The landing page (milestone H1): the scan box beside a small dashboard of an example report (its donut, failures by level and top fix, from the example with the most kinds of result), what Probe measures, what it can't tell you (the notice and the coverage numbers), and the ways to use it. |
+| `/` | The landing page (milestone H1, `components/LandingSections.tsx`): the scan box beside a small dashboard of an example report (its donut, failures by level and top fix, from the example with the most kinds of result); what Probe measures, three rows each beside a real picture from that report (the crop of its narrowest contrast failure, the now and fix tiles of its first failure with an AA and an AAA fix, the donut); what it can't tell you (the notice, one bar of every criterion and the counts, the not-checked count largest); the ways to use it, each with a button and the Action's step to copy; questions; and a second scan box at the end (ids prefixed `scan-again`, form named "Scan your page"). |
 | `/view/` | The report viewer: open a report, a folder or the Action's `.zip`. |
 | `/example/`, `/example/<name>/` | The viewer with the bundled example reports open. |
 | `/scan/?id=<id>` | A hosted scan's progress, then its report (milestone H2). |
