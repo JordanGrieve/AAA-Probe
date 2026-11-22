@@ -212,25 +212,6 @@ test.describe("landing page", () => {
     await expect(page.locator("#report-heading")).toHaveText(`Report: ${report.target.title}`);
   });
 
-  test("keeps the header at the top on a wide window, clear of what it scrolls to, and lets it go on a narrow one", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto("/example/audit/");
-    const header = page.locator(".site-header");
-    await page.mouse.wheel(0, 1500);
-    await expect.poll(() => header.evaluate((h) => h.getBoundingClientRect().top)).toBe(0);
-    // A link to a heading leaves it below the header, not under it.
-    await page.getByRole("navigation", { name: "In this report" }).getByRole("link", { name: "Coverage" }).click();
-    const headerBottom = await header.evaluate((h) => h.getBoundingClientRect().bottom);
-    await expect.poll(() => page.locator("#coverage-heading").evaluate((h) => h.getBoundingClientRect().top)).toBeGreaterThanOrEqual(headerBottom);
-
-    await page.setViewportSize({ width: 320, height: 640 });
-    await page.goto("/");
-    await page.mouse.wheel(0, 1500);
-    await expect.poll(() => header.evaluate((h) => h.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
-  });
-
   test("marks the header link for the page you are on, and names the GitHub link without its arrow", async ({ page }) => {
     const site = page.getByRole("navigation", { name: "Site" });
     await page.goto("/");

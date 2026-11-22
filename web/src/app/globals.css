@@ -557,13 +557,15 @@ input[type="file"]::file-selector-button {
   border-bottom: 1px solid var(--color-line);
 }
 
-/* The header stays at the top on windows wide and tall enough to spare it. On a narrow or short
-   window (320px, or 400% zoom) it scrolls away, so it never covers much of the page (1.4.10).
-   Where it sticks, the page keeps its height clear when it scrolls to a link or a focused
-   control, so nothing focused is hidden under it (2.4.11, 2.4.12). */
-@media (min-width: 56rem) and (min-height: 32rem) {
+/* The header sticks to the top, sliding away as the page scrolls down and back as soon as it
+   scrolls up (components/HeaderScroll.tsx sets data-header on <html>). On a short window
+   (a phone on its side, or 400% zoom) it scrolls away with the page instead, so it never covers
+   much of it (1.4.10). Where it sticks, the page keeps its height clear when it scrolls to a
+   link or a focused control (--header-now, measured), so nothing focused is hidden under it
+   (2.4.11, 2.4.12); focus inside the header brings it back. */
+@media (min-height: 25rem) {
   html {
-    scroll-padding-top: calc(var(--header-h) + var(--space-4));
+    scroll-padding-top: calc(var(--header-now, var(--header-h)) + var(--space-4));
   }
 
   .site-header {
@@ -571,8 +573,19 @@ input[type="file"]::file-selector-button {
     top: 0;
     z-index: 20;
     box-shadow: var(--shadow-sm);
+    transition: top 0.25s ease;
   }
 
+  /* Slid away by sticking it just above the window, not by a transform: a transform on the
+     header would make it the box the mobile menu's panel (position: fixed inside it) is placed
+     in, and the panel, waiting off to the right, would make the page scroll sideways. */
+  html[data-header="hidden"] .site-header {
+    top: calc(-1 * var(--header-now, var(--header-h)) - 4px);
+    box-shadow: none;
+  }
+}
+
+@media (min-width: 56rem) {
   .site-header-inner {
     min-height: var(--header-h);
   }
@@ -1999,11 +2012,17 @@ a.side-link:visited {
   }
 }
 
-/* Below the sticky site header, where it sticks. */
-@media (min-width: 64rem) and (min-height: 32rem) {
+/* Below the sticky site header while it shows; up to the top while it is slid away. */
+@media (min-width: 64rem) and (min-height: 25rem) {
   .report-side {
-    top: calc(var(--header-h) + var(--space-4));
-    max-height: calc(100vh - var(--header-h) - 2 * var(--space-4));
+    top: calc(var(--header-now, var(--header-h)) + var(--space-4));
+    max-height: calc(100vh - var(--header-now, var(--header-h)) - 2 * var(--space-4));
+    transition: top 0.25s ease;
+  }
+
+  html[data-header="hidden"] .report-side {
+    top: var(--space-4);
+    max-height: calc(100vh - 2 * var(--space-4));
   }
 }
 

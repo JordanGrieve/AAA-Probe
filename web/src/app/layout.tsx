@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Sora } from "next/font/google";
 import Link from "next/link";
 import { BrandMark } from "@/components/BrandMark";
+import { HeaderScroll } from "@/components/HeaderScroll";
 import { SiteNav } from "@/components/SiteNav";
 import { scanApiBase } from "@/lib/scan-api";
 import "./globals.css";
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <SiteNav scanOn={scanOn} />
           </div>
         </header>
+        <HeaderScroll />
         <main id="main" tabIndex={-1}>
           {children}
         </main>
