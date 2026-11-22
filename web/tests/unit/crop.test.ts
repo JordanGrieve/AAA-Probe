@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CROP_MAX_HEIGHT, CROP_MAX_WIDTH, CROP_MAX_ZOOM, CROP_MIN_WIDTH, CROP_PADDING, cropFor, cropLayout } from "@/lib/crop";
+import { CROP_MAX_HEIGHT, CROP_MAX_ZOOM, CROP_MIN_WIDTH, CROP_PADDING, cropFor, cropLayout } from "@/lib/crop";
 import { fixtureJson } from "../fixtures";
 
 const image = { width: 1280, height: 720 };
@@ -40,14 +40,20 @@ describe("cropFor", () => {
     });
   });
 
-  it("shows the start of a box wider than the most shown, so its text stays readable", () => {
+  it("shows the whole of a box as wide as the page, so nothing of it is cut off", () => {
     // The audit fixture's first paragraph: the full width of the page, 24px tall.
     const paragraph = fixtureJson("audit").failed[0]!.box!;
     expect(paragraph).toEqual({ x: 16, y: 16, width: 1248, height: 24 });
     const crop = cropFor(paragraph, image);
-    expect(crop?.view).toEqual({ x: 0, y: 0, width: CROP_MAX_WIDTH, height: 16 + 24 + CROP_PADDING });
-    expect(crop?.outline).toEqual({ x: 16, y: 16, width: CROP_MAX_WIDTH - 16, height: 24 });
-    expect(crop?.trimmed).toBe(true);
+    expect(crop?.view).toEqual({ x: 0, y: 0, width: image.width, height: 16 + 24 + CROP_PADDING });
+    expect(crop?.outline).toEqual(paragraph);
+    expect(crop?.trimmed).toBe(false);
+  });
+
+  it("centres the crop on a wide box that doesn't fill the page", () => {
+    const crop = cropFor({ x: 300, y: 200, width: 900, height: 30 }, image);
+    expect(crop?.view).toEqual({ x: 300 - CROP_PADDING, y: 200 - CROP_PADDING, width: 900 + 2 * CROP_PADDING, height: 30 + 2 * CROP_PADDING });
+    expect(crop?.trimmed).toBe(false);
   });
 
   it("enlarges a small crop, up to the most zoom, and never shrinks a large one", () => {

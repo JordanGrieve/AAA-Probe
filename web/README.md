@@ -150,8 +150,10 @@ For the chosen page:
   again** for a hosted scan), the report's notice, and its own navigation
   (`components/ReportNav.tsx`): Overview, What to fix first, Failed, Needs a human and Not
   tested with their counts (the three also choose that tab), Coverage, then Scan another page
-  and Open a report file. A sticky sidebar from 64rem wide; above the report on narrower
-  windows, so nothing scrolls sideways at 320px. Not printed.
+  and Open a report file. The link for the part of the report on screen is marked
+  (`aria-current="location"`, `lib/sections.ts`); in the findings, the open tab's. A sticky
+  sidebar from 64rem wide; above the report on narrower windows as tiles in even columns (one
+  at 320px), so nothing scrolls sideways. Not printed.
 - **At a glance:** the overview leads with five chart cards, drawn from the report alone
   (`lib/charts.ts`, `components/Dashboard.tsx`): what was measured (Failed, Needs a human and
   Not tested as a donut with the total in the middle: counts only, never a share), failures by level (each failure once, at the lowest level it falls
@@ -182,7 +184,8 @@ For the chosen page:
   "white (#ffffff) at opacity 0.49, about half see-through" (opacity as CSS writes it, never a
   percentage). Markdown and headlines next to CSS keep the developer form (`colourCode`).
 - **Crops** show a small element enlarged (up to three times, `lib/crop.ts`), and a wide one
-  from its start, so the outlined element can be seen.
+  whole, drawn smaller (its text and colours are written out above), so the outlined element
+  can be seen and none of it is cut off. Only a tall element shows its top part alone.
 - **Colour samples** draw the finding's own text at its own size (up to 30px) in each pair of
   colours, the "now" sample and each verified fix side by side with their ratios.
 - **Finding detail:** opened from a row's Details link, or directly with

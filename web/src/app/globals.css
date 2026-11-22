@@ -1173,12 +1173,14 @@ a.brand:visited {
   color: var(--color-muted);
 }
 
+/* On narrow windows the links sit above the report as tiles in even columns (one column at
+   320px), each with its count at its right edge, rather than wrapping as one run of words. */
 .side-list {
   list-style: none;
   padding: 0;
   margin: 0 0 var(--space-2);
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
   gap: var(--space-1) var(--space-2);
 }
 
@@ -1204,8 +1206,9 @@ a.side-link:visited {
   text-decoration: underline;
 }
 
-/* The chosen findings tab: a thick indigo edge and bold text, as well as the soft ground. */
-.side-link[aria-current="true"] {
+/* The part of the report on screen: a thick indigo edge and bold text, as well as the soft
+   ground, so it isn't shown by colour alone. */
+.side-link[aria-current="location"] {
   background: var(--color-accent-soft);
   box-shadow: inset 4px 0 0 var(--color-accent);
   font-weight: var(--weight-heavy);
@@ -1438,19 +1441,24 @@ a.side-link:visited {
   padding: 0;
 }
 
-/* Label, bar, number: one row each; the label goes above the bar on narrow cards. */
+/* The label on its own line, then the bar across the card's whole width with its number at
+   the end: the cards sit three abreast, and a label column beside the bar left it stubby. */
 .bar-row {
   display: grid;
-  grid-template-columns: minmax(6.5rem, 9rem) minmax(3rem, 1fr) minmax(2rem, auto);
+  grid-template-columns: minmax(0, 1fr) minmax(2rem, auto);
   gap: var(--space-1) var(--space-3);
   align-items: center;
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
   font-weight: var(--weight-medium);
+}
+
+.bar-row .bar-label {
+  grid-column: 1 / -1;
 }
 
 .bar-track {
   display: block;
-  height: 0.85rem;
+  height: 1rem;
   background: var(--color-sunken);
   border: 1px solid var(--color-control);
   border-radius: var(--radius-pill);
@@ -2361,14 +2369,6 @@ a.side-link:visited {
 
   .scan-card {
     padding: var(--space-4);
-  }
-
-  .bar-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .bar-row .bar-label {
-    grid-column: 1 / -1;
   }
 
   .preview-fix {

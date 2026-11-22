@@ -247,7 +247,7 @@ test.describe("example report", () => {
       expect(image).not.toBeNull();
       expect(outline).not.toBeNull();
       // The whole screenshot is laid out scaled; the outline must sit on the box at that scale,
-      // cut where the crop ends (lib/crop.ts: a box wider than the crop shows its start).
+      // cut only where the crop ends (lib/crop.ts: a tall box shows its top part).
       const scale = image!.width / evidence!.width;
       const expected = cropFor(box, evidence!)!.outline;
       expect(expected.x).toBe(box!.x);
@@ -294,10 +294,16 @@ test.describe("example report", () => {
       "Scan another page",
       "Open a report file",
     ]);
+    // At the top, the overview is the part on screen: the findings' open tab isn't marked.
+    const marked = nav.locator("[aria-current]");
+    await expect(marked).toHaveCount(1);
+    await expect(marked).toHaveAccessibleName("Overview");
+    await expect(marked).toHaveAttribute("aria-current", "location");
     await nav.getByRole("link", { name: /^Needs a human/ }).click();
     await expect(page).toHaveURL(/\/example\/audit\/\?tab=needs-human#findings-heading$/);
     await expect(page.getByRole("tab", { name: /^Needs a human/ })).toHaveAttribute("aria-selected", "true");
-    await expect(nav.getByRole("link", { name: /^Needs a human/ })).toHaveAttribute("aria-current", "true");
+    await expect(marked).toHaveCount(1);
+    await expect(nav.getByRole("link", { name: /^Needs a human/ })).toHaveAttribute("aria-current", "location");
     await expect(page.locator("#findings-heading")).toBeInViewport();
 
     // From an open finding, the navigation closes it and goes where it says.
@@ -306,6 +312,7 @@ test.describe("example report", () => {
     await nav.getByRole("link", { name: "Coverage" }).click();
     await expect(page.locator("section.detail")).toHaveCount(0);
     await expect(page.locator("#coverage-heading")).toBeFocused();
+    await expect(nav.getByRole("link", { name: "Coverage" })).toHaveAttribute("aria-current", "location");
 
     await page.emulateMedia({ media: "print" });
     await expect(nav).toBeHidden();
@@ -321,6 +328,13 @@ test.describe("example report", () => {
     const glance = await page.locator("#glance-heading").boundingBox();
     expect(nav!.width).toBeLessThanOrEqual(320);
     expect(nav!.y + nav!.height).toBeLessThanOrEqual(glance!.y);
+    // The links are tiles in one column, each on a line of its own: no link shares a line.
+    const links = page.getByRole("navigation", { name: "In this report" }).getByRole("link");
+    const boxes = await links.evaluateAll((all) => all.map((a) => a.getBoundingClientRect().toJSON() as DOMRect));
+    for (const [i, box] of boxes.entries()) {
+      expect(box.height, `link ${i}`).toBeLessThan(60);
+      if (i > 0) expect(box.top, `link ${i}`).toBeGreaterThanOrEqual(boxes[i - 1]!.bottom);
+    }
     for (const target of [audit.failed[6]!, audit.needsHuman[0]!]) {
       await page.goto(`/example/audit/#${findingAnchor(target)}`);
       await expect(page.locator("section.detail")).toBeVisible();

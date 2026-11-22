@@ -27,11 +27,6 @@ export interface Crop {
 export const CROP_PADDING = 32;
 /** A narrow element still gets enough around it to see where it is. */
 export const CROP_MIN_WIDTH = 240;
-/**
- * Wide elements (a line of text across the page) show their start only, so the crop isn't
- * scaled down until the text can't be read. The outline then runs off the crop's right edge.
- */
-export const CROP_MAX_WIDTH = 720;
 /** Tall elements show their top part only. */
 export const CROP_MAX_HEIGHT = 400;
 /** A small crop is shown enlarged up to this many times, so a small element can be seen. */
@@ -56,11 +51,13 @@ export function cropFor(box: Rect | null, image: Size): Crop | null {
   }
   let trimmed = left !== box.x || top !== box.y || right !== box.x + box.width || bottom !== box.y + box.height;
 
-  // Pad, then widen to the minimum width around the box's centre (or, for a box wider than the
-  // most shown, start at its left edge, where text starts), then keep inside the image.
+  // Pad, then widen to the minimum width around the box's centre, then keep inside the image.
+  // A wide box is shown whole (up to the page's width) and drawn smaller, rather than cut off:
+  // the finding's own text and colours are written out beside it, so the crop only has to show
+  // where on the page the element is.
   const padded = right - left + 2 * CROP_PADDING;
-  const wanted = Math.min(image.width, Math.max(Math.min(padded, CROP_MAX_WIDTH), CROP_MIN_WIDTH));
-  let viewLeft = padded > CROP_MAX_WIDTH ? left - CROP_PADDING : (left + right) / 2 - wanted / 2;
+  const wanted = Math.min(image.width, Math.max(padded, CROP_MIN_WIDTH));
+  let viewLeft = (left + right) / 2 - wanted / 2;
   let viewRight = viewLeft + wanted;
   if (viewLeft < 0) {
     viewRight -= viewLeft;
