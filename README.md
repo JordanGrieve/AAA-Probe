@@ -208,6 +208,13 @@ Reports are read in your browser and never uploaded: the site has no server code
 Probe on the built viewer at `fail-on: AAA` (`.github/workflows/web.yml`). See
 [web/README.md](web/README.md) to run, test and build it.
 
+## Hosted scanner (in development)
+
+The same engine as an HTTP API with a Postgres queue and a worker: `POST /v1/audits` with a URL,
+then poll `GET /v1/audits/{id}` for the report and screenshot. It is not deployed and has no
+public URL yet: the defences HANDOFF §9 asks for are not all in place. See
+[service/README.md](service/README.md) to run it locally.
+
 ## Third-party code
 
 Uses [axe-core](https://github.com/dequelabs/axe-core) 4.14.1 (MPL 2.0), unmodified, in
@@ -223,5 +230,7 @@ deliberate change, because results can change between versions.
   WCAG 2.2 criterion is listed, statuses agree with the rules, and the wording never claims a
   page meets WCAG.
 - `AUDIT-REPORT.md` is the last code audit.
+- The hosted scanner's tests start Postgres in Docker (Testcontainers), so Docker must be
+  running for `./mvnw verify`.
 - CI runs `./mvnw -B verify` and runs the action against fixture pages (`.github/workflows/action-test.yml`).
   Both run only when the engine, the action or the schema change; changes to `web/` run `.github/workflows/web.yml`.

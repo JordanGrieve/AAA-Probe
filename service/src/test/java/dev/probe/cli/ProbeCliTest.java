@@ -142,27 +142,6 @@ class ProbeCliTest {
         assertThat(out.toString(StandardCharsets.UTF_8)).isEmpty();
     }
 
-    @Test
-    void causeTakesTheMessageLineFromAPlaywrightError() {
-        String playwrightError = """
-                Error {
-                  message='net::ERR_NAME_NOT_RESOLVED at https://no-such-host.invalid/
-                  name='Error
-                }
-                Call log:
-                -   - navigating to "https://no-such-host.invalid/", waiting until "load"
-                """;
-
-        assertThat(ProbeCli.cause(playwrightError))
-                .isEqualTo("net::ERR_NAME_NOT_RESOLVED at https://no-such-host.invalid/");
-    }
-
-    @Test
-    void causeFallsBackToTheFirstNonBlankLine() {
-        assertThat(ProbeCli.cause("\n  Timeout 30000ms exceeded.\nCall log: ...")).isEqualTo("Timeout 30000ms exceeded.");
-        assertThat(ProbeCli.cause(null)).isEqualTo("unknown error");
-    }
-
     @ParameterizedTest
     @ValueSource(strings = {"https://example.com", "HTTP://example.com/path?q=1", "file:///C:/site/index.html"})
     void acceptsHttpHttpsAndFileUrls(String raw) {

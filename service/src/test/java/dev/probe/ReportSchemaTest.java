@@ -15,6 +15,7 @@ import dev.probe.audit.AuditReport;
 import dev.probe.browser.PageSettler;
 import dev.probe.summary.Reports;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -290,7 +291,15 @@ class ReportSchemaTest {
         }
     }
 
-    private static void assertMatchesSchema(JsonNode report) {
+    /** Shared with ScanApiTest, which checks the report the API returns. Loads the schema if no test here has. */
+    static void assertMatchesSchema(JsonNode report) {
+        if (schema == null) {
+            try {
+                loadSchema();
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
         assertThat(messages(report)).as("schema errors in report:%n%s", report.toPrettyString()).isEmpty();
     }
 

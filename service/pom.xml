@@ -34,11 +34,39 @@
   </properties>
 
   <dependencies>
-    <!-- Core Spring Boot: dependency injection, configuration, logging. No web server yet;
-         spring-boot-starter-web arrives with the hosted API. -->
+    <!-- Core Spring Boot: dependency injection, configuration, logging. -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter</artifactId>
+    </dependency>
+
+    <!-- The hosted scanner (profiles api and worker; see README "Run the scanner locally").
+         The CLI uses none of these: application.properties turns the web server off and leaves
+         the database out unless one of those profiles is active. -->
+    <!-- Spring MVC and an embedded Tomcat, for the HTTP API (profile api). -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-webmvc</artifactId>
+    </dependency>
+    <!-- A connection pool (HikariCP) and JdbcClient, for hand-written SQL. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-jdbc</artifactId>
+    </dependency>
+    <!-- Flyway runs the SQL files in src/main/resources/db/migration at startup, in order, once each. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-flyway</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.flywaydb</groupId>
+      <artifactId>flyway-database-postgresql</artifactId>
+    </dependency>
+    <!-- The Postgres JDBC driver, needed only at run time (nothing imports it). -->
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <scope>runtime</scope>
     </dependency>
 
     <!-- Jackson 3 turns the probes' JavaScript results into Java records (and, later, JSON output). -->
@@ -73,6 +101,20 @@
       <groupId>com.networknt</groupId>
       <artifactId>json-schema-validator</artifactId>
       <version>3.0.9</version>
+      <scope>test</scope>
+    </dependency>
+
+    <!-- Testcontainers starts a real Postgres in Docker for the scanner's tests, so the queue's
+         locking is tested against the database it runs on. Docker must be running. Versions come
+         from Spring Boot's parent. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-testcontainers</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>testcontainers-postgresql</artifactId>
       <scope>test</scope>
     </dependency>
   </dependencies>
