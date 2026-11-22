@@ -171,11 +171,104 @@ A new `fixGroups` section in the report, computed by the engine, not the viewer.
 - **In the Action:** with a baseline, fail only on new failures (HANDOFF v3: "fails a pull
   request on a new violation").
 
-## 5. Phase 4: the hosted scanner (later, as HANDOFF §5 and §9 describe)
+## 5. Phase 4: the landing page, dashboard and hosted scanner
 
-- API, Postgres queue, worker, SSRF defences and an egress proxy, on Cloud Run and Neon.
-- The viewer's components get a submit page, progress states and `/r/<id>` permalinks.
-- History and scheduled scans come after that. No user accounts in v1 (HANDOFF §14).
+Started 22 November 2026, after looking at accessibilitychecker.org. Its flow: paste a URL on
+the landing page, get a dashboard straight away, then dig into the issues.
+- **We take the flow:** landing page, scan, instant overview with charts, drill-down.
+- **We don't take** its "NOT COMPLIANT" label, its 50% score or its lawsuit wording (HANDOFF §10).
+
+**Decided 22 November 2026:**
+- The dashboard leads with counts and charts. **No score.**
+- The frontend and backend are built **in parallel**, against the API contract below.
+- Scans need **no signup**, and the results are shown in full. Abuse is limited per IP.
+
+### The dashboard: charts that measure, not grade
+
+All charts are drawn from the report alone, so they work for a dropped-in report too.
+1. **What was measured:** Failed, Needs a human and Not tested, as one bar with its numbers.
+2. **Failures by level:** A, AA and AAA.
+3. **Failures by WCAG principle:** Perceivable, Operable, Understandable and Robust. The
+   principle is the first digit of each finding's `about.criteria`.
+4. **Fixes that matter most:** the top fix groups, as bars of how many failures each one clears.
+5. **Coverage:** of the criteria at the chosen level, how many are checked, partly checked and
+   not checked. This is what we show where the others show a compliance table.
+
+**Charts are plain SVG or CSS, with no chart library.** Each one:
+- has a visible title and its numbers printed on it;
+- has a data table a person can expand;
+- uses patterns or labels as well as colour;
+- passes Probe's own audit at AAA.
+
+### The landing page
+
+- `/` becomes the landing page. The viewer moves to `/view`, and the example reports stay.
+- **Hero:** a URL box and a "Scan" button.
+  - Until `NEXT_PUBLIC_PROBE_API` is set, the box says the hosted scan is coming. It links to
+    the example dashboard and to the GitHub Action.
+- **Sections:**
+  - What Probe measures. Colours are measured from pixels, and every fix is verified in the page.
+  - What it can't tell you, using the notice, plus the coverage numbers.
+  - How to use it: the scan box, the GitHub Action, or opening a report file.
+- **Wording:** no fear of lawsuits, no "compliant", no score.
+
+### The scan flow in the frontend
+
+1. **Submit:** `POST /v1/audits`, then go to `/scan?id=<id>`.
+2. **Progress:** shows Queued, Starting browser, Loading page and Measuring, polling
+   `GET /v1/audits/{id}`. An `aria-live` region announces each change.
+3. **Done:** the dashboard opens with the report and its screenshot.
+4. **Permalink:** `/r?id=<id>`. Query strings, not paths, because the site is a static export.
+5. **Errors:** each failure code below gets a plain sentence. If the service is down, the page
+   says so and points to the GitHub Action (HANDOFF §13: "degrades gracefully").
+
+### The API contract (both sides build to this)
+
+```
+POST /v1/audits          {"url": "https://example.com/"}
+  202 {"id": "<uuid>", "status": "queued"}
+  200 the same body, when the same URL was scanned in the last 10 minutes (cache)
+  400 {"error": "invalid-url" | "blocked-address", "message": "..."}
+  429 {"error": "rate-limited", "message": "..."}, with Retry-After
+GET /v1/audits/{id}
+  200 {"id", "url", "status": "queued" | "running" | "done" | "failed",
+       "stage": null | "starting-browser" | "loading-page" | "measuring",
+       "createdAt", "finishedAt": null | time,
+       "failure": null | {"code": "blocked-address" | "load-failed" | "timeout" | "internal", "message"},
+       "report": null | <report.schema.json>,
+       "screenshot": null | "/v1/audits/{id}/screenshot"}
+  404 {"error": "not-found", "message": "..."}
+GET /v1/audits/{id}/screenshot    image/jpeg
+```
+
+- CORS allows the viewer's origins only.
+- A mock of this API (`web/scripts/mock-api.mjs`) lets the frontend be built and tested without
+  the Java service.
+
+### The backend
+
+- **One codebase with two Spring profiles**, `api` and `worker`, as HANDOFF §5 describes.
+  - Postgres access goes through `JdbcClient` with hand-written SQL, and migrations through Flyway.
+  - The queue uses `FOR UPDATE SKIP LOCKED` with a lease, a retry and a dead-letter state.
+  - The worker runs the existing `PageAudit` with a screenshot. The report is stored as `jsonb`,
+    and the screenshot as `bytea` for now (object storage later).
+- **Tests use Testcontainers.** Docker Desktop must be running locally.
+- **SSRF and abuse (HANDOFF §9)**, all before anything is public:
+  - only `http` and `https`, on ports 80 and 443;
+  - the resolved address is checked, never the string. Private, loopback, link-local, metadata,
+    unique-local and IPv4-mapped addresses are rejected;
+  - every browser request, redirects included, is intercepted in the worker and checked the
+    same way;
+  - a per-IP rate limit and a cap on concurrent browsers;
+  - a hard per-audit timeout, after which the browser is killed;
+  - the browser runs as a non-root user.
+- **Known gap:** intercepting requests can't stop DNS rebinding, because Chromium resolves the
+  name again on its own. The filtering egress proxy (for example Smokescreen) closes that at
+  deploy time. **No public URL until it's in place.**
+- **No shared secret between the viewer and the API.** The viewer is a static site, so any
+  secret in it would be public. Protection comes from the rate limit, the concurrency cap and
+  CORS. This differs from HANDOFF §9 and is to be confirmed before deploying.
+- History and scheduled scans come later. No user accounts in v1 (HANDOFF §14).
 
 ---
 
@@ -194,9 +287,16 @@ A new `fixGroups` section in the report, computed by the engine, not the viewer.
 | M9 | Site view and comparison | Repeats collapsed; two runs compared | 4 to 6 days |
 | M10 | CSS custom property source | Fix groups name the variable | 2 to 4 days, uncertain |
 
+| H1 | Landing page and dashboard | `/` is the landing page; the overview leads with the five charts; the viewer is at `/view`; AAA self-audit passes | 3 to 5 days |
+| H2 | Scan flow | Submit, progress, done and error states work against the mock API; `/r?id=` permalinks | 2 to 4 days |
+| S1 | API, queue and worker | Locally: POST a URL, the worker scans it, GET returns the report and screenshot; Testcontainers tests | 4 to 6 days |
+| S2 | SSRF and abuse defences | Every address class in HANDOFF §9 is refused, including through redirects and subresources; rate limit, concurrency cap, timeout; each with a test | 3 to 5 days |
+| S3 | Deploy | Non-root container, Cloud Run API and Job, Neon, egress proxy; the viewer's scan box goes live | 3 to 5 days, needs Jordan's GCP account |
+
 **Sizes** are guesses for focused work. Scan time with screenshots is unmeasured.
 
 **Order:** M1 → M2 → M3 → M4 → M5. M6 and M7 can overlap with M5. Then M8, M9 and M10.
+**Phase 4:** H1 and S1 in parallel, then H2 and S2 in parallel, then S3 with Jordan.
 
 **Real-site testing continues throughout:** each milestone is checked against a few real sites,
 not only test pages.
