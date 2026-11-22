@@ -24,3 +24,9 @@ Thumbs.db
 
 # Claude Code agent worktrees (temporary checkouts)
 .claude/worktrees/
+
+# The local proof writes this when breaking the proxy on purpose (deploy/local/prove.sh)
+deploy/local/.broken-proxy.flags
+
+# The image deploy/gcp/05-build-and-push.sh last pushed (written by it, read by the deploy steps)
+deploy/gcp/.last-image

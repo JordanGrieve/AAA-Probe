@@ -14,7 +14,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * <p>Testcontainers starts Postgres in Docker the first time this class is used (Docker must be
  * running) and removes it when the JVM exits. Postgres 17, as on Neon.
  */
-final class ScannerTestSupport {
+public final class ScannerTestSupport {
 
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
 
@@ -25,7 +25,7 @@ final class ScannerTestSupport {
     private ScannerTestSupport() {}
 
     /** Points Spring at the container. Call from a test class's {@code @DynamicPropertySource} method. */
-    static void database(DynamicPropertyRegistry registry) {
+    public static void database(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);

@@ -60,15 +60,29 @@ final class RequestFilter {
 
     private final RequestGate gate;
     private final PageLoader.Limits limits;
+    /** The egress proxy the driver's fetches go through, or null for none. */
+    private final URI proxy;
     private Page page;
     private Outcome outcome;
     private long bytes;
     private final List<String> refused = new ArrayList<>();
 
     RequestFilter(RequestGate gate, PageLoader.Limits limits) {
+        this(gate, limits, null);
+    }
+
+    RequestFilter(RequestGate gate, PageLoader.Limits limits, URI proxy) {
         this.gate = gate;
         this.limits = limits;
+        this.proxy = proxy;
     }
+
+    /**
+     * The header Smokescreen (the egress proxy) puts on its own answer when it refuses a
+     * connection, with the reason. It answers 407 for a refused plain-HTTP request; a refused
+     * HTTPS connection fails the fetch instead.
+     */
+    static final String PROXY_REFUSAL_HEADER = "x-smokescreen-error";
 
     /** Starts checking every request and WebSocket made in this context. */
     void install(BrowserContext context, Page mainPage) {
@@ -148,7 +162,11 @@ final class RequestFilter {
             response = route.fetch(options);
             at = next;
         }
-        Optional<RequestGate.Refusal> connected = connectedAddress(response);
+        // A redirect loop above ends at the first answer that is not a redirect, so a refusal by
+        // the proxy at any hop arrives here.
+        // (A lambda may only use a variable that is never reassigned, hence the copy.)
+        APIResponse answer = response;
+        Optional<RequestGate.Refusal> connected = proxyRefusal(answer).or(() -> connectedAddress(answer));
         if (connected.isPresent()) {
             response.dispose();
             refuse(route, at, isPage, connected.get());
@@ -166,10 +184,27 @@ final class RequestFilter {
         route.fulfill(new Route.FulfillOptions().setResponse(response));
     }
 
-    /** Checks the address the driver really connected to, when Playwright reports it. */
+    /** The proxy's own answer saying it refused the connection, if this is one. */
+    private Optional<RequestGate.Refusal> proxyRefusal(APIResponse response) {
+        String reason = proxy == null ? null : response.headers().get(PROXY_REFUSAL_HEADER);
+        if (reason == null) {
+            return Optional.empty();
+        }
+        return Optional.of(new RequestGate.Refusal(true, "The scanner's network proxy refused it: " + reason.strip()));
+    }
+
+    /**
+     * Checks the address the driver really connected to, when Playwright reports it. Through the
+     * proxy, that is the proxy itself (on loopback, which the gate would refuse); the proxy
+     * checked the site's address when it connected, at the moment it connected, which is the
+     * check that closes DNS rebinding. Any other address is still checked.
+     */
     private Optional<RequestGate.Refusal> connectedAddress(APIResponse response) {
         ServerAddr address = response.serverAddr();
         if (address == null || address.ipAddress == null) {
+            return Optional.empty();
+        }
+        if (proxy != null && address.ipAddress.equals(proxy.getHost()) && address.port == proxy.getPort()) {
             return Optional.empty();
         }
         return gate.refuseConnection(address.ipAddress, address.port);

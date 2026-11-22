@@ -1,0 +1,10 @@
+# Only what the Dockerfile copies is sent to Docker (and, through .gcloudignore, to Cloud Build).
+*
+!Dockerfile
+!service/mvnw
+!service/pom.xml
+!service/.mvn
+!service/src/main
+!probes
+!content
+!deploy/container

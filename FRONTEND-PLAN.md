@@ -286,7 +286,7 @@ GET /v1/audits/{id}/screenshot    image/jpeg
   **No public URL until the proxy is in place.**
 - **No shared secret between the viewer and the API.** The viewer is a static site, so any
   secret in it would be public. Protection comes from the rate limit, the concurrency cap and
-  CORS. This differs from HANDOFF §9 and is to be confirmed before deploying.
+  CORS. Confirmed 22 November 2026 (HANDOFF §9 records the decision).
 - History and scheduled scans come later. No user accounts in v1 (HANDOFF §14).
 
 ---

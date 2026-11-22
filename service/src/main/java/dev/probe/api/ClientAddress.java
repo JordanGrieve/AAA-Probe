@@ -6,6 +6,8 @@ import java.net.InetAddress;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -64,11 +66,14 @@ class ClientAddress {
                 }
             }
         }
-        if (entries.size() < trustedProxyHops) {
-            return key(peer);
-        }
-        return key(entries.get(entries.size() - trustedProxyHops));
+        String client = entries.size() < trustedProxyHops ? peer : entries.get(entries.size() - trustedProxyHops);
+        // Off unless the log level of this class is DEBUG: for checking the real deploy once
+        // (deploy/README.md, "Checking X-Forwarded-For"). Visitors' addresses are not logged otherwise.
+        log.debug("X-Forwarded-For {} from peer {}: counted as {}", entries, peer, client);
+        return key(client);
     }
+
+    private static final Logger log = LoggerFactory.getLogger(ClientAddress.class);
 
     /**
      * An IPv4 address as it is, an IPv6 address as its /64 network ("2001:db8:1:2::/64"), and

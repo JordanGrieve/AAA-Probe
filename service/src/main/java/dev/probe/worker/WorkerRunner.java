@@ -1,5 +1,6 @@
 package dev.probe.worker;
 
+import dev.probe.jobs.WorkerLaunches;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -26,9 +27,11 @@ class WorkerRunner implements CommandLineRunner {
     private static final Logger log = LoggerFactory.getLogger(WorkerRunner.class);
 
     private final AuditWorker worker;
+    private final WorkerLaunches launches;
 
-    WorkerRunner(AuditWorker worker) {
+    WorkerRunner(AuditWorker worker, WorkerLaunches launches) {
         this.worker = worker;
+        this.launches = launches;
     }
 
     /**
@@ -37,6 +40,9 @@ class WorkerRunner implements CommandLineRunner {
      */
     @Override
     public void run(String... args) throws Exception {
+        // This worker is no longer one the API is waiting for: from now on, new submissions may
+        // start another if the queue needs it (WorkerLaunches).
+        launches.started();
         int threads = worker.maxBrowsers();
         int count = 0;
         // try-with-resources on an ExecutorService waits for its tasks to finish when it closes.

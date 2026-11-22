@@ -89,6 +89,10 @@ Don't write `0.04045` or `2.4` anywhere else.
 | The rate limit's key for a request (X-Forwarded-For trust, IPv6 /64) | `ClientAddress.of(request)`, `ClientAddress.key(ip)` | `api/ClientAddress.java` |
 | Run queued audits | `AuditWorker.drain()` / `runNext()` | `worker/AuditWorker.java` |
 | The contract's failure codes | `FailureCode` | `jobs/FailureCode.java` |
+| Would starting one more worker help (no storms, the global cap)? A worker has started | `WorkerLaunches.reserve(startGrace, maxRunning)`, `cancel(id)`, `started()` | `jobs/WorkerLaunches.java` |
+| Start the Cloud Run Job (metadata-server token, `jobs.run`) | `CloudRunJobLauncher.launch()` (profile prod; build it by hand in tests) | `api/CloudRunJobLauncher.java` |
+| Neon's URL with TLS checked; Flyway's direct URL | `ProdDatabase.pooled(url, sslMode)`, `ProdDatabase.direct(url)` | `jobs/ProdDatabase.java` |
+| Launch browsers through the egress proxy and/or with Chromium's sandbox | `new PageLoader(limits, extraArgs, PageLoader.Browsing.of(proxy, sandbox))`; `pageLoader.proxied()` | `browser/PageLoader.java` |
 
 ### Probe JS (`probes/contrast.js`)
 
@@ -114,7 +118,10 @@ rather than paste them; there is no shared JS module yet, so raise it before cop
 | A private address that records whatever reaches it | `PrivateServer` (`origin()`, `hits()`) | `test/.../PrivateServer.java` |
 | The real URL guard, letting only `PageServer` through (the test seam) | `new PageServerGuard()`; in Spring, `@Import(ScannerTestSupport.LetThePageServerThrough.class)` | `test/.../PageServerGuard.java` |
 | A page that tries one kind of request (image, iframe, fetch, WebSocket, worker, service worker, each also behind a redirect) to a given address | `pages/escape.html?kind=<kind>&trap=<origin>`; `window.done` resolves when it has tried | `test/resources/pages/escape.html` |
-| A real Postgres for a Spring test; let `PageServer` through the URL guard | `ScannerTestSupport.database(registry)` in `@DynamicPropertySource`; `@Import(ScannerTestSupport.LetThePageServerThrough.class)` | `test/.../ScannerTestSupport.java` |
+| A real Postgres for a Spring test; let `PageServer` through the URL guard | `ScannerTestSupport.database(registry)` in `@DynamicPropertySource` (public, so tests in sub-packages can use it); `@Import(ScannerTestSupport.LetThePageServerThrough.class)` | `test/.../ScannerTestSupport.java` |
+| A proxy that refuses everything as Smokescreen does (407, `X-Smokescreen-Error`), recording request lines | `RefusingProxy` (private; move it out if a second test needs it) | `test/.../BrowserRequestsTest.java` |
+| A stand-in for the metadata server and the Cloud Run Admin API | `FakeGoogle` (private) | `test/.../api/CloudRunJobLauncherTest.java` |
+| The real image against an attacker site, a trap and a DNS server we control | `deploy/local/prove.sh`; add a check there, and a page in `deploy/local/proof/ProofLab.java` | `deploy/local/` |
 | Standard checks for a measured case (worst/best ratio, AA/AAA, cautions, exemption) | `ContrastCaseChecks.check` | `test/.../probes/contrast/ContrastCaseChecks.java` |
 | Compare a screenshot pixel with a colour, allowing for JPEG error | `Pixels.near(rgb, expected)` | `test/.../browser/Pixels.java` |
 

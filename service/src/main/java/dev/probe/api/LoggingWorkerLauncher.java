@@ -8,11 +8,11 @@ import org.springframework.stereotype.Component;
 
 /**
  * The launcher when the API runs on its own: it starts nothing, and says how to run a worker.
- * S3 replaces it with one that starts the Cloud Run Job. In profile local the in-process
- * launcher is used instead.
+ * In production (profile prod) {@link CloudRunJobLauncher} starts the Cloud Run Job instead, and
+ * in profile local the in-process launcher drains the queue.
  */
 @Component
-@Profile("api & !local")
+@Profile("api & !local & !prod")
 class LoggingWorkerLauncher implements WorkerLauncher {
 
     private static final Logger log = LoggerFactory.getLogger(LoggingWorkerLauncher.class);

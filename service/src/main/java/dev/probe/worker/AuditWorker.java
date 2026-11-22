@@ -20,6 +20,7 @@ import java.util.concurrent.Semaphore;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -56,7 +57,23 @@ public class AuditWorker {
     private final int maxBrowsers;
 
     public AuditWorker(AuditJobs jobs, UrlGuard guard, PageLoader pageLoader, PageAudit audit, JsonMapper json,
-            @Value("${probe.timeout}") Duration timeout, @Value("${probe.worker.max-browsers}") int maxBrowsers) {
+            Duration timeout, int maxBrowsers) {
+        this(jobs, guard, pageLoader, audit, json, timeout, maxBrowsers, false);
+    }
+
+    /**
+     * @param requireProxy {@code probe.worker.require-proxy}, true in production (profile prod):
+     *     refuse to start unless the browser goes through the egress proxy. The proxy is what
+     *     stops DNS rebinding and the connections request checks cannot see (HANDOFF §9).
+     */
+    @Autowired
+    public AuditWorker(AuditJobs jobs, UrlGuard guard, PageLoader pageLoader, PageAudit audit, JsonMapper json,
+            @Value("${probe.timeout}") Duration timeout, @Value("${probe.worker.max-browsers}") int maxBrowsers,
+            @Value("${probe.worker.require-proxy:false}") boolean requireProxy) {
+        if (requireProxy && !pageLoader.proxied()) {
+            throw new IllegalStateException("probe.worker.require-proxy is on but probe.browser.proxy is not set:"
+                    + " the worker will not scan without its egress proxy");
+        }
         // A lease shorter than the timeout would let a second worker take over an audit that
         // is still running normally.
         if (jobs.lease().compareTo(timeout.plusSeconds(30)) < 0) {

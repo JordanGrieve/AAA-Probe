@@ -21,6 +21,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
@@ -105,11 +106,46 @@ public class PageLoader {
 
     private static final Logger log = LoggerFactory.getLogger(PageLoader.class);
 
+    /**
+     * Playwright sends loopback addresses (127.0.0.1, localhost) through the proxy too, unless
+     * this environment variable is set. Nothing may skip the proxy, so it must not be.
+     */
+    static final String LOOPBACK_BYPASS_ENV = "PLAYWRIGHT_DISABLE_FORCED_CHROMIUM_PROXIED_LOOPBACK";
+
+    /**
+     * How every browser this loader starts reaches the network, and whether Chromium's sandbox
+     * is on. Settings {@code probe.browser.proxy} and {@code probe.browser.sandbox}; the
+     * container sets both (deploy/container).
+     *
+     * @param proxy the egress proxy every connection of the browser goes through, such as
+     *     {@code http://127.0.0.1:4750}, or null for none. The Playwright driver's own fetches (the
+     *     hosted scan fetches every request through the driver) use the same proxy: Playwright
+     *     gives a browser's contexts the proxy the browser was launched with. Playwright adds no
+     *     bypass list except {@code <-loopback>}, which means "loopback goes through the proxy too".
+     * @param sandbox Chromium's own sandbox. Off unless asked for: Playwright turns it off by
+     *     default, and it needs a normal (non-root) user.
+     */
+    public record Browsing(URI proxy, boolean sandbox) {
+
+        /** No proxy, no sandbox: what the CLI and the tests have always used. */
+        public static final Browsing DIRECT = new Browsing(null, false);
+
+        /** From the settings' text; an empty proxy means none. */
+        public static Browsing of(String proxy, boolean sandbox) {
+            return new Browsing(proxy == null || proxy.isBlank() ? null : URI.create(proxy.strip()), sandbox);
+        }
+    }
+
     private final Limits limits;
     private final List<String> hostedArgs;
+    private final Browsing browsing;
 
     /** The real one. {@code @Autowired} marks this as the constructor Spring uses. */
     @Autowired
+    public PageLoader(@Value("${probe.browser.proxy:}") String proxy, @Value("${probe.browser.sandbox:false}") boolean sandbox) {
+        this(Limits.DEFAULT, List.of(), Browsing.of(proxy, sandbox));
+    }
+
     public PageLoader() {
         this(Limits.DEFAULT);
     }
@@ -125,9 +161,34 @@ public class PageLoader {
      * on their own. Spring never calls this constructor and no setting reaches it.
      */
     public PageLoader(Limits limits, List<String> extraChromiumArgs) {
+        this(limits, extraChromiumArgs, Browsing.DIRECT);
+    }
+
+    public PageLoader(Limits limits, List<String> extraChromiumArgs, Browsing browsing) {
+        if (browsing.proxy() != null && System.getenv(LOOPBACK_BYPASS_ENV) != null) {
+            throw new IllegalStateException(LOOPBACK_BYPASS_ENV + " is set, so Chromium would reach loopback addresses without the proxy");
+        }
         this.limits = limits;
         this.hostedArgs = new ArrayList<>(HOSTED_ARGS);
         this.hostedArgs.addAll(extraChromiumArgs);
+        this.browsing = browsing;
+    }
+
+    /** Whether browsers go through an egress proxy. The worker refuses to start in production without one. */
+    public boolean proxied() {
+        return browsing.proxy() != null;
+    }
+
+    /** Launch options for every browser: the proxy and the sandbox, plus {@code args}. */
+    private BrowserType.LaunchOptions launchOptions(List<String> args) {
+        BrowserType.LaunchOptions options = new BrowserType.LaunchOptions()
+                .setArgs(args)
+                .setChromiumSandbox(browsing.sandbox());
+        if (browsing.proxy() != null) {
+            // No bypass: see Browsing.
+            options.setProxy(browsing.proxy().toString());
+        }
+        return options;
     }
 
     /**
@@ -146,7 +207,7 @@ public class PageLoader {
         // the block ends, even if an exception is thrown. Here that shuts down Chromium and the
         // Playwright driver process, so no browser is left running. Like a `finally { close() }`.
         try (Playwright playwright = Playwright.create(new Playwright.CreateOptions().setEnv(DRIVER_ENV));
-                Browser browser = playwright.chromium().launch()) {
+                Browser browser = playwright.chromium().launch(launchOptions(List.of()))) {
             Page page = newPage(browser);
             page.navigate(url.toString());
             return work.apply(page);
@@ -187,14 +248,14 @@ public class PageLoader {
         // Closed in reverse order: the browser, then the driver, then the watchdog, so the
         // deadline also covers a browser that will not close.
         try (watchdog; Playwright playwright = driver.playwright();
-                Browser browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setArgs(hostedArgs))) {
+                Browser browser = playwright.chromium().launch(launchOptions(hostedArgs))) {
             BrowserContext context = browser.newContext(new Browser.NewContextOptions()
                     .setViewportSize(VIEWPORT_WIDTH, VIEWPORT_HEIGHT)
                     .setColorScheme(COLOR_SCHEME)
                     .setServiceWorkers(ServiceWorkerPolicy.BLOCK)
                     .setAcceptDownloads(false));
             Page page = context.newPage();
-            RequestFilter filter = new RequestFilter(gate, limits);
+            RequestFilter filter = new RequestFilter(gate, limits, browsing.proxy());
             filter.install(context, page);
             // Registered after the page exists, so it never sees (and closes) the page itself.
             context.onPage(Page::close);

@@ -32,6 +32,10 @@ the spec; where this file and HANDOFF.md disagree, HANDOFF.md wins and this file
 | `action.yml`, `action/*.sh` | The GitHub Action (composite). Shell only runs things; logic belongs in Java (`summary`). Inputs reach scripts as env vars, never `${{ }}` inside `run:`. `scan.sh` fills the results folder; `summarise.sh` runs `probe summary`, with `--decisions` when the `decisions` input names a file that exists. |
 | `.github/workflows/` | `ci.yml` (build and test the engine), `action-test.yml` (runs the action on fixture pages), both path-filtered to `service/`, `probes/`, `schema/`, `action*` and themselves; `web.yml` (the viewer: lint, types, tests, build, then the action on the built viewer at `fail-on: AAA`), path-filtered to `web/`, `schema/` and itself. Actions are pinned by SHA; keep it that way. |
 | `.github/dependabot.yml` | Weekly updates for Maven, npm (`/web`) and the pinned actions. |
+| `Dockerfile`, `.dockerignore` | The hosted scanner's one image (build from the repo root): the jar, Playwright's Linux driver unpacked, Chromium's headless shell, Smokescreen built from a pinned commit, a non-root user, tini. Base images pinned by digest. `.dockerignore` is an allow-list: a new file the image needs must be added there. |
+| `deploy/container/` | What the image runs: `entrypoint.sh` (`api` or `worker`; the worker checks the sandbox can start, starts the egress proxy, waits for it, then the worker) and `egress-proxy.flags` (Smokescreen's flags: the deny ranges, kept in step with `UrlGuard`'s). |
+| `deploy/local/` | The local proof: `compose.yaml` (Postgres, API, worker, and the stand-ins), `prove.sh` (every check; `--break-proxy` is its red check), `proof/ProofLab.java` (attacker site, trap, DNS server we control; single-file Java, not part of Probe). |
+| `deploy/gcp/` | Numbered bash scripts that deploy to Google Cloud, each idempotent and reading `config.sh`; `teardown.sh`. Not run by CI. `deploy/README.md` explains each step, costs, the sandbox and X-Forwarded-For checks, rollback and Vercel. |
 | `reports/`, `research_notes/` | Research input. Not built, not shipped. |
 
 `probes/` sits outside `service/` on purpose: `pom.xml` copies it into the jar under `probes/`,
@@ -45,10 +49,10 @@ can change and review without touching Java, and which the viewer could read too
 |---|---|---|
 | `dev.probe` | The Spring Boot entry point only | `ProbeApplication` |
 | `cli` | Argument parsing, exit codes, stdout/stderr, subcommands. Only without a profile (`@Profile("!api & !worker")`) | `ProbeCli`, `SummaryCommand` |
-| `browser` | The only code that starts Playwright, settling a loaded page (scroll reveals, animations) before anything measures it, and the evidence screenshot with element boxes after it is measured. Page work that belongs to no probe. The hosted scan: `withPage(url, limit, gate, progress, work)` with a hard deadline that kills only its own driver and browser (`Watchdog`), every request checked by a `RequestGate` (`RequestFilter`: driver-side fetch with each redirect hop checked, WebSockets, blocked service workers, size and redirect limits, dialogs, popups). `browser` never imports `guard`: the worker passes the gate in. Its JS sits next to it in `src/main/resources/dev/probe/browser/` | `PageLoader.withPage`, `PageSettler.settle`, `PageEvidence.capture`, `Watchdog`, `RequestGate`, `RequestFilter` |
+| `browser` | The only code that starts Playwright, settling a loaded page (scroll reveals, animations) before anything measures it, and the evidence screenshot with element boxes after it is measured. Page work that belongs to no probe. The hosted scan: `withPage(url, limit, gate, progress, work)` with a hard deadline that kills only its own driver and browser (`Watchdog`), every request checked by a `RequestGate` (`RequestFilter`: driver-side fetch with each redirect hop checked, WebSockets, blocked service workers, size and redirect limits, dialogs, popups). `browser` never imports `guard`: the worker passes the gate in. Every browser it launches uses `PageLoader.Browsing`: the egress proxy (`probe.browser.proxy`, the driver's fetches too) and Chromium's sandbox (`probe.browser.sandbox`); a refusal by the proxy (`X-Smokescreen-Error`) fails the page as a blocked address. Its JS sits next to it in `src/main/resources/dev/probe/browser/` | `PageLoader.withPage`, `PageSettler.settle`, `PageEvidence.capture`, `Watchdog`, `RequestGate`, `RequestFilter` |
 | `guard` | The hosted scanner's URL rules, in one class: http(s), ports 80/443, the resolved address never in a special-purpose range (IPv4 inside IPv6 unwrapped), odd address spellings and `localhost` refused by name. Used for the submitted URL, each browser request and each connected address | `UrlGuard.check`, `checkRequest`, `checkConnection`, `normalForm`, `normalise` |
-| `jobs` | All SQL (hand-written, `JdbcClient`): the `audits` table (the API's inserts, cache, queue length and reads; the worker's queue: claim with `FOR UPDATE SKIP LOCKED` under the global cap, lease, retry, dead letter) and the `rate_limits` table. The `WorkerLauncher` interface | `AuditJobs`, `RateLimits`, `FailureCode`, `WorkerLauncher` |
-| `api` | Profile `api`: the HTTP API (FRONTEND-PLAN.md §5 contract), its error bodies, CORS, the per-client rate limit and who the client is (`X-Forwarded-For` trust), the launcher that only logs | `AuditController`, `ApiErrors`, `CorsConfig`, `RateLimiter`, `ClientAddress` |
+| `jobs` | All SQL (hand-written, `JdbcClient`): the `audits` table (the API's inserts, cache, queue length and reads; the worker's queue: claim with `FOR UPDATE SKIP LOCKED` under the global cap, lease, retry, dead letter), the `rate_limits` table and the `worker_launches` table (whether starting one more worker would help). The `WorkerLauncher` interface. The production database connections (profile prod: Neon's pooled URL with TLS checked, Flyway on the direct endpoint) | `AuditJobs`, `RateLimits`, `WorkerLaunches`, `FailureCode`, `WorkerLauncher`, `ProdDatabase` |
+| `api` | Profile `api`: the HTTP API (FRONTEND-PLAN.md §5 contract), its error bodies, CORS, the per-client rate limit and who the client is (`X-Forwarded-For` trust), the launchers: one that only logs, and in profile prod one that starts the Cloud Run Job (`jobs.run`, metadata-server token, `java.net.http`) | `AuditController`, `ApiErrors`, `CorsConfig`, `RateLimiter`, `ClientAddress`, `CloudRunJobLauncher` |
 | `worker` | Profile `worker`: claims audits and runs `PageAudit` on them under the per-process browser cap, with the browser gate built from the guard (`AuditWorker.gate`); drains then exits (`WorkerRunner`, one thread per allowed browser), or in profile `local` drains in the API's process (`InProcessWorkerLauncher`) | `AuditWorker` |
 | `probes` | Loading and installing probe JS into a page | `ProbeScripts` |
 | `probes.<name>` | One probe's Java side: calling its JS, measuring, its result types and enums | `probes.contrast.*`, `probes.axe.*` |
@@ -60,7 +64,9 @@ can change and review without touching Java, and which the viewer could read too
 Resources: `service/src/main/resources/` holds `application.properties` (settings such as
 `probe.timeout`; with no profile it switches the web server and the database off for the CLI),
 `application-api.properties` and `application-worker.properties` (each profile turns its parts
-back on; profile `local` is a group of both), `db/migration/V<n>__*.sql` (Flyway; never edit one
+back on; profile `local` is a group of both), `application-prod.properties` (added to api or
+worker on Cloud Run: Neon, `trusted-proxy-hops=1`, the job to launch, proxy required, sandbox on;
+its last two sections apply only with api or only with worker), `db/migration/V<n>__*.sql` (Flyway; never edit one
 that has run, add the next number) and `logback-spring.xml` (logs go to stderr; stdout is only
 the JSON report). `service/README.md` says how to run the scanner locally.
 
@@ -110,8 +116,15 @@ Rules:
 - Tests that start a JVM or the whole app sit in `dev.probe` (`ProbeApplicationTest`,
   `ProbeTimeoutTest`, `LoggingTest`, and the scanner's `ScanApiTest` over HTTP in profile local,
   `AuditQueueTest` for the queue, worker, caps and timeout, `RateLimitTest` for the rate limit
-  and queue cap, `BrowserRequestsTest` for every request a scanned page makes, `ScanLimitsTest`
-  for timeouts, redirects, sizes, downloads, dialogs and popups).
+  and queue cap, `BrowserRequestsTest` for every request a scanned page makes (and the egress
+  proxy's refusal), `ScanLimitsTest` for timeouts, redirects, sizes, downloads, dialogs and
+  popups, `ProdProfileTest` for profiles api and prod against a Postgres that speaks TLS,
+  `StillQueuedTest` for a poll of a long-queued audit asking the launcher again).
+- `api/CloudRunJobLauncherTest` runs the production launcher against a local stand-in for the
+  metadata server and the Cloud Run Admin API, on the shared Postgres.
+- The container, the proxy and Cloud Run's shape are not tested by Maven: `deploy/local/prove.sh`
+  is their test (Docker). Run it after changing the Dockerfile, `deploy/container/`, the proxy
+  settings in `browser`, or Playwright's version.
 - The scanner's tests need Docker: `ScannerTestSupport` starts one Postgres (Testcontainers) for
   the run, and its `LetThePageServerThrough` puts `PageServerGuard` (the test seam: lets exactly
   `PageServer`, fixture pages over HTTP on 127.0.0.1, through the URL guard) in place of the real
@@ -166,6 +179,7 @@ Rules:
 | Full build | `./mvnw -B clean verify` |
 | Regenerate `web/fixtures/` | `./mvnw -B -q test -Dtest=ReportSchemaTest -Dprobe.writeFixtures=true` |
 | Chromium (once) | `./mvnw -B -q compile exec:java -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install chromium"` (CI adds `--with-deps`) |
+| The production image, proved locally (from the repo root; Docker) | `deploy/local/prove.sh` (and `deploy/local/prove.sh --break-proxy`, which must fail) |
 
 ## Commands for the viewer (from `web/`, Node 22+)
 

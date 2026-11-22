@@ -1,0 +1,52 @@
+# Smokescreen's settings for the worker's egress proxy, one command-line flag per line.
+# Lines starting with # and blank lines are ignored. Read by entrypoint.sh.
+#
+# Smokescreen already refuses, with no flags: loopback, link-local (which includes the cloud
+# metadata service 169.254.169.254), multicast, unspecified, private (RFC 1918 and fc00::/7),
+# carrier-grade NAT (100.64.0.0/10) and every IPv6 address with an IPv4 address inside it
+# (IPv4-mapped, NAT64, 6to4, Teredo). It also refuses its own machine's addresses.
+# The ranges below add the rest of the ranges dev.probe.guard.UrlGuard refuses, so the proxy
+# and the in-process checks agree. Keep the two lists in step.
+#
+# Smokescreen resolves the name itself, checks every address it got, and connects to the
+# address it checked, so a name cannot answer one address for a check and another for the
+# connection (DNS rebinding).
+
+# Only listen inside the container: the worker is the only client.
+--listen-ip=127.0.0.1
+--listen-port=4750
+# How long it waits to connect to a site; the worker's own deadline is longer.
+--timeout=15s
+
+--deny-range=0.0.0.0/8
+--deny-range=10.0.0.0/8
+--deny-range=100.64.0.0/10
+--deny-range=127.0.0.0/8
+--deny-range=169.254.0.0/16
+--deny-range=172.16.0.0/12
+--deny-range=192.0.0.0/24
+--deny-range=192.0.2.0/24
+--deny-range=192.88.99.0/24
+--deny-range=192.168.0.0/16
+--deny-range=198.18.0.0/15
+--deny-range=198.51.100.0/24
+--deny-range=203.0.113.0/24
+--deny-range=224.0.0.0/4
+--deny-range=240.0.0.0/4
+--deny-range=255.255.255.255/32
+--deny-range=::/96
+--deny-range=64:ff9b::/96
+--deny-range=64:ff9b:1::/48
+--deny-range=100::/64
+--deny-range=2001::/32
+--deny-range=2001:2::/48
+--deny-range=2001:10::/28
+--deny-range=2001:20::/28
+--deny-range=2001:db8::/32
+--deny-range=2002::/16
+--deny-range=3fff::/20
+--deny-range=5f00::/16
+--deny-range=fc00::/7
+--deny-range=fe80::/10
+--deny-range=fec0::/10
+--deny-range=ff00::/8

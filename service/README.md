@@ -9,8 +9,10 @@ The Java engine. One jar, four ways to run it, chosen by Spring profile:
 | `worker` | Drains the audit queue, one audit at a time, then exits. Never waits for new work | when the queue is empty |
 | `local` | `api` and `worker` in one process: each submit drains the queue on a background thread. For development | no |
 
-The API contract is in `FRONTEND-PLAN.md` §5. Not deployed, and must not be given a public URL
-until the egress proxy and the rest of "What S3 must add" below are in place.
+Added to `api` or `worker` in production: `prod` (Cloud Run and Neon, `application-prod.properties`).
+The container (`Dockerfile` at the repository root, `deploy/container/entrypoint.sh`) chooses the
+mode and the profile. The API contract is in `FRONTEND-PLAN.md` §5. How it is deployed, and the
+local proof that the production image behaves: `deploy/README.md`.
 
 ## Run the scanner locally
 
@@ -131,33 +133,47 @@ Each worker process runs at most `probe.worker.max-browsers` (1) at once. With
 the worker kills that audit's driver and Chromium: tested for a page that never finishes
 arriving, a script that loops before the load event, and one that loops after it.
 
-**Not done, and why:**
-- DNS rebinding is only half closed: the connected address is checked after the request was
-  sent, so a rebound name still gets one request through (with no answer back).
+**Not done in S2, and why** (the first three are closed by S3's egress proxy, below):
+- DNS rebinding was only half closed: the connected address is checked after the request was
+  sent, so a rebound name still got one request through (with no answer back).
 - A WebSocket opened inside a dedicated worker is seen neither by `routeWebSocket` nor by
-  routing. Today Chromium's own Local Network Access check refuses it (a page handed over by
-  the interception counts as public); `BrowserRequestsTest` checks that it does.
+  routing. Chromium's own Local Network Access check refuses it (a page handed over by the
+  interception counts as public); `BrowserRequestsTest` checks that it does.
 - `<link rel=preconnect>` opens a TCP connection without a request, and WebTransport is not
   intercepted.
 - Size limits trust `Content-Length`; the driver buffers each answer whole before it is checked.
 - The driver's TLS (Node's) has no AIA fetching, unlike Chromium's, so a site that sends an
   incomplete certificate chain may fail to load as `load-failed`.
 
-## What S3 must add
+## Production (S3)
 
-- **An egress proxy** that every outbound connection from the worker must go through, such as
-  Stripe's Smokescreen, configured to refuse the same ranges as `UrlGuard` and to check the
-  address at connect time (that is what closes DNS rebinding). Point both at it: Chromium with
-  `--proxy-server=…` (and an empty `--proxy-bypass-list`, so loopback goes through it too) and
-  the Playwright driver's fetches with the context's `proxy` option. Then lock the network so
-  nothing else can leave: Cloud Run's VPC egress set to all traffic, and a firewall that allows
-  the worker out only to the proxy (and Postgres). That also closes the worker-WebSocket,
-  preconnect, WebTransport and UDP gaps above.
-- **A non-root user** in the container (the Playwright image runs as root, which turns the
-  Chromium sandbox off; HANDOFF §9), with Chromium's sandbox on, and **a seccomp profile**
-  (Chromium's own, or Docker's default plus what Chromium needs; check that the sandbox works
-  on Cloud Run, HANDOFF §15).
-- **`probe.api.trusted-proxy-hops=1`** for Cloud Run on its own (or 2 behind a load balancer):
-  check by logging `X-Forwarded-For` once on the real deploy.
-- **Launching workers** (a Cloud Run Job per submit), health endpoints, retention of old audits
-  and old `rate_limits` rows beyond what the API's own clean-up does.
+All of it is in `deploy/README.md`; the parts in this code:
+
+- **The egress proxy.** `probe.browser.proxy` (set by the container to Smokescreen on
+  127.0.0.1:4750) makes `PageLoader` launch Chromium with it (no bypass list; Playwright then
+  sends loopback through it too), and the driver's fetches use the same proxy. Smokescreen
+  resolves the name and checks the address at connect time, so DNS rebinding, WebSockets from
+  dedicated workers and preconnects are refused by the proxy itself. A page the proxy refuses
+  (407 with `X-Smokescreen-Error`) fails as `blocked-address` (`RequestFilter`). With
+  `probe.worker.require-proxy` (on in prod) the worker refuses to start without a proxy.
+  `BrowserRequestsTest` covers the Java side; `deploy/local/prove.sh` the proxy itself.
+- **Chromium's sandbox.** `probe.browser.sandbox` (on in prod) launches Chromium without
+  `--no-sandbox`. The container runs as a normal user, and its entrypoint stops the worker with
+  a clear message if the sandbox cannot start (user namespaces refused).
+- **Starting workers.** `api.CloudRunJobLauncher` (profile prod) calls the Cloud Run Admin API's
+  `jobs.run` with the service account's token from the metadata server.
+  `jobs.WorkerLaunches` (table `worker_launches`, `V3`) decides first, under the claim lock: a
+  new worker only while audits waiting outnumber workers still starting, and never past
+  `probe.worker.max-running` counting running audits. A worker removes one "starting" row when
+  it starts. A poll of an audit queued for over 30 seconds asks again, so a failed start heals.
+  `CloudRunJobLauncherTest` runs it against a stand-in for Google.
+- **Neon.** `jobs.ProdDatabase` reads `PROBE_DB_URL` (Neon's pooled JDBC URL), forces
+  `sslmode=verify-full` with Java's trusted authorities, gives Flyway the direct endpoint (no
+  `-pooler`: migrations hold a session lock, which the pooler does not support) and uses small
+  Hikari pools with no idle connections. `ProdProfileTest` starts the API in profiles api and
+  prod against a TLS Postgres.
+- **The rest of prod:** `probe.api.trusted-proxy-hops=1`, `/livez` and `/readyz` (Actuator,
+  nothing else exposed, no database check so health checks never wake Neon), graceful shutdown.
+
+Still to do: retention of old audits (and their screenshots); see "Later work" in
+`deploy/README.md`.

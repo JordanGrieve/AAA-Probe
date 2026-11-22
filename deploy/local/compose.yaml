@@ -1,0 +1,113 @@
+# The production container, run locally: Postgres, the API, the worker with its egress proxy,
+# and the stand-ins the proof needs (an attacker's site, an internal service, a DNS server).
+# prove.sh drives it; see deploy/README.md "Local proof". From deploy/local/:
+#
+#   docker compose up -d --build db api       # the API on http://localhost:18080
+#   docker compose run --rm worker            # drain the queue once, then exit
+#   docker compose down -v                    # stop everything and delete the data
+#
+# Differences from Cloud Run, on purpose:
+#   - profile "compose" instead of "prod": plain Postgres without TLS, the logging launcher
+#     (you start the worker yourself), and the rate limit raised so the proof can run repeatedly;
+#   - the worker runs with seccomp "unconfined": Docker's default seccomp profile refuses user
+#     namespaces to a normal user, and Chromium's sandbox needs them. Unconfined lets Chromium
+#     start its sandbox, which then applies Chromium's own, stricter seccomp filter to each
+#     renderer. (On Cloud Run nothing can be set: see deploy/README.md "Chromium's sandbox".)
+
+name: probe-local
+
+x-probe: &probe
+  build:
+    context: ../..
+    dockerfile: Dockerfile
+  image: probe:local
+  environment: &probe-env
+    PROBE_ENVIRONMENT: compose
+    PROBE_DB_URL: jdbc:postgresql://db:5432/probe
+    PROBE_DB_USER: probe
+    PROBE_DB_PASSWORD: probe
+    PROBE_API_RATELIMIT_MAX: "1000"
+  # Questions for names outside this network go to the proof's DNS server.
+  dns: [172.30.0.53]
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    environment:
+      POSTGRES_USER: probe
+      POSTGRES_PASSWORD: probe
+      POSTGRES_DB: probe
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "probe"]
+      interval: 2s
+      retries: 30
+    networks:
+      lab: {ipv4_address: 172.30.0.10}
+
+  api:
+    <<: *probe
+    command: ["api"]
+    ports: ["18080:8080"]
+    networks:
+      lab: {ipv4_address: 172.30.0.11}
+
+  worker:
+    <<: *probe
+    command: ["worker"]
+    environment:
+      <<: *probe-env
+      PROBE_BROWSER_SANDBOX: "true"
+    security_opt: ["seccomp=unconfined"]
+    # Only started by `docker compose run`, never by `up`.
+    profiles: [worker]
+    networks:
+      lab: {ipv4_address: 172.30.0.12}
+
+  # The proof only: the scanner's CLI, which has none of the worker's in-process request checks,
+  # behind the same proxy with the same rules (proof/cli-through-proxy.sh). Shows what the proxy
+  # stops by itself.
+  cli:
+    <<: *probe
+    entrypoint: ["/usr/bin/tini", "-g", "--", "/proof/cli-through-proxy.sh"]
+    environment:
+      PROBE_BROWSER_SANDBOX: "true"
+      ATTACKER_IP: 172.30.0.20
+      PROOF_EXTRA_PROXY_FLAGS: ${PROOF_EXTRA_PROXY_FLAGS:-}
+    security_opt: ["seccomp=unconfined"]
+    volumes: ["./proof:/proof:ro"]
+    depends_on: []
+    profiles: [proof]
+    networks:
+      lab: {ipv4_address: 172.30.0.13}
+
+  # The proof's stand-ins (proof/ProofLab.java), run with the JDK image's single-file launcher.
+  lab-dns:
+    image: &jdk eclipse-temurin:25-jdk-noble@sha256:4ddc1a8bdaf283421df5487411aff10b797ccf1e06a339041005114c8f489b5c
+    command: ["java", "/proof/ProofLab.java", "dns", "1.1.1.1", "172.30.0.30", "1.1.1.1"]
+    volumes: ["./proof:/proof:ro"]
+    networks:
+      lab: {ipv4_address: 172.30.0.53}
+
+  lab-trap:
+    image: *jdk
+    command: ["java", "/proof/ProofLab.java", "trap", "9000", "80", "81", "443"]
+    volumes: ["./proof:/proof:ro"]
+    ports: ["19000:9000"]
+    networks:
+      lab: {ipv4_address: 172.30.0.30}
+
+  lab-attacker:
+    image: *jdk
+    command: ["java", "/proof/ProofLab.java", "attacker", "80", "172.30.0.30"]
+    volumes: ["./proof:/proof:ro"]
+    networks:
+      lab: {ipv4_address: 172.30.0.20}
+
+networks:
+  lab:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24

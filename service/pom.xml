@@ -48,6 +48,12 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-webmvc</artifactId>
     </dependency>
+    <!-- Health checks for Cloud Run (/livez, /readyz; see application-api.properties). Only the
+         health endpoint is exposed. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-actuator</artifactId>
+    </dependency>
     <!-- A connection pool (HikariCP) and JdbcClient, for hand-written SQL. -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
