@@ -3,5 +3,7 @@ src/generated/
 # Playwright output
 test-results/
 playwright-report/
+# The build with the hosted scan switched on (npm run build:scan)
+out-scan/
 next-env.d.ts
 *.tsbuildinfo

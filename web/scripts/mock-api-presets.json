@@ -1,0 +1,17 @@
+{
+  "$comment": "Audits the mock API (mock-api.mjs) knows from the start, so a permalink can be opened without scanning first: the e2e tests and CI's Probe run use them. Ids are UUIDs, as the real service's are.",
+  "done": {
+    "fix-groups": "00000000-0000-4000-8000-000000000001",
+    "audit": "00000000-0000-4000-8000-000000000002",
+    "axe": "00000000-0000-4000-8000-000000000003",
+    "reveal": "00000000-0000-4000-8000-000000000004"
+  },
+  "running": "00000000-0000-4000-8000-000000000010",
+  "failed": {
+    "blocked-address": "00000000-0000-4000-8000-000000000021",
+    "load-failed": "00000000-0000-4000-8000-000000000022",
+    "timeout": "00000000-0000-4000-8000-000000000023",
+    "internal": "00000000-0000-4000-8000-000000000024"
+  },
+  "missing": "00000000-0000-4000-8000-000000000404"
+}

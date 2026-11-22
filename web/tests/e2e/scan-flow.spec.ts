@@ -1,0 +1,258 @@
+// The hosted scan flow (FRONTEND-PLAN §5) on the build with NEXT_PUBLIC_PROBE_API set
+// (out-scan/, npm run build:scan), against the mock API (scripts/mock-api.mjs), which
+// playwright.config.ts starts. The submitted address's host name picks what the mock does.
+import { readFileSync } from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
+import { GITHUB_ACTION_URL } from "../../src/lib/links";
+import { FAILURE_CODES } from "../../src/lib/scan-api";
+import { SCAN_FAILURES } from "../../src/lib/words";
+import { bannedWordsIn } from "../wording";
+
+const API = "http://127.0.0.1:3199";
+// The audits the mock knows from the start.
+const presets = JSON.parse(readFileSync(new URL("../../scripts/mock-api-presets.json", import.meta.url), "utf-8")) as {
+  done: Record<"fix-groups" | "audit" | "axe" | "reveal", string>;
+  running: string;
+  failed: Record<"blocked-address" | "load-failed" | "timeout" | "internal", string>;
+  missing: string;
+};
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+
+/** Records every text the polite live region shows, in order, across client-side navigation. */
+async function recordLiveRegion(page: Page) {
+  await page.addInitScript(() => {
+    const said: string[] = [];
+    (window as unknown as { liveSaid: string[] }).liveSaid = said;
+    let last: string | null = null;
+    new MutationObserver(() => {
+      const region = document.querySelector(".scan-page [aria-live='polite']");
+      const text = region?.textContent ?? null;
+      if (text !== null && text !== last) said.push(text);
+      last = text;
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+  });
+}
+
+async function liveSaid(page: Page): Promise<string[]> {
+  return page.evaluate(() => (window as unknown as { liveSaid: string[] }).liveSaid);
+}
+
+/** Every GET of an audit the page makes, by the time it was made. */
+function auditRequests(page: Page): string[] {
+  const urls: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "GET" && request.url().startsWith(`${API}/v1/audits/`) && !request.url().endsWith("/screenshot")) {
+      urls.push(request.url());
+    }
+  });
+  return urls;
+}
+
+async function scan(page: Page, address: string) {
+  await page.goto("/");
+  await page.getByLabel("Address of the page to scan").fill(address);
+  await page.getByRole("button", { name: "Scan" }).click();
+}
+
+function idFrom(page: Page): string {
+  const id = new URL(page.url()).searchParams.get("id");
+  expect(id, `the page's address, ${page.url()}, should carry an id`).not.toBeNull();
+  return id as string;
+}
+
+test.describe("scan flow", () => {
+  test("submits, shows each stage, then opens the report at its permalink", async ({ page }) => {
+    await recordLiveRegion(page);
+    const requests = auditRequests(page);
+    await scan(page, "https://example.com/happy-path");
+
+    await expect(page).toHaveURL(new RegExp(`/scan/\\?id=${UUID}$`));
+    const id = idFrom(page);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scanning a page");
+    await expect(page.locator(".scan-url")).toHaveText("Page: https://example.com/happy-path");
+
+    // The current step is marked in words and with aria-current, not by colour alone.
+    const steps = page.getByRole("list", { name: "Progress" }).getByRole("listitem");
+    await expect(steps).toHaveCount(4);
+    await expect(steps).toHaveText(["Queued (done)", "Starting browser (done)", "Loading page (now)", "Measuring (next)"]);
+    await expect(page.locator(".scan-steps [aria-current='step']")).toHaveText(/ \(now\)$/);
+
+    // Done: the report, its screenshot from the API, and the permalink in the address bar.
+    const report = page.getByRole("heading", { level: 2, name: "Report: Fix groups fixture" });
+    await expect(report).toBeVisible();
+    await expect(page).toHaveURL(`/r/?id=${id}`);
+    await expect(report).toBeFocused();
+    await expect(page.getByTestId("chart-measured")).toBeVisible();
+    const crop = page.locator("img.crop-image").first();
+    await expect(crop).toHaveAttribute("src", `${API}/v1/audits/${id}/screenshot`);
+    expect(await crop.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+
+    // Said once per change, not on every poll.
+    expect(await liveSaid(page)).toEqual([
+      "Asking the scanner how the scan is going.",
+      "Now: Queued.",
+      "Now: Starting browser.",
+      "Now: Loading page.",
+      "Now: Measuring.",
+      "The scan is done. The report is below.",
+    ]);
+    // The mock moves one step per GET: queued, claimed, starting, loading, measuring, done.
+    expect(requests).toHaveLength(6);
+
+    // Polling stopped when the scan was done.
+    await page.waitForTimeout(3000);
+    expect(requests).toHaveLength(6);
+
+    // The report's tabs and filters live in the address next to the id.
+    await page.getByRole("tab", { name: /Not tested/ }).click();
+    await expect(page).toHaveURL(`/r/?id=${id}&tab=not-tested`);
+
+    // The permalink opens the same report on a fresh load.
+    await page.reload();
+    await expect(report).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Not tested/ })).toHaveAttribute("aria-selected", "true");
+    expect(bannedWordsIn(await page.locator("body").innerText(), true)).toEqual([]);
+  });
+
+  test("goes back to the earlier scan when the same address is submitted again", async ({ page }) => {
+    await scan(page, "https://reveal.test/twice");
+    await expect(page.getByRole("heading", { level: 2, name: /^Report: / })).toBeVisible();
+    const first = idFrom(page);
+    await scan(page, "https://reveal.test/twice");
+    await expect(page.getByRole("heading", { level: 2, name: /^Report: / })).toBeVisible();
+    expect(idFrom(page)).toBe(first);
+  });
+
+  for (const code of FAILURE_CODES) {
+    test(`says in plain words why a scan failed with ${code}`, async ({ page }) => {
+      await scan(page, `https://fail-${code}.test/`);
+      const heading = page.getByRole("heading", { level: 1 });
+      await expect(heading).toHaveText("The scan didn’t finish");
+      await expect(page.getByTestId("failure-sentence")).toHaveText(SCAN_FAILURES[code]);
+      await expect(page.getByText(/^What the scanner said: /)).toBeVisible();
+      // The person was watching, so focus goes to what happened.
+      await expect(heading).toBeFocused();
+      await expect(page.getByRole("button", { name: "Scan again" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Scan a different address" })).toHaveAttribute("href", "/");
+      expect(bannedWordsIn(await page.locator("main").innerText(), true)).toEqual([]);
+    });
+  }
+
+  test("starts the same address again from a failed scan", async ({ page }) => {
+    await scan(page, "https://fail-timeout.test/again");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("The scan didn’t finish");
+    const first = idFrom(page);
+    await page.getByRole("button", { name: "Scan again" }).click();
+    await expect(page).not.toHaveURL(new RegExp(first));
+    await expect(page).toHaveURL(new RegExp(`/scan/\\?id=${UUID}$`));
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("The scan didn’t finish");
+  });
+
+  test("shows a refused address next to the box, and puts focus back in it", async ({ page }) => {
+    await scan(page, "https://invalid-url.test/");
+    const box = page.getByLabel("Address of the page to scan");
+    const problem = page.locator("#scan-problem");
+    await expect(problem).toHaveText("Couldn't find a site called invalid-url.test.");
+    await expect(page).toHaveURL("/");
+    await expect(box).toHaveAttribute("aria-invalid", "true");
+    await expect(box).toHaveAccessibleDescription(/^Couldn't find a site called invalid-url\.test\./);
+    await expect(box).toBeFocused();
+
+    await box.fill("https://blocked-address.test/");
+    await box.press("Enter");
+    await expect(problem).toHaveText("blocked-address.test points to a private address, which Probe doesn't scan.");
+    await expect(box).toBeFocused();
+
+    await box.fill("   ");
+    await page.getByRole("button", { name: "Scan" }).click();
+    await expect(problem).toHaveText("Enter the address of the page to scan.");
+    await expect(box).toBeFocused();
+  });
+
+  test("says how long to wait when too many scans were started, leaving focus on the button", async ({ page }) => {
+    await scan(page, "https://rate-limited.test/");
+    const box = page.getByLabel("Address of the page to scan");
+    await expect(page.locator("#scan-problem")).toHaveText(
+      "Too many scans have been started from your address. Try again in 30 seconds.",
+    );
+    await expect(box).toHaveAccessibleDescription(/^Too many scans/);
+    await expect(box).not.toHaveAttribute("aria-invalid");
+    await expect(page.getByRole("button", { name: "Scan" })).toBeFocused();
+  });
+
+  test("says so when the scanner is down, and points to the Action and the viewer", async ({ page }) => {
+    await page.route(`${API}/**`, (route) => route.abort("connectionrefused"));
+    await scan(page, "https://example.com/down");
+    const problem = page.locator("#scan-problem");
+    await expect(problem).toContainText("Probe's scanner can't be reached right now. The scan didn’t start.");
+    await expect(problem.getByRole("link", { name: "the Probe GitHub Action" })).toHaveAttribute("href", GITHUB_ACTION_URL);
+    await expect(problem.getByRole("link", { name: "open a report file" })).toHaveAttribute("href", "/view/");
+
+    // A progress page whose scanner goes away says the same once it has retried.
+    await page.goto(`/scan/?id=${presets.running}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("The scanner can’t be reached", { timeout: 15_000 });
+    await expect(page.getByRole("link", { name: "the Probe GitHub Action" })).toHaveAttribute("href", GITHUB_ACTION_URL);
+    await expect(page.getByRole("link", { name: "open a report file" })).toHaveAttribute("href", "/view/");
+    await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  });
+
+  test("opens a finished scan from its permalink", async ({ page }) => {
+    await page.goto(`/r/?id=${presets.done.audit}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scan report");
+    await expect(page.getByRole("heading", { level: 2, name: "Report: Audit fixture" })).toBeVisible();
+    await expect(page).toHaveURL(`/r/?id=${presets.done.audit}`);
+    // An ordinary page load: focus isn't moved.
+    await expect(page.getByRole("heading", { level: 2, name: "Report: Audit fixture" })).not.toBeFocused();
+  });
+
+  test("sends a permalink of a scan still running to its progress page", async ({ page }) => {
+    await page.goto(`/r/?id=${presets.running}`);
+    await expect(page).toHaveURL(`/scan/?id=${presets.running}`);
+    await expect(page.locator(".scan-steps [aria-current='step']")).toHaveText("Loading page (now)");
+  });
+
+  test("says there is no such scan for an unknown permalink", async ({ page }) => {
+    for (const id of [presets.missing, "not-a-uuid"]) {
+      await page.goto(`/r/?id=${id}`);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("No scan with this id");
+      await expect(page.getByRole("link", { name: "Start a new scan" })).toHaveAttribute("href", "/");
+    }
+    await page.goto("/r/");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("No scan named");
+  });
+
+  test("shows a failed scan from its permalink", async ({ page }) => {
+    await page.goto(`/r/?id=${presets.failed["load-failed"]}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("The scan didn’t finish");
+    await expect(page.getByTestId("failure-sentence")).toHaveText(SCAN_FAILURES["load-failed"]);
+  });
+
+  test("every scan page in the self-audit (web.yml) shows what it is there for", async ({ page }) => {
+    const workflow = readFileSync(new URL("../../../.github/workflows/web.yml", import.meta.url), "utf-8");
+    const paths = workflow
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.startsWith("http://127.0.0.1:8001/"))
+      .map((line) => line.replace("http://127.0.0.1:8001", ""));
+    expect(paths).toEqual([
+      "/",
+      `/scan/?id=${presets.running}`,
+      `/scan/?id=${presets.done["fix-groups"]}`,
+      `/r/?id=${presets.done.axe}`,
+      `/r/?id=${presets.failed["load-failed"]}`,
+    ]);
+    const expected = ["Probe", "Scanning a page", "Scan report", "Scan report", "The scan didn’t finish"];
+    for (const [index, path] of paths.entries()) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 }), path).toHaveText(expected[index] as string);
+    }
+    await expect(page.getByTestId("failure-sentence")).toBeVisible();
+  });
+
+  test("the progress page fits a 320px-wide window", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`/scan/?id=${presets.running}`);
+    await expect(page.locator(".scan-steps [aria-current='step']")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  });
+});

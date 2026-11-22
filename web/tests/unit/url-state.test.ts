@@ -35,6 +35,13 @@ describe("view state in the address", () => {
     expect(parseViewState(serializeViewState(state))).toEqual(state);
     expect(parseViewState("?rule=").filters.rule).toBeNull();
   });
+
+  it("keeps the parameters it is told to keep, first, even for the default view (a hosted scan's id)", () => {
+    const id = "00000000-0000-4000-8000-000000000001";
+    expect(serializeViewState(DEFAULT_VIEW, [["id", id]])).toBe(`?id=${id}`);
+    expect(serializeViewState({ ...DEFAULT_VIEW, tab: "not-tested" }, [["id", id]])).toBe(`?id=${id}&tab=not-tested`);
+    expect(parseViewState(`?id=${id}&tab=not-tested`).tab).toBe("not-tested");
+  });
 });
 
 describe("fragmentOf", () => {

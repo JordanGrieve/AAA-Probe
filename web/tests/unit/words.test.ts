@@ -9,9 +9,37 @@ import {
   levelsWords,
   notTestedReason,
   ownersWords,
+  rateLimitedText,
+  refusedText,
+  SCAN_FAILURES,
 } from "@/lib/words";
+import { FAILURE_CODES } from "@/lib/scan-api";
 import { fixtureJson } from "../fixtures";
 import { bannedWordsIn } from "../wording";
+
+describe("the hosted scan's wording", () => {
+  it("has a different plain sentence for every failure code, with no verdict words", () => {
+    const sentences = FAILURE_CODES.map((code) => SCAN_FAILURES[code]);
+    expect(new Set(sentences).size).toBe(FAILURE_CODES.length);
+    for (const sentence of sentences) {
+      expect(sentence).toMatch(/^[A-Z].*\.$/);
+      expect(bannedWordsIn(sentence, true)).toEqual([]);
+    }
+  });
+
+  it("says how long to wait after too many scans", () => {
+    expect(rateLimitedText(30)).toBe("Too many scans have been started from your address. Try again in 30 seconds.");
+    expect(rateLimitedText(1)).toBe("Too many scans have been started from your address. Try again in 1 second.");
+    expect(rateLimitedText(0)).toBe("Too many scans have been started from your address. Try again in 1 second.");
+    expect(rateLimitedText(600)).toBe("Too many scans have been started from your address. Try again in 10 minutes.");
+    expect(rateLimitedText(null)).toBe("Too many scans have been started from your address. Try again in a few minutes.");
+  });
+
+  it("explains a refused address when the service sent no message", () => {
+    expect(refusedText("invalid-url")).toMatch(/^That isn't an address Probe can scan\./);
+    expect(refusedText("blocked-address")).toMatch(/private network/);
+  });
+});
 
 describe("levelsWords", () => {
   it("names one level, or lists several in a sentence", () => {

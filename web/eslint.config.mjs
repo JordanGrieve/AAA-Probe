@@ -8,6 +8,7 @@ const config = [
     ignores: [
       ".next/**",
       "out/**",
+      "out-scan/**",
       "src/generated/**",
       "playwright-report/**",
       "test-results/**",

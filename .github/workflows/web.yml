@@ -64,6 +64,13 @@ jobs:
       - name: Build the static site
         run: npm run build
 
+      # A second build with NEXT_PUBLIC_PROBE_API pointing at the mock API
+      # (scripts/mock-api.mjs, http://127.0.0.1:3199), into out-scan/. out/ stays the build
+      # without it, which is what ships until the hosted scanner is deployed (S3), so both states
+      # of the scan box are tested. Playwright starts the mock and serves both builds.
+      - name: Build the static site with the hosted scan on, against the mock API
+        run: npm run build:scan
+
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
 
@@ -89,12 +96,29 @@ jobs:
           echo "::error::The viewer did not start"
           exit 1
 
+      # The scan flow's pages need an API to show anything: the build with the hosted scan on,
+      # and the mock API, whose CORS list includes this origin (http://127.0.0.1:8001).
+      - name: Serve the scan build and the mock API on localhost
+        run: |
+          python3 -m http.server 8001 --bind 127.0.0.1 --directory out-scan > /dev/null 2>&1 &
+          node scripts/mock-api.mjs 3199 > /dev/null 2>&1 &
+          for _ in $(seq 1 20); do
+            curl -fsS -o /dev/null http://127.0.0.1:8001/scan/ &&
+              curl -fsS -o /dev/null http://127.0.0.1:3199/v1/audits/00000000-0000-4000-8000-000000000001 && exit 0
+            sleep 0.5
+          done
+          echo "::error::The scan build or the mock API did not start"
+          exit 1
+
       # The Probe Action from this same commit. The landing page, the viewer's start page, each
       # bundled example report open in the viewer (each leads with its charts), each findings
       # tab, filtered views, the coverage table one status at a time (the whole table is longer
       # than Probe's screenshot budget for one page), and a finding detail of each kind (failed
-      # contrast, contrast for a person, exempt, axe-core failed and needing a person). Together
-      # they show everything the site draws.
+      # contrast, contrast for a person, exempt, axe-core failed and needing a person). Then the
+      # scan build (port 8001) against the mock API, with audits it knows from the start
+      # (scripts/mock-api-presets.json): the landing page with the scan box on, a scan in
+      # progress, a finished scan opened from /scan/ (which becomes /r/), a permalink, and a
+      # failed scan. Together they show everything the site draws.
       - name: Audit the viewer with Probe at AAA
         uses: ./
         with:
@@ -119,5 +143,10 @@ jobs:
             http://127.0.0.1:8000/example/audit/#finding-text-contrast%7Chtml%20%3E%20body%20%3E%20button
             http://127.0.0.1:8000/example/axe/#finding-button-name%7Cbutton
             http://127.0.0.1:8000/example/axe/#finding-identical-links-same-purpose%7Ca%5Bdata-expect-rule%3D%22identical-links-same-purpose%22%5D
+            http://127.0.0.1:8001/
+            http://127.0.0.1:8001/scan/?id=00000000-0000-4000-8000-000000000010
+            http://127.0.0.1:8001/scan/?id=00000000-0000-4000-8000-000000000001
+            http://127.0.0.1:8001/r/?id=00000000-0000-4000-8000-000000000003
+            http://127.0.0.1:8001/r/?id=00000000-0000-4000-8000-000000000022
           fail-on: AAA
           artifact-name: probe-viewer-self-audit

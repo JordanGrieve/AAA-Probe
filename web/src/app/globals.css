@@ -236,15 +236,16 @@ code {
   padding: 0.5rem;
 }
 
-/* Dark text on white is 17.4:1; white on --text is the same, for the main action. */
-.button-primary {
+/* Dark text on white is 17.4:1; white on --text is the same, for the main action. Two classes, so
+   it wins over .button further down. */
+.button.button-primary {
   color: var(--bg);
   background: var(--text);
   border-color: var(--text);
   font-weight: 700;
 }
 
-.button-primary:hover {
+.button.button-primary:hover {
   background: var(--muted);
 }
 
@@ -257,8 +258,75 @@ code {
   cursor: not-allowed;
 }
 
-.scan-coming {
+.scan-coming,
+.scan-hint {
   margin: 0.75rem 0 0;
+}
+
+/* A refused address, too many scans, the scanner down: a thick bar and the words say so, not colour. */
+.scan-problem {
+  margin-top: 0.75rem;
+  border-left: 6px solid var(--text);
+  padding-left: 0.75rem;
+  font-weight: 600;
+}
+
+.scan-problem p {
+  margin: 0;
+}
+
+.scan-row input[aria-invalid="true"] {
+  border-width: 3px;
+  border-color: var(--text);
+}
+
+/* The hosted scan's progress page (components/ScanPage.tsx). */
+.scan-url .url,
+.scan-page .url {
+  overflow-wrap: anywhere;
+}
+
+.scan-live {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.scan-steps {
+  list-style: none;
+  padding: 0;
+  max-width: 32rem;
+}
+
+.scan-step {
+  border-left: 4px solid var(--panel);
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.25rem;
+}
+
+.scan-step-status {
+  color: var(--muted);
+}
+
+/* Done: a solid bar. Now: a thicker bar, bold and a panel. The words in brackets say the same. */
+.scan-step-done {
+  border-left-color: var(--border);
+}
+
+.scan-step-now {
+  border-left: 8px solid var(--text);
+  background: var(--panel);
+  font-weight: 700;
+}
+
+.scan-step-now .scan-step-status {
+  color: var(--text);
+}
+
+.scan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
 }
 
 .feature-list {

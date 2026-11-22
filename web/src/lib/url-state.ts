@@ -55,9 +55,12 @@ export function parseViewState(search: string): ViewState {
   };
 }
 
-/** The query for a state: "" when everything is at its default, otherwise "?..." in a fixed order. */
-export function serializeViewState(state: ViewState): string {
-  const params = new URLSearchParams();
+/**
+ * The query for a state: "" when everything is at its default, otherwise "?..." in a fixed order.
+ * `keep` goes first and is never dropped: the hosted scan's report keeps its ?id= this way.
+ */
+export function serializeViewState(state: ViewState, keep: readonly [string, string][] = []): string {
+  const params = new URLSearchParams(keep.map(([name, value]) => [name, value]));
   if (state.tab !== DEFAULT_VIEW.tab) params.set("tab", state.tab);
   if (state.filters.level !== null) params.set("level", state.filters.level);
   if (state.filters.owner !== null) params.set("owner", state.filters.owner);
