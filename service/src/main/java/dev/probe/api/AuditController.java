@@ -9,6 +9,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -40,14 +41,19 @@ class AuditController {
     private final AuditJobs jobs;
     private final WorkerLauncher launcher;
     private final RateLimiter rateLimiter;
+    private final ClientAddress clientAddress;
     private final JsonMapper json;
+    private final int maxQueued;
 
-    AuditController(UrlGuard guard, AuditJobs jobs, WorkerLauncher launcher, RateLimiter rateLimiter, JsonMapper json) {
+    AuditController(UrlGuard guard, AuditJobs jobs, WorkerLauncher launcher, RateLimiter rateLimiter,
+            ClientAddress clientAddress, JsonMapper json, @Value("${probe.api.max-queued}") int maxQueued) {
         this.guard = guard;
         this.jobs = jobs;
         this.launcher = launcher;
         this.rateLimiter = rateLimiter;
+        this.clientAddress = clientAddress;
         this.json = json;
+        this.maxQueued = maxQueued;
     }
 
     /** The POST body. A record is a small immutable class; Jackson fills it from {"url": "..."}. */
@@ -58,22 +64,45 @@ class AuditController {
      * minutes (200), so a refresh or a second click never starts another browser.
      * {@code required = false} lets a missing body reach the check below and get the
      * contract's invalid-url answer instead of Spring's own error.
+     *
+     * <p>The steps are ordered by cost, cheapest first, and each is paid for before the next:
+     * <ol>
+     *   <li>the URL's shape (no DNS, no database): a malformed URL is refused for free;</li>
+     *   <li>the cache (one indexed read): a cached audit is answered without counting it
+     *       against the rate limit, since it starts nothing;</li>
+     *   <li>the rate limit: from here on every submission counts, refused or not, because the
+     *       next step makes a DNS lookup on the client's behalf;</li>
+     *   <li>the queue length: when the queue is full everyone is told to come back later;</li>
+     *   <li>the full check, with DNS, then the insert.</li>
+     * </ol>
      */
     @PostMapping(path = "/v1/audits", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<AuditJobs.Submitted> submit(@RequestBody(required = false) SubmitRequest body, HttpServletRequest request) {
-        Optional<Duration> retryAfter = rateLimiter.retryAfter(request.getRemoteAddr());
-        if (retryAfter.isPresent()) {
-            throw new ApiErrors.RateLimited(retryAfter.get());
-        }
-        URI url = guard.check(body == null ? null : body.url());
-        Optional<AuditJobs.Submitted> cached = jobs.recent(url.toString());
+        String raw = body == null ? null : body.url();
+        URI normal = guard.normalForm(raw);
+        Optional<AuditJobs.Submitted> cached = jobs.recent(normal.toString());
         if (cached.isPresent()) {
             return ResponseEntity.ok(cached.get());
         }
+        Optional<Duration> retryAfter = rateLimiter.take(clientAddress.of(request));
+        if (retryAfter.isPresent()) {
+            throw new ApiErrors.RateLimited(retryAfter.get(), "Too many scans from your address.");
+        }
+        if (jobs.queued() >= maxQueued) {
+            throw new ApiErrors.RateLimited(BUSY_RETRY, "Probe is busy with other scans.");
+        }
+        URI url = guard.check(raw);
         UUID id = jobs.insert(url.toString());
         launcher.launch();
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(new AuditJobs.Submitted(id, "queued"));
     }
+
+    /**
+     * How long a client is asked to wait when the queue is full. The contract's 429 is reused
+     * (not a new 503 code) so the viewer needs no change: it already shows the message and waits
+     * for Retry-After.
+     */
+    static final Duration BUSY_RETRY = Duration.ofSeconds(60);
 
     /** The GET body. Every field is always present; the ones that do not apply yet are null. */
     record AuditView(UUID id, String url, String status, String stage, Instant createdAt, Instant finishedAt,

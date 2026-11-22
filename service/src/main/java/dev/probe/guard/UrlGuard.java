@@ -178,12 +178,18 @@ public class UrlGuard {
     }
 
     /**
-     * The checks that need no DNS: shape, scheme, port, and the normal form. The API uses it to
-     * find a cached audit before it spends a DNS lookup or a rate-limit token.
+     * The URL's normal form, after the checks that need no DNS: shape, scheme, port, spelling,
+     * and an address written out. The API uses it to find a cached audit before it spends a DNS
+     * lookup or a rate-limit token; {@link #check(String)} must still pass before anything is
+     * queued.
      *
      * @throws Rejected if the URL is not one a scan may load, whatever its host resolves to
      */
-    public static URI parse(String raw) {
+    public URI normalForm(String raw) {
+        return parse(raw);
+    }
+
+    static URI parse(String raw) {
         return parse(raw, MAX_LENGTH, SCHEMES);
     }
 

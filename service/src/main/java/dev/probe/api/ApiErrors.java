@@ -32,7 +32,9 @@ class ApiErrors {
         private static final long serialVersionUID = 1L;
         private final Duration retryAfter;
 
-        RateLimited(Duration retryAfter) {
+        /** @param why the first sentence of the answer; the wait is added after it */
+        RateLimited(Duration retryAfter, String why) {
+            super(why);
             this.retryAfter = retryAfter;
         }
     }
@@ -60,6 +62,6 @@ class ApiErrors {
         long seconds = Math.max(1, e.retryAfter.toSeconds());
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .header(HttpHeaders.RETRY_AFTER, Long.toString(seconds))
-                .body(new ApiError("rate-limited", "Too many scans from your address. Try again in " + seconds + " seconds."));
+                .body(new ApiError("rate-limited", e.getMessage() + " Try again in " + seconds + " seconds."));
     }
 }

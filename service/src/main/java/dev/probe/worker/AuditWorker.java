@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Comparator;
 import java.util.Optional;
+import java.util.concurrent.Semaphore;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,14 +46,25 @@ public class AuditWorker {
     private final PageAudit audit;
     private final JsonMapper json;
     private final Duration timeout;
+    /**
+     * The per-process cap on browsers ({@code probe.worker.max-browsers}). A semaphore is a
+     * counter of permits: each audit takes one before it claims and gives it back when done,
+     * so no more than that many browsers run in this process, however many threads drain.
+     * The cap across all workers is enforced by {@link AuditJobs#claim()}.
+     */
+    private final Semaphore browsers;
+    private final int maxBrowsers;
 
     public AuditWorker(AuditJobs jobs, UrlGuard guard, PageLoader pageLoader, PageAudit audit, JsonMapper json,
-            @Value("${probe.timeout}") Duration timeout) {
+            @Value("${probe.timeout}") Duration timeout, @Value("${probe.worker.max-browsers}") int maxBrowsers) {
         // A lease shorter than the timeout would let a second worker take over an audit that
         // is still running normally.
         if (jobs.lease().compareTo(timeout.plusSeconds(30)) < 0) {
             throw new IllegalStateException("probe.worker.lease (" + jobs.lease()
                     + ") must be at least 30s longer than probe.timeout (" + timeout + ")");
+        }
+        if (maxBrowsers < 1) {
+            throw new IllegalStateException("probe.worker.max-browsers must be at least 1");
         }
         this.jobs = jobs;
         this.guard = guard;
@@ -60,9 +72,16 @@ public class AuditWorker {
         this.audit = audit;
         this.json = json;
         this.timeout = timeout;
+        this.browsers = new Semaphore(maxBrowsers);
+        this.maxBrowsers = maxBrowsers;
     }
 
-    /** Runs audits until none is waiting. Returns how many it ran. */
+    /** How many audits this process may run at once; {@link WorkerRunner} drains with that many threads. */
+    public int maxBrowsers() {
+        return maxBrowsers;
+    }
+
+    /** Runs audits until none is waiting (or none may be claimed). Returns how many it ran. */
     public int drain() {
         int count = 0;
         while (runNext()) {
@@ -71,11 +90,23 @@ public class AuditWorker {
         return count;
     }
 
-    /** Claims and runs one audit. False if the queue was empty. */
+    /**
+     * Claims and runs one audit. False if nothing was claimed: the queue is empty, the global
+     * cap is reached, or this process already runs its maximum number of browsers.
+     */
     public boolean runNext() {
-        Optional<AuditJobs.Claim> claim = jobs.claim();
-        claim.ifPresent(this::run);
-        return claim.isPresent();
+        // tryAcquire takes a permit if one is free and never waits: a thread with no permit
+        // claims nothing, so the audit stays queued for a worker that has room.
+        if (!browsers.tryAcquire()) {
+            return false;
+        }
+        try {
+            Optional<AuditJobs.Claim> claim = jobs.claim();
+            claim.ifPresent(this::run);
+            return claim.isPresent();
+        } finally {
+            browsers.release();
+        }
     }
 
     private void run(AuditJobs.Claim claim) {

@@ -26,6 +26,14 @@ final class PageServerGuard extends UrlGuard {
     }
 
     @Override
+    public URI normalForm(String raw) {
+        if (isPageServer(raw)) {
+            return UrlGuard.normalise(URI.create(raw));
+        }
+        return super.normalForm(raw);
+    }
+
+    @Override
     public void checkRequest(String raw) {
         if (!isPageServer(raw)) {
             super.checkRequest(raw);

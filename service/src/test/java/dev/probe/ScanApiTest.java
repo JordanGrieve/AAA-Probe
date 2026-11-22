@@ -38,7 +38,8 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>{@code @SpringBootTest(webEnvironment = RANDOM_PORT)} starts the whole application with its
  * web server on a free port, which {@code @LocalServerPort} hands to the test.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+// These tests submit far more than the rate limit allows; RateLimitTest tests the limit.
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "probe.api.rate-limit.max=1000")
 @ActiveProfiles("local")
 @Import(ScannerTestSupport.LetThePageServerThrough.class)
 class ScanApiTest {
