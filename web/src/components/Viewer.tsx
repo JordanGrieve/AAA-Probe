@@ -118,9 +118,14 @@ export function Viewer({ example, examplePage }: Props) {
   }
 
   return (
-    <>
-      <h1 className="print-hidden">{example ? "Example report" : "Probe report viewer"}</h1>
-      <OpenPanel onFiles={openFiles} onExample={openExample} onError={(message) => show([], [message])} />
+    <div className="page page-wide viewer">
+      <h1 className="print-hidden viewer-title">{example ? "Example report" : "Probe report viewer"}</h1>
+      <OpenPanel
+        compact={pages !== null}
+        onFiles={openFiles}
+        onExample={openExample}
+        onError={(message) => show([], [message])}
+      />
 
       <p role="status" className="visually-hidden">
         {status}
@@ -166,7 +171,7 @@ export function Viewer({ example, examplePage }: Props) {
           fragment={fragment}
         />
       )}
-    </>
+    </div>
   );
 }
 

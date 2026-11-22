@@ -9,6 +9,7 @@ import { findingAnchor, findingKey, type AnyFinding } from "../../src/lib/findin
 import { entriesFor } from "../../src/lib/findings";
 import { findingMarkdown, githubIssue } from "../../src/lib/markdown";
 import { fixtureJson } from "../fixtures";
+import { contrast } from "../contrast";
 import { bannedWordsIn } from "../wording";
 
 function row(page: Page, finding: AnyFinding): Locator {
@@ -66,7 +67,13 @@ test.describe("findings tabs", () => {
     await expect(item).toContainText(grey.about.summary);
     await expect(item).toContainText(`Affects ${grey.about.affects}.`);
     await expect(item).toContainText("The contrast is 4.47:1. For text of this size, WCAG asks for at least 4.5:1 at AA");
-    await expect(item).toContainText("Text #777777 on background #ffffff");
+    // Colours by name, with the exact value for developers (lib/words.ts colourWords).
+    await expect(item).toContainText("Text grey (#777777) on background white (#ffffff)");
+    // The element in words first; the selector waits behind "Show code".
+    await expect(item.locator(".element-words")).toHaveText("Element: paragraph “Grey 777”");
+    await expect(item.locator(".show-code .selector")).toBeHidden();
+    await item.getByText("Show code").click();
+    await expect(item.locator(".show-code .selector")).toHaveText(grey.selector);
     await expect(item.locator(".crop-image")).toBeVisible();
   });
 });
@@ -173,6 +180,38 @@ test.describe("finding detail", () => {
     await expect(detail.locator("pre.code-block button")).toHaveCount(0);
     for (const message of finding.messages) await expect(detail).toContainText(message);
     await expect(detail.getByRole("link", { name: /axe-core’s page about button-name/ })).toHaveAttribute("href", finding.helpUrl);
+  });
+
+  test("is written for people: colours in words, the element first, code behind Show code", async ({ page }) => {
+    const faded = fixtureJson("audit").needsHuman.find((f) => f.ink === "#ffffff80")!;
+    await page.goto(`/example/audit/#${findingAnchor(faded)}`);
+    const detail = page.locator("section.detail");
+    // One way of writing a see-through colour across the panel, never the raw 8-digit hex.
+    await expect(detail).toContainText("Text colour white (#ffffff) at opacity 0.50, about half see-through");
+    expect(await detail.innerText()).not.toContain("#ffffff80");
+    expect(bannedWordsIn(await detail.innerText(), true)).toEqual([]);
+    await expect(detail.locator(".element-words")).toHaveText("Element: paragraph “Faded card”");
+    await expect(detail.locator(".show-code")).not.toHaveAttribute("open");
+    // The sample draws the page's own text, with its ratio and colours written beside it.
+    await expect(detail.locator('[data-role="now"] .swatch-label')).toHaveText(
+      "At the worst pixel: 2.19:1 Text white (#ffffff) at opacity 0.50, about half see-through on grey (#7e7e7e)",
+    );
+  });
+
+  test("enlarges the crop around a small element, keeping its outline on it", async ({ page }) => {
+    const button = fixtureJson("axe").axe!.failed.find((f) => f.rule === "button-name")!;
+    await page.goto(`/example/axe/#${findingAnchor(button)}`);
+    const detail = page.locator("section.detail");
+    await expect(detail.locator(".element-words")).toHaveText("Element: button with no text");
+    const frame = await detail.locator(".crop-frame").boundingBox();
+    const outline = await detail.getByTestId("crop-outline").boundingBox();
+    // The 16 by 6 button is shown at least twice its size, in a crop wider than its 240px view.
+    expect(frame!.width).toBeGreaterThan(480);
+    expect(outline!.width).toBeGreaterThanOrEqual(32);
+    await expect(detail.locator("figcaption")).toContainText("shown enlarged");
+    // The outline is the page's mark colour, at least 3:1 on white, with a white ring around it.
+    const ring = await detail.getByTestId("crop-outline").evaluate((el) => getComputedStyle(el).outlineColor);
+    expect(contrast(ring, "rgb(255, 255, 255)")).toBeGreaterThanOrEqual(3);
   });
 
   test("a link to a finding on another opened page shows that page", async ({ page }) => {

@@ -241,7 +241,13 @@ test.describe("scan flow", () => {
       `/r/?id=${presets.done.axe}`,
       `/r/?id=${presets.failed["load-failed"]}`,
     ]);
-    const expected = ["Probe", "Scanning a page", "Scan report", "Scan report", "The scan didn’t finish"];
+    const expected = [
+      "Measure a page against WCAG 2.2, and see how to fix what fails.",
+      "Scanning a page",
+      "Scan report",
+      "Scan report",
+      "The scan didn’t finish",
+    ];
     for (const [index, path] of paths.entries()) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 }), path).toHaveText(expected[index] as string);

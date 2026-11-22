@@ -35,7 +35,7 @@ export function Crop({ box, evidence, imageUrl, subject }: Props) {
   const layout = cropLayout(crop, image);
   return (
     <figure className="crop">
-      <div className="crop-frame" style={{ aspectRatio: layout.aspectRatio, maxWidth: `${crop.view.width}px` }}>
+      <div className="crop-frame" style={{ aspectRatio: layout.aspectRatio, maxWidth: `${layout.shownWidth}px` }}>
         {/* A plain img: the screenshot is a local file or object URL, with no optimiser to go through. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -47,7 +47,8 @@ export function Crop({ box, evidence, imageUrl, subject }: Props) {
         <div className="crop-outline" style={layout.outline} data-testid="crop-outline" />
       </div>
       <figcaption>
-        Screenshot taken after measuring, with the element outlined.
+        Screenshot taken after measuring, with the element outlined
+        {layout.shownWidth > crop.view.width ? ", shown enlarged" : ""}.
         {crop.trimmed ? " Part of the element lies outside this crop." : ""}
       </figcaption>
     </figure>

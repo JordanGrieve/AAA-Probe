@@ -1,16 +1,19 @@
 // The landing page at /, on the built site. The build has no NEXT_PUBLIC_PROBE_API, so the
 // scan box says the hosted scan is coming.
 import { expect, test } from "@playwright/test";
-import { coverageBars } from "../../src/lib/charts";
+import { coverageBars, measuredBars, topFixes } from "../../src/lib/charts";
 import { coverageSummary } from "../../src/lib/coverage";
 import { GITHUB_ACTION_URL } from "../../src/lib/links";
 import { fixtureJson } from "../fixtures";
+import { contrast } from "../contrast";
 import { bannedWordsIn } from "../wording";
+
+const LANDING_HEADING = "Measure a page against WCAG 2.2, and see how to fix what fails.";
 
 test.describe("landing page", () => {
   test("leads with the scan box, switched off until the hosted scan is live", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Probe");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(LANDING_HEADING);
     const form = page.getByRole("form", { name: "Scan a page" });
     const box = form.getByLabel("Address of the page to scan");
     await expect(box).toBeDisabled();
@@ -92,7 +95,7 @@ test.describe("landing page", () => {
   test("can be used from the keyboard, skipping the switched-off box", async ({ page }) => {
     await page.goto("/");
     const reached: string[] = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 8; i++) {
       await page.keyboard.press("Tab");
       reached.push(await page.evaluate(() => document.activeElement?.textContent?.trim() ?? "nothing"));
     }
@@ -101,9 +104,60 @@ test.describe("landing page", () => {
       "Probe",
       "Open a report",
       "Example report",
+      "GitHub Action",
       "see an example report",
       "the Probe GitHub Action",
+      // The preview card beside the box: its one link.
+      "Open the example report",
     ]);
+  });
+
+  test("previews the bundled example report with its real counts and top fix", async ({ page }) => {
+    const report = fixtureJson("fix-groups");
+    const top = topFixes(report).bars[0]!;
+    await page.goto("/");
+    const preview = page.getByRole("complementary", { name: report.target.title });
+    await expect(preview.locator(".preview-counts li")).toHaveText(measuredBars(report).map((b) => `${b.value} ${b.label}`));
+    await expect(preview.locator(".preview-fix-title")).toHaveText(top.label);
+    await expect(preview.locator(".preview-fix-why")).toHaveText(top.group.affected);
+    await expect(preview.locator(".preview-fix-count")).toHaveText(`${top.value} failures it clears`);
+    await expect(preview.getByRole("link", { name: "Open the example report" })).toHaveAttribute("href", "/example/");
+  });
+
+  test("keeps every text at 7:1 and focus visible, on the page's own colours", async ({ page }) => {
+    await page.goto("/");
+    const failures = await page.evaluate(() => {
+      // The colour behind an element: the first ancestor with an opaque background.
+      const behind = (el: Element | null): string => {
+        for (let node = el; node !== null; node = node.parentElement) {
+          const bg = getComputedStyle(node).backgroundColor;
+          if (bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") return bg;
+        }
+        return "rgb(255, 255, 255)";
+      };
+      const out: { text: string; colour: string; ground: string }[] = [];
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        const el = node.parentElement;
+        if (el === null || (node.textContent ?? "").trim() === "" || el.closest("[aria-hidden='true'], .visually-hidden, .skip-link") !== null) continue;
+        out.push({ text: (node.textContent ?? "").trim().slice(0, 40), colour: getComputedStyle(el).color, ground: behind(el) });
+      }
+      return out;
+    });
+    expect(failures.length).toBeGreaterThan(40);
+    for (const { text, colour, ground } of failures) {
+      expect(contrast(colour, ground), `${text}: ${colour} on ${ground}`).toBeGreaterThanOrEqual(7);
+    }
+    // Focus: a ring at least 2px thick, 3:1 against the page around it (2.4.13).
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    const ring = await page.evaluate(() => {
+      const s = getComputedStyle(document.activeElement!);
+      return { style: s.outlineStyle, width: parseFloat(s.outlineWidth), colour: s.outlineColor };
+    });
+    expect(ring.style).toBe("solid");
+    expect(ring.width).toBeGreaterThanOrEqual(2);
+    expect(contrast(ring.colour, "rgb(255, 255, 255)")).toBeGreaterThanOrEqual(3);
   });
 
   test("fits a 320px-wide window without sideways scrolling", async ({ page }) => {

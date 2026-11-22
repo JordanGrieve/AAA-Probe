@@ -24,11 +24,15 @@ export interface Crop {
 }
 
 /** Space shown around the element, in CSS pixels. */
-export const CROP_PADDING = 48;
+export const CROP_PADDING = 32;
 /** A narrow element still gets enough around it to see where it is. */
-export const CROP_MIN_WIDTH = 360;
+export const CROP_MIN_WIDTH = 240;
 /** Tall elements show their top part only. */
-export const CROP_MAX_HEIGHT = 480;
+export const CROP_MAX_HEIGHT = 400;
+/** A small crop is shown enlarged up to this many times, so a small element can be seen. */
+export const CROP_MAX_ZOOM = 3;
+/** The width, in CSS pixels, a small crop is enlarged towards. */
+export const CROP_SHOWN_WIDTH = 600;
 
 /**
  * The crop for a box on an image, or null when the box is null or lies wholly outside the image.
@@ -48,12 +52,13 @@ export function cropFor(box: Rect | null, image: Size): Crop | null {
   let trimmed = left !== box.x || top !== box.y || right !== box.x + box.width || bottom !== box.y + box.height;
 
   // Pad, then widen to the minimum width around the box's centre, then keep inside the image.
-  let viewLeft = left - CROP_PADDING;
-  let viewRight = right + CROP_PADDING;
-  const wanted = Math.min(image.width, Math.max(viewRight - viewLeft, CROP_MIN_WIDTH));
-  const centre = (left + right) / 2;
-  viewLeft = centre - wanted / 2;
-  viewRight = centre + wanted / 2;
+  // A wide box is shown whole (up to the page's width) and drawn smaller, rather than cut off:
+  // the finding's own text and colours are written out beside it, so the crop only has to show
+  // where on the page the element is.
+  const padded = right - left + 2 * CROP_PADDING;
+  const wanted = Math.min(image.width, Math.max(padded, CROP_MIN_WIDTH));
+  let viewLeft = (left + right) / 2 - wanted / 2;
+  let viewRight = viewLeft + wanted;
   if (viewLeft < 0) {
     viewRight -= viewLeft;
     viewLeft = 0;
@@ -71,12 +76,13 @@ export function cropFor(box: Rect | null, image: Size): Crop | null {
   }
 
   const outlineBottom = Math.min(bottom, viewBottom);
-  if (outlineBottom < bottom) {
+  const outlineRight = Math.min(right, viewRight);
+  if (outlineBottom < bottom || outlineRight < right) {
     trimmed = true;
   }
   return {
     view: { x: viewLeft, y: viewTop, width: viewRight - viewLeft, height: viewBottom - viewTop },
-    outline: { x: left, y: top, width: right - left, height: outlineBottom - top },
+    outline: { x: left, y: top, width: outlineRight - left, height: outlineBottom - top },
     trimmed,
   };
 }
@@ -85,6 +91,8 @@ export function cropFor(box: Rect | null, image: Size): Crop | null {
 export interface CropLayout {
   /** The frame's aspect ratio, for `aspect-ratio`. */
   aspectRatio: string;
+  /** The widest the frame is drawn, in CSS pixels: the view enlarged up to CROP_MAX_ZOOM times. */
+  shownWidth: number;
   /** The whole screenshot, positioned so the view fills the frame. */
   image: { left: string; top: string; width: string; height: string };
   outline: { left: string; top: string; width: string; height: string };
@@ -92,8 +100,10 @@ export interface CropLayout {
 
 export function cropLayout(crop: Crop, image: Size): CropLayout {
   const { view, outline } = crop;
+  const zoom = Math.min(CROP_MAX_ZOOM, Math.max(1, CROP_SHOWN_WIDTH / view.width));
   return {
     aspectRatio: `${view.width} / ${view.height}`,
+    shownWidth: Math.round(view.width * zoom),
     image: {
       left: percent(-view.x / view.width),
       top: percent(-view.y / view.height),

@@ -29,6 +29,7 @@ import {
   type Tab,
   type TabCount,
 } from "@/lib/findings";
+import { describeElement } from "@/lib/element";
 import type { NotTested, Report } from "@/lib/report";
 import type { ViewState } from "@/lib/url-state";
 import type { ViewPage } from "@/lib/view-page";
@@ -45,7 +46,7 @@ import {
   plural,
   probeLabel,
 } from "@/lib/words";
-import { ColourValue, Selector, quoted } from "./Bits";
+import { ColourValue, ElementCode, quoted } from "./Bits";
 import { CopyButton } from "./CopyButton";
 import { Crop } from "./Crop";
 import { DecisionStatus } from "./DecisionControl";
@@ -107,7 +108,7 @@ export function Findings({ report, page, view, onViewChange }: Props) {
     (filtered ? ` ${filterWords(filters)}` : "");
 
   return (
-    <section id="findings" aria-labelledby="findings-heading">
+    <section id="findings" aria-labelledby="findings-heading" className="report-section">
       <h3 id="findings-heading" tabIndex={-1}>
         Findings
       </h3>
@@ -301,24 +302,36 @@ function EntryList({ entries, filters, empty, ...evidence }: { entries: Entry[];
 function Row({ entry, hidden, evidence, imageUrl, pageUrl }: { entry: Entry; hidden: boolean } & EvidenceProps) {
   const item = entry.item;
   const about = item.finding.about;
-  const subject = item.kind === "axe" ? `${item.finding.rule} on ${item.finding.selector}` : quoted(item.finding.text);
+  const subject = item.kind === "axe" ? `${item.finding.rule} on ${describeElement(item.finding)}` : quoted(item.finding.text);
   const heading = item.kind === "axe" ? item.finding.description : quoted(item.finding.text);
   return (
-    <li className={hidden ? "finding screen-hidden" : "finding"} data-key={entry.key} data-state={entry.state}>
-      <h5>{heading}</h5>
-      <p>{about.summary}</p>
-      <p className="finding-meta">
-        Affects {about.affects}. Usually fixed by: {ownersWords(about.owners).toLowerCase()}. Level {entry.level}.
-      </p>
-      <RowEvidence entry={entry} />
-      <Selector selector={item.finding.selector} context={`for ${subject}`} />
-      <Crop box={item.finding.box} evidence={evidence} imageUrl={imageUrl} subject={subject} />
-      {entry.state !== "exempt" && <DecisionStatus page={pageUrl} finding={item.finding} state={entry.state} />}
-      <p className="row-link screen-only">
-        <a href={`#${entry.anchor}`} id={rowLinkId(entry.anchor)}>
-          Details<span className="visually-hidden">: {subject}</span>
-        </a>
-      </p>
+    <li className={hidden ? "finding card screen-hidden" : "finding card"} data-key={entry.key} data-state={entry.state}>
+      <div className="finding-head">
+        <h5>{heading}</h5>
+        <p className="finding-tags">
+          <span className="tag">Level {entry.level}</span>
+          <span className="tag">{item.kind === "axe" ? "axe-core" : "Contrast"}</span>
+        </p>
+      </div>
+      <div className="finding-body">
+        <div className="finding-text">
+          <ElementCode facts={item.finding} context={`for ${subject}`} />
+          <p>{about.summary}</p>
+          <p className="finding-meta">
+            Affects {about.affects}. Usually fixed by: {ownersWords(about.owners).toLowerCase()}. Level {entry.level}.
+          </p>
+          <RowEvidence entry={entry} />
+          {entry.state !== "exempt" && <DecisionStatus page={pageUrl} finding={item.finding} state={entry.state} />}
+          <p className="row-link screen-only">
+            <a href={`#${entry.anchor}`} id={rowLinkId(entry.anchor)} className="button button-small">
+              Details<span className="visually-hidden">: {subject}</span>
+            </a>
+          </p>
+        </div>
+        <div className="finding-crop">
+          <Crop box={item.finding.box} evidence={evidence} imageUrl={imageUrl} subject={subject} />
+        </div>
+      </div>
     </li>
   );
 }
@@ -424,7 +437,7 @@ function NotTestedPanel({ items, filters }: { items: NotTested[]; filters: Filte
             <ul className="not-tested-items">
               {group.items.map((item) => (
                 <li key={item.selector} className={notTestedMatches(item, filters) ? undefined : "screen-hidden"}>
-                  {quoted(item.text)} <code className="selector">{item.selector}</code>
+                  {describeElement({ selector: item.selector, text: item.text })} <code className="selector">{item.selector}</code>
                 </li>
               ))}
             </ul>

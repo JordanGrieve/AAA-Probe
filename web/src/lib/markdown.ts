@@ -8,7 +8,7 @@ import type { DetailFinding } from "./findings";
 import { findingLevel } from "./findings";
 import {
   criterionLabel,
-  describeColour,
+  colourCode,
   formatRatio,
   formatRequired,
   formatScanDate,
@@ -113,7 +113,7 @@ function evidenceLines(item: DetailFinding): string[] {
       const f = item.finding;
       return [
         `- **Text:** ${quoted(f.text)}`,
-        `- **Text colour:** ${codeSpan(describeColour(f.ink))}`,
+        `- **Text colour:** ${codeSpan(colourCode(f.ink))}`,
         `- **Background (worst pixel):** ${codeSpan(f.ground)}`,
         `- **Contrast:** ${formatRatio(f.ratio)}; required ${formatRequired(f.requiredAa)} (AA), ${formatRequired(f.requiredAaa)} (AAA)`,
         `- **Text size:** ${f.fontSizePx}px, weight ${f.fontWeight}${f.largeText ? " (large text)" : ""}`,
@@ -125,7 +125,7 @@ function evidenceLines(item: DetailFinding): string[] {
       const f = item.finding;
       return [
         `- **Text:** ${quoted(f.text)}`,
-        `- **Text colour:** ${codeSpan(describeColour(f.ink))}`,
+        `- **Text colour:** ${codeSpan(colourCode(f.ink))}`,
         `- **Background (worst pixel):** ${codeSpan(f.worstGround)}`,
         `- **Contrast:** ${formatRatio(f.worstRatio)} at the worst pixel, ${formatRatio(f.bestRatio)} at the best; required ${formatRequired(f.requiredAa)} (AA), ${formatRequired(f.requiredAaa)} (AAA)`,
       ];

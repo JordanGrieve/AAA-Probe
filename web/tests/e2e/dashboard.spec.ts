@@ -5,13 +5,16 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { coverageBars, failuresByLevel, failuresByPrinciple, measuredBars, topFixes, type Bar } from "../../src/lib/charts";
 import { countsFor } from "../../src/lib/derive";
 import { fixtureJson } from "../fixtures";
+import { contrast } from "../contrast";
+import { bannedWordsIn } from "../wording";
 
+// In the order of the design's cards: the three small ones, then the fixes (wide) and principles.
 const CHARTS = [
   "What was measured",
   "Failures by WCAG level",
-  "Failures by WCAG principle",
-  "Fixes that clear the most failures",
   "Coverage of WCAG 2.2 criteria",
+  "Fixes that clear the most failures",
+  "Failures by WCAG principle",
 ];
 
 function chart(page: Page, id: string): Locator {
@@ -30,21 +33,6 @@ async function shown(chartLocator: Locator, selector: string): Promise<[string, 
 
 const expected = (bars: Bar[]) => bars.map((b): [string, string] => [b.label, String(b.value)]);
 
-/** The relative luminance of a computed CSS colour, "rgb(r, g, b)". */
-function luminance(css: string): number {
-  const parts = css.match(/\d+(\.\d+)?/g);
-  expect(parts, `a colour in ${css}`).not.toBeNull();
-  const [r, g, b] = parts!.slice(0, 3).map((v) => {
-    const c = Number(v) / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-}
-
-function contrast(a: string, b: string): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi! + 0.05) / (lo! + 0.05);
-}
 
 test.describe("overview charts", () => {
   test("lead the overview, five of them, each with a heading", async ({ page }) => {
@@ -67,8 +55,9 @@ test.describe("overview charts", () => {
       expect(await shown(chart(page, "chart-measured"), ".chart-key li"), name).toEqual(expected(measuredBars(report)));
       expect(await shown(chart(page, "chart-levels"), ".bar-row"), name).toEqual(expected(failuresByLevel(report)));
       expect(await shown(chart(page, "chart-principles"), ".bar-row"), name).toEqual(expected(failuresByPrinciple(report)));
+      // The fix cards are rows too: the change is the label, the failures it clears the value.
       expect(await shown(chart(page, "chart-fixes"), ".bar-row"), name).toEqual(expected(topFixes(report).bars));
-      expect(await shown(chart(page, "chart-coverage"), ".chart-key li"), name).toEqual(
+      expect(await shown(chart(page, "chart-coverage"), ".bar-row"), name).toEqual(
         expected(coverageBars(report.coverage).bars),
       );
     }
@@ -88,17 +77,24 @@ test.describe("overview charts", () => {
 
   test("draws each bar as long as its number, against the largest", async ({ page }) => {
     await page.goto("/example/fix-groups/");
-    // 8, 3: the fixes that clear the most failures.
-    const rows = chart(page, "chart-fixes").locator(".bar-row");
-    const track = await rows.nth(0).locator(".bar-track").boundingBox();
+    // 8, 3: the fixes that clear the most failures, each card with a bar along its foot.
+    const rows = chart(page, "chart-fixes").locator(".fix-card");
+    const track = await rows.nth(0).locator(".fix-card-bar").boundingBox();
     const first = await rows.nth(0).locator(".bar-fill").boundingBox();
     const second = await rows.nth(1).locator(".bar-fill").boundingBox();
     expect(track).not.toBeNull();
     expect(first).not.toBeNull();
     expect(second).not.toBeNull();
-    // The track has a 1px border; the longest bar fills the inside of it.
-    expect(first!.width).toBeCloseTo(track!.width - 2, 0);
+    // The longest bar fills its track.
+    expect(first!.width).toBeCloseTo(track!.width, 0);
     expect(second!.width / first!.width).toBeCloseTo(3 / 8, 1);
+    // The same in the coverage chart's bars (2, 24, 60), which have a 1px-bordered track.
+    const coverage = chart(page, "chart-coverage").locator(".bar-row");
+    const coverageTrack = await coverage.nth(2).locator(".bar-track").boundingBox();
+    const most = await coverage.nth(2).locator(".bar-fill").boundingBox();
+    const partly = await coverage.nth(1).locator(".bar-fill").boundingBox();
+    expect(most!.width).toBeCloseTo(coverageTrack!.width - 2, 0);
+    expect(partly!.width / most!.width).toBeCloseTo(24 / 60, 1);
     // A level with no failures draws no bar at all.
     await expect(chart(page, "chart-levels").locator('.bar-row[data-key="A"] .bar-fill')).toHaveCount(0);
   });
@@ -135,34 +131,83 @@ test.describe("overview charts", () => {
   test("keep text at 7:1 and bars at 3:1 against what is behind them", async ({ page }) => {
     await page.goto("/example/fix-groups/");
     const dashboard = page.locator("#at-a-glance");
-    const pageBackground = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    const white = pageBackground === "rgba(0, 0, 0, 0)" ? "rgb(255, 255, 255)" : pageBackground;
+    // The charts are white cards on the page's pale ground: check against both.
+    const card = await dashboard.locator(".chart").first().evaluate((el) => getComputedStyle(el).backgroundColor);
+    const ground = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+    expect(card).toBe("rgb(255, 255, 255)");
 
-    for (const text of await dashboard.locator(".bar-label, .bar-value, .key-label, .chart-note, h4").all()) {
+    const texts = await dashboard.locator(".bar-label, .bar-value, .key-label, .chart-note, h4, .fix-card-why, .fix-card-unit").all();
+    expect(texts.length).toBeGreaterThan(20);
+    for (const text of texts) {
       const colour = await text.evaluate((el) => getComputedStyle(el).color);
-      expect(contrast(colour, white), await text.innerText()).toBeGreaterThanOrEqual(7);
+      expect(contrast(colour, card), await text.innerText()).toBeGreaterThanOrEqual(7);
     }
+    const lead = await dashboard.locator(".section-lead").evaluate((el) => getComputedStyle(el).color);
+    expect(contrast(lead, ground), "the lead on the page's ground").toBeGreaterThanOrEqual(7);
 
     const track = await dashboard.locator(".bar-track").first().evaluate((el) => getComputedStyle(el).backgroundColor);
-    for (const fill of await dashboard.locator(".bar-fill").all()) {
+    const fills = await dashboard.locator(".bar-fill").all();
+    expect(fills.length).toBeGreaterThan(0);
+    for (const fill of fills) {
       const colour = await fill.evaluate((el) => getComputedStyle(el).backgroundColor);
       expect(contrast(colour, track), "bar on its track").toBeGreaterThanOrEqual(3);
-      expect(contrast(colour, white), "bar on the page").toBeGreaterThanOrEqual(3);
+      expect(contrast(colour, card), "bar on the card").toBeGreaterThanOrEqual(3);
     }
-    // Each part of a stacked bar is edged in its own colour, and has its own pattern.
-    const parts = dashboard.locator(".stacked-part");
-    expect(await parts.count()).toBeGreaterThan(0);
-    const patterns = new Set<string>();
-    for (const part of await parts.all()) {
-      const style = await part.evaluate((el) => {
-        const s = getComputedStyle(el);
-        return { border: s.borderTopColor, image: s.backgroundImage, className: el.className };
-      });
-      expect(contrast(style.border, white), style.className).toBeGreaterThanOrEqual(3);
-      patterns.add(`${style.className}|${style.image}`);
+
+    // The donut: each part drawn in a colour at least 3:1 on the card and on the ring behind it,
+    // the first solid and the others patterned (their ink on white).
+    const donut = chart(page, "chart-measured").getByTestId("donut");
+    const ring = await donut.locator(".donut-track").evaluate((el) => getComputedStyle(el).stroke);
+    const inks = await donut.evaluate((svg) => {
+      const css = (selector: string, property: "stroke" | "fill") => {
+        const el = svg.querySelector(selector);
+        return el === null ? null : getComputedStyle(el)[property];
+      };
+      return [css(".donut-arc-1", "stroke"), css(".donut-ink-2", "fill"), css(".donut-ink-3", "fill"), css(".donut-paper", "fill")];
+    });
+    const [solid, stripes, lines, paper] = inks;
+    expect(inks, "every part's colour").not.toContain(null);
+    for (const ink of [solid!, stripes!, lines!]) {
+      expect(contrast(ink, card), `donut part ${ink} on the card`).toBeGreaterThanOrEqual(3);
+      expect(contrast(ink, ring), `donut part ${ink} on its ring`).toBeGreaterThanOrEqual(3);
+      expect(contrast(ink, paper!), `donut part ${ink} on its pattern's paper`).toBeGreaterThanOrEqual(3);
     }
-    // Different parts never share a pattern.
-    expect(new Set([...patterns].map((p) => p.split("|")[1])).size).toBe(patterns.size);
+    // The key repeats each part's own pattern beside its name: told apart without colour.
+    const samples = await chart(page, "chart-measured")
+      .locator(".key-sample")
+      .evaluateAll((all) => all.map((el) => `${el.className}|${getComputedStyle(el).backgroundImage}|${getComputedStyle(el).borderTopColor}`));
+    expect(samples).toHaveLength(3);
+    expect(new Set(samples.map((s) => s.split("|")[1])).size).toBe(3);
+    for (const sample of samples) {
+      expect(contrast(sample.split("|")[2]!, card), sample).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  test("the donut shows counts and their total, never a share or percentage", async ({ page }) => {
+    for (const name of ["fix-groups", "audit", "axe"] as const) {
+      const bars = measuredBars(fixtureJson(name));
+      const total = bars.reduce((sum, b) => sum + b.value, 0);
+      await page.goto(`/example/${name}/`);
+      const measured = chart(page, "chart-measured");
+      const donut = measured.getByTestId("donut");
+      // The total in the middle, as a number of findings.
+      await expect(donut.locator(".donut-total"), name).toHaveText(String(total));
+      await expect(donut.locator(".donut-unit"), name).toHaveText(total === 1 ? "finding" : "findings");
+      // One arc per result with any findings.
+      await expect(donut.locator(".donut-arc"), name).toHaveCount(bars.filter((b) => b.value > 0).length);
+      // Nothing in the card, drawn or written, labels or hidden text, is a percentage or a grade.
+      const everything = await measured.evaluate((el) =>
+        [
+          el.textContent ?? "",
+          ...Array.from(el.querySelectorAll("*")).flatMap((child) =>
+            ["aria-label", "title", "aria-description"].map((a) => child.getAttribute(a) ?? ""),
+          ),
+        ].join("\n"),
+      );
+      expect(everything, name).not.toMatch(/%|percent/i);
+      expect(bannedWordsIn(everything, true), name).toEqual([]);
+      await expect(measured.locator(".chart-note").first()).toHaveText(/^Counts, not a grade\./);
+    }
   });
 
   test("print with their tables open", async ({ page }) => {

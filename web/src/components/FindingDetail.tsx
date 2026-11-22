@@ -1,10 +1,16 @@
 // One finding on its own: the page a developer gets sent. Opened from the list with
 // #finding-<key> (lib/finding-key.ts); focus moves to its heading when it opens.
+//
+// Written for people first: the element in words (with the selector and HTML behind "Show
+// code"), colours by name with their values, the page's own text drawn in each colour pair side
+// by side with its ratio, and a crop of the screenshot enlarged around the element.
 import type { ReactNode, RefObject } from "react";
+import { describeElement } from "@/lib/element";
 import type { Entry } from "@/lib/findings";
 import { findingMarkdown, findingTitle, githubIssue, type PageContext } from "@/lib/markdown";
 import type { Report } from "@/lib/report";
 import {
+  colourWords,
   contrastProblem,
   criterionLabel,
   formatRatio,
@@ -14,11 +20,12 @@ import {
   ownersWords,
   unavailableFixReason,
 } from "@/lib/words";
-import { ColourValue, Selector, quoted } from "./Bits";
+import { ColourValue, ElementCode, quoted } from "./Bits";
 import { CopyButton } from "./CopyButton";
 import { Crop } from "./Crop";
 import { rowLinkId } from "./Findings";
 import { Swatch } from "./Swatch";
+import { Card } from "./Ui";
 
 interface Props {
   entry: Entry;
@@ -48,72 +55,77 @@ export function FindingDetail({ entry, report, imageUrl, headingRef, actions }: 
     scannedAt: report.target.scannedAt,
     notice: report.notice,
   };
-  const subject = item.kind === "axe" ? `${item.finding.rule} on ${item.finding.selector}` : quoted(item.finding.text);
+  const subject = item.kind === "axe" ? `${item.finding.rule} on ${describeElement(item.finding)}` : quoted(item.finding.text);
   const criteria = item.kind === "contrast-review" ? about.criteria : item.finding.criteria;
 
   return (
     <section className="detail print-hidden" aria-labelledby={entry.anchor} data-key={entry.key}>
       <p>
         <a href={`#${rowLinkId(entry.anchor)}`} className="back-link">
+          <span aria-hidden="true">{"← "}</span>
           Back to the findings list
         </a>
       </p>
-      {/* The fragment's target is the heading itself, which can take focus: following the link
-          lands on it, rather than the browser dropping focus on a target it can't focus. */}
-      <h3 id={entry.anchor} className="detail-heading" ref={headingRef} tabIndex={-1}>
-        {findingTitle(item)}
-      </h3>
+      <Card as="div" className="detail-card">
+        <p className={`state-tag state-${entry.state}`}>{STATE_WORDS[entry.state]}</p>
+        {/* The fragment's target is the heading itself, which can take focus: following the link
+            lands on it, rather than the browser dropping focus on a target it can't focus. */}
+        <h3 id={entry.anchor} className="detail-heading" ref={headingRef} tabIndex={-1}>
+          {findingTitle(item)}
+        </h3>
+        <ElementCode facts={f} context={`for ${subject}`} />
 
-      <dl className="facts">
-        <div>
-          <dt>State</dt>
-          <dd>{STATE_WORDS[entry.state]}</dd>
-        </div>
-        <div>
-          <dt>What&rsquo;s wrong</dt>
-          <dd>{about.summary}</dd>
-        </div>
-        <div>
-          <dt>Who it affects</dt>
-          <dd>{about.affects.charAt(0).toUpperCase() + about.affects.slice(1)}</dd>
-        </div>
-        <div>
-          <dt>Usually fixed by</dt>
-          <dd>{ownersWords(about.owners)}</dd>
-        </div>
-        <div>
-          <dt>WCAG</dt>
-          <dd>
-            {criteria.length === 0 ? "No criterion given" : criteria.map(criterionLabel).join(" and ")}; level {entry.level}
-          </dd>
-        </div>
-        <div>
-          <dt>Rule</dt>
-          <dd>
-            <code>{about.rule}</code>, {item.kind === "axe" ? "checked by axe-core" : "Probe's contrast check"}
-          </dd>
-        </div>
-      </dl>
-      <Selector selector={f.selector} context={`for ${subject}`} />
+        <dl className="facts">
+          <div>
+            <dt>What&rsquo;s wrong</dt>
+            <dd>{about.summary}</dd>
+          </div>
+          <div>
+            <dt>Who it affects</dt>
+            <dd>{about.affects.charAt(0).toUpperCase() + about.affects.slice(1)}</dd>
+          </div>
+          <div>
+            <dt>Usually fixed by</dt>
+            <dd>{ownersWords(about.owners)}</dd>
+          </div>
+          <div>
+            <dt>WCAG</dt>
+            <dd>
+              {criteria.length === 0 ? "No criterion given" : criteria.map(criterionLabel).join(" and ")}; level {entry.level}
+            </dd>
+          </div>
+          <div>
+            <dt>Rule</dt>
+            <dd>
+              <code>{about.rule}</code>, {item.kind === "axe" ? "checked by axe-core" : "Probe's contrast check"}
+            </dd>
+          </div>
+        </dl>
+      </Card>
 
-      <h4>Evidence</h4>
-      {item.kind === "contrast" && <ContrastEvidence entry={entry} />}
-      {item.kind === "contrast-review" && <ReviewEvidence entry={entry} />}
-      {item.kind === "axe" && <AxeEvidence entry={entry} />}
-      <Crop box={f.box} evidence={report.evidence} imageUrl={imageUrl} subject={subject} />
+      <Card as="div" className="detail-card">
+        <h4>Evidence</h4>
+        {item.kind === "contrast" && <ContrastEvidence entry={entry} />}
+        {item.kind === "contrast-review" && <ReviewEvidence entry={entry} />}
+        {item.kind === "axe" && <AxeEvidence entry={entry} />}
+        <h4>Where it is on the page</h4>
+        <Crop box={f.box} evidence={report.evidence} imageUrl={imageUrl} subject={subject} />
+      </Card>
 
       {/* Decisions slot: a control for recording a decision about this finding goes here. */}
-      {actions !== undefined && <div className="detail-actions">{actions}</div>}
+      {actions !== undefined && <Card as="div" className="detail-card detail-actions">{actions}</Card>}
 
-      <h4>Share this finding</h4>
-      <p>
-        Copies the finding as Markdown: the page, the element, what&rsquo;s wrong, the evidence
-        {item.kind === "contrast" && item.state === "failed" ? " and the verified fix" : ""}.
-      </p>
-      <p className="share-buttons">
-        <CopyButton text={githubIssue(item, context)} label="Copy as GitHub issue" context={subject} />
-        <CopyButton text={findingMarkdown(item, context)} label="Copy as Markdown" context={subject} />
-      </p>
+      <Card as="div" className="detail-card">
+        <h4>Share this finding</h4>
+        <p>
+          Copies the finding as Markdown: the page, the element, what&rsquo;s wrong, the evidence
+          {item.kind === "contrast" && item.state === "failed" ? " and the verified fix" : ""}.
+        </p>
+        <p className="share-buttons">
+          <CopyButton text={githubIssue(item, context)} label="Copy as GitHub issue" context={subject} />
+          <CopyButton text={findingMarkdown(item, context)} label="Copy as Markdown" context={subject} />
+        </p>
+      </Card>
     </section>
   );
 }
@@ -122,26 +134,58 @@ function ContrastEvidence({ entry }: { entry: Entry }) {
   if (entry.item.kind !== "contrast") return null;
   const f = entry.item.finding;
   const subject = quoted(f.text);
+  const exempt = entry.state === "exempt";
   return (
     <>
-      <p>
-        {entry.state === "exempt"
+      <p className="evidence-lead">
+        {exempt
           ? `Measured at ${formatRatio(f.ratio)}, but WCAG doesn't require contrast here: it is text in a disabled control.`
           : contrastProblem(f)}
       </p>
+      {/* The page's own text in each pair of colours, side by side: as it is, then each verified fix. */}
+      <div className="swatch-pair swatch-pair-detail">
+        <span data-role="now">
+          <Swatch
+            ink={f.ink}
+            ground={f.ground}
+            title="Now"
+            ratio={formatRatio(f.ratio)}
+            text={f.text}
+            fontSizePx={f.fontSizePx}
+            fontWeight={f.fontWeight}
+          />
+        </span>
+        {!exempt &&
+          f.fixes.map((fix) => (
+            <span key={fix.level} className="swatch-after" data-role="fix" data-level={fix.level}>
+              <span className="swatch-arrow" aria-hidden="true">
+                →
+              </span>
+              <Swatch
+                ink={fix.colour}
+                ground={f.ground}
+                title={`${fix.level} fix`}
+                ratio={formatRatio(fix.measuredRatio)}
+                text={f.text}
+                fontSizePx={f.fontSizePx}
+                fontWeight={f.fontWeight}
+              />
+            </span>
+          ))}
+      </div>
       <dl className="facts compact">
         <div>
           <dt>Text</dt>
           <dd>{subject}</dd>
         </div>
         <div>
-          <dt>Text colour (ink)</dt>
+          <dt>Text colour</dt>
           <dd>
             <ColourValue colour={f.ink} />
           </dd>
         </div>
         <div>
-          <dt>Background (ground)</dt>
+          <dt>Background</dt>
           <dd>
             <ColourValue colour={f.ground} />, the worst pixel behind the text
           </dd>
@@ -165,21 +209,18 @@ function ContrastEvidence({ entry }: { entry: Entry }) {
         </div>
       </dl>
       <p className="method-note">Ground measured from pixels behind the text. Fix re-measured before showing.</p>
-      <div className="swatch-row" data-role="now">
-        <Swatch ink={f.ink} ground={f.ground} label={`Now: ${f.ink} on ${f.ground}: ${formatRatio(f.ratio)}`} />
-      </div>
-      {entry.state !== "exempt" && (
+      {!exempt && (
         <>
-          <h4>Fixes</h4>
+          <h5>Fixes</h5>
           {f.fixes.length === 0 && f.unavailableFixes.length === 0 && <p>No fix was computed.</p>}
           {f.fixes.map((fix) => (
             <div key={fix.level} className="group-fix" data-level={fix.level}>
-              <div className="swatch-row" data-role="fix">
-                <Swatch ink={fix.colour} ground={f.ground} label={`${fix.level} fix: ${fix.colour} on ${f.ground}`} />
-              </div>
               <p>
-                {fix.level}: <code>{fix.css}</code> reaches {formatRatio(fix.measuredRatio)}, measured again in the page with
-                the colour applied. <CopyButton text={fix.css} label="Copy CSS" context={`${fix.level} fix for ${subject}`} />
+                {fix.level}: text {colourWords(fix.colour)} reaches {formatRatio(fix.measuredRatio)}, measured again in the
+                page with the colour applied.
+              </p>
+              <p className="css-line">
+                <code>{fix.css}</code> <CopyButton text={fix.css} label="Copy CSS" context={`${fix.level} fix for ${subject}`} />
               </p>
             </div>
           ))}
@@ -201,13 +242,24 @@ function ReviewEvidence({ entry }: { entry: Entry }) {
     <>
       <h5>Why automated checks couldn&rsquo;t decide</h5>
       <p>{humanReviewReason(f)}</p>
+      <div className="swatch-pair swatch-pair-detail">
+        <span data-role="now">
+          <Swatch
+            ink={f.ink}
+            ground={f.worstGround}
+            title="At the worst pixel"
+            ratio={formatRatio(f.worstRatio)}
+            text={f.text}
+          />
+        </span>
+      </div>
       <dl className="facts compact">
         <div>
           <dt>Text</dt>
           <dd>{quoted(f.text)}</dd>
         </div>
         <div>
-          <dt>Text colour (ink)</dt>
+          <dt>Text colour</dt>
           <dd>
             <ColourValue colour={f.ink} />
           </dd>
@@ -234,13 +286,6 @@ function ReviewEvidence({ entry }: { entry: Entry }) {
         </div>
       </dl>
       <p className="method-note">Ground measured from pixels behind the text.</p>
-      <div className="swatch-row" data-role="now">
-        <Swatch
-          ink={f.ink}
-          ground={f.worstGround}
-          label={`Worst: ${f.ink} on ${f.worstGround}: ${formatRatio(f.worstRatio)}`}
-        />
-      </div>
       <h5>What a person should look at</h5>
       <p>{humanLookAt(f)}</p>
     </>
@@ -252,7 +297,7 @@ function AxeEvidence({ entry }: { entry: Entry }) {
   const f = entry.item.finding;
   return (
     <>
-      <p>
+      <p className="evidence-lead">
         axe-core rule <code>{f.rule}</code>: {f.description}.
         {f.impact !== null ? ` axe-core rates its impact ${f.impact}.` : ""}
         {entry.state === "needs-human" ? " axe-core couldn't decide this one, so a person needs to check it." : ""}
@@ -267,8 +312,7 @@ function AxeEvidence({ entry }: { entry: Entry }) {
           </ul>
         </>
       )}
-      <h5>The element&rsquo;s HTML</h5>
-      {f.html === "" ? <p>axe-core gave no HTML for this element.</p> : <pre className="code-block">{f.html}</pre>}
+      {f.html === "" && <p>axe-core gave no HTML for this element.</p>}
       <p>
         Probe doesn&rsquo;t compute a fix for this rule. axe-core&rsquo;s page describes the rule: guidance, not a computed
         fix. <a href={f.helpUrl}>axe-core&rsquo;s page about {f.rule} (on Deque&rsquo;s site)</a>

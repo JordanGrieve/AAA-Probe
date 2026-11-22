@@ -1,7 +1,11 @@
 # Probe report viewer
 
-A static Next.js site that opens Probe's reports in the browser. First version (milestone M4 in
-`FRONTEND-PLAN.md`): plain and accessible, meant to be restyled.
+A static Next.js site that opens Probe's reports in the browser. Styled in design direction A
+(light, indigo accent, chosen 22 November 2026): one stylesheet, `src/app/globals.css`, built
+on CSS custom properties (its section 1, "Tokens": colours with their contrast ratios noted,
+type scale, spacing, radius, shadows), and a few shared pieces in `src/components/Ui.tsx`
+(`Card`, `Pill` for counts, `PageHeader`) with button classes (`.button`, `.button-primary`,
+`.button-small`, `.button-large`). Plain CSS, no UI framework.
 
 ## Pages
 
@@ -141,16 +145,27 @@ refused with a message saying which, rather than shown wrong.
 
 For the chosen page:
 
-- **At a glance:** the overview leads with five charts, drawn from the report alone
+- **The report's frame:** a header (the report's title, its address, date, browser, window and
+  scheme, **Copy link** for the examples and hosted scans, **Print or save as PDF**, and **Scan
+  again** for a hosted scan), the report's notice, and its own navigation
+  (`components/ReportNav.tsx`): Overview, What to fix first, Failed, Needs a human and Not
+  tested with their counts (the three also choose that tab), Coverage, then Scan another page
+  and Open a report file. The link for the part of the report on screen is marked
+  (`aria-current="location"`, `lib/sections.ts`); in the findings, the open tab's. A sticky
+  sidebar from 64rem wide; above the report on narrower windows as tiles in even columns (one
+  at 320px), so nothing scrolls sideways. Not printed.
+- **At a glance:** the overview leads with five chart cards, drawn from the report alone
   (`lib/charts.ts`, `components/Dashboard.tsx`): what was measured (Failed, Needs a human and
-  Not tested as one bar), failures by level (each failure once, at the lowest level it falls
+  Not tested as a donut with the total in the middle: counts only, never a share), failures by level (each failure once, at the lowest level it falls
   short of, as the level filter), failures by WCAG principle (each failure once, under the
   principle of the first criterion in its `about.criteria`; the chart says so), the fixes that
-  clear the most failures (most first, up to five; groups with no single fix are counted
-  beside it), and coverage (checked, partly checked and not checked; obsolete left out). Plain
-  HTML and CSS, no chart library: each has a heading, its numbers printed beside the bars, a
+  clear the most failures (most first, up to five, as cards: before and after samples, the
+  change, what it touches from the group's own findings, such as the page's texts or "2
+  images", and how many failures it clears; groups with no single fix are counted beside it),
+  and coverage (checked, partly checked and not checked; obsolete left out). Plain SVG, HTML
+  and CSS, no chart library: each has a heading, its numbers printed beside the drawing, a
   `<details>` with a real `<table>` of the same numbers (opened when printing), and a pattern as
-  well as a colour for each part of a stacked bar. Bars are at least 3:1, text at least 7:1.
+  well as a colour for each part of the donut. Marks are at least 3:1, text at least 7:1.
 - **Overview:** the URL, scan date, the report's notice, how the page was scanned (browser,
   window, colour scheme and whether it took effect, what Probe waited for, settling, what it
   couldn't look inside, axe-core version and rules run, the screenshot), and **What to fix first**: each fix group in the engine's
@@ -160,8 +175,19 @@ For the chosen page:
   one tab stop, arrow keys, Home and End), with exempt text listed under them. Filters: WCAG
   level (up to A, up to AA, or all), who usually fixes it (`about.owners`), rule and check
   (contrast or axe-core). Each row has the plain-language problem, who it affects, the evidence,
-  the selector and a crop of the screenshot with the element outlined. Not tested is grouped by
-  reason, each reason explained once.
+  the element in plain words (`lib/element.ts`: 'link “Read more”', 'paragraph “Work” in
+  footer', 'button with no text') with the selector and HTML behind **Show code**, and a crop
+  of the screenshot with the element outlined. Not tested is grouped by reason, each reason
+  explained once.
+- **Colours** are written one way everywhere people read them (`colourWords` in
+  `lib/words.ts`): a name and the exact value, "blue-grey (#9397ab)", and for see-through ink
+  "white (#ffffff) at opacity 0.49, about half see-through" (opacity as CSS writes it, never a
+  percentage). Markdown and headlines next to CSS keep the developer form (`colourCode`).
+- **Crops** show a small element enlarged (up to three times, `lib/crop.ts`), and a wide one
+  whole, drawn smaller (its text and colours are written out above), so the outlined element
+  can be seen and none of it is cut off. Only a tall element shows its top part alone.
+- **Colour samples** draw the finding's own text at its own size (up to 30px) in each pair of
+  colours, the "now" sample and each verified fix side by side with their ratios.
 - **Finding detail:** opened from a row's Details link, or directly with
   `#finding-<key>` (`lib/finding-key.ts`). Focus moves to its heading. Contrast: ink, ground,
   ratio, required ratios, the verified fixes with swatches and **Copy CSS**. Needs a human: why
@@ -205,12 +231,14 @@ No score, no badge, no percentage, never "compliant" or "passes" (HANDOFF §10).
 src/app/            pages: / (landing), /view/, /example/, /example/<name>/, /scan/, /r/
 src/components/     ScanBox (the landing page's URL box), ScanPage (/scan/ and /r/: progress,
                     report, failure), useScanSubmit (starting a scan, and its problems),
-                    Dashboard (the overview's charts),
+                    Dashboard (the overview's charts), ReportNav (the report's navigation),
+                    Ui (Card, Pill, PageHeader),
                     Viewer (state), OpenPanel, ReportView (overview), Findings (tabs, filters),
                     FindingDetail, Coverage, Swatch, Crop, CopyButton, useAddress (the URL as state),
                     DecisionControl (one finding's decision), DecisionsPanel (counts, download)
 src/lib/            plain logic, unit tested: report (parse and version check), files (pairing
-                    files into pages, zips), derive (counts, fix group display), crop, words,
+                    files into pages, zips), derive (counts, fix group display), crop, words
+                    (all wording, colours in words), element (an element in plain words),
                     finding-key, findings (list and filters), url-state, markdown, coverage, print,
                     charts (the numbers behind the charts), scan-api (the hosted scanner's API
                     client), scan-poll (polling an audit), links,

@@ -14,11 +14,23 @@ import { ScanProblemText, isAddressProblem, useScanSubmit } from "./useScanSubmi
 export function ScanBox({ api }: { api: string | null }) {
   if (api === null) {
     return (
-      <form className="scan-box" aria-label="Scan a page" onSubmit={(event) => event.preventDefault()}>
-        <label htmlFor="scan-url">Address of the page to scan</label>
+      <form className="scan-box scan-box-off" aria-label="Scan a page" onSubmit={(event) => event.preventDefault()}>
+        <label htmlFor="scan-url" className="scan-label">
+          Address of the page to scan
+        </label>
         <div className="scan-row">
-          <input id="scan-url" name="url" type="url" inputMode="url" autoComplete="url" spellCheck={false} disabled aria-describedby="scan-coming" />
-          <button type="submit" className="button button-primary" disabled>
+          <input
+            id="scan-url"
+            name="url"
+            type="url"
+            inputMode="url"
+            autoComplete="url"
+            spellCheck={false}
+            placeholder="https://"
+            disabled
+            aria-describedby="scan-coming"
+          />
+          <button type="submit" className="button button-primary button-large" disabled>
             Scan
           </button>
         </div>
@@ -50,8 +62,10 @@ function LiveScanBox({ api }: { api: string }) {
     // noValidate: the browser's own bubble for type="url" vanishes and can't be styled; the
     // scanner checks the address and the answer stays on the page.
     <form className="scan-box" aria-label="Scan a page" noValidate onSubmit={submit}>
-      <label htmlFor="scan-url">Address of the page to scan</label>
-      <div className="scan-row">
+      <label htmlFor="scan-url" className="scan-label">
+        Address of the page to scan
+      </label>
+      <div className={addressProblem ? "scan-row scan-row-invalid" : "scan-row"}>
         <input
           ref={input}
           id="scan-url"
@@ -60,16 +74,14 @@ function LiveScanBox({ api }: { api: string }) {
           inputMode="url"
           autoComplete="url"
           spellCheck={false}
+          placeholder="https://"
           aria-invalid={addressProblem ? true : undefined}
           aria-describedby={problem === null ? "scan-hint" : "scan-problem scan-hint"}
         />
-        <button type="submit" className="button button-primary" aria-disabled={busy ? true : undefined}>
+        <button type="submit" className="button button-primary button-large" aria-disabled={busy ? true : undefined}>
           {busy ? "Starting the scan…" : "Scan"}
         </button>
       </div>
-      <p id="scan-hint" className="scan-hint">
-        The page must be public. The scan takes up to a minute or two, and the report opens here when it&rsquo;s done.
-      </p>
       <div role="alert" id="scan-problem" className={problem === null ? undefined : "scan-problem"}>
         {problem !== null && (
           <p key={answers}>
@@ -77,6 +89,10 @@ function LiveScanBox({ api }: { api: string }) {
           </p>
         )}
       </div>
+      <p id="scan-hint" className="scan-hint">
+        Free. No sign-up. About 30 seconds. Only the address you type is sent. The page must be public, and the report
+        opens here when it&rsquo;s done.
+      </p>
     </form>
   );
 }

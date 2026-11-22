@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   NOT_TESTED_REASONS,
-  describeColour,
+  colourCode,
+  colourName,
+  colourWords,
+  parseHexColour,
+  truncate,
   formatRatio,
   formatScanDate,
   humanLookAt,
@@ -105,11 +109,98 @@ describe("formatRatio", () => {
   });
 });
 
-describe("describeColour", () => {
-  it("writes an 8-digit hex's alpha as an opacity", () => {
-    expect(describeColour("#00000033")).toBe("#000000 at opacity 0.20");
-    expect(describeColour("#ffffff80")).toBe("#ffffff at opacity 0.50");
-    expect(describeColour("#9397ab")).toBe("#9397ab");
+describe("colourCode", () => {
+  it("writes an 8-digit hex's alpha as an opacity, for developers", () => {
+    expect(colourCode("#00000033")).toBe("#000000 at opacity 0.20");
+    expect(colourCode("#ffffff80")).toBe("#ffffff at opacity 0.50");
+    expect(colourCode("#9397ab")).toBe("#9397ab");
+    expect(colourCode("#ffffffff")).toBe("#ffffff");
+    expect(colourCode("not a colour")).toBe("not a colour");
+  });
+});
+
+describe("parseHexColour", () => {
+  it("reads 3, 4, 6 and 8 digits, and nothing else", () => {
+    expect(parseHexColour("#FFF")).toEqual({ hex: "#ffffff", r: 255, g: 255, b: 255, alpha: 1 });
+    expect(parseHexColour("#0008")?.alpha).toBeCloseTo(0x88 / 255, 5);
+    expect(parseHexColour("#9397ab")).toEqual({ hex: "#9397ab", r: 0x93, g: 0x97, b: 0xab, alpha: 1 });
+    expect(parseHexColour("#ffffff7e")?.alpha).toBeCloseTo(126 / 255, 5);
+    for (const bad of ["", "#12", "#12345", "9397ab", "rgb(1, 2, 3)", "#ggg"]) {
+      expect(parseHexColour(bad), bad).toBeNull();
+    }
+  });
+});
+
+describe("colourName", () => {
+  it("names greys by how light they are, and black and white", () => {
+    expect(colourName("#000000")).toBe("black");
+    expect(colourName("#ffffff")).toBe("white");
+    expect(colourName("#777777")).toBe("grey");
+    expect(colourName("#333333")).toBe("dark grey");
+    expect(colourName("#bbbbbb")).toBe("light grey");
+    expect(colourName("#eeeeee")).toBe("very light grey");
+  });
+
+  it("names colours by hue, with how light or dark and how greyish they are", () => {
+    expect(colourName("#ff0000")).toBe("red");
+    expect(colourName("#9397ab")).toBe("blue-grey");
+    expect(colourName("#151825")).toBe("very dark blue-grey");
+    expect(colourName("#3730a3")).toBe("violet");
+    expect(colourName("#00407a")).toBe("dark blue");
+    expect(colourName("#7a3d00")).toBe("dark brown");
+    expect(colourName("#9184d9")).toBe("light violet");
+  });
+
+  it("leaves out the lightness when asked for a short name", () => {
+    expect(colourName("#151825", true)).toBe("blue-grey");
+    expect(colourName("#333333", true)).toBe("grey");
+    expect(colourName("#ffffff", true)).toBe("white");
+  });
+});
+
+describe("colourWords", () => {
+  it("writes the name first and keeps the exact value for developers", () => {
+    expect(colourWords("#9397ab")).toBe("blue-grey (#9397ab)");
+    expect(colourWords("#FFFFFF")).toBe("white (#ffffff)");
+  });
+
+  it("says how see-through a colour is, with the opacity as CSS writes it, never as a percentage", () => {
+    expect(colourWords("#ffffff7e")).toBe("white (#ffffff) at opacity 0.49, about half see-through");
+    expect(colourWords("#00000033")).toBe("black (#000000) at opacity 0.20, mostly see-through");
+    expect(colourWords("#0000001a")).toBe("black (#000000) at opacity 0.10, almost invisible");
+    expect(colourWords("#777777cc")).toBe("grey (#777777) at opacity 0.80, slightly see-through");
+    for (const hex of ["#ffffff7e", "#00000033", "#9397ab", "#777777cc"]) {
+      expect(bannedWordsIn(colourWords(hex), true), hex).toEqual([]);
+    }
+  });
+
+  it("writes an 8-digit colour that is solid the same as a 6-digit one", () => {
+    expect(colourWords("#9397abff")).toBe(colourWords("#9397ab"));
+  });
+
+  it("gives back text that isn't a colour as it is", () => {
+    expect(colourWords("transparent")).toBe("transparent");
+  });
+
+  it("names every colour in the example reports", () => {
+    for (const name of ["audit", "axe", "fix-groups", "reveal"] as const) {
+      const report = fixtureJson(name);
+      const colours = [
+        ...report.failed.flatMap((f) => [f.ink, f.ground]),
+        ...report.needsHuman.flatMap((f) => [f.ink, f.worstGround]),
+      ];
+      for (const colour of colours) {
+        expect(colourWords(colour), colour).toMatch(/^[a-z][a-z -]* \(#[0-9a-f]{6}\)/);
+      }
+    }
+  });
+});
+
+describe("truncate", () => {
+  it("cuts long text at a word, with an ellipsis", () => {
+    expect(truncate("Grey 777 on white, revealed at the very bottom.", 30)).toBe("Grey 777 on white, revealed…");
+    expect(truncate("  short   text ", 30)).toBe("short text");
+    expect(truncate("abcdefghijklmnopqrstuvwxyz", 10)).toBe("abcdefghij…");
   });
 });
 
