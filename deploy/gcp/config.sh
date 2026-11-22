@@ -11,6 +11,12 @@
 
 set -euo pipefail
 
+# Git Bash on Windows rewrites arguments that look like Unix paths: the startup probe's
+# "/readyz" reached Cloud Run as "C:/Program Files/Git/readyz" and the API never started.
+# Exclude only the arguments that carry such paths (turning the rewriting off everywhere,
+# MSYS_NO_PATHCONV, breaks gcloud's own launcher). Elsewhere this does nothing.
+export MSYS2_ARG_CONV_EXCL="--startup-probe="
+
 if [ -z "${PROJECT_ID:-}" ]; then
   echo "Set PROJECT_ID first, for example: export PROJECT_ID=probe-scanner-4821" >&2
   exit 64

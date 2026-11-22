@@ -201,14 +201,19 @@ this; a community report shows `"<sent>, <observed>"`. Check it once:
 
 ```bash
 gcloud --project="$PROJECT_ID" run services update probe-api --region=europe-west2 \
-  --update-env-vars=LOGGING_LEVEL_DEV_PROBE_API_CLIENTADDRESS=DEBUG
-deploy/gcp/11-check.sh        # sends a made-up X-Forwarded-For: 198.51.100.77
+  --update-env-vars=LOGGING_LEVEL_DEV_PROBE_API=DEBUG
+deploy/gcp/11-check.sh        # sends a made-up X-Forwarded-For: 198.51.100.77 (use a URL
+                              # not scanned in the last 10 minutes: a cache hit isn't counted)
 gcloud --project="$PROJECT_ID" logging read \
   'resource.type=cloud_run_revision AND textPayload:"X-Forwarded-For"' --limit=3 --freshness=15m \
   --format='value(textPayload)'
 gcloud --project="$PROJECT_ID" run services update probe-api --region=europe-west2 \
-  --remove-env-vars=LOGGING_LEVEL_DEV_PROBE_API_CLIENTADDRESS
+  --remove-env-vars=LOGGING_LEVEL_DEV_PROBE_API
 ```
+
+(Spring lowercases logger names taken from environment variables, so the variable names the
+`dev.probe.api` package, not the `ClientAddress` class.) Checked on 22 November 2026: Cloud
+Run gave `[<sent>, <visitor>]`, so one trusted hop is right.
 
 The line should read `X-Forwarded-For [198.51.100.77, <your address>] … counted as <your
 address>` (your address: `curl -s https://api.ipify.org`). If the list has another entry after
