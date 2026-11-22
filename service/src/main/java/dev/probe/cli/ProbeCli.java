@@ -4,6 +4,7 @@ import com.microsoft.playwright.PlaywrightException;
 import dev.probe.audit.AuditReport;
 import dev.probe.audit.PageAudit;
 import dev.probe.browser.PageLoader;
+import dev.probe.browser.Watchdog;
 import java.io.OutputStream;
 import java.io.PrintStream;
 import java.net.URI;
@@ -21,6 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ExitCodeGenerator;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -32,8 +34,12 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>{@code @Component} makes Spring create this class at startup. Because it implements
  * {@link CommandLineRunner}, Spring calls {@link #run(String...)} with the program's arguments
  * once everything is wired up. {@link ExitCodeGenerator} lets it report an exit code back.
+ *
+ * <p>{@code @Profile} limits when Spring creates it: only when neither hosted profile (api,
+ * worker) is active, so the scanner's API and worker never read a URL from their arguments.
  */
 @Component
+@Profile("!api & !worker")
 public class ProbeCli implements CommandLineRunner, ExitCodeGenerator {
 
     /** The audit ran. A single-page audit never fails on findings; {@code probe summary} decides that. */
@@ -144,7 +150,7 @@ public class ProbeCli implements CommandLineRunner, ExitCodeGenerator {
                 // watchdog has already said so on stderr.
                 return EXIT_TIMEOUT;
             }
-            err.println("Could not load " + rawUrl + ": " + cause(e.getMessage()));
+            err.println("Could not load " + rawUrl + ": " + PageLoader.cause(e.getMessage()));
             return EXIT_LOAD_FAILED;
         }
         out.println(json.writerWithDefaultPrettyPrinter().writeValueAsString(report));
@@ -234,29 +240,5 @@ public class ProbeCli implements CommandLineRunner, ExitCodeGenerator {
             }
             return url == null ? Optional.empty() : Optional.of(new AuditArgs(url, screenshot));
         }
-    }
-
-    private static final String MESSAGE_PREFIX = "message='";
-
-    /**
-     * Pulls the useful line out of a Playwright error. They look like
-     * <pre>
-     * Error {
-     *   message='net::ERR_NAME_NOT_RESOLVED at https://no-such-host.invalid/
-     *   name='Error
-     *   stack='...
-     * </pre>
-     * Falls back to the first non-blank line for errors in any other shape.
-     */
-    static String cause(String message) {
-        if (message == null || message.isBlank()) {
-            return "unknown error";
-        }
-        return message.lines()
-                .map(String::strip)
-                .filter(line -> line.startsWith(MESSAGE_PREFIX))
-                .map(line -> line.substring(MESSAGE_PREFIX.length()))
-                .findFirst()
-                .orElseGet(() -> message.lines().map(String::strip).filter(line -> !line.isEmpty()).findFirst().orElseThrow());
     }
 }

@@ -72,7 +72,19 @@ Don't write `0.04045` or `2.4` anywhere else.
 | Call one method of an installed probe | `ProbeScripts.method(key, name)` | same |
 | Measure contrast: ink only / full / with overrides | `ContrastProbe.measureInk`, `measure`, `measureWith` | `probes/contrast/ContrastProbe.java` |
 | Ground pixels behind glyphs | `GroundSampler.sample` | `probes/contrast/GroundSampler.java` |
-| Run something with a hard deadline | `Watchdog` (try-with-resources) | `cli/Watchdog.java` |
+| Run something with a hard deadline | `Watchdog` (try-with-resources) | `browser/Watchdog.java` |
+| Open a page with a deadline that kills only this browser, with stage callbacks | `PageLoader.withPage(uri, limit, progress, work)`; throws `PageLoader.TimeoutException` | `browser/PageLoader.java` |
+| The useful line of a Playwright error | `PageLoader.cause(message)` | same |
+
+### Hosted scanner (Java)
+
+| Need | Use | Where |
+|---|---|---|
+| May the scanner load this URL? Its normal form (cache key) | `UrlGuard.check(raw)` (throws `UrlGuard.Rejected` with a `Reason`), `UrlGuard.normalise(uri)` | `guard/UrlGuard.java` |
+| Is this address private / loopback / link-local / metadata? | `UrlGuard.blocked(address)` (package-private) | same |
+| Any read or write of the `audits` table; claim, lease, retry, dead letter | `AuditJobs` | `jobs/AuditJobs.java` |
+| Run queued audits | `AuditWorker.drain()` / `runNext()` | `worker/AuditWorker.java` |
+| The contract's failure codes | `FailureCode` | `jobs/FailureCode.java` |
 
 ### Probe JS (`probes/contrast.js`)
 
@@ -93,7 +105,9 @@ rather than paste them; there is no shared JS module yet, so raise it before cop
 | The JSON mapper tests use | `FixtureCases.JSON` | same |
 | Run the whole app with real arguments, get its exit code | `ProbeApplicationTest.runApp(args...)` (with `OutputCaptureExtension` for stdout) | `test/.../ProbeApplicationTest.java` |
 | Hand-built reports and findings with known values (with `about` and coverage filled in as the engine would) | `Reports.report`, `grey777`, `ghost`, `overGradient`, `rule`, `withAxe`, `CONTRAST` | `test/.../summary/Reports.java` |
-| Check a report's JSON against the contract | `ReportSchemaTest` (add a case there rather than a second validator) | `test/.../ReportSchemaTest.java` |
+| Check a report's JSON against the contract | `ReportSchemaTest.assertMatchesSchema(json)` (add a case there rather than a second validator) | `test/.../ReportSchemaTest.java` |
+| Fixture pages over HTTP (the scanner refuses file: URLs) | `PageServer.url("/pages/x.html")` | `test/.../PageServer.java` |
+| A real Postgres for a Spring test; let `PageServer` through the URL guard | `ScannerTestSupport.database(registry)` in `@DynamicPropertySource`; `@Import(ScannerTestSupport.LetThePageServerThrough.class)` | `test/.../ScannerTestSupport.java` |
 | Standard checks for a measured case (worst/best ratio, AA/AAA, cautions, exemption) | `ContrastCaseChecks.check` | `test/.../probes/contrast/ContrastCaseChecks.java` |
 | Compare a screenshot pixel with a colour, allowing for JPEG error | `Pixels.near(rgb, expected)` | `test/.../browser/Pixels.java` |
 

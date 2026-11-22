@@ -18,7 +18,7 @@ the spec; where this file and HANDOFF.md disagree, HANDOFF.md wins and this file
 | `probes/selftest/<name>.html` | The probe's self-test page: deliberately broken cases it must keep reporting. Every new probe needs one (HANDOFF §14). |
 | `content/rules.json` | Probe's own plain-language explanation of every rule it can report: `text-contrast` plus each axe-core rule it runs. `summary`, `affects`, `owners`, `criteria`. Copied into each finding as `about` by `audit.RuleContent`. UK English, no compliance wording, never a fix. `RuleContentTest` fails if axe runs a rule with no entry, or an entry's criteria differ from axe's tags. |
 | `content/wcag.json` | Every WCAG 2.2 success criterion (87, with 4.1.1 `obsolete`), its `status` (`checked` / `partly-checked` / `not-checked`) and a `note` on what a person still checks. Which rules cover a criterion is derived from rule criteria, never listed here. Read by `audit.CoverageMap`; `CoverageMapTest` holds it to WCAG 2.2's own list and to the rules. |
-| `service/` | The Java engine: Spring Boot 4, Java 25, Maven wrapper. All commands run from here. |
+| `service/` | The Java engine: Spring Boot 4, Java 25, Maven wrapper. All commands run from here. One jar: the CLI (no profile), and the hosted scanner's API and worker (profiles `api`, `worker`, `local`; see `service/README.md`). |
 | `schema/report.schema.json` | The report contract (JSON Schema 2020-12) between the engine and the viewer. Hand-written. Every object is closed (`additionalProperties: false`) and lists every field as required. `dev.probe.ReportSchemaTest` checks real reports against it. |
 | `schema/decisions.schema.json` | The decisions file contract (`probe-decisions.json`, committed to the scanned site's repo): what people decided about findings. Written by the viewer, read by `probe summary --decisions` (`summary.DecisionsFile`, which checks it by hand: the validator is test-only). |
 | `schema/decision-key-vectors.json`, `schema/decisions-examples.json` | Shared test data that keeps Java and TypeScript in step: a finding's key and fingerprint (`FindingKeyTest` and `web/tests/unit/decisions.test.ts` both check every vector against `web/fixtures/`), and valid / invalid decisions files (`DecisionsFileTest` checks the schema and the Java reader, the viewer test checks its reader). Change the key or the file format: change these first. |
@@ -44,8 +44,12 @@ can change and review without touching Java, and which the viewer could read too
 | Package | Holds | Example |
 |---|---|---|
 | `dev.probe` | The Spring Boot entry point only | `ProbeApplication` |
-| `cli` | Argument parsing, exit codes, stdout/stderr, the deadline, subcommands | `ProbeCli`, `SummaryCommand`, `Watchdog` |
-| `browser` | The only code that starts Playwright, settling a loaded page (scroll reveals, animations) before anything measures it, and the evidence screenshot with element boxes after it is measured. Page work that belongs to no probe. Its JS sits next to it in `src/main/resources/dev/probe/browser/` | `PageLoader.withPage`, `PageSettler.settle`, `PageEvidence.capture` |
+| `cli` | Argument parsing, exit codes, stdout/stderr, subcommands. Only without a profile (`@Profile("!api & !worker")`) | `ProbeCli`, `SummaryCommand` |
+| `browser` | The only code that starts Playwright, settling a loaded page (scroll reveals, animations) before anything measures it, and the evidence screenshot with element boxes after it is measured. Page work that belongs to no probe. The hard deadline (`Watchdog`, and `withPage(url, limit, progress, work)`, which kills only its own driver and browser). Its JS sits next to it in `src/main/resources/dev/probe/browser/` | `PageLoader.withPage`, `PageSettler.settle`, `PageEvidence.capture`, `Watchdog` |
+| `guard` | The hosted scanner's URL rules: http(s), ports 80/443, the resolved address never private, loopback, link-local or metadata. One class, which S2 hardens | `UrlGuard.check`, `UrlGuard.normalise` |
+| `jobs` | All SQL (hand-written, `JdbcClient`) on the `audits` table: the API's inserts, cache and reads, and the worker's queue (claim with `FOR UPDATE SKIP LOCKED`, lease, retry, dead letter). The `WorkerLauncher` interface | `AuditJobs`, `FailureCode`, `WorkerLauncher` |
+| `api` | Profile `api`: the HTTP API (FRONTEND-PLAN.md §5 contract), its error bodies, CORS, the rate-limit stub, the launcher that only logs | `AuditController`, `ApiErrors`, `CorsConfig`, `RateLimiter` |
+| `worker` | Profile `worker`: claims audits and runs `PageAudit` on them; drains then exits (`WorkerRunner`), or in profile `local` drains in the API's process (`InProcessWorkerLauncher`) | `AuditWorker` |
 | `probes` | Loading and installing probe JS into a page | `ProbeScripts` |
 | `probes.<name>` | One probe's Java side: calling its JS, measuring, its result types and enums | `probes.contrast.*`, `probes.axe.*` |
 | `colour` | Colour types and arithmetic with no WCAG text rules: sRGB curve, OKLCH, luminance, ratio | `Rgba`, `Oklch`, `Srgb`, `Contrast` |
@@ -54,7 +58,11 @@ can change and review without touching Java, and which the viewer could read too
 | `audit` | Classifying measurements into failed / needs a human / exempt / not tested, verifying fixes, fix groups ("what to fix first"), rule explanations (`about`) and WCAG coverage from `content/`, and the report JSON shape. `PageAudit` runs everything on one page | `PageAudit`, `ContrastAudit`, `AxeAudit`, `FixGroups`, `RuleContent`, `CoverageMap`, `AuditReport` |
 
 Resources: `service/src/main/resources/` holds `application.properties` (settings such as
-`probe.timeout`) and `logback-spring.xml` (logs go to stderr; stdout is only the JSON report).
+`probe.timeout`; with no profile it switches the web server and the database off for the CLI),
+`application-api.properties` and `application-worker.properties` (each profile turns its parts
+back on; profile `local` is a group of both), `db/migration/V<n>__*.sql` (Flyway; never edit one
+that has run, add the next number) and `logback-spring.xml` (logs go to stderr; stdout is only
+the JSON report). `service/README.md` says how to run the scanner locally.
 
 ## Import direction
 
@@ -69,9 +77,19 @@ cli ──► audit ──► fixes ──────────────�
  │        │         └──► probes
  │        └──► browser               (PageLoader's constants, PageSettler, PageEvidence)
  └──► browser
+
+api ────► guard, jobs                (never browser, audit, worker or Playwright)
+worker ─► guard, jobs, audit, browser
 ```
 
 Rules:
+- `api` must not import Playwright or the engine (HANDOFF §5: "The app never imports
+  Playwright. The only coupling is the HTTP contract"). It reaches the worker only through
+  `jobs.WorkerLauncher`.
+- `jobs` and `guard` import nothing else from `dev.probe`. SQL lives only in `jobs`.
+- Nothing imports `api` or `worker`; `cli`, `api` and `worker` are the outer layers, side by side.
+- Every bean in `api`, `jobs`, `guard` and `worker` carries a `@Profile`, so the CLI (no profile)
+  starts exactly as before: no web server, no database.
 - `colour` imports nothing from `dev.probe`. It is the bottom layer: anything about colours
   that is not a WCAG rule about text belongs there.
 - `browser` and `probes` import nothing else from `dev.probe`; `probes.<name>` may import
@@ -90,7 +108,11 @@ Rules:
 
 - Tests mirror the main package: `cli/ProbeCliTest` tests `cli/ProbeCli`.
 - Tests that start a JVM or the whole app sit in `dev.probe` (`ProbeApplicationTest`,
-  `ProbeTimeoutTest`, `LoggingTest`).
+  `ProbeTimeoutTest`, `LoggingTest`, and the scanner's `ScanApiTest` over HTTP in profile local,
+  `AuditQueueTest` for the queue, worker and timeout).
+- The scanner's tests need Docker: `ScannerTestSupport` starts one Postgres (Testcontainers) for
+  the run and lets `PageServer` (fixture pages over HTTP on 127.0.0.1) through the URL guard.
+  Clear the `audits` table in `@BeforeEach`; the database is shared between test classes.
 - Fixture pages go in `src/test/resources/pages/<topic>.html`. Cases are declared in the HTML
   with `data-case="name"` and `data-expect-*` attributes, read by `FixtureCases`. Each test
   lists the keys it reads (`expectOnly`); a new key must be added to that list or the case fails.
@@ -123,13 +145,19 @@ Rules:
   change to the key, the fingerprint or the file shape goes into the shared files under
   `schema/` first, so both test suites hold both sides to it.
 - **A setting:** `application.properties` with a `probe.` prefix, read with `@Value`.
+- **A column or table:** a new `db/migration/V<n+1>__<what>.sql`, the SQL in `jobs.AuditJobs`,
+  and a test in `AuditQueueTest` or `ScanApiTest`.
+- **An API field or error code:** FRONTEND-PLAN.md §5 is the contract the viewer builds to;
+  change it there first, then `api.AuditController` / `api.ApiErrors` and `ScanApiTest`
+  (`aQueuedAuditHasEveryFieldOfTheContract` lists the fields).
 
 ## Commands (from `service/`, with `JAVA_HOME` pointing at JDK 25)
 
 | Check | Command |
 |---|---|
 | Typecheck + lint | `./mvnw -B compile test-compile` (javac `-Xlint:all -Werror`) |
-| Tests | `./mvnw -B test` |
+| Tests (Docker must be running, for Postgres) | `./mvnw -B test` |
+| Scanner locally (API and worker in one process) | see `service/README.md` |
 | Full build | `./mvnw -B clean verify` |
 | Regenerate `web/fixtures/` | `./mvnw -B -q test -Dtest=ReportSchemaTest -Dprobe.writeFixtures=true` |
 | Chromium (once) | `./mvnw -B -q compile exec:java -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install chromium"` (CI adds `--with-deps`) |
