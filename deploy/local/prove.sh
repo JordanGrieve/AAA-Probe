@@ -13,7 +13,7 @@
 #   172.30.0.11 api, .12 worker, .13 cli, .20 the attacker's site, .30 the trap (an internal
 #   service that counts every connection it gets), .53 the DNS server we control.
 set -uo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit 1
 # Git Bash on Windows rewrites arguments that look like Unix paths (/opt/...) into Windows ones,
 # which breaks paths inside containers. This turns that off; elsewhere it does nothing.
 export MSYS_NO_PATHCONV=1

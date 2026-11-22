@@ -32,7 +32,7 @@ An accessibility audit service (working title Probe, folder `AAA-Probe`).
 | Backend language | Java with Spring Boot (replaced an earlier Python choice) |
 | Rule engine | axe-core for breadth, pinned and injected into the page; custom probes for depth and computed fixes. WAVE ruled out (its terms forbid automated use outside the paid API) |
 | Crawling | No open-ended crawler. Scan one URL in v1. Later: a list the user picks, nav links or sitemap pages, with fixed caps chosen by checkboxes. One audit per URL under a shared group id |
-| Hosting | Not AWS. Fly.io or GCP. GCP Cloud Run recommended because I know GCP. **Not yet confirmed** |
+| Hosting | Not AWS. **GCP Cloud Run** (decided 22 November 2026): a new project `probe`, region europe-west2 (London). The API is a Cloud Run service, the worker a Cloud Run Job, one image (`deploy/README.md`). No Kubernetes |
 | Database | Start on Neon serverless Postgres (pauses when idle). Keep to plain Postgres and standard JDBC so a later move to Cloud SQL is a dump, restore and connection string change |
 | Cost approach | Everything scales to zero when idle. A hard cap on concurrent workers acts as the spending limit |
 | Frontend hosting | Next.js on Vercel |
@@ -43,9 +43,9 @@ An accessibility audit service (working title Probe, folder `AAA-Probe`).
 
 ## 4. Decisions still open
 
-1. **Fly.io or GCP** for the API and worker. Recommendation: GCP Cloud Run.
+1. ~~**Fly.io or GCP** for the API and worker.~~ Decided 22 November 2026: GCP Cloud Run (§3).
 2. **Build order.** The research recommends shipping the engine first as a command-line tool and GitHub Action that run in the user's own CI runner (this removes the SSRF, abuse and data storage exposure), with the hosted paste-a-URL scanner second. The original brief has the hosted scanner first. Not yet decided.
-3. **Neon runs on AWS and Azure data centres, not GCP** (from the assistant's own knowledge, not checked). I would never touch an AWS account, but the database would be in a different cloud from Cloud Run. Confirm I am happy with that, or use Cloud SQL at about $10 a month.
+3. ~~**Neon runs on AWS and Azure data centres, not GCP.**~~ Decided 22 November 2026: Neon (its AWS London region, next to Cloud Run's), reached over TLS with the certificate checked; its connection string lives in Secret Manager. No AWS account is involved.
 4. Feedback on the report page mockup (section 11).
 
 ## 5. Architecture
@@ -64,9 +64,9 @@ Caller (Next.js app or CI)
 
 - A request id is propagated into OpenTelemetry traces.
 - "The app never imports Playwright. The only coupling is the HTTP contract."
-- Shared secret header between app and service in v1. No user accounts.
+- ~~Shared secret header between app and service in v1.~~ No shared secret: the API is public (decided 22 November 2026, see §9). No user accounts.
 
-**Planned GCP shape:** API on Cloud Run (scales to zero). The worker is a Cloud Run Job that the API starts after inserting the audit row; it drains the queue and exits. The worker must exit rather than poll, or the database never pauses.
+**GCP shape (built in S3, `deploy/`):** API on Cloud Run (scales to zero). The worker is a Cloud Run Job that the API starts after inserting the audit row; it drains the queue and exits. The worker must exit rather than poll, or the database never pauses.
 
 **Planned Java stack:** current long-term-support Java, Spring Boot, Maven, Spring Web with validation, Postgres through Spring's JDBC client with hand-written SQL, Flyway migrations, Playwright for Java, JUnit 5 and Testcontainers, Spring Boot Actuator for health and readiness, OpenTelemetry. One codebase with two run modes (API and worker) through Spring profiles. Worker container about 2 to 3 GB of memory.
 
@@ -149,6 +149,12 @@ Verbatim from the brief:
 - "Cache by idempotency key so a refresh does not launch another browser."
 - "Never follow redirects into a private address."
 - "Shared secret header between app and service in v1. No user auth."
+
+**Decided 22 November 2026: no shared secret.** The viewer is a static Next.js export on
+Vercel that calls the API from the visitor's browser, so any secret in it would be public and
+protect nothing. The API is public and is protected by S2's per-client rate limit, the queue
+cap, the global cap on running browsers and CORS (the viewer's origins only). No user auth, as
+before.
 
 From the research:
 
