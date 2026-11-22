@@ -697,6 +697,186 @@ a.site-nav-link:visited {
   padding: var(--space-2) var(--space-4);
 }
 
+/* The "Menu" button: only on narrow windows, and only once the page's JavaScript runs. */
+.menu-button {
+  display: none;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+}
+
+/* Three bars, which turn into a cross when the menu is open: a picture beside the word. */
+.menu-icon {
+  position: relative;
+  display: block;
+  width: 1.125rem;
+  height: 2px;
+  background: currentColor;
+  border-radius: 2px;
+}
+
+.menu-icon::before,
+.menu-icon::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: currentColor;
+  border-radius: 2px;
+}
+
+.menu-icon::before {
+  top: -6px;
+}
+
+.menu-icon::after {
+  top: 6px;
+}
+
+.site-nav-wrap[data-open] .menu-icon {
+  background: transparent;
+}
+
+.site-nav-wrap[data-open] .menu-icon::before {
+  top: 0;
+  transform: rotate(45deg);
+}
+
+.site-nav-wrap[data-open] .menu-icon::after {
+  top: 0;
+  transform: rotate(-45deg);
+}
+
+@media (max-width: 47.99rem) {
+  .site-nav-wrap[data-ready] .menu-button {
+    display: inline-flex;
+  }
+
+  /* The logo and the Menu button stay above the open panel, so the button is always there to
+     close it. */
+  .site-name,
+  .site-nav-wrap[data-ready] .menu-button {
+    position: relative;
+    z-index: 40;
+  }
+
+  /* The panel covers the whole window and slides in from the right. Shut, it waits off to the
+     right and is hidden (visibility), so its links are out of the tab order and the
+     accessibility tree; visibility changes only once the slide out has finished. */
+  .site-nav-wrap[data-ready] .site-nav {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 0;
+    padding: calc(var(--header-h) + var(--space-4)) var(--space-5) var(--space-7);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background:
+      linear-gradient(var(--color-line), var(--color-line)) 0 var(--header-h) / 100% 1px no-repeat,
+      var(--color-surface);
+    transform: translateX(100%);
+    visibility: hidden;
+  }
+
+  .site-nav-wrap[data-ready][data-open] .site-nav {
+    transform: none;
+    visibility: visible;
+  }
+
+  /* The slide, only once the button has been used: the panel's first move off the window, as
+     the page's JavaScript starts, isn't animated. */
+  .site-nav-wrap[data-animate] .site-nav {
+    transition:
+      transform 0.32s cubic-bezier(0.32, 0.72, 0, 1),
+      visibility 0s linear 0.32s;
+  }
+
+  .site-nav-wrap[data-animate][data-open] .site-nav {
+    transition:
+      transform 0.32s cubic-bezier(0.32, 0.72, 0, 1),
+      visibility 0s;
+  }
+
+  /* Each link slides in a moment after the one before it. */
+  .site-nav-wrap[data-ready] .site-nav > li {
+    border-bottom: 1px solid var(--color-line);
+    opacity: 0;
+    transform: translateX(1.5rem);
+  }
+
+  .site-nav-wrap[data-ready][data-open] .site-nav > li {
+    opacity: 1;
+    transform: none;
+  }
+
+  .site-nav-wrap[data-animate] .site-nav > li {
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .site-nav-wrap[data-animate][data-open] .site-nav > li {
+    transition:
+      opacity 0.3s ease,
+      transform 0.3s ease;
+  }
+
+  .site-nav-wrap[data-animate][data-open] .site-nav > li:nth-child(1) {
+    transition-delay: 0.08s;
+  }
+
+  .site-nav-wrap[data-animate][data-open] .site-nav > li:nth-child(2) {
+    transition-delay: 0.12s;
+  }
+
+  .site-nav-wrap[data-animate][data-open] .site-nav > li:nth-child(3) {
+    transition-delay: 0.16s;
+  }
+
+  .site-nav-wrap[data-animate][data-open] .site-nav > li:nth-child(4) {
+    transition-delay: 0.2s;
+  }
+
+  .site-nav-wrap[data-ready] .site-nav-link {
+    width: 100%;
+    min-height: 4rem;
+    padding: 0 var(--space-1);
+    font-size: var(--text-xl);
+    color: var(--color-text);
+  }
+
+  .site-nav-wrap[data-ready] a.site-nav-link:visited {
+    color: var(--color-text);
+  }
+
+  .site-nav-wrap[data-ready] .site-nav-link[aria-current="page"] {
+    color: var(--color-accent);
+  }
+
+  .site-nav-wrap[data-ready] .site-nav-link[aria-current="page"]::after {
+    left: var(--space-1);
+    right: auto;
+    bottom: 0.75rem;
+    width: 2.5rem;
+  }
+
+  .site-nav-wrap[data-ready] .site-nav > li.site-nav-cta {
+    margin: var(--space-6) 0 0;
+    border-bottom: 0;
+  }
+
+  .site-nav-wrap[data-ready] .site-nav-cta .button {
+    width: 100%;
+    min-height: 3.5rem;
+    font-size: var(--text-lg);
+  }
+}
+
 .site-footer {
   background: var(--color-surface);
   border-top: 1px solid var(--color-line);

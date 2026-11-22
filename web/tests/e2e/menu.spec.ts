@@ -1,0 +1,124 @@
+// The site's links on a narrow window: folded behind a "Menu" button (a disclosure). Open, they
+// fill the window, sliding in from the right, and the page behind is inert. On a wide window
+// the links show as they are.
+import { expect, test, type Page } from "@playwright/test";
+
+const site = (page: Page) => page.getByRole("navigation", { name: "Site" });
+const menu = (page: Page) => site(page).getByRole("button", { name: "Menu" });
+const panel = (page: Page) => page.locator("#site-menu");
+
+test.describe("site menu on a narrow window", () => {
+  // Without the slide, so where things are can be measured the moment the menu opens.
+  test.use({ viewport: { width: 390, height: 800 }, reducedMotion: "reduce" });
+
+  test("folds the links behind a Menu button, which opens them over the whole window", async ({ page }) => {
+    await page.goto("/");
+    const links = site(page).getByRole("link", { includeHidden: true });
+    await expect(menu(page)).toBeVisible();
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(menu(page)).toHaveAttribute("aria-controls", "site-menu");
+    await expect(links).toHaveCount(3);
+    for (const link of await links.all()) await expect(link).toBeHidden();
+
+    await menu(page).click();
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "true");
+    expect(await panel(page).boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 800 });
+    await expect(links).toHaveText(["Open a report", "Example report", "GitHub Action"]);
+    for (const link of await links.all()) {
+      await expect(link).toBeVisible();
+      // Each a full-width line, at least 44px tall (2.5.5), inside the window (1.4.10).
+      const box = (await link.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.x + box.width).toBeLessThanOrEqual(390);
+    }
+    // The button stays on top of the panel, to close it.
+    await menu(page).click();
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(links.first()).toBeHidden();
+  });
+
+  test("makes the page behind inert and still while open, and gives it back when shut", async ({ page }) => {
+    await page.goto("/");
+    await menu(page).click();
+    await expect(page.locator("main")).toHaveAttribute("inert", "");
+    await expect(page.locator("footer.site-footer")).toHaveAttribute("inert", "");
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).toBe("hidden");
+    await page.keyboard.press("Escape");
+    await expect(page.locator("main")).not.toHaveAttribute("inert");
+    await expect(page.locator("footer.site-footer")).not.toHaveAttribute("inert");
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).not.toBe("hidden");
+  });
+
+  test("closes on Escape with focus back on the button, and from the keyboard reaches each link", async ({ page }) => {
+    await page.goto("/");
+    await menu(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Tab");
+    await expect(site(page).getByRole("link", { name: "Open a report" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(menu(page)).toBeFocused();
+  });
+
+  test("closes when a link is chosen, and when the window widens past the menu", async ({ page }) => {
+    await page.goto("/");
+    await menu(page).click();
+    await site(page).getByRole("link", { name: "Example report" }).click();
+    await expect(page).toHaveURL(/\/example\/$/);
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator("main")).not.toHaveAttribute("inert");
+
+    await menu(page).click();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.locator("main")).not.toHaveAttribute("inert");
+    await expect(site(page).getByRole("link", { name: "Open a report" })).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 800 });
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("shows the links as they are when the page's JavaScript doesn't run", async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 800 } });
+    const page = await context.newPage();
+    await page.goto("/");
+    await expect(site(page).getByRole("link", { name: "Open a report" })).toBeVisible();
+    await expect(menu(page)).toBeHidden();
+    await context.close();
+  });
+});
+
+test.describe("site menu animation", () => {
+  test.use({ viewport: { width: 390, height: 800 } });
+
+  test("slides in from the right and out again, and doesn't slide as the page loads", async ({ page }) => {
+    await page.goto("/");
+    const slide = () => panel(page).evaluate((el) => getComputedStyle(el).transitionDuration);
+    // Shut, it waits off the window to the right: put there at once, not slid there.
+    await expect(menu(page)).toBeVisible();
+    expect(await slide()).toMatch(/^0s/);
+    expect(await panel(page).evaluate((el) => el.getBoundingClientRect().left)).toBeGreaterThanOrEqual(390);
+    await menu(page).click();
+    expect(await slide()).toMatch(/0\.32s/);
+    // Part-way in, then all the way.
+    await expect.poll(() => panel(page).evaluate((el) => el.getBoundingClientRect().left)).toBe(0);
+    await menu(page).click();
+    await expect.poll(() => panel(page).evaluate((el) => el.getBoundingClientRect().left)).toBeGreaterThanOrEqual(390);
+    await expect(panel(page)).toBeHidden();
+  });
+
+  test("opens and closes at once, with nothing sliding, for reduced motion (2.3.3)", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await menu(page).click();
+    expect(await panel(page).evaluate((el) => getComputedStyle(el).transitionDuration)).toMatch(/^0s/);
+    const items = await panel(page).locator("li").evaluateAll((all) => all.map((li) => getComputedStyle(li).transitionDuration));
+    expect(items.every((d) => /^0s/.test(d))).toBe(true);
+  });
+});
+
+test("shows the links, with no Menu button, on a wide window", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await expect(menu(page)).toBeHidden();
+  await expect(site(page).getByRole("link", { name: "Open a report" })).toBeVisible();
+});
