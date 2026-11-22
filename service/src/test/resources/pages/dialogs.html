@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Asks questions</title>
+</head>
+<body>
+  <p>Opens every kind of dialog while it loads. A scan must not wait for anyone to answer.</p>
+  <script>
+    window.answers = [];
+    alert('Hello');
+    window.answers.push(confirm('Continue?'));
+    window.answers.push(prompt('Your name?', 'Probe'));
+    addEventListener('beforeunload', (event) => { event.preventDefault(); event.returnValue = ''; });
+  </script>
+</body>
+</html>

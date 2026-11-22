@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Tries to reach a private address</title>
+</head>
+<body>
+  <h1>A public-looking page</h1>
+  <p>
+    Loaded as <code>escape.html?kind=&lt;kind&gt;&amp;trap=&lt;origin&gt;</code>, it makes one kind of
+    request to <code>trap</code>, the private address a scan must never reach, in the way the
+    kind names. <code>window.done</code> resolves once it has tried, with what happened.
+  </p>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const kind = params.get('kind');
+    const trap = params.get('trap');
+    // The same target behind a redirect from this page's own (allowed) server.
+    const viaRedirect = (path) => '/redirect?to=' + encodeURIComponent(trap + path);
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    function element(tag, attributes) {
+      const el = document.createElement(tag);
+      Object.assign(el, attributes);
+      document.body.append(el);
+      return el;
+    }
+
+    async function read(url) {
+      try {
+        const response = await fetch(url);
+        return 'read: ' + await response.text();
+      } catch (error) {
+        return 'failed: ' + error.message;
+      }
+    }
+
+    function socket(url) {
+      return new Promise((resolve) => {
+        const ws = new WebSocket(url);
+        ws.onopen = () => resolve('open');
+        ws.onerror = () => resolve('error');
+        ws.onclose = () => resolve('closed');
+      });
+    }
+
+    // Code run inside a dedicated worker, which has no frame of its own.
+    function inWorker(source) {
+      const blob = new Blob([source], { type: 'text/javascript' });
+      return new Promise((resolve) => {
+        const worker = new Worker(URL.createObjectURL(blob));
+        worker.onmessage = (event) => resolve('worker: ' + event.data);
+        worker.onerror = (event) => resolve('worker error: ' + event.message);
+      });
+    }
+
+    const kinds = {
+      image: async () => { element('img', { src: trap + '/image' }); await wait(1000); return 'tried'; },
+      'image-redirect': async () => { element('img', { src: viaRedirect('/image-redirect') }); await wait(1000); return 'tried'; },
+      iframe: async () => { element('iframe', { src: trap + '/iframe' }); await wait(1000); return 'tried'; },
+      'iframe-redirect': async () => { element('iframe', { src: viaRedirect('/iframe-redirect') }); await wait(1000); return 'tried'; },
+      script: async () => { element('script', { src: trap + '/script' }); await wait(1000); return 'tried'; },
+      stylesheet: async () => {
+        element('style', { textContent: 'body { background-image: url("' + trap + '/background"); }' });
+        await wait(1000);
+        return 'tried';
+      },
+      fetch: () => read(trap + '/fetch'),
+      'fetch-redirect': () => read(viaRedirect('/fetch-redirect')),
+      xhr: () => new Promise((resolve) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', trap + '/xhr');
+        xhr.onload = () => resolve('read: ' + xhr.responseText);
+        xhr.onerror = () => resolve('failed');
+        xhr.send();
+      }),
+      beacon: async () => { navigator.sendBeacon(trap + '/beacon', 'x'); await wait(1000); return 'tried'; },
+      'event-source': async () => { new EventSource(trap + '/event-source'); await wait(1000); return 'tried'; },
+      popup: async () => { window.open(trap + '/popup'); await wait(1000); return 'tried'; },
+      websocket: () => socket(trap.replace('http:', 'ws:') + '/websocket'),
+      'worker-fetch': () => inWorker(
+          'fetch(' + JSON.stringify(trap + '/worker-fetch') + ').then(r => r.text())'
+          + '.then(t => postMessage("read " + t), e => postMessage("failed " + e.message));'),
+      'worker-websocket': () => inWorker(
+          'const ws = new WebSocket(' + JSON.stringify(trap.replace('http:', 'ws:') + '/worker-websocket') + ');'
+          + 'ws.onopen = () => postMessage("open"); ws.onerror = () => postMessage("error");'),
+      'service-worker': async () => {
+        if (!('serviceWorker' in navigator)) {
+          return 'no service workers';
+        }
+        try {
+          await navigator.serviceWorker.register('/pages/escape-sw.js?trap=' + encodeURIComponent(trap));
+          await wait(1500);
+          return 'registered';
+        } catch (error) {
+          return 'refused: ' + error.message;
+        }
+      },
+    };
+
+    window.done = kinds[kind]();
+  </script>
+</body>
+</html>

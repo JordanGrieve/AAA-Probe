@@ -229,6 +229,27 @@ class AuditQueueTest {
         assertThat(audit.failureMessage()).isEqualTo("10.0.0.1 points to a private address, which Probe doesn't scan.");
     }
 
+    /**
+     * The submitted URL passed the check, but the page redirects to a private address. The
+     * worker's browser refuses the redirect and the audit fails as blocked-address, with no
+     * report and no screenshot.
+     */
+    @Test
+    @Timeout(value = 120, unit = TimeUnit.SECONDS)
+    void aPageThatRedirectsToAPrivateAddressFailsAsBlockedAddress() {
+        UUID id = jobs.insert(PageServer.url("/redirect?to=http%3A%2F%2F10.0.0.1%2Fadmin"));
+        AuditWorker worker = new AuditWorker(jobs, guard, pageLoader, pageAudit, json, Duration.ofSeconds(60));
+
+        assertThat(worker.drain()).isEqualTo(1);
+
+        AuditJobs.Audit audit = jobs.find(id).orElseThrow();
+        assertThat(audit.status()).isEqualTo("failed");
+        assertThat(audit.failureCode()).isEqualTo("blocked-address");
+        assertThat(audit.failureMessage()).isEqualTo("10.0.0.1 points to a private address, which Probe doesn't scan.");
+        assertThat(audit.report()).isNull();
+        assertThat(audit.hasScreenshot()).isFalse();
+    }
+
     /** What a crashed worker leaves behind once its lease has run out. */
     private void expireLease(UUID id) {
         db.sql("UPDATE audits SET lease_until = now() - interval '1 second' WHERE id = :id").param("id", id).update();

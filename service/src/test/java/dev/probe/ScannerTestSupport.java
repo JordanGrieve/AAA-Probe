@@ -1,7 +1,6 @@
 package dev.probe;
 
 import dev.probe.guard.UrlGuard;
-import java.net.URI;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
@@ -45,10 +44,8 @@ final class ScannerTestSupport {
     }
 
     /**
-     * The fixture pages are served from 127.0.0.1 on a random port, which the real guard rightly
-     * refuses twice over. This guard lets exactly that server through and hands every other URL
-     * to the real rules, so the refusal tests still test the real thing. {@code @Primary} makes
-     * Spring choose it over the real {@link UrlGuard} bean. Tests only.
+     * {@code @Primary} makes Spring choose {@link PageServerGuard} over the real {@link UrlGuard}
+     * bean, for the API's check and the worker's. Tests only.
      */
     @TestConfiguration
     static class LetThePageServerThrough {
@@ -56,15 +53,8 @@ final class ScannerTestSupport {
         @Bean
         @Primary
         UrlGuard pageServerGuard() {
-            return new UrlGuard() {
-                @Override
-                public URI check(String raw) {
-                    if (raw != null && raw.startsWith(PageServer.origin() + "/")) {
-                        return UrlGuard.normalise(URI.create(raw));
-                    }
-                    return super.check(raw);
-                }
-            };
+            return new PageServerGuard();
         }
     }
 }
+

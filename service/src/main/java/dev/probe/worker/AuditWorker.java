@@ -4,6 +4,7 @@ import com.microsoft.playwright.PlaywrightException;
 import dev.probe.audit.AuditReport;
 import dev.probe.audit.PageAudit;
 import dev.probe.browser.PageLoader;
+import dev.probe.browser.RequestGate;
 import dev.probe.guard.UrlGuard;
 import dev.probe.jobs.AuditJobs;
 import dev.probe.jobs.FailureCode;
@@ -95,7 +96,7 @@ public class AuditWorker {
         try {
             folder = Files.createTempDirectory("probe-audit-");
             Path screenshot = folder.resolve(SCREENSHOT_NAME);
-            AuditReport report = pageLoader.withPage(url, timeout,
+            AuditReport report = pageLoader.withPage(url, timeout, gate(guard),
                     stage -> {
                         reached[0] = stage;
                         jobs.stage(claim, stageName(stage));
@@ -103,6 +104,10 @@ public class AuditWorker {
                     page -> audit.run(page, url, screenshot));
             byte[] jpeg = Files.exists(screenshot) ? Files.readAllBytes(screenshot) : null;
             finished(claim, jobs.finish(claim, json.writeValueAsString(report), jpeg));
+        } catch (PageLoader.BlockedException e) {
+            // The page, or an address it redirected to, is one the guard refuses.
+            FailureCode code = e.refusal().blockedAddress() ? FailureCode.BLOCKED_ADDRESS : FailureCode.LOAD_FAILED;
+            finished(claim, jobs.fail(claim, code, e.getMessage()));
         } catch (PageLoader.TimeoutException e) {
             finished(claim, jobs.fail(claim, FailureCode.TIMEOUT, "The page didn't finish loading and measuring within "
                     + timeout.toSeconds() + " seconds, so the scan was stopped."));
@@ -121,6 +126,40 @@ public class AuditWorker {
         } finally {
             deleteQuietly(folder);
         }
+    }
+
+    /**
+     * The browser's request checks, answered by the URL guard: the same rules for every request
+     * the page makes as for the URL that was submitted. There is no other gate in the
+     * application, and no setting that loosens this one; tests loosen it only by replacing the
+     * {@link UrlGuard} bean with a test class (ScannerTestSupport), which is not in the jar.
+     */
+    public static RequestGate gate(UrlGuard guard) {
+        return new RequestGate() {
+            @Override
+            public Optional<Refusal> refuse(String url) {
+                try {
+                    guard.checkRequest(url);
+                    return Optional.empty();
+                } catch (UrlGuard.Rejected e) {
+                    return Optional.of(refusal(e));
+                }
+            }
+
+            @Override
+            public Optional<Refusal> refuseConnection(String ipAddress, int port) {
+                try {
+                    guard.checkConnection(ipAddress, port);
+                    return Optional.empty();
+                } catch (UrlGuard.Rejected e) {
+                    return Optional.of(refusal(e));
+                }
+            }
+        };
+    }
+
+    private static RequestGate.Refusal refusal(UrlGuard.Rejected e) {
+        return new RequestGate.Refusal(e.reason() == UrlGuard.Reason.BLOCKED_ADDRESS, e.getMessage());
     }
 
     /** The API's name for a stage. */
