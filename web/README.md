@@ -9,6 +9,10 @@ type scale, spacing, radius, shadows), and a few shared pieces in `src/component
 
 The mark (`components/BrandMark.tsx`: a lens with a measuring tip, white on the indigo) sits beside the name in the header and footer; the same drawing is the favicon (`src/app/icon.svg`, with `favicon.ico` and `apple-icon.png` made from it). The wordmark is Sora 800, loaded with `next/font`, which downloads it at build time and serves it from the site itself: a visit makes no request to another site (`tests/e2e/brand.spec.ts` checks).
 
+The footer (`components/SiteFooter.tsx`) says what Probe is, lists its links in two groups (Use Probe; About, which goes to the landing page's sections), and ends with a bar holding the notice (with a CSS-drawn "i") and the privacy promise, plus a line about the hosted scan when it is on. It has no links into the GitHub repository while that is private (`tests/e2e/footer.spec.ts`).
+
+Nothing on the site mentions GitHub or links to github.com while the repository, and the Probe GitHub Action in it, is private: a visitor would only reach GitHub's 404 (`tests/e2e/no-github.spec.ts` checks the main pages). The viewer still opens the Action's results folder and `.zip`, described as "a `.zip` of them".
+
 The site header (`components/SiteNav.tsx`) marks the link for the page you are on
 (`aria-current="page"`: bolder, in the accent, with a bar under it). It sticks to the top at
 every width, sliding away as the page scrolls down and back as soon as it scrolls up
@@ -35,8 +39,8 @@ is no server to answer a path it hasn't built.
 
 The scan box needs the hosted scanner's API (`service/`, profile `api`), set at build time as
 `NEXT_PUBLIC_PROBE_API` (an `http` or `https` address, `lib/scan-api.ts`). Until it is set, the
-box is shown switched off, with a note that the hosted scan is coming and links to the example
-report and the GitHub Action, and `/scan/` and `/r/` say the hosted scan isn't available.
+box is shown switched off, with a note that the hosted scan is coming and a link to the example
+report, and `/scan/` and `/r/` say the hosted scan isn't available.
 
 With it set (FRONTEND-PLAN §5, "The scan flow in the frontend"):
 
@@ -58,8 +62,7 @@ With it set (FRONTEND-PLAN §5, "The scan flow in the frontend"):
   Back goes where the person came from. Focus moves to the report's heading.
 - **Failed:** a plain sentence per failure code (`lib/words.ts`, `SCAN_FAILURES`), what the
   scanner said, **Scan again** (sends the same address again) and a link to scan another.
-- **Down:** says the scanner can't be reached, and points to the GitHub Action and to opening
-  a report file (HANDOFF §13, "degrades gracefully").
+- **Down:** says the scanner can't be reached, and points to opening a report file (HANDOFF §13, "degrades gracefully").
 
 ### The mock API
 
@@ -246,7 +249,7 @@ For the chosen page:
   moves to its heading. Contrast: ink, ground,
   ratio, required ratios, the verified fixes with swatches and **Copy CSS**. Needs a human: why
   automation couldn't decide, worst and best ratios, what a person should look at. axe-core: its
-  messages, the HTML as text, a link to its rule page. **Copy as GitHub issue** and **Copy as
+  messages, the HTML as text, a link to its rule page. **Copy as issue** and **Copy as
   Markdown** (`lib/markdown.ts`, which escapes everything taken from the page). The component
   takes an `actions` prop, rendered after the evidence, for controls such as recording a decision.
 - **Coverage:** one bar of every criterion (checked solid, partly checked striped, not checked

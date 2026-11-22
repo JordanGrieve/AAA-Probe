@@ -3,7 +3,6 @@
 // playwright.config.ts starts. The submitted address's host name picks what the mock does.
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { GITHUB_ACTION_URL } from "../../src/lib/links";
 import { FAILURE_CODES } from "../../src/lib/scan-api";
 import { SCAN_FAILURES } from "../../src/lib/words";
 import { bannedWordsIn } from "../wording";
@@ -213,13 +212,11 @@ test.describe("scan flow", () => {
     await scan(page, "https://example.com/down");
     const problem = page.locator("#scan-problem");
     await expect(problem).toContainText("Probe's scanner can't be reached right now. The scan didn’t start.");
-    await expect(problem.getByRole("link", { name: "the Probe GitHub Action" })).toHaveAttribute("href", GITHUB_ACTION_URL);
     await expect(problem.getByRole("link", { name: "open a report file" })).toHaveAttribute("href", "/view/");
 
     // A progress page whose scanner goes away says the same once it has retried.
     await page.goto(`/scan/?id=${presets.running}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("The scanner can’t be reached", { timeout: 15_000 });
-    await expect(page.getByRole("link", { name: "the Probe GitHub Action" })).toHaveAttribute("href", GITHUB_ACTION_URL);
     await expect(page.getByRole("link", { name: "open a report file" })).toHaveAttribute("href", "/view/");
     await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   });

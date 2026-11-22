@@ -8,7 +8,7 @@
 // the address is what needs changing.
 import Link from "next/link";
 import { useRef } from "react";
-import { EXAMPLE_PATH, GITHUB_ACTION_URL } from "@/lib/links";
+import { EXAMPLE_PATH } from "@/lib/links";
 import { ScanProblemText, isAddressProblem, useScanSubmit } from "./useScanSubmit";
 
 /**
@@ -41,8 +41,8 @@ export function ScanBox({ api, id = "scan", name = "Scan a page" }: { api: strin
           </button>
         </div>
         <p id={`${id}-coming`} className="scan-coming">
-          The hosted scan is coming. Until then, <Link href={EXAMPLE_PATH}>see an example report</Link>, or scan your own
-          pages in GitHub with <a href={GITHUB_ACTION_URL}>the Probe GitHub Action</a>.
+          The hosted scan is coming. Until then, <Link href={EXAMPLE_PATH}>see an example report</Link> to find out what
+          you get.
         </p>
       </form>
     );

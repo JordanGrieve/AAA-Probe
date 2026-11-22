@@ -47,7 +47,7 @@ export function ReportView(props: Props) {
         <PageHeader headingId="report-heading" headingRef={headingRef} level={1} kicker="Not scanned: " title={page.unscanned.url} />
         <Card className="card-problem">
           <p>
-            The GitHub Action couldn&rsquo;t scan this page (exit code {page.unscanned.exitCode}), so there is no report
+            Probe couldn&rsquo;t scan this page (exit code {page.unscanned.exitCode}), so there is no report
             for it. What Probe said:
           </p>
           <pre className="code-block">{page.unscanned.error}</pre>

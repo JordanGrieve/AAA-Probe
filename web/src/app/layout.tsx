@@ -3,6 +3,7 @@ import { Sora } from "next/font/google";
 import Link from "next/link";
 import { BrandMark } from "@/components/BrandMark";
 import { HeaderScroll } from "@/components/HeaderScroll";
+import { SiteFooter } from "@/components/SiteFooter";
 import { SiteNav } from "@/components/SiteNav";
 import { scanApiBase } from "@/lib/scan-api";
 import "./globals.css";
@@ -47,21 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main id="main" tabIndex={-1}>
           {children}
         </main>
-        <footer className="site-footer">
-          <div className="site-footer-inner">
-            <p className="footer-brand">
-              <BrandMark />
-              <span className="brand-name">Probe</span>
-            </p>
-            <p>
-              Reports open in your browser and stay there. This site has no server code, no analytics and no
-              third-party requests, and nothing you open is uploaded.
-              {scanOn && " A hosted scan sends Probe's scanner only the address you type, and the report comes back from it."}
-            </p>
-            {/* Straight apostrophe: the wording check allows exactly the report's own notice. */}
-            <p className="footer-notice">{"An automated scan can't show a page is accessible. It shows what was measured."}</p>
-          </div>
-        </footer>
+        <SiteFooter scanOn={scanOn} />
       </body>
     </html>
   );

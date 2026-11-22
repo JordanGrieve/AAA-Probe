@@ -16,7 +16,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { showPages } from "@/lib/decision-store";
-import { EXAMPLE_PATH, GITHUB_ACTION_URL, VIEWER_PATH, permalinkHref, scanHref } from "@/lib/links";
+import { EXAMPLE_PATH, VIEWER_PATH, permalinkHref, scanHref } from "@/lib/links";
 import { auditViewPage, failureCode, getAudit, progressStep, type Audit } from "@/lib/scan-api";
 import { pollAudit } from "@/lib/scan-poll";
 import type { ViewPage } from "@/lib/view-page";
@@ -45,8 +45,7 @@ export function ScanPage({ api, mode }: { api: string | null; mode: Mode }) {
           <h1>Hosted scan</h1>
           <p className="unavailable">
             The hosted scan isn&rsquo;t available on this site yet, so there is no scan to show.{" "}
-            <Link href={EXAMPLE_PATH}>See an example report</Link>, scan your own pages in GitHub with{" "}
-            <a href={GITHUB_ACTION_URL}>the Probe GitHub Action</a>, or <Link href={VIEWER_PATH}>open a report file</Link>.
+            <Link href={EXAMPLE_PATH}>See an example report</Link>, or <Link href={VIEWER_PATH}>open a report file</Link>.
           </p>
         </div>
       </div>
@@ -234,8 +233,7 @@ function Body({ state, api, id, onTryAgain }: { state: State; api: string; id: s
       return (
         <>
           <p className="unavailable">
-            {SCAN_UNREACHABLE} It may be down for a moment, so try again in a few minutes. Meanwhile you can scan your own
-            pages in GitHub with <a href={GITHUB_ACTION_URL}>the Probe GitHub Action</a>, or{" "}
+            {SCAN_UNREACHABLE} It may be down for a moment, so try again in a few minutes. Meanwhile you can{" "}
             <Link href={VIEWER_PATH}>open a report file</Link> you already have.
           </p>
           <p>

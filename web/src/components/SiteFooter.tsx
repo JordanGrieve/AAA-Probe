@@ -1,0 +1,74 @@
+// The site's footer (design 1): what Probe is, its links in two groups, then a bar with the
+// notice and the privacy promise. No links into the GitHub repository while it is private: a
+// visitor would get GitHub's 404.
+import Link from "next/link";
+import { EXAMPLE_PATH, VIEWER_PATH } from "@/lib/links";
+import { BrandMark } from "./BrandMark";
+
+interface FooterLink {
+  href: string;
+  label: string;
+}
+
+function Group({ id, title, links }: { id: string; title: string; links: FooterLink[] }) {
+  return (
+    <div className="footer-group">
+      <h2 className="footer-group-title" id={id}>
+        {title}
+      </h2>
+      <ul aria-labelledby={id}>
+        {links.map((link) => (
+          <li key={link.href}>
+            <Link href={link.href} className="footer-link">
+              {link.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function SiteFooter({ scanOn }: { scanOn: boolean }) {
+  const use: FooterLink[] = [
+    ...(scanOn ? [{ href: "/#scan-url", label: "Scan a page" }] : []),
+    { href: VIEWER_PATH, label: "Open a report" },
+    { href: EXAMPLE_PATH, label: "Example report" },
+  ];
+  const about: FooterLink[] = [
+    { href: "/#how-it-works", label: "What Probe measures" },
+    { href: "/#limits-heading", label: "What it can’t tell you" },
+    { href: "/#faq-heading", label: "Questions" },
+  ];
+  return (
+    <footer className="site-footer">
+      <div className="site-footer-inner">
+        <div className="footer-top">
+          <div className="footer-about">
+            <p className="footer-brand">
+              <BrandMark />
+              <span className="brand-name">Probe</span>
+            </p>
+            <p className="footer-blurb">
+              Measures a page against WCAG 2.2 at levels A, AA and AAA, checks every fix in the page before
+              suggesting it, and lists what still needs a person.
+            </p>
+          </div>
+          <nav className="footer-groups" aria-label="Footer">
+            <Group id="footer-use" title="Use Probe" links={use} />
+            <Group id="footer-about" title="About" links={about} />
+          </nav>
+        </div>
+        <div className="footer-bar">
+          {/* Straight apostrophe: the wording check allows exactly the report's own notice. The
+              "i" is drawn by CSS, so it isn't read out. */}
+          <p className="footer-notice">{"An automated scan can't show a page is accessible. It shows what was measured."}</p>
+          <p className="footer-privacy">
+            No analytics or third-party requests, and nothing you open is uploaded: reports stay in your browser.
+            {scanOn && " A hosted scan sends Probe's scanner only the address you type."}
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+}

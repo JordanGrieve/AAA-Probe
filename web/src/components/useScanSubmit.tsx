@@ -6,7 +6,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { GITHUB_ACTION_URL, VIEWER_PATH, scanHref } from "@/lib/links";
+import { VIEWER_PATH, scanHref } from "@/lib/links";
 import { addressToScan, submitScan } from "@/lib/scan-api";
 import { SCAN_UNREACHABLE, rateLimitedText, refusedText } from "@/lib/words";
 
@@ -70,9 +70,8 @@ export function ScanProblemText({ problem }: { problem: ScanProblem }) {
     case "unreachable":
       return (
         <>
-          {SCAN_UNREACHABLE} The scan didn&rsquo;t start. You can scan your own pages in GitHub with{" "}
-          <a href={GITHUB_ACTION_URL}>the Probe GitHub Action</a>, or <Link href={VIEWER_PATH}>open a report file</Link>{" "}
-          you already have.
+          {SCAN_UNREACHABLE} The scan didn&rsquo;t start. Try again in a few minutes, or{" "}
+          <Link href={VIEWER_PATH}>open a report file</Link> you already have.
         </>
       );
     case "unexpected":

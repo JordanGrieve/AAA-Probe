@@ -57,7 +57,7 @@ test.describe("viewer start page", () => {
   test("every control can be reached and used from the keyboard", async ({ page }) => {
     await page.goto("/view/");
     const reached: string[] = [];
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 7; i++) {
       await page.keyboard.press("Tab");
       reached.push(
         await page.evaluate(() => {
@@ -72,7 +72,6 @@ test.describe("viewer start page", () => {
       "a:Probe",
       "a:Open a report",
       "a:Example report",
-      "a:GitHub Action",
       "#open-files",
       "#open-folder",
       "button:View an example report",

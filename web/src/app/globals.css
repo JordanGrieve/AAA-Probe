@@ -883,6 +883,8 @@ a.site-nav-link:visited {
   }
 }
 
+/* The footer (components/SiteFooter.tsx): what Probe is and its links in two groups, then a bar
+   with the notice and the privacy promise. */
 .site-footer {
   background: var(--color-surface);
   border-top: 1px solid var(--color-line);
@@ -891,33 +893,120 @@ a.site-nav-link:visited {
 }
 
 .site-footer-inner {
-  padding-top: var(--space-7);
-  padding-bottom: var(--space-7);
-  display: grid;
-  gap: var(--space-2);
+  padding-top: var(--space-8);
+  padding-bottom: var(--space-6);
 }
 
 .site-footer p {
   margin: 0;
-  max-width: 52rem;
+}
+
+.footer-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 2fr);
+  gap: var(--space-7) var(--space-8);
+  padding-bottom: var(--space-7);
 }
 
 .footer-brand {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  font-size: var(--text-xl);
   font-weight: var(--weight-heavy);
   color: var(--color-text);
 }
 
 .footer-brand .brand-mark {
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.75rem;
+  height: 1.75rem;
 }
 
+.footer-blurb {
+  max-width: 24rem;
+  margin-top: var(--space-3) !important;
+}
+
+.footer-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--space-6);
+}
+
+.footer-group-title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.footer-group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Each link at least 44px tall (2.5.5). */
+.footer-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+a.footer-link:visited {
+  color: var(--color-text);
+}
+
+.footer-link:hover {
+  text-decoration: underline;
+}
+
+.footer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-line);
+}
+
+/* The notice, with an "i" drawn by CSS (left out of what is read), as on the report page. */
 .footer-notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   font-weight: var(--weight-bold);
   color: var(--color-text);
+}
+
+.footer-notice::before {
+  content: "i" / "";
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid var(--color-accent);
+  border-radius: 50%;
+  color: var(--color-accent);
+  font: 800 0.75rem/1 Georgia, serif;
+}
+
+.footer-privacy {
+  font-size: var(--text-sm);
+  max-width: 36rem;
+}
+
+@media (max-width: 48rem) {
+  .footer-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .page {

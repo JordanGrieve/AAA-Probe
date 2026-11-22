@@ -12,7 +12,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { EXAMPLE_PATH, GITHUB_ACTION_URL, VIEWER_PATH } from "@/lib/links";
+import { EXAMPLE_PATH, VIEWER_PATH } from "@/lib/links";
 
 /** True when `path` is the page at `href` or one under it ("/example/" covers "/example/audit/"). */
 export function isCurrent(path: string, href: string): boolean {
@@ -118,12 +118,6 @@ export function SiteNav({ scanOn }: { scanOn: boolean }) {
             </Link>
           </li>
         ))}
-        <li>
-          {/* Another site: CSS adds an arrow after it, which isn't part of its name. */}
-          <a className="site-nav-link site-nav-away" href={GITHUB_ACTION_URL}>
-            GitHub Action
-          </a>
-        </li>
         {scanOn && (
           <li className="site-nav-cta">
             <Link href="/#scan-url" className="button button-primary" onClick={() => setOpen(false)}>
