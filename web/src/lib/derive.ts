@@ -75,6 +75,14 @@ export interface Member {
   selector: string;
 }
 
+/**
+ * Whether one change clears the whole group: an axe-core rule, or a contrast group with a shared
+ * colour. A contrast group with no shared colour only holds its failures together.
+ */
+export function groupClears(group: GroupView): boolean {
+  return group.kind === "axe-rule" || group.fixes.length > 0;
+}
+
 export function groupViews(report: Report): GroupView[] {
   return report.fixGroups.map((group) => groupView(report, group));
 }

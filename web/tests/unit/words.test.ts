@@ -6,11 +6,21 @@ import {
   formatScanDate,
   humanLookAt,
   levelLimitLabel,
+  levelsWords,
   notTestedReason,
   ownersWords,
 } from "@/lib/words";
 import { fixtureJson } from "../fixtures";
 import { bannedWordsIn } from "../wording";
+
+describe("levelsWords", () => {
+  it("names one level, or lists several in a sentence", () => {
+    expect(levelsWords(["AA"])).toBe("level AA");
+    expect(levelsWords(["A", "AA"])).toBe("levels A and AA");
+    expect(levelsWords(["A", "AA", "AAA"])).toBe("levels A, AA and AAA");
+    expect(levelsWords([])).toBe("no level");
+  });
+});
 
 describe("ownersWords", () => {
   it("lists owners in a sentence", () => {

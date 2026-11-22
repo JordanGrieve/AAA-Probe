@@ -39,19 +39,23 @@ async function showPage(page: Page, title: string) {
   await expect(page.getByRole("heading", { level: 2, name: `Report: ${title}` })).toBeVisible();
 }
 
-test.describe("start page", () => {
+test.describe("viewer start page", () => {
   test("says nothing is uploaded, and has its landmarks", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/view/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Probe report viewer");
     await expect(page.getByRole("main")).toContainText("nothing is uploaded");
     await expect(page.getByRole("contentinfo")).toContainText("nothing you open is uploaded");
     await expect(page.getByRole("banner")).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Open a report" })).toHaveAttribute(
+      "href",
+      "/view/",
+    );
   });
 
   test("every control can be reached and used from the keyboard", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/view/");
     const reached: string[] = [];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 7; i++) {
       await page.keyboard.press("Tab");
       reached.push(
         await page.evaluate(() => {
@@ -63,14 +67,16 @@ test.describe("start page", () => {
     }
     expect(reached).toEqual([
       "a:Skip to main content",
-      "a:Probe report viewer",
+      "a:Probe",
+      "a:Open a report",
+      "a:Example report",
       "#open-files",
       "#open-folder",
       "button:View an example report",
     ]);
 
     // The skip link goes to main.
-    await page.goto("/");
+    await page.goto("/view/");
     await page.keyboard.press("Tab");
     await page.keyboard.press("Enter");
     await expect(page.locator("main")).toBeFocused();
@@ -81,15 +87,25 @@ test.describe("start page", () => {
     await expect(page.locator("#report-heading")).toBeFocused();
     await expect(page.locator("#report-heading")).toHaveText("Report: Fix groups fixture");
 
-    // Then the print button, the links to each part of the report, and on to the first group's
-    // list of members, which opens with Enter, and its copy button.
+    // Then the print button, the links to each part of the report, each chart's table (and the
+    // coverage chart's link to the full table), and on to the first group's list of members,
+    // which opens with Enter, and its copy button.
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Print or save as PDF" })).toBeFocused();
     const nav = page.getByRole("navigation", { name: "In this report" });
-    for (const name of ["How the page was scanned", "What to fix first", "Findings", "Coverage"]) {
+    for (const name of ["At a glance", "How the page was scanned", "What to fix first", "Findings", "Coverage"]) {
       await page.keyboard.press("Tab");
       await expect(nav.getByRole("link", { name })).toBeFocused();
     }
+    const charts = page.locator("#at-a-glance");
+    for (const title of ["What was measured", "Failures by WCAG level", "Failures by WCAG principle", "Fixes that clear the most failures"]) {
+      await page.keyboard.press("Tab");
+      await expect(charts.locator("summary", { hasText: `Table: ${title}` })).toBeFocused();
+    }
+    await page.keyboard.press("Tab");
+    await expect(charts.getByRole("link", { name: "The coverage table" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(charts.locator("summary", { hasText: "Table: Coverage of WCAG 2.2 criteria" })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(page.locator("details.members summary").first()).toBeFocused();
     await page.keyboard.press("Enter");
@@ -241,7 +257,7 @@ test.describe("opening files", () => {
       "page-003.json": strToU8(JSON.stringify({ ...reveal, evidence: { ...reveal.evidence, file: "page-003.jpg" } })),
       "page-003.jpg": fixtureBytes("reveal.jpg"),
     });
-    await page.goto("/");
+    await page.goto("/view/");
     await page.getByLabel("Choose report files or a .zip").setInputFiles({
       name: "probe-reports.zip",
       mimeType: "application/zip",
@@ -262,7 +278,7 @@ test.describe("opening files", () => {
   });
 
   test("opens a report without its screenshot, and says the crops need it", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/view/");
     await page.getByLabel("Choose report files or a .zip").setInputFiles({
       name: "reveal.json",
       mimeType: "application/json",
@@ -274,7 +290,7 @@ test.describe("opening files", () => {
   });
 
   test("refuses a report from a newer Probe with a clear message", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/view/");
     const newer = { ...fixtureJson("reveal"), schemaVersion: 2 };
     await page.getByLabel("Choose report files or a .zip").setInputFiles({
       name: "page-001.json",

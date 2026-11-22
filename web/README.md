@@ -3,6 +3,19 @@
 A static Next.js site that opens Probe's reports in the browser. First version (milestone M4 in
 `FRONTEND-PLAN.md`): plain and accessible, meant to be restyled.
 
+## Pages
+
+| Address | What |
+|---|---|
+| `/` | The landing page (milestone H1): the scan box, what Probe measures, what it can't tell you (the notice and the coverage numbers), and the ways to use it. |
+| `/view/` | The report viewer: open a report, a folder or the Action's `.zip`. |
+| `/example/`, `/example/<name>/` | The viewer with the bundled example reports open. |
+
+The scan box needs the hosted scanner's API, set at build time as `NEXT_PUBLIC_PROBE_API` (an
+`http` or `https` address, `lib/scan-api.ts`). Until it is set, the box is shown switched off,
+with a note that the hosted scan is coming and links to the example report and the GitHub
+Action. Submitting a scan is milestone H2.
+
 ## Privacy
 
 Everything happens in the visitor's browser. Files are read with the File API, a `.zip` is
@@ -50,6 +63,16 @@ refused with a message saying which, rather than shown wrong.
 
 For the chosen page:
 
+- **At a glance:** the overview leads with five charts, drawn from the report alone
+  (`lib/charts.ts`, `components/Dashboard.tsx`): what was measured (Failed, Needs a human and
+  Not tested as one bar), failures by level (each failure once, at the lowest level it falls
+  short of, as the level filter), failures by WCAG principle (each failure once, under the
+  principle of the first criterion in its `about.criteria`; the chart says so), the fixes that
+  clear the most failures (most first, up to five; groups with no single fix are counted
+  beside it), and coverage (checked, partly checked and not checked; obsolete left out). Plain
+  HTML and CSS, no chart library: each has a heading, its numbers printed beside the bars, a
+  `<details>` with a real `<table>` of the same numbers (opened when printing), and a pattern as
+  well as a colour for each part of a stacked bar. Bars are at least 3:1, text at least 7:1.
 - **Overview:** the URL, scan date, the report's notice, how the page was scanned (browser,
   window, colour scheme and whether it took effect, what Probe waited for, settling, what it
   couldn't look inside, axe-core version and rules run, the screenshot), three equal counts
@@ -102,13 +125,15 @@ No score, no badge, no percentage, never "compliant" or "passes" (HANDOFF §10).
 ## Layout
 
 ```
-src/app/            pages: / and /example/, /example/<name>/
-src/components/     Viewer (state), OpenPanel, ReportView (overview), Findings (tabs, filters),
+src/app/            pages: / (landing), /view/, /example/, /example/<name>/
+src/components/     ScanBox (the landing page's URL box), Dashboard (the overview's charts),
+                    Viewer (state), OpenPanel, ReportView (overview), Findings (tabs, filters),
                     FindingDetail, Coverage, Swatch, Crop, CopyButton, useAddress (the URL as state),
                     DecisionControl (one finding's decision), DecisionsPanel (counts, download)
 src/lib/            plain logic, unit tested: report (parse and version check), files (pairing
                     files into pages, zips), derive (counts, fix group display), crop, words,
                     finding-key, findings (list and filters), url-state, markdown, coverage, print,
+                    charts (the numbers behind the charts), scan-api, links,
                     decisions (read, merge, write, apply), decision-store (shared state)
 src/generated/      types from the schema (generated, not committed)
 fixtures/           the engine's example reports (written by ReportSchemaTest)
@@ -128,7 +153,7 @@ Playwright.
 
 `.github/workflows/web.yml` runs on changes to `web/`, `schema/` or itself: install, lint, type
 check, unit tests, build, browser tests, then serves `out/` and runs the Probe Action from the
-same commit at `fail-on: AAA` on the start page, every example page, each tab, filtered views,
+same commit at `fail-on: AAA` on the landing page, the viewer's start page, every example page, each tab, filtered views,
 the coverage table one status at a time, and a finding detail of each kind.
 
 Browser tests that install or use Playwright's Chromium locally: set `PLAYWRIGHT_BROWSERS_PATH`

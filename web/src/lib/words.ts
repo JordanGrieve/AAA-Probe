@@ -229,3 +229,19 @@ export function limitationText(kind: "shadow-root" | "frame", count: number): st
     ? `${plural(count, "frame", "frames")} (iframe or frame): the text inside wasn't measured.`
     : `${plural(count, "element", "elements")} with a shadow root: the text inside wasn't measured.`;
 }
+
+/** "level AA", or "levels A, AA and AAA". */
+export function levelsWords(levels: readonly string[]): string {
+  const last = levels[levels.length - 1];
+  if (last === undefined) return "no level";
+  if (levels.length === 1) return `level ${last}`;
+  return `levels ${levels.slice(0, -1).join(", ")} and ${last}`;
+}
+
+/** WCAG's four principles, by the first digit of a criterion's number. */
+export const PRINCIPLE_NAMES: Record<"1" | "2" | "3" | "4", string> = {
+  "1": "Perceivable",
+  "2": "Operable",
+  "3": "Understandable",
+  "4": "Robust",
+};

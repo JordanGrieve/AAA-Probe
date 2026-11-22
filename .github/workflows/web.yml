@@ -89,16 +89,18 @@ jobs:
           echo "::error::The viewer did not start"
           exit 1
 
-      # The Probe Action from this same commit. The start page, each bundled example report open
-      # in the viewer, each findings tab, filtered views, the coverage table one status at a time
-      # (the whole table is longer than Probe's screenshot budget for one page), and a finding
-      # detail of each kind (failed contrast, contrast for a person, exempt, axe-core failed and
-      # needing a person). Together they show everything the viewer draws.
+      # The Probe Action from this same commit. The landing page, the viewer's start page, each
+      # bundled example report open in the viewer (each leads with its charts), each findings
+      # tab, filtered views, the coverage table one status at a time (the whole table is longer
+      # than Probe's screenshot budget for one page), and a finding detail of each kind (failed
+      # contrast, contrast for a person, exempt, axe-core failed and needing a person). Together
+      # they show everything the site draws.
       - name: Audit the viewer with Probe at AAA
         uses: ./
         with:
           urls: |
             http://127.0.0.1:8000/
+            http://127.0.0.1:8000/view/
             http://127.0.0.1:8000/example/
             http://127.0.0.1:8000/example/audit/
             http://127.0.0.1:8000/example/axe/

@@ -7,7 +7,7 @@
 // While a finding is open, the rest of the report is hidden on screen only (screen-hidden), so
 // printing always gives the whole report and never the detail on its own.
 import { useEffect, useRef, type RefObject } from "react";
-import { countsFor, groupViews, type Counts, type GroupView } from "@/lib/derive";
+import { countsFor, groupClears, groupViews, type Counts, type GroupView } from "@/lib/derive";
 import { findByAnchor } from "@/lib/findings";
 import { printMarginCss } from "@/lib/print";
 import type { Report } from "@/lib/report";
@@ -16,6 +16,7 @@ import type { ViewPage } from "@/lib/view-page";
 import { criterionLabel, formatScanDate, limitationText, plural } from "@/lib/words";
 import { CopyButton } from "./CopyButton";
 import { Coverage } from "./Coverage";
+import { Dashboard } from "./Dashboard";
 import { DecisionControl } from "./DecisionControl";
 import { DecisionCounts, DecisionsPanel } from "./DecisionsPanel";
 import { FindingDetail } from "./FindingDetail";
@@ -169,6 +170,9 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, fragment }
         <nav className="report-nav screen-only" aria-label="In this report">
           <ul>
             <li>
+              <a href="#glance-heading">At a glance</a>
+            </li>
+            <li>
               <a href="#conditions-heading">How the page was scanned</a>
             </li>
             <li>
@@ -182,6 +186,7 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, fragment }
             </li>
           </ul>
         </nav>
+        <Dashboard report={report} />
         <Conditions report={report} />
         <CountCards counts={countsFor(report)} />
         <DecisionCounts report={report} />
@@ -365,11 +370,9 @@ function FixFirst({ report }: { report: Report }) {
 }
 
 function GroupMeta({ group }: { group: GroupView }) {
-  // A contrast group with no shared colour has nothing that clears it in one go.
-  const clears = group.kind === "axe-rule" || group.fixes.length > 0;
   return (
     <p className="fix-meta">
-      {clears ? "Clears" : "Holds"} {plural(group.count, "failure", "failures")}. Level {group.level ?? "not given"}. WCAG{" "}
+      {groupClears(group) ? "Clears" : "Holds"} {plural(group.count, "failure", "failures")}. Level {group.level ?? "not given"}. WCAG{" "}
       {group.criteria.map(criterionLabel).join(" and ")}.
     </p>
   );
