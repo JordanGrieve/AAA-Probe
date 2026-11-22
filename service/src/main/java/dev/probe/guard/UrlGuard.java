@@ -22,14 +22,17 @@ import org.springframework.stereotype.Component;
  * again just before it starts the browser, because what a name resolves to can change.
  *
  * <p>HANDOFF §9: "Resolve the hostname and reject private, loopback, link-local and metadata
- * addresses. Check the resolved IP, not the string." This is the one place that rule lives;
- * S2 hardens it here rather than adding a second check somewhere else.
+ * addresses. Check the resolved IP, not the string." This is the one place that rule lives:
+ * the API's check of a submitted URL ({@link #check}), the worker's check of every request the
+ * browser makes ({@link #checkRequest}) and of the address each one really connected to
+ * ({@link #checkConnection}) all use the same ranges.
  *
- * <p><b>Known gap (S2/S3): DNS rebinding.</b> The address checked here is not necessarily the
- * one Chromium connects to: Chromium resolves the name again itself, and a hostile DNS server
- * can answer with a public address now and a private one a moment later. Redirects and
- * subresources are not checked here either. Interception in the worker (S2) and a filtering
- * egress proxy (S3) close this. No public URL until they are in place.
+ * <p><b>Known gap: DNS rebinding.</b> The address checked here is not necessarily the one the
+ * connection goes to: the name is resolved again when the request is made, and a hostile DNS
+ * server can answer with a public address now and a private one a moment later. The worker
+ * checks the address each request really connected to, so the answer never reaches the page,
+ * but by then the request has been sent. The filtering egress proxy (S3) closes this. No public
+ * URL until it is in place.
  *
  * <p>The CLI does not use this class: it scans whatever its own user points it at, including
  * localhost and files, on their own machine.

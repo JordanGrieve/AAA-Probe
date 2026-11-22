@@ -45,11 +45,11 @@ can change and review without touching Java, and which the viewer could read too
 |---|---|---|
 | `dev.probe` | The Spring Boot entry point only | `ProbeApplication` |
 | `cli` | Argument parsing, exit codes, stdout/stderr, subcommands. Only without a profile (`@Profile("!api & !worker")`) | `ProbeCli`, `SummaryCommand` |
-| `browser` | The only code that starts Playwright, settling a loaded page (scroll reveals, animations) before anything measures it, and the evidence screenshot with element boxes after it is measured. Page work that belongs to no probe. The hard deadline (`Watchdog`, and `withPage(url, limit, progress, work)`, which kills only its own driver and browser). Its JS sits next to it in `src/main/resources/dev/probe/browser/` | `PageLoader.withPage`, `PageSettler.settle`, `PageEvidence.capture`, `Watchdog` |
-| `guard` | The hosted scanner's URL rules: http(s), ports 80/443, the resolved address never private, loopback, link-local or metadata. One class, which S2 hardens | `UrlGuard.check`, `UrlGuard.normalise` |
-| `jobs` | All SQL (hand-written, `JdbcClient`) on the `audits` table: the API's inserts, cache and reads, and the worker's queue (claim with `FOR UPDATE SKIP LOCKED`, lease, retry, dead letter). The `WorkerLauncher` interface | `AuditJobs`, `FailureCode`, `WorkerLauncher` |
-| `api` | Profile `api`: the HTTP API (FRONTEND-PLAN.md §5 contract), its error bodies, CORS, the rate-limit stub, the launcher that only logs | `AuditController`, `ApiErrors`, `CorsConfig`, `RateLimiter` |
-| `worker` | Profile `worker`: claims audits and runs `PageAudit` on them; drains then exits (`WorkerRunner`), or in profile `local` drains in the API's process (`InProcessWorkerLauncher`) | `AuditWorker` |
+| `browser` | The only code that starts Playwright, settling a loaded page (scroll reveals, animations) before anything measures it, and the evidence screenshot with element boxes after it is measured. Page work that belongs to no probe. The hosted scan: `withPage(url, limit, gate, progress, work)` with a hard deadline that kills only its own driver and browser (`Watchdog`), every request checked by a `RequestGate` (`RequestFilter`: driver-side fetch with each redirect hop checked, WebSockets, blocked service workers, size and redirect limits, dialogs, popups). `browser` never imports `guard`: the worker passes the gate in. Its JS sits next to it in `src/main/resources/dev/probe/browser/` | `PageLoader.withPage`, `PageSettler.settle`, `PageEvidence.capture`, `Watchdog`, `RequestGate`, `RequestFilter` |
+| `guard` | The hosted scanner's URL rules, in one class: http(s), ports 80/443, the resolved address never in a special-purpose range (IPv4 inside IPv6 unwrapped), odd address spellings and `localhost` refused by name. Used for the submitted URL, each browser request and each connected address | `UrlGuard.check`, `checkRequest`, `checkConnection`, `normalForm`, `normalise` |
+| `jobs` | All SQL (hand-written, `JdbcClient`): the `audits` table (the API's inserts, cache, queue length and reads; the worker's queue: claim with `FOR UPDATE SKIP LOCKED` under the global cap, lease, retry, dead letter) and the `rate_limits` table. The `WorkerLauncher` interface | `AuditJobs`, `RateLimits`, `FailureCode`, `WorkerLauncher` |
+| `api` | Profile `api`: the HTTP API (FRONTEND-PLAN.md §5 contract), its error bodies, CORS, the per-client rate limit and who the client is (`X-Forwarded-For` trust), the launcher that only logs | `AuditController`, `ApiErrors`, `CorsConfig`, `RateLimiter`, `ClientAddress` |
+| `worker` | Profile `worker`: claims audits and runs `PageAudit` on them under the per-process browser cap, with the browser gate built from the guard (`AuditWorker.gate`); drains then exits (`WorkerRunner`, one thread per allowed browser), or in profile `local` drains in the API's process (`InProcessWorkerLauncher`) | `AuditWorker` |
 | `probes` | Loading and installing probe JS into a page | `ProbeScripts` |
 | `probes.<name>` | One probe's Java side: calling its JS, measuring, its result types and enums | `probes.contrast.*`, `probes.axe.*` |
 | `colour` | Colour types and arithmetic with no WCAG text rules: sRGB curve, OKLCH, luminance, ratio | `Rgba`, `Oklch`, `Srgb`, `Contrast` |
@@ -109,10 +109,15 @@ Rules:
 - Tests mirror the main package: `cli/ProbeCliTest` tests `cli/ProbeCli`.
 - Tests that start a JVM or the whole app sit in `dev.probe` (`ProbeApplicationTest`,
   `ProbeTimeoutTest`, `LoggingTest`, and the scanner's `ScanApiTest` over HTTP in profile local,
-  `AuditQueueTest` for the queue, worker and timeout).
+  `AuditQueueTest` for the queue, worker, caps and timeout, `RateLimitTest` for the rate limit
+  and queue cap, `BrowserRequestsTest` for every request a scanned page makes, `ScanLimitsTest`
+  for timeouts, redirects, sizes, downloads, dialogs and popups).
 - The scanner's tests need Docker: `ScannerTestSupport` starts one Postgres (Testcontainers) for
-  the run and lets `PageServer` (fixture pages over HTTP on 127.0.0.1) through the URL guard.
-  Clear the `audits` table in `@BeforeEach`; the database is shared between test classes.
+  the run, and its `LetThePageServerThrough` puts `PageServerGuard` (the test seam: lets exactly
+  `PageServer`, fixture pages over HTTP on 127.0.0.1, through the URL guard) in place of the real
+  guard. `PrivateServer` stands in for an internal service and records every request; assert it
+  saw none. Clear the `audits` (and `rate_limits`) table in `@BeforeEach`; the database is shared
+  between test classes. Never add an allow-list or switch to the production `UrlGuard`.
 - Fixture pages go in `src/test/resources/pages/<topic>.html`. Cases are declared in the HTML
   with `data-case="name"` and `data-expect-*` attributes, read by `FixtureCases`. Each test
   lists the keys it reads (`expectOnly`); a new key must be added to that list or the case fails.

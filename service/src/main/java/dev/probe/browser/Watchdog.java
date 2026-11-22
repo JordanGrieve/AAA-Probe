@@ -10,8 +10,8 @@ import java.time.Duration;
  * objects must only be used from the thread that created them, so the watchdog cannot close
  * the browser itself. The CLI's expiry action ends the whole process instead, which also ends
  * the Playwright driver and its browser; the hosted worker's kills only its own driver and
- * browser processes ({@link PageLoader#withPage(java.net.URI, Duration, java.util.function.Consumer,
- * java.util.function.Function)}), so it can go on to the next audit.
+ * browser processes ({@link PageLoader#withPage(java.net.URI, Duration, RequestGate,
+ * java.util.function.Consumer, java.util.function.Function)}), so it can go on to the next audit.
  *
  * <p>{@link AutoCloseable} lets it be used in try-with-resources: leaving the block in time
  * closes it, which cancels the expiry.
