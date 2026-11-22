@@ -2,6 +2,7 @@
 // Nothing here adds to the report's findings or ranks them differently: the engine ranks fix
 // groups, and the viewer shows them in its order.
 import { describeElement, elementCounts } from "./element";
+import { findingAnchor } from "./finding-key";
 import type { ContrastFinding, FixGroup, Report, RuleFinding } from "./report";
 import { colourCode, colourName, formatRatio, lighter, truncate, unavailableGroupFixReason } from "./words";
 
@@ -87,6 +88,8 @@ export interface Member {
   /** The element in plain words (lib/element.ts): 'paragraph “Work”'. */
   element: string;
   selector: string;
+  /** The finding's anchor (finding-key.ts): #<anchor> opens its detail. */
+  anchor: string;
 }
 
 /** How many quoted texts a summary names before "and N more". */
@@ -176,6 +179,7 @@ function contrastGroupView(report: Report, group: FixGroup): ContrastGroupView {
       label: m.text === "" ? "(no text)" : m.text,
       element: describeElement({ selector: m.selector, text: m.text }),
       selector: m.selector,
+      anchor: findingAnchor(m),
     })),
     affected: quotedTexts(members.map((m) => m.text)),
   };
@@ -212,6 +216,7 @@ function axeGroupView(report: Report, group: FixGroup): AxeGroupView {
     label: finding.html === "" ? finding.selector : finding.html,
     element: describeElement(finding),
     selector: finding.selector,
+    anchor: findingAnchor(finding),
   }));
   return {
     kind: "axe-rule",

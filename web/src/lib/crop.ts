@@ -27,6 +27,10 @@ export interface Crop {
 export const CROP_PADDING = 32;
 /** A narrow element still gets enough around it to see where it is. */
 export const CROP_MIN_WIDTH = 240;
+/** A flat crop is made at least this share of its width tall... */
+export const CROP_MIN_HEIGHT_SHARE = 0.25;
+/** ...up to this many CSS pixels: a band of the page around a line of text, not a thin strip. */
+export const CROP_MIN_HEIGHT = 200;
 /** Tall elements show their top part only. */
 export const CROP_MAX_HEIGHT = 400;
 /** A small crop is shown enlarged up to this many times, so a small element can be seen. */
@@ -69,8 +73,24 @@ export function cropFor(box: Rect | null, image: Size): Crop | null {
   }
   viewLeft = Math.max(0, viewLeft);
 
-  const viewTop = Math.max(0, top - CROP_PADDING);
+  let viewTop = Math.max(0, top - CROP_PADDING);
   let viewBottom = Math.min(image.height, bottom + CROP_PADDING);
+  // A flat crop (a line of text across the page) is a thin strip that shows little of where it
+  // is: make it at least a share of its width tall, up to CROP_MIN_HEIGHT, around the box's
+  // middle and inside the image, so a band of the page shows above and below it.
+  const minHeight = Math.min(image.height, CROP_MIN_HEIGHT, (viewRight - viewLeft) * CROP_MIN_HEIGHT_SHARE);
+  if (viewBottom - viewTop < minHeight) {
+    viewTop = (top + bottom) / 2 - minHeight / 2;
+    viewBottom = viewTop + minHeight;
+    if (viewTop < 0) {
+      viewBottom -= viewTop;
+      viewTop = 0;
+    }
+    if (viewBottom > image.height) {
+      viewTop -= viewBottom - image.height;
+      viewBottom = image.height;
+    }
+  }
   if (viewBottom - viewTop > CROP_MAX_HEIGHT) {
     viewBottom = viewTop + CROP_MAX_HEIGHT;
   }

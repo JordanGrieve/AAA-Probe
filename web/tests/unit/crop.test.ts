@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { CROP_MAX_HEIGHT, CROP_MAX_ZOOM, CROP_MIN_WIDTH, CROP_PADDING, cropFor, cropLayout } from "@/lib/crop";
+import {
+  CROP_MAX_HEIGHT,
+  CROP_MAX_ZOOM,
+  CROP_MIN_HEIGHT,
+  CROP_MIN_HEIGHT_SHARE,
+  CROP_MIN_WIDTH,
+  CROP_PADDING,
+  cropFor,
+  cropLayout,
+} from "@/lib/crop";
 import { fixtureJson } from "../fixtures";
 
 const image = { width: 1280, height: 720 };
@@ -8,7 +17,8 @@ describe("cropFor", () => {
   it("pads around a box well inside the image", () => {
     const crop = cropFor({ x: 400, y: 300, width: 480, height: 24 }, image);
     expect(crop).toEqual({
-      view: { x: 400 - CROP_PADDING, y: 300 - CROP_PADDING, width: 480 + 2 * CROP_PADDING, height: 24 + 2 * CROP_PADDING },
+      // 544 wide, so at least a quarter of that tall (136), centred on the box.
+      view: { x: 400 - CROP_PADDING, y: 312 - 68, width: 480 + 2 * CROP_PADDING, height: (480 + 2 * CROP_PADDING) * CROP_MIN_HEIGHT_SHARE },
       outline: { x: 400, y: 300, width: 480, height: 24 },
       trimmed: false,
     });
@@ -45,15 +55,22 @@ describe("cropFor", () => {
     const paragraph = fixtureJson("audit").failed[0]!.box!;
     expect(paragraph).toEqual({ x: 16, y: 16, width: 1248, height: 24 });
     const crop = cropFor(paragraph, image);
-    expect(crop?.view).toEqual({ x: 0, y: 0, width: image.width, height: 16 + 24 + CROP_PADDING });
+    // A band of the page around it, not a thin strip: as tall as the most a wide crop gets, from the top.
+    expect(crop?.view).toEqual({ x: 0, y: 0, width: image.width, height: CROP_MIN_HEIGHT });
     expect(crop?.outline).toEqual(paragraph);
     expect(crop?.trimmed).toBe(false);
   });
 
   it("centres the crop on a wide box that doesn't fill the page", () => {
     const crop = cropFor({ x: 300, y: 200, width: 900, height: 30 }, image);
-    expect(crop?.view).toEqual({ x: 300 - CROP_PADDING, y: 200 - CROP_PADDING, width: 900 + 2 * CROP_PADDING, height: 30 + 2 * CROP_PADDING });
+    expect(crop?.view).toEqual({ x: 300 - CROP_PADDING, y: 215 - CROP_MIN_HEIGHT / 2, width: 900 + 2 * CROP_PADDING, height: CROP_MIN_HEIGHT });
     expect(crop?.trimmed).toBe(false);
+  });
+
+  it("keeps a small element's crop close around it: a quarter of its width tall at least", () => {
+    const crop = cropFor({ x: 600, y: 300, width: 16, height: 6 }, image)!;
+    expect(crop.view.width).toBe(CROP_MIN_WIDTH);
+    expect(crop.view.height).toBe(Math.max(6 + 2 * CROP_PADDING, CROP_MIN_WIDTH * CROP_MIN_HEIGHT_SHARE));
   });
 
   it("enlarges a small crop, up to the most zoom, and never shrinks a large one", () => {

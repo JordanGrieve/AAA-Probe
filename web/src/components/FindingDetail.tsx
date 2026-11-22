@@ -23,7 +23,6 @@ import {
 import { ColourValue, ElementCode, quoted } from "./Bits";
 import { CopyButton } from "./CopyButton";
 import { Crop } from "./Crop";
-import { rowLinkId } from "./Findings";
 import { Swatch } from "./Swatch";
 import { Card } from "./Ui";
 
@@ -37,6 +36,11 @@ interface Props {
    * (FRONTEND-PLAN phase 2b). Rendered as given; this component knows nothing about them.
    */
   actions?: ReactNode;
+  /**
+   * The way back to the list the finding is in: its address (that list's tab, the row's link
+   * as the fragment), the list's name, and what to do first on a click (choose the tab).
+   */
+  back: { href: string; label: string; onClick?: () => void };
 }
 
 const STATE_WORDS: Record<Entry["state"], string> = {
@@ -45,7 +49,7 @@ const STATE_WORDS: Record<Entry["state"], string> = {
   exempt: "Measured, but not required",
 };
 
-export function FindingDetail({ entry, report, imageUrl, headingRef, actions }: Props) {
+export function FindingDetail({ entry, report, imageUrl, headingRef, actions, back }: Props) {
   const item = entry.item;
   const f = item.finding;
   const about = f.about;
@@ -61,71 +65,76 @@ export function FindingDetail({ entry, report, imageUrl, headingRef, actions }: 
   return (
     <section className="detail print-hidden" aria-labelledby={entry.anchor} data-key={entry.key}>
       <p>
-        <a href={`#${rowLinkId(entry.anchor)}`} className="back-link">
+        <a href={back.href} className="back-link" onClick={back.onClick}>
           <span aria-hidden="true">{"← "}</span>
-          Back to the findings list
+          Back to {back.label}
         </a>
       </p>
-      <Card as="div" className="detail-card">
-        <p className={`state-tag state-${entry.state}`}>{STATE_WORDS[entry.state]}</p>
-        {/* The fragment's target is the heading itself, which can take focus: following the link
-            lands on it, rather than the browser dropping focus on a target it can't focus. */}
-        <h3 id={entry.anchor} className="detail-heading" ref={headingRef} tabIndex={-1}>
-          {findingTitle(item)}
-        </h3>
-        <ElementCode facts={f} context={`for ${subject}`} />
+      <div className="detail-columns">
+        <div className="detail-main">
+          <Card as="div" className="detail-card detail-card-main">
+            <p className={`state-tag state-${entry.state}`}>
+              {STATE_WORDS[entry.state]} · level {entry.level}
+            </p>
+            {/* The fragment's target is the heading itself, which can take focus: following the link
+                lands on it, rather than the browser dropping focus on a target it can't focus. */}
+            <h2 id={entry.anchor} className="detail-heading" ref={headingRef} tabIndex={-1}>
+              {findingTitle(item)}
+            </h2>
+            <p className="detail-summary">{about.summary}</p>
+            {/* Where it is, first: in the wide column, so the page around it is drawn large enough to see. */}
+            <div className="detail-where">
+              <h3>Where it is on the page</h3>
+              <Crop box={f.box} evidence={report.evidence} imageUrl={imageUrl} subject={subject} />
+            </div>
+            {item.kind === "contrast" && <ContrastEvidence entry={entry} />}
+            {item.kind === "contrast-review" && <ReviewEvidence entry={entry} />}
+            {item.kind === "axe" && <AxeEvidence entry={entry} />}
+            <h3>About this finding</h3>
+            <ElementCode facts={f} context={`for ${subject}`} />
+            <dl className="facts">
+              <div>
+                <dt>Who it affects</dt>
+                <dd>{about.affects.charAt(0).toUpperCase() + about.affects.slice(1)}</dd>
+              </div>
+              <div>
+                <dt>Usually fixed by</dt>
+                <dd>{ownersWords(about.owners)}</dd>
+              </div>
+              <div>
+                <dt>WCAG</dt>
+                <dd>
+                  {criteria.length === 0 ? "No criterion given" : criteria.map(criterionLabel).join(" and ")}; level {entry.level}
+                </dd>
+              </div>
+              <div>
+                <dt>Rule</dt>
+                <dd>
+                  <code>{about.rule}</code>, {item.kind === "axe" ? "checked by axe-core" : "Probe's contrast check"}
+                </dd>
+              </div>
+            </dl>
+          </Card>
 
-        <dl className="facts">
-          <div>
-            <dt>What&rsquo;s wrong</dt>
-            <dd>{about.summary}</dd>
-          </div>
-          <div>
-            <dt>Who it affects</dt>
-            <dd>{about.affects.charAt(0).toUpperCase() + about.affects.slice(1)}</dd>
-          </div>
-          <div>
-            <dt>Usually fixed by</dt>
-            <dd>{ownersWords(about.owners)}</dd>
-          </div>
-          <div>
-            <dt>WCAG</dt>
-            <dd>
-              {criteria.length === 0 ? "No criterion given" : criteria.map(criterionLabel).join(" and ")}; level {entry.level}
-            </dd>
-          </div>
-          <div>
-            <dt>Rule</dt>
-            <dd>
-              <code>{about.rule}</code>, {item.kind === "axe" ? "checked by axe-core" : "Probe's contrast check"}
-            </dd>
-          </div>
-        </dl>
-      </Card>
+        </div>
 
-      <Card as="div" className="detail-card">
-        <h4>Evidence</h4>
-        {item.kind === "contrast" && <ContrastEvidence entry={entry} />}
-        {item.kind === "contrast-review" && <ReviewEvidence entry={entry} />}
-        {item.kind === "axe" && <AxeEvidence entry={entry} />}
-        <h4>Where it is on the page</h4>
-        <Crop box={f.box} evidence={report.evidence} imageUrl={imageUrl} subject={subject} />
-      </Card>
+        <div className="detail-side">
+          {/* Decisions slot: a control for recording a decision about this finding goes here. */}
+          {actions !== undefined && <Card as="div" className="detail-card detail-actions">{actions}</Card>}
 
-      {/* Decisions slot: a control for recording a decision about this finding goes here. */}
-      {actions !== undefined && <Card as="div" className="detail-card detail-actions">{actions}</Card>}
-
-      <Card as="div" className="detail-card">
-        <h4>Share this finding</h4>
-        <p>
-          Copies the finding as Markdown: the page, the element, what&rsquo;s wrong, the evidence
-          {item.kind === "contrast" && item.state === "failed" ? " and the verified fix" : ""}.
-        </p>
-        <p className="share-buttons">
-          <CopyButton text={githubIssue(item, context)} label="Copy as GitHub issue" context={subject} />
-          <CopyButton text={findingMarkdown(item, context)} label="Copy as Markdown" context={subject} />
-        </p>
-      </Card>
+          <Card as="div" className="detail-card">
+            <h3>Share this finding</h3>
+            <p>
+              Copies the finding as Markdown: the page, the element, what&rsquo;s wrong, the evidence
+              {item.kind === "contrast" && item.state === "failed" ? " and the verified fix" : ""}.
+            </p>
+            <p className="share-buttons">
+              <CopyButton text={githubIssue(item, context)} label="Copy as GitHub issue" context={subject} />
+              <CopyButton text={findingMarkdown(item, context)} label="Copy as Markdown" context={subject} />
+            </p>
+          </Card>
+        </div>
+      </div>
     </section>
   );
 }
@@ -211,7 +220,7 @@ function ContrastEvidence({ entry }: { entry: Entry }) {
       <p className="method-note">Ground measured from pixels behind the text. Fix re-measured before showing.</p>
       {!exempt && (
         <>
-          <h5>Fixes</h5>
+          <h3>Fixes</h3>
           {f.fixes.length === 0 && f.unavailableFixes.length === 0 && <p>No fix was computed.</p>}
           {f.fixes.map((fix) => (
             <div key={fix.level} className="group-fix" data-level={fix.level}>
@@ -240,7 +249,7 @@ function ReviewEvidence({ entry }: { entry: Entry }) {
   const f = entry.item.finding;
   return (
     <>
-      <h5>Why automated checks couldn&rsquo;t decide</h5>
+      <h3>Why automated checks couldn&rsquo;t decide</h3>
       <p>{humanReviewReason(f)}</p>
       <div className="swatch-pair swatch-pair-detail">
         <span data-role="now">
@@ -286,7 +295,7 @@ function ReviewEvidence({ entry }: { entry: Entry }) {
         </div>
       </dl>
       <p className="method-note">Ground measured from pixels behind the text.</p>
-      <h5>What a person should look at</h5>
+      <h3>What a person should look at</h3>
       <p>{humanLookAt(f)}</p>
     </>
   );
@@ -304,7 +313,7 @@ function AxeEvidence({ entry }: { entry: Entry }) {
       </p>
       {f.messages.length > 0 && (
         <>
-          <h5>What axe-core found</h5>
+          <h3>What axe-core found</h3>
           <ul>
             {f.messages.map((m, i) => (
               <li key={i}>{m}</li>

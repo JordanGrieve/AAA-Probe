@@ -104,7 +104,7 @@ export function Viewer({ example, examplePage }: Props) {
   }
 
   // The filters, tab and open finding come from the address (lib/url-state.ts).
-  const { view, fragment, changeView } = useViewState();
+  const { view, fragment, changeView, hrefFor } = useViewState();
 
   // A link to a finding on another of the opened pages shows that page.
   const linkedPage = fragment === null || pages === null ? -1 : pages.findIndex((p) => p.report !== null && findByAnchor(p.report, fragment) !== null);
@@ -117,9 +117,12 @@ export function Viewer({ example, examplePage }: Props) {
     if (linkedPage >= 0) replaceAddress(window.location.search, "");
   }
 
+  // With a report showing, its title is the page's one h1 (ReportHeader), so the viewer's own
+  // controls above it have no headings of their own: the h1 comes first in the heading order.
   return (
-    <div className="page page-wide viewer">
-      <h1 className="print-hidden viewer-title">{example ? "Example report" : "Probe report viewer"}</h1>
+    <div className="viewer">
+      <div className="page page-wide viewer-top print-hidden">
+      {page === null && <h1 className="viewer-title">{example ? "Example report" : "Probe report viewer"}</h1>}
       <OpenPanel
         compact={pages !== null}
         onFiles={openFiles}
@@ -132,7 +135,7 @@ export function Viewer({ example, examplePage }: Props) {
       </p>
       {notes.length > 0 && (
         <div className="notes" role={pages === null ? "alert" : undefined}>
-          <h2>About the files opened</h2>
+          <p className="notes-title">About the files opened</p>
           <ul>
             {notes.map((note) => (
               <li key={note}>{note}</li>
@@ -143,7 +146,9 @@ export function Viewer({ example, examplePage }: Props) {
 
       {pages !== null && pages.length > 1 && (
         <nav className="page-list" aria-labelledby="page-list-heading">
-          <h2 id="page-list-heading">Pages ({pages.length})</h2>
+          <p id="page-list-heading" className="page-list-title">
+            Pages ({pages.length})
+          </p>
           <ol>
             {pages.map((p, index) => (
               <li key={p.key}>
@@ -160,6 +165,7 @@ export function Viewer({ example, examplePage }: Props) {
           </ol>
         </nav>
       )}
+      </div>
 
       {page !== null && (
         <ReportView
@@ -168,6 +174,7 @@ export function Viewer({ example, examplePage }: Props) {
           headingRef={reportHeading}
           view={view}
           onViewChange={changeView}
+          hrefFor={hrefFor}
           fragment={fragment}
         />
       )}

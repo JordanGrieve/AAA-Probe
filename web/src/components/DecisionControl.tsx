@@ -71,7 +71,7 @@ export function DecisionControl({ page, finding, state }: Props) {
 
   return (
     <div className="decision" data-decision-key={findingKey(finding)} data-testid="decision-control">
-      <h4>Your decision</h4>
+      <h3>Your decision</h3>
       <DecisionLine status={status} state={state} now={fingerprint(finding)} />
       {/* The form is a control: never printed. The decision line above is, with its note. */}
       <details className="decision-form screen-only" open={open} onToggle={(e) => onToggle(e.currentTarget.open)}>

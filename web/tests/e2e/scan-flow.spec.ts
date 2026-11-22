@@ -83,7 +83,7 @@ test.describe("scan flow", () => {
     await expect(page.locator(".scan-steps [aria-current='step']")).toHaveText(/ \(now\)$/);
 
     // Done: the report, its screenshot from the API, and the permalink in the address bar.
-    const report = page.getByRole("heading", { level: 2, name: "Report: Fix groups fixture" });
+    const report = page.getByRole("heading", { level: 1, name: "Fix groups fixture" });
     await expect(report).toBeVisible();
     await expect(page).toHaveURL(`/r/?id=${id}`);
     await expect(report).toBeFocused();
@@ -109,22 +109,23 @@ test.describe("scan flow", () => {
     expect(requests).toHaveLength(6);
 
     // The report's tabs and filters live in the address next to the id.
-    await page.getByRole("tab", { name: /Not tested/ }).click();
+    await page.getByRole("navigation", { name: "In this report" }).getByRole("link", { name: /^Not tested/ }).click();
     await expect(page).toHaveURL(`/r/?id=${id}&tab=not-tested`);
 
     // The permalink opens the same report on a fresh load.
     await page.reload();
     await expect(report).toBeVisible();
-    await expect(page.getByRole("tab", { name: /Not tested/ })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("navigation", { name: "In this report" }).getByRole("link", { name: /^Not tested/ })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByTestId("report-band").locator(".band-source")).toHaveText("Report · scanned by Probe's hosted scanner");
     expect(bannedWordsIn(await page.locator("body").innerText(), true)).toEqual([]);
   });
 
   test("goes back to the earlier scan when the same address is submitted again", async ({ page }) => {
     await scan(page, "https://reveal.test/twice");
-    await expect(page.getByRole("heading", { level: 2, name: /^Report: / })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Reveal on scroll" })).toBeVisible();
     const first = idFrom(page);
     await scan(page, "https://reveal.test/twice");
-    await expect(page.getByRole("heading", { level: 2, name: /^Report: / })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Reveal on scroll" })).toBeVisible();
     expect(idFrom(page)).toBe(first);
   });
 
@@ -225,11 +226,11 @@ test.describe("scan flow", () => {
 
   test("opens a finished scan from its permalink", async ({ page }) => {
     await page.goto(`/r/?id=${presets.done.audit}`);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scan report");
-    await expect(page.getByRole("heading", { level: 2, name: "Report: Audit fixture" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Audit fixture");
+    await expect(page.getByRole("heading", { level: 1, name: "Audit fixture" })).toBeVisible();
     await expect(page).toHaveURL(`/r/?id=${presets.done.audit}`);
     // An ordinary page load: focus isn't moved.
-    await expect(page.getByRole("heading", { level: 2, name: "Report: Audit fixture" })).not.toBeFocused();
+    await expect(page.getByRole("heading", { level: 1, name: "Audit fixture" })).not.toBeFocused();
   });
 
   test("sends a permalink of a scan still running to its progress page", async ({ page }) => {
@@ -271,8 +272,8 @@ test.describe("scan flow", () => {
     const expected = [
       "Measure a page against WCAG 2.2, and see how to fix what fails.",
       "Scanning a page",
-      "Scan report",
-      "Scan report",
+      "Fix groups fixture",
+      "axe fixture",
       "The scan didn’t finish",
     ];
     for (const [index, path] of paths.entries()) {

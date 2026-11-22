@@ -38,7 +38,7 @@ function row(page: Page, finding: AnyFinding): Locator {
 
 async function showPage(page: Page, title: string) {
   await page.getByRole("navigation", { name: /Pages/ }).getByRole("button", { name: title, exact: true }).click();
-  await expect(page.getByRole("heading", { level: 2, name: `Report: ${title}` })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
 }
 
 test.describe("viewer start page", () => {
@@ -88,26 +88,16 @@ test.describe("viewer start page", () => {
     await page.getByRole("button", { name: "View an example report" }).focus();
     await page.keyboard.press("Enter");
     await expect(page.locator("#report-heading")).toBeFocused();
-    await expect(page.locator("#report-heading")).toHaveText("Report: Fix groups fixture");
+    await expect(page.locator("#report-heading")).toHaveText("Fix groups fixture");
 
-    // Then the header's buttons, the report's navigation (its parts with their counts, then
-    // where to go next), each chart's controls in card order, and on to the first group's list
-    // of members, which opens with Enter, and its copy button.
+    // Then the header's buttons, the report's tabs (with their counts), each chart's controls in
+    // card order, and the decisions download; then the fix groups, once their tab is chosen.
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Copy link" })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Print or save as PDF" })).toBeFocused();
     const nav = page.getByRole("navigation", { name: "In this report" });
-    for (const name of [
-      "Overview",
-      "What to fix first 4",
-      "Failed 15",
-      "Needs a human 0",
-      "Not tested 0",
-      "Coverage",
-      "Scan another page",
-      "Open a report file",
-    ]) {
+    for (const name of ["Overview", "What to fix first 4", "Failed 15", "Needs a human 0", "Not tested 0", "Coverage"]) {
       await page.keyboard.press("Tab");
       await expect(nav.getByRole("link", { name, exact: true })).toBeFocused();
     }
@@ -127,11 +117,18 @@ test.describe("viewer start page", () => {
       await expect(target, what).toBeFocused();
     }
     await page.keyboard.press("Tab");
-    await expect(page.locator("details.members summary").first()).toBeFocused();
+    await expect(page.getByRole("button", { name: "Download probe-decisions.json" })).toBeFocused();
+
+    // Back up to the tabs: What to fix first with Enter, then its first group's members open with
+    // Enter, and the next group's copy button.
+    await nav.getByRole("link", { name: "What to fix first 4", exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\?tab=fix-first$/);
+    await page.locator("details.members summary").first().focus();
     await page.keyboard.press("Enter");
     await expect(page.locator("details.members").first()).toHaveAttribute("open", "");
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("button", { name: /^Copy CSS, AAA colour for #9397ab$/ })).toBeFocused();
+    await expect(page.locator("details.members").first().getByRole("link").first()).toBeFocused();
   });
 });
 
@@ -147,7 +144,7 @@ test.describe("example report", () => {
     ]);
     await expect(list.getByRole("button", { name: "Fix groups fixture" })).toHaveAttribute("aria-current", "true");
     const report = fixtureJson("fix-groups");
-    await expect(page.locator(".notice")).toHaveText(report.notice);
+    await expect(page.locator(".report-notice")).toHaveText(report.notice);
     // The counts live in the "What was measured" chart, once; no second set of count cards.
     await expect(page.locator(".count-card")).toHaveCount(0);
     await expect(page.getByTestId("chart-measured").locator(".measured-detail li")).toHaveText([
@@ -165,12 +162,12 @@ test.describe("example report", () => {
       ["reveal", "Reveal on scroll"],
     ]) {
       await page.goto(`/example/${name}/`);
-      await expect(page.locator("#report-heading"), name).toHaveText(`Report: ${title}`);
+      await expect(page.locator("#report-heading"), name).toHaveText(title as string);
     }
   });
 
   test("shows each fix group, in the engine's order, with its colours and counts", async ({ page }) => {
-    await page.goto("/example/");
+    await page.goto("/example/?tab=fix-first");
     const report = fixtureJson("fix-groups");
     const items = page.locator(".fix-group");
     await expect(items).toHaveCount(report.fixGroups.length);
@@ -178,21 +175,28 @@ test.describe("example report", () => {
       const item = items.nth(i);
       await expect(item).toHaveAttribute("data-group-id", group.id);
       await expect(item.locator(".fix-meta")).toContainText(`${group.count} failures`);
+      await expect(item.locator(".level-box")).toHaveText(`Level ${group.level}`);
       for (const fix of group.contrast?.fixes ?? []) {
-        await expect(item.locator("h4")).toContainText(fix.colour);
+        await expect(item.locator(".fix-headline")).toContainText(fix.colour);
         await expect(item.locator("code").first()).toHaveText(`color: ${fix.colour};`);
       }
+      // A link to each finding it holds.
+      await expect(item.locator('a[href^="#finding-"]')).toHaveCount(group.findings.length);
     }
-    await expect(items.nth(0).locator("h4")).toHaveText("Grey text #777777: no single replacement colour");
+    await expect(items.nth(0).locator(".fix-headline")).toHaveText("Grey text #777777: no single replacement colour");
     await expect(items.nth(0).locator(".unavailable")).toHaveText(/^No shared AA or AAA colour\. No one colour works/);
-    await expect(items.nth(1).locator("h4")).toHaveText("Lighten blue-grey text #9397ab to #abb0c4 (AAA)");
+    await expect(items.nth(1).locator(".fix-headline")).toHaveText("Lighten blue-grey text #9397ab to #abb0c4 (AAA)");
     await expect(items.nth(1)).toContainText("the lowest contrast was 7.04:1");
     await expect(items.nth(3).locator(".unavailable")).toContainText("No shared AAA colour. A shared colour was computed");
   });
 
   test("draws each swatch in the report's colours, with the colours written beside it", async ({ page }) => {
-    await page.goto("/example/");
+    await page.goto("/example/?tab=fix-first");
     const group = page.locator('[data-group-id="contrast-9397ab-aaa"]');
+    // The small tiles, named for screen readers with their colours, then the full samples.
+    await expect(group.locator('[data-role="now-tile"] canvas')).toHaveAttribute("data-ink", "#9397ab");
+    await expect(group.locator('[data-role="fix-tile"] canvas')).toHaveAttribute("data-ink", "#abb0c4");
+    await group.getByText("Colours and ratios").click();
     const now = group.locator('[data-role="now"] canvas').first();
     const fix = group.locator('[data-role="fix"] canvas').first();
     // The chip at the left is solid ink; the corner is the ground.
@@ -211,7 +215,8 @@ test.describe("example report", () => {
   });
 
   test("draws the page's own text in each sample, ink pixels and all, large enough to read", async ({ page }) => {
-    await page.goto("/example/");
+    await page.goto("/example/?tab=fix-first");
+    await page.locator('[data-group-id="contrast-9397ab-aaa"]').getByText("Colours and ratios").click();
     const now = page.locator('[data-group-id="contrast-9397ab-aaa"] [data-role="now"] canvas').first();
     const size = await now.boundingBox();
     expect(size!.width).toBeGreaterThanOrEqual(SWATCH_WIDTH - 1);
@@ -234,6 +239,8 @@ test.describe("example report", () => {
   test("outlines a finding's box on the screenshot crop", async ({ page }) => {
     await page.goto("/example/");
     await showPage(page, "Audit fixture");
+    // The rows' crops are in the printout (on screen, each is in its finding's detail).
+    await page.emulateMedia({ media: "print" });
     const report = fixtureJson("audit");
     const evidence = report.evidence;
     expect(evidence).not.toBeNull();
@@ -291,28 +298,25 @@ test.describe("example report", () => {
       `Needs a human${audit.needsHuman.length}`,
       `Not tested${audit.notTested.length}`,
       "Coverage",
-      "Scan another page",
-      "Open a report file",
     ]);
-    // At the top, the overview is the part on screen: the findings' open tab isn't marked.
+    // The overview shows first, and only it is marked.
     const marked = nav.locator("[aria-current]");
     await expect(marked).toHaveCount(1);
     await expect(marked).toHaveAccessibleName("Overview");
-    await expect(marked).toHaveAttribute("aria-current", "location");
+    await expect(marked).toHaveAttribute("aria-current", "page");
     await nav.getByRole("link", { name: /^Needs a human/ }).click();
-    await expect(page).toHaveURL(/\/example\/audit\/\?tab=needs-human#findings-heading$/);
-    await expect(page.getByRole("tab", { name: /^Needs a human/ })).toHaveAttribute("aria-selected", "true");
+    await expect(page).toHaveURL(/\/example\/audit\/\?tab=needs-human$/);
     await expect(marked).toHaveCount(1);
-    await expect(nav.getByRole("link", { name: /^Needs a human/ })).toHaveAttribute("aria-current", "location");
-    await expect(page.locator("#findings-heading")).toBeInViewport();
+    await expect(nav.getByRole("link", { name: /^Needs a human/ })).toHaveAttribute("aria-current", "page");
+    await expect(page.locator("#panel-needs-human")).toBeInViewport();
 
-    // From an open finding, the navigation closes it and goes where it says.
+    // From an open finding, a tab closes it and shows its view.
     await page.goto(`/example/audit/#${findingAnchor(audit.failed[0]!)}`);
     await expect(page.locator("section.detail")).toBeVisible();
     await nav.getByRole("link", { name: "Coverage" }).click();
     await expect(page.locator("section.detail")).toHaveCount(0);
-    await expect(page.locator("#coverage-heading")).toBeFocused();
-    await expect(nav.getByRole("link", { name: "Coverage" })).toHaveAttribute("aria-current", "location");
+    await expect(page.locator("#coverage-heading")).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Coverage" })).toHaveAttribute("aria-current", "page");
 
     await page.emulateMedia({ media: "print" });
     await expect(nav).toBeHidden();
@@ -325,16 +329,19 @@ test.describe("example report", () => {
     const audit = fixtureJson("audit");
     await page.goto("/example/audit/");
     const nav = await page.getByRole("navigation", { name: "In this report" }).boundingBox();
-    const glance = await page.locator("#glance-heading").boundingBox();
+    const lead = await page.getByTestId("overview-sentence").boundingBox();
     expect(nav!.width).toBeLessThanOrEqual(320);
-    expect(nav!.y + nav!.height).toBeLessThanOrEqual(glance!.y);
-    // The links are tiles in one column, each on a line of its own: no link shares a line.
+    expect(nav!.y + nav!.height).toBeLessThanOrEqual(lead!.y);
+    // The links wrap as tiles in two even columns, every one inside the window and 44px tall.
     const links = page.getByRole("navigation", { name: "In this report" }).getByRole("link");
     const boxes = await links.evaluateAll((all) => all.map((a) => a.getBoundingClientRect().toJSON() as DOMRect));
+    expect(boxes).toHaveLength(6);
     for (const [i, box] of boxes.entries()) {
-      expect(box.height, `link ${i}`).toBeLessThan(60);
-      if (i > 0) expect(box.top, `link ${i}`).toBeGreaterThanOrEqual(boxes[i - 1]!.bottom);
+      expect(box.height, `link ${i}`).toBeGreaterThanOrEqual(44);
+      expect(box.left, `link ${i}`).toBeGreaterThanOrEqual(0);
+      expect(box.right, `link ${i}`).toBeLessThanOrEqual(320);
     }
+    expect(new Set(boxes.map((b) => Math.round(b.left))).size).toBe(2);
     for (const target of [audit.failed[6]!, audit.needsHuman[0]!]) {
       await page.goto(`/example/audit/#${findingAnchor(target)}`);
       await expect(page.locator("section.detail")).toBeVisible();
@@ -344,7 +351,7 @@ test.describe("example report", () => {
 
   test("copies the CSS fix line", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.goto("/example/");
+    await page.goto("/example/?tab=fix-first");
     await page.getByRole("button", { name: "Copy CSS, AAA colour for #9397ab" }).click();
     await expect(page.locator('[data-group-id="contrast-9397ab-aaa"] .copy-status')).toHaveText("Copied.");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("color: #abb0c4;");
@@ -390,7 +397,9 @@ test.describe("opening files", () => {
       "Reveal on scroll",
     ]);
     await expect(page.locator("#report-heading")).toBeFocused();
-    await expect(row(page, audit.failed[0]!).locator(".crop-image")).toBeVisible();
+    // The screenshot named in the zip shows in the header band, and in the crops.
+    await expect(page.getByTestId("report-band").locator(".band-shot img")).toBeVisible();
+    await expect(row(page, audit.failed[0]!).locator(".crop-image")).toHaveCount(1);
 
     await list.getByRole("button", { name: "Not scanned: http://127.0.0.1:59999/" }).click();
     await expect(page.locator(".report")).toContainText("exit code 3");
@@ -404,7 +413,7 @@ test.describe("opening files", () => {
       mimeType: "application/json",
       buffer: Buffer.from(fixtureBytes("reveal.json")),
     });
-    await expect(page.locator("#report-heading")).toHaveText("Report: Reveal on scroll");
+    await expect(page.locator("#report-heading")).toHaveText("Reveal on scroll");
     await expect(page.locator(".report .problem").first()).toContainText("names its screenshot reveal.jpg");
     await expect(row(page, fixtureJson("reveal").failed[0]!).locator(".crop-note")).toHaveText(/No crop: the screenshot \(reveal\.jpg\) wasn.t opened/);
   });

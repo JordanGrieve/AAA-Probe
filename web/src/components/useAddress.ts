@@ -1,7 +1,7 @@
 "use client";
 
-// The page's address as React state: the query (filters, the active tab) and the fragment (the
-// open finding). The address is the only copy of that state, so a shared link, Back and
+// The page's address as React state: the query (the report's tab, the filters) and the fragment
+// (the open finding). The address is the only copy of that state, so a shared link, Back and
 // Forward, and a link to #finding-... all show the same thing. See lib/url-state.ts.
 import { useMemo, useSyncExternalStore } from "react";
 import { fragmentOf, parseViewState, serializeViewState, type ViewState } from "@/lib/url-state";
@@ -31,21 +31,34 @@ export function useAddress(): { search: string; hash: string } {
 }
 
 /**
- * The report's view (tab, filters) and open finding, read from the address, and the function
- * that changes them. `keep` are query parameters that are not part of the view and must stay,
- * such as a hosted scan's id.
+ * Changes the view. `fragment` is the address's new fragment without its #: left out, the
+ * fragment stays as it is; null, it goes (an open finding closes).
+ */
+export type ViewChange = (next: ViewState, fragment?: string | null) => void;
+
+/**
+ * The report's view (tab, filters) and open finding, read from the address, the function that
+ * changes them, and one that writes a link to a view. `keep` are query parameters that are not
+ * part of the view and must stay, such as a hosted scan's id.
  */
 export function useViewState(keep: readonly [string, string][] = []): {
   view: ViewState;
   fragment: string | null;
-  changeView: (next: ViewState) => void;
+  changeView: ViewChange;
+  hrefFor: (next: ViewState) => string;
 } {
   const address = useAddress();
   const view = useMemo(() => parseViewState(address.search), [address.search]);
   return {
     view,
     fragment: fragmentOf(address.hash),
-    changeView: (next) => replaceAddress(serializeViewState(next, keep), window.location.hash),
+    changeView: (next, fragment) =>
+      replaceAddress(
+        serializeViewState(next, keep),
+        fragment === undefined ? window.location.hash : fragment === null ? "" : `#${fragment}`,
+      ),
+    // A query on its own links to this same page; "./" is this page with no query at all.
+    hrefFor: (next) => serializeViewState(next, keep) || "./",
   };
 }
 

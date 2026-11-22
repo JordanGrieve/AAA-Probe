@@ -111,8 +111,9 @@ jobs:
           exit 1
 
       # The Probe Action from this same commit. The landing page, the viewer's start page, each
-      # bundled example report open in the viewer (each leads with its charts), each findings
-      # tab, filtered views, the coverage table one status at a time (the whole table is longer
+      # bundled example report open in the viewer (each opens on its overview tab, with its
+      # charts), What to fix first, each findings tab, filtered views (findings filters open the
+      # Failed tab), the coverage tab one status at a time (the whole table is longer
       # than Probe's screenshot budget for one page), and a finding detail of each kind (failed
       # contrast, contrast for a person, exempt, axe-core failed and needing a person). Then the
       # scan build (port 8001) against the mock API, with audits it knows from the start
@@ -130,6 +131,9 @@ jobs:
             http://127.0.0.1:8000/example/axe/
             http://127.0.0.1:8000/example/reveal/
             http://127.0.0.1:8000/example/fix-groups/?cstatus=obsolete
+            http://127.0.0.1:8000/example/fix-groups/?tab=fix-first
+            http://127.0.0.1:8000/example/axe/?tab=fix-first
+            http://127.0.0.1:8000/example/audit/?tab=failed
             http://127.0.0.1:8000/example/audit/?tab=needs-human
             http://127.0.0.1:8000/example/audit/?tab=not-tested
             http://127.0.0.1:8000/example/axe/?owner=content&level=A

@@ -135,7 +135,7 @@ test.describe("landing page", () => {
     await page.goto("/");
     await ways.getByRole("link", { name: "See an example report" }).click();
     await expect(page).toHaveURL(/\/example\/audit\/$/);
-    await expect(page.locator("#report-heading")).toHaveText("Report: Audit fixture");
+    await expect(page.locator("#report-heading")).toHaveText("Audit fixture");
   });
 
   test("copies the GitHub Action step", async ({ page, context }) => {
@@ -209,7 +209,7 @@ test.describe("landing page", () => {
     await expect(fix.locator(".preview-fix-count")).toHaveText(`${top.value} ${top.value === 1 ? "failure it clears" : "failures it clears"}`);
     await preview.getByRole("link", { name: "Open the example report" }).click();
     await expect(page).toHaveURL(/\/example\/audit\/$/);
-    await expect(page.locator("#report-heading")).toHaveText(`Report: ${report.target.title}`);
+    await expect(page.locator("#report-heading")).toHaveText(report.target.title);
   });
 
   test("marks the header link for the page you are on, and names the GitHub link without its arrow", async ({ page }) => {

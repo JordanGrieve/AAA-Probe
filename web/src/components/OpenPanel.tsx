@@ -94,7 +94,15 @@ export function OpenPanel({ onFiles, onExample, onError, compact = false }: Prop
   // With a report showing, the controls fold away so the report comes first; one click opens them.
   return (
     <section className={compact ? "open-panel card compact" : "open-panel card"} aria-labelledby="open-heading">
-      <h2 id="open-heading">{compact ? "Open another report" : "Open a report"}</h2>
+      {/* With a report showing, its title is the page's h1 and comes first among the headings, so
+          this panel, above it, is named by a plain line rather than a heading. */}
+      {compact ? (
+        <p id="open-heading" className="open-title">
+          Open another report
+        </p>
+      ) : (
+        <h2 id="open-heading">Open a report</h2>
+      )}
       {compact ? (
         <>
           <p>

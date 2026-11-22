@@ -1,16 +1,17 @@
 "use client";
 
-// Every finding, in three tabs of equal weight: Failed, Needs a human, Not tested. Exempt text
-// (measured, but not required) is listed under the tabs, so it is never out of sight.
+// The three findings tabs, Failed, Needs a human and Not tested, of equal weight (the report's
+// tab bar, ReportTabs, chooses between them). Exempt text (measured, but not required) is
+// listed under Failed, so it is never out of sight.
 //
-// The tabs follow the WAI-ARIA Authoring Practices tabs pattern: one tab stop for the tab list,
-// Left and Right arrows (and Home and End) move between tabs and show their panel. On screen
-// only the active panel shows; in print every panel shows, one after another, and the tab list
-// and filters are hidden (globals.css).
+// Each finding is one row and one link, to its detail (#finding-<key>): a sample of its colours,
+// its text and what kind of element it is, what was measured against what is required, its
+// level, and an arrow. The rest (the problem in words, the evidence, the element's code and a
+// crop of the screenshot) is in the detail, and in the printout, which lists every finding with
+// all of it, every tab one after another, whatever is showing on screen.
 //
 // Filters live in the address (lib/url-state.ts), so a filtered view can be shared. Rows that
 // don't match are hidden on screen only, so a printout always has every finding.
-import { useRef, type KeyboardEvent } from "react";
 import {
   CONTRAST_RULE,
   NO_FILTERS,
@@ -29,7 +30,7 @@ import {
   type Tab,
   type TabCount,
 } from "@/lib/findings";
-import { describeElement } from "@/lib/element";
+import { describeElement, elementNoun } from "@/lib/element";
 import type { NotTested, Report } from "@/lib/report";
 import type { ViewState } from "@/lib/url-state";
 import type { ViewPage } from "@/lib/view-page";
@@ -50,15 +51,18 @@ import { ColourValue, ElementCode, quoted } from "./Bits";
 import { CopyButton } from "./CopyButton";
 import { Crop } from "./Crop";
 import { DecisionStatus } from "./DecisionControl";
+import { Swatch } from "./Swatch";
 
 interface Props {
   report: Report;
   page: ViewPage;
   view: ViewState;
+  /** The findings tab showing, or null when the report shows another tab (this part is then hidden on screen). */
+  tab: Tab | null;
   onViewChange: (next: ViewState) => void;
 }
 
-const TAB_NAMES: Record<Tab, string> = {
+export const TAB_NAMES: Record<Tab, string> = {
   failed: "Failed",
   "needs-human": "Needs a human",
   "not-tested": "Not tested",
@@ -72,116 +76,76 @@ export function rowLinkId(anchor: string): string {
   return `row-${anchor}`;
 }
 
-function countText({ shown, total }: TabCount, filtered: boolean): string {
-  return filtered ? `${shown} of ${total}` : `${total}`;
-}
-
-export function Findings({ report, page, view, onViewChange }: Props) {
+export function Findings({ report, page, view, tab, onViewChange }: Props) {
   const entries = entriesFor(report);
   const filters = view.filters;
   const filtered = anyFilter(filters);
   const counts = tabCounts(report, filters);
-  const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ failed: null, "needs-human": null, "not-tested": null });
-
-  function selectTab(tab: Tab, focus: boolean) {
-    onViewChange({ ...view, tab });
-    if (focus) tabRefs.current[tab]?.focus();
-  }
-
-  function onTabKey(event: KeyboardEvent<HTMLButtonElement>, tab: Tab) {
-    const index = TABS.indexOf(tab);
-    let next: Tab | undefined;
-    if (event.key === "ArrowRight") next = TABS[(index + 1) % TABS.length];
-    else if (event.key === "ArrowLeft") next = TABS[(index - 1 + TABS.length) % TABS.length];
-    else if (event.key === "Home") next = TABS[0];
-    else if (event.key === "End") next = TABS[TABS.length - 1];
-    if (next !== undefined) {
-      event.preventDefault();
-      selectTab(next, true);
-    }
-  }
+  const shown: Tab = tab ?? "failed";
 
   const evidence = { evidence: report.evidence, imageUrl: page.imageUrl, pageUrl: report.target.requestedUrl };
-  const active = counts[view.tab];
+  const active = counts[shown];
   const status =
-    `${TAB_NAMES[view.tab]}: showing ${filtered ? `${active.shown} of ${active.total}` : `all ${active.total}`}.` +
+    `${TAB_NAMES[shown]}: showing ${filtered ? `${active.shown} of ${active.total}` : `all ${active.total}`}.` +
     (filtered ? ` ${filterWords(filters)}` : "");
 
   return (
-    <section id="findings" aria-labelledby="findings-heading" className="report-section">
-      <h3 id="findings-heading" tabIndex={-1}>
-        Findings
-      </h3>
+    <section id="findings" aria-labelledby="findings-heading" className={tab === null ? "findings screen-hidden" : "findings"}>
+      <h2 id="findings-heading" tabIndex={-1} className="screen-only">
+        {TAB_NAMES[shown]}
+      </h2>
       {page.screenshotProblem !== null && <p className="problem">{page.screenshotProblem}</p>}
 
-      <FilterForm report={report} filters={filters} onChange={(next) => onViewChange({ ...view, filters: next })} />
-      <p className="screen-only filter-status" role="status">
-        {status}
-      </p>
-
-      <div className="tabs screen-only" role="tablist" aria-label="Findings by state">
-        {TABS.map((tab) => (
-          <button
-            key={tab}
-            ref={(element) => {
-              tabRefs.current[tab] = element;
-            }}
-            type="button"
-            role="tab"
-            id={`tab-${tab}`}
-            aria-selected={view.tab === tab}
-            aria-controls={`panel-${tab}`}
-            tabIndex={view.tab === tab ? 0 : -1}
-            className="tab"
-            onClick={() => selectTab(tab, false)}
-            onKeyDown={(event) => onTabKey(event, tab)}
-          >
-            {TAB_NAMES[tab]} ({countText(counts[tab], filtered)})
-          </button>
-        ))}
+      <div className="findings-tools screen-only">
+        <FilterForm report={report} filters={filters} onChange={(next) => onViewChange({ ...view, filters: next })} />
+        <p className="filter-status" role="status">
+          {status}
+        </p>
       </div>
 
-      {TABS.map((tab) => (
+      {TABS.map((each) => (
         <div
-          key={tab}
-          role="tabpanel"
-          id={`panel-${tab}`}
-          aria-labelledby={`tab-${tab}`}
-          tabIndex={0}
-          className={view.tab === tab ? "tab-panel" : "tab-panel screen-hidden"}
-          data-tab={tab}
+          key={each}
+          id={`panel-${each}`}
+          className={each === shown ? "findings-panel" : "findings-panel screen-hidden"}
+          data-tab={each}
         >
-          <h4 className="print-only">
-            {TAB_NAMES[tab]} ({counts[tab].total})
-          </h4>
-          {tab === "not-tested" ? (
+          <h2 className="print-only">
+            {TAB_NAMES[each]} ({counts[each].total})
+          </h2>
+          {each === "not-tested" ? (
             <NotTestedPanel items={report.notTested} filters={filters} />
           ) : (
             <EntryList
-              entries={entries.filter((e) => e.state === tab)}
+              entries={entries.filter((e) => e.state === each)}
               filters={filters}
-              empty={tab === "failed" ? "Nothing on this page is in the failed list." : "Nothing on this page needs a human decision."}
+              empty={each === "failed" ? "Nothing on this page is in the failed list." : "Nothing on this page needs a human decision."}
               {...evidence}
             />
           )}
+          {each === "failed" && (
+            <section className="finding-section" aria-labelledby="exempt-heading" data-section="exempt">
+              <h3 id="exempt-heading">Measured, but not required ({countText(counts.exempt, filtered)})</h3>
+              <p>
+                Text measured below the contrast WCAG asks for, where WCAG doesn&rsquo;t require it, such as text in a
+                disabled control.
+              </p>
+              <EntryList
+                entries={entries.filter((e) => e.state === "exempt")}
+                filters={filters}
+                empty="None on this page."
+                {...evidence}
+              />
+            </section>
+          )}
         </div>
       ))}
-
-      <section className="finding-section" aria-labelledby="exempt-heading" data-section="exempt">
-        <h4 id="exempt-heading">Measured, but not required ({countText(counts.exempt, filtered)})</h4>
-        <p>
-          Text measured below the contrast WCAG asks for, where WCAG doesn&rsquo;t require it, such as text in a disabled
-          control.
-        </p>
-        <EntryList
-          entries={entries.filter((e) => e.state === "exempt")}
-          filters={filters}
-          empty="None on this page."
-          {...evidence}
-        />
-      </section>
     </section>
   );
+}
+
+function countText({ shown, total }: TabCount, filtered: boolean): string {
+  return filtered ? `${shown} of ${total}` : `${total}`;
 }
 
 function filterWords(filters: Filters): string {
@@ -199,8 +163,7 @@ function FilterForm({ report, filters, onChange }: { report: Report; filters: Fi
     rules.push({ rule: filters.rule, count: 0 });
   }
   return (
-    <form className="filters screen-only" aria-labelledby="filters-heading" onSubmit={(event) => event.preventDefault()}>
-      <h4 id="filters-heading">Filter the findings</h4>
+    <form className="filters" aria-label="Filter the findings" onSubmit={(event) => event.preventDefault()}>
       <div className="filter-fields">
         <div className="field">
           <label htmlFor="filter-level">WCAG level</label>
@@ -290,7 +253,7 @@ function EntryList({ entries, filters, empty, ...evidence }: { entries: Entry[];
   return (
     <>
       {shown === 0 && <p className="screen-only">None of these match the filters.</p>}
-      <ol className="findings">
+      <ol className="findings-list card">
         {entries.map((e) => (
           <Row key={e.key} entry={e} hidden={!matches(e, filters)} {...evidence} />
         ))}
@@ -299,41 +262,92 @@ function EntryList({ entries, filters, empty, ...evidence }: { entries: Entry[];
   );
 }
 
+/** What the row says was measured, and what is required, in a few words. */
+function measured(entry: Entry): { value: string; against: string } {
+  const item = entry.item;
+  switch (item.kind) {
+    case "contrast": {
+      const f = item.finding;
+      if (entry.state === "exempt") return { value: formatRatio(f.ratio), against: "not required here" };
+      return f.criteria.includes("1.4.3")
+        ? { value: formatRatio(f.ratio), against: `needs ${formatRequired(f.requiredAa)} (1.4.3)` }
+        : { value: formatRatio(f.ratio), against: `needs ${formatRequired(f.requiredAaa)} (1.4.6)` };
+    }
+    case "contrast-review":
+      return {
+        value: `${formatRatio(item.finding.worstRatio)} to ${formatRatio(item.finding.bestRatio)}`,
+        against: "a person decides",
+      };
+    case "axe":
+      return {
+        value: "axe-core",
+        against: entry.state === "needs-human" ? "couldn't decide" : item.finding.impact === null ? "rule failed" : `${item.finding.impact} impact`,
+      };
+  }
+}
+
+function capitalised(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 function Row({ entry, hidden, evidence, imageUrl, pageUrl }: { entry: Entry; hidden: boolean } & EvidenceProps) {
   const item = entry.item;
   const about = item.finding.about;
   const subject = item.kind === "axe" ? `${item.finding.rule} on ${describeElement(item.finding)}` : quoted(item.finding.text);
-  const heading = item.kind === "axe" ? item.finding.description : quoted(item.finding.text);
+  const name = item.kind === "axe" ? item.finding.description : quoted(item.finding.text);
+  const kind =
+    item.kind === "axe"
+      ? `${capitalised(describeElement(item.finding))} · ${item.finding.rule}`
+      : `${capitalised(elementNoun(item.finding))} · ${item.kind === "contrast" ? "text contrast" : "contrast for a person"}`;
+  const measure = measured(entry);
   return (
-    <li className={hidden ? "finding card screen-hidden" : "finding card"} data-key={entry.key} data-state={entry.state}>
-      <div className="finding-head">
-        <h5>{heading}</h5>
-        <p className="finding-tags">
-          <span className="tag">Level {entry.level}</span>
-          <span className="tag">{item.kind === "axe" ? "axe-core" : "Contrast"}</span>
+    <li className={hidden ? "finding screen-hidden" : "finding"} data-key={entry.key} data-state={entry.state}>
+      <a href={`#${entry.anchor}`} id={rowLinkId(entry.anchor)} className="finding-row">
+        <span className="finding-tile" aria-hidden="true">
+          <RowTile entry={entry} />
+        </span>
+        <span className="finding-what">
+          <span className="finding-name">{name}</span>
+          <span className="finding-kind">{kind}</span>
+        </span>
+        <span className="finding-measure">
+          <span className="finding-value">{measure.value}</span>
+          <span className="finding-against">{measure.against}</span>
+        </span>
+        <span className="level-box">
+          <span className="visually-hidden">Level </span>
+          {entry.level}
+        </span>
+        <span className="finding-chevron" aria-hidden="true" />
+      </a>
+      {entry.state !== "exempt" && <DecisionStatus page={pageUrl} finding={item.finding} state={entry.state} />}
+      {/* The rest of the finding, for the printout: on screen it is in the finding's detail. */}
+      <div className="finding-print print-only">
+        <ElementCode facts={item.finding} context={`for ${subject}`} />
+        <p>{about.summary}</p>
+        <p className="finding-meta">
+          Affects {about.affects}. Usually fixed by: {ownersWords(about.owners).toLowerCase()}. Level {entry.level}.
         </p>
-      </div>
-      <div className="finding-body">
-        <div className="finding-text">
-          <ElementCode facts={item.finding} context={`for ${subject}`} />
-          <p>{about.summary}</p>
-          <p className="finding-meta">
-            Affects {about.affects}. Usually fixed by: {ownersWords(about.owners).toLowerCase()}. Level {entry.level}.
-          </p>
-          <RowEvidence entry={entry} />
-          {entry.state !== "exempt" && <DecisionStatus page={pageUrl} finding={item.finding} state={entry.state} />}
-          <p className="row-link screen-only">
-            <a href={`#${entry.anchor}`} id={rowLinkId(entry.anchor)} className="button button-small">
-              Details<span className="visually-hidden">: {subject}</span>
-            </a>
-          </p>
-        </div>
+        <RowEvidence entry={entry} />
         <div className="finding-crop">
           <Crop box={item.finding.box} evidence={evidence} imageUrl={imageUrl} subject={subject} />
         </div>
       </div>
     </li>
   );
+}
+
+/** The row's small sample: the text's colours on its background (a picture), or a tile for an axe-core rule. */
+function RowTile({ entry }: { entry: Entry }) {
+  const item = entry.item;
+  switch (item.kind) {
+    case "contrast":
+      return <Swatch ink={item.finding.ink} ground={item.finding.ground} title="Now" ratio={null} text={item.finding.text} size="small" />;
+    case "contrast-review":
+      return <Swatch ink={item.finding.ink} ground={item.finding.worstGround} title="Now" ratio={null} text={item.finding.text} size="small" />;
+    case "axe":
+      return <span className="rule-tile">{"</>"}</span>;
+  }
 }
 
 function RowEvidence({ entry }: { entry: Entry }) {
@@ -426,13 +440,13 @@ function NotTestedPanel({ items, filters }: { items: NotTested[]; filters: Filte
         return (
           <section
             key={group.reason}
-            className={groupHidden ? "reason-group screen-hidden" : "reason-group"}
+            className={groupHidden ? "reason-group card screen-hidden" : "reason-group card"}
             aria-labelledby={`reason-${group.reason}`}
             data-reason={group.reason}
           >
-            <h5 id={`reason-${group.reason}`}>
+            <h3 id={`reason-${group.reason}`}>
               {notTestedTitle(group.reason)} ({plural(group.items.length, "item", "items")})
-            </h5>
+            </h3>
             <p>{notTestedReason(group.reason)}</p>
             <ul className="not-tested-items">
               {group.items.map((item) => (

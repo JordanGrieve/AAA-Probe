@@ -26,6 +26,7 @@ import { Swatch } from "./Swatch";
 export function Dashboard({ report }: { report: Report }) {
   const measured = measuredBars(report);
   const coverage = coverageBars(report.coverage);
+  const failed = countsFor(report).failed.total;
   return (
     <section id="at-a-glance" className="dashboard" aria-labelledby="glance-heading">
       <h3 id="glance-heading" tabIndex={-1}>
@@ -41,7 +42,7 @@ export function Dashboard({ report }: { report: Report }) {
           <MeasuredDetail counts={countsFor(report)} />
         </Chart>
 
-        <LevelChart bars={failuresByLevel(report)} />
+        <LevelChart bars={failuresByLevel(report)} failed={failed} />
 
         <Chart
           id="chart-coverage"
@@ -56,8 +57,8 @@ export function Dashboard({ report }: { report: Report }) {
           </p>
         </Chart>
 
-        <FixesChart report={report} />
-        <PrincipleChart bars={failuresByPrinciple(report)} />
+        <FixesChart report={report} failed={failed} />
+        <PrincipleChart bars={failuresByPrinciple(report)} failed={failed} />
       </div>
     </section>
   );
@@ -162,10 +163,29 @@ function MeasuredDetail({ counts }: { counts: Counts }) {
   );
 }
 
-function LevelChart({ bars }: { bars: Bar[] }) {
+/**
+ * A chart with nothing to draw because nothing failed: the words, beside a plain 0 in a ring.
+ * No tick and nothing that reads as a result: only that there were no failures to count.
+ */
+function NoFailures({ children }: { children: ReactNode }) {
   return (
-    <Chart id="chart-levels" title="Failures by WCAG level" table={{ head: ["Level", "Failures"], rows: rowsOf(bars) }}>
-      <BarList bars={bars} />
+    <p className="chart-empty" data-testid="chart-empty">
+      <span className="zero-ring" aria-hidden="true">
+        0
+      </span>
+      <span>{children}</span>
+    </p>
+  );
+}
+
+function LevelChart({ bars, failed }: { bars: Bar[]; failed: number }) {
+  return (
+    <Chart
+      id="chart-levels"
+      title="Failures by WCAG level"
+      table={failed === 0 ? null : { head: ["Level", "Failures"], rows: rowsOf(bars) }}
+    >
+      {failed === 0 ? <NoFailures>No failures at any level</NoFailures> : <BarList bars={bars} />}
       <p className="chart-note">
         Each failure counts once, at the lowest level it falls short of. Text below the AA contrast counts at AA, even
         though it also misses AAA.
@@ -174,10 +194,14 @@ function LevelChart({ bars }: { bars: Bar[] }) {
   );
 }
 
-function PrincipleChart({ bars }: { bars: Bar[] }) {
+function PrincipleChart({ bars, failed }: { bars: Bar[]; failed: number }) {
   return (
-    <Chart id="chart-principles" title="Failures by WCAG principle" table={{ head: ["Principle", "Failures"], rows: rowsOf(bars) }}>
-      <BarList bars={bars} />
+    <Chart
+      id="chart-principles"
+      title="Failures by WCAG principle"
+      table={failed === 0 ? null : { head: ["Principle", "Failures"], rows: rowsOf(bars) }}
+    >
+      {failed === 0 ? <NoFailures>No failures under any principle</NoFailures> : <BarList bars={bars} />}
       <p className="chart-note">
         The principle is the first number of the WCAG criterion. A failure listed against more than one criterion counts
         once, under its first: one listed against 2.4.4 and 4.1.2 counts under Operable.
@@ -186,7 +210,14 @@ function PrincipleChart({ bars }: { bars: Bar[] }) {
   );
 }
 
-function FixesChart({ report }: { report: Report }) {
+function FixesChart({ report, failed }: { report: Report; failed: number }) {
+  if (failed === 0) {
+    return (
+      <Chart id="chart-fixes" title="Fixes that clear the most failures" table={null} wide>
+        <NoFailures>Nothing failed, so no fixes</NoFailures>
+      </Chart>
+    );
+  }
   let top: TopFixes;
   try {
     top = topFixes(report);
