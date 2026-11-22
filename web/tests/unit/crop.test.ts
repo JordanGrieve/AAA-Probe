@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CROP_MAX_HEIGHT, CROP_MIN_WIDTH, CROP_PADDING, cropFor, cropLayout } from "@/lib/crop";
+import { CROP_MAX_HEIGHT, CROP_MAX_WIDTH, CROP_MAX_ZOOM, CROP_MIN_WIDTH, CROP_PADDING, cropFor, cropLayout } from "@/lib/crop";
 import { fixtureJson } from "../fixtures";
 
 const image = { width: 1280, height: 720 };
@@ -40,6 +40,24 @@ describe("cropFor", () => {
     });
   });
 
+  it("shows the start of a box wider than the most shown, so its text stays readable", () => {
+    // The audit fixture's first paragraph: the full width of the page, 24px tall.
+    const paragraph = fixtureJson("audit").failed[0]!.box!;
+    expect(paragraph).toEqual({ x: 16, y: 16, width: 1248, height: 24 });
+    const crop = cropFor(paragraph, image);
+    expect(crop?.view).toEqual({ x: 0, y: 0, width: CROP_MAX_WIDTH, height: 16 + 24 + CROP_PADDING });
+    expect(crop?.outline).toEqual({ x: 16, y: 16, width: CROP_MAX_WIDTH - 16, height: 24 });
+    expect(crop?.trimmed).toBe(true);
+  });
+
+  it("enlarges a small crop, up to the most zoom, and never shrinks a large one", () => {
+    const small = cropFor({ x: 22, y: 91.875, width: 16, height: 6 }, image)!;
+    expect(cropLayout(small, image).shownWidth).toBe(Math.round(CROP_MIN_WIDTH * Math.min(CROP_MAX_ZOOM, 600 / CROP_MIN_WIDTH)));
+    expect(cropLayout(small, image).shownWidth).toBeGreaterThan(small.view.width);
+    const large = cropFor({ x: 0, y: 0, width: 1280, height: 24 }, image)!;
+    expect(cropLayout(large, image).shownWidth).toBe(large.view.width);
+  });
+
   it("has no crop for a null box or one wholly outside the image", () => {
     expect(cropFor(null, image)).toBeNull();
     expect(cropFor({ x: 0, y: 900, width: 10, height: 10 }, image)).toBeNull();
@@ -52,6 +70,8 @@ describe("cropLayout", () => {
     const crop = { view: { x: 100, y: 50, width: 400, height: 200 }, outline: { x: 200, y: 100, width: 100, height: 50 }, trimmed: false };
     expect(cropLayout(crop, image)).toEqual({
       aspectRatio: "400 / 200",
+      // 400 wide is enlarged towards CROP_SHOWN_WIDTH (600): one and a half times.
+      shownWidth: 600,
       image: { left: "-25.0000%", top: "-25.0000%", width: "320.0000%", height: "360.0000%" },
       outline: { left: "25.0000%", top: "25.0000%", width: "25.0000%", height: "25.0000%" },
     });

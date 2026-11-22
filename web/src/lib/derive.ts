@@ -1,8 +1,9 @@
 // What the overview shows, worked out from a report. Pure functions, tested in tests/unit.
 // Nothing here adds to the report's findings or ranks them differently: the engine ranks fix
 // groups, and the viewer shows them in its order.
+import { describeElement, elementCounts } from "./element";
 import type { ContrastFinding, FixGroup, Report, RuleFinding } from "./report";
-import { describeColour, formatRatio, unavailableGroupFixReason } from "./words";
+import { colourCode, colourName, formatRatio, lighter, truncate, unavailableGroupFixReason } from "./words";
 
 export interface Counts {
   failed: { total: number; contrast: number; axe: number };
@@ -29,12 +30,19 @@ export function countsFor(report: Report): Counts {
   };
 }
 
-/** One sample in a fix group: text in `ink` on `ground`, with what was measured. */
+/**
+ * One sample in a fix group: the page's own text in `ink` on `ground`, with what was measured.
+ * The sample is a picture; its title, ratio and colours are always written beside it too.
+ */
 export interface Swatch {
   ink: string;
   ground: string;
-  /** Text shown beside the sample; the sample itself is never the only signal. */
-  label: string;
+  /** "Now" or "AAA fix". */
+  title: string;
+  /** The ratio measured in the page ("6.10:1"), or null when there is none for this sample. */
+  ratio: string | null;
+  /** Text from the page, drawn in the sample. */
+  text: string;
 }
 
 export interface ContrastGroupView {
@@ -52,6 +60,8 @@ export interface ContrastGroupView {
   /** Levels with no shared colour, in plain words; levels with the same reason share one entry. */
   unavailable: { levels: string; reason: string }[];
   members: Member[];
+  /** What the group's failures are, in a few words: the page's own texts, or kinds of element. */
+  affected: string;
 }
 
 export interface AxeGroupView {
@@ -65,14 +75,32 @@ export interface AxeGroupView {
   helpUrl: string | null;
   headline: string;
   members: Member[];
+  /** What the group's failures are, in a few words: "2 images". */
+  affected: string;
 }
 
 export type GroupView = ContrastGroupView | AxeGroupView;
 
-/** A failure in a group: its text (contrast) or element (axe), and its selector. */
+/** A failure in a group: its text (contrast) or element (axe), the element in words, and its selector. */
 export interface Member {
   label: string;
+  /** The element in plain words (lib/element.ts): 'paragraph “Work”'. */
+  element: string;
   selector: string;
+}
+
+/** How many quoted texts a summary names before "and N more". */
+export const AFFECTED_NAMED = 3;
+
+/** The page's own texts, quoted, a few of them: '“Work”, “About”, “Built by hand” and 5 more'. */
+export function quotedTexts(texts: readonly string[]): string {
+  const unique = [...new Set(texts.map((t) => t.replace(/\s+/g, " ").trim()).filter((t) => t !== ""))];
+  if (unique.length === 0) return "text with no characters Probe could read";
+  const named = unique.slice(0, AFFECTED_NAMED).map((t) => `“${truncate(t, 28)}”`);
+  const more = unique.length - named.length;
+  if (more > 0) return `${named.join(", ")} and ${more} more`;
+  const last = named.pop();
+  return named.length === 0 ? `${last}` : `${named.join(", ")} and ${last}`;
 }
 
 /**
@@ -101,16 +129,15 @@ function contrastGroupView(report: Report, group: FixGroup): ContrastGroupView {
   }
   const members = group.findings.map((index) => memberFinding(report.failed, index, group.id));
 
-  // The lowest ratio measured on each ground, from the members themselves.
+  // The page's own text on each ground (the member with the lowest ratio there), and that ratio.
+  const onGround = (ground: string) => {
+    const here = members.filter((m) => m.ground === ground);
+    const worst = here.reduce<ContrastFinding | null>((w, m) => (w === null || m.ratio < w.ratio ? m : w), null);
+    return { ratio: worst === null ? null : formatRatio(worst.ratio), text: worst?.text.trim() || members[0]?.text.trim() || "Sample text" };
+  };
   const now = contrast.grounds.map((ground): Swatch => {
-    const ratios = members.filter((m) => m.ground === ground).map((m) => m.ratio);
-    const worst = ratios.length > 0 ? Math.min(...ratios) : null;
-    const measured = worst === null ? "" : `: ${formatRatio(worst)}`;
-    return {
-      ink: contrast.ink,
-      ground,
-      label: `Now: ${describeColour(contrast.ink)} on ${ground}${measured}`,
-    };
+    const { ratio, text } = onGround(ground);
+    return { ink: contrast.ink, ground, title: "Now", ratio, text };
   });
 
   const fixes = contrast.fixes.map((fix) => ({
@@ -118,7 +145,7 @@ function contrastGroupView(report: Report, group: FixGroup): ContrastGroupView {
     colour: fix.colour,
     css: `color: ${fix.colour};`,
     swatches: contrast.grounds.map(
-      (ground): Swatch => ({ ink: fix.colour, ground, label: `${fix.level} fix: ${fix.colour} on ${ground}` }),
+      (ground): Swatch => ({ ink: fix.colour, ground, title: `${fix.level} fix`, ratio: null, text: onGround(ground).text }),
     ),
     verified:
       group.count === 1
@@ -145,20 +172,33 @@ function contrastGroupView(report: Report, group: FixGroup): ContrastGroupView {
     now,
     fixes,
     unavailable,
-    members: members.map((m) => ({ label: m.text === "" ? "(no text)" : m.text, selector: m.selector })),
+    members: members.map((m) => ({
+      label: m.text === "" ? "(no text)" : m.text,
+      element: describeElement({ selector: m.selector, text: m.text }),
+      selector: m.selector,
+    })),
+    affected: quotedTexts(members.map((m) => m.text)),
   };
 }
 
-function contrastHeadline(ink: string, fixes: { level: string; colour: string }[]): string {
-  const from = describeColour(ink);
+/**
+ * "Lighten blue-grey text #9397ab to #abb0c4 (AAA)": the change in words, with the colours as
+ * the CSS has them. "Change" when the direction isn't clear (see-through ink, or as light).
+ */
+export function contrastHeadline(ink: string, fixes: { level: string; colour: string }[]): string {
+  const from = colourCode(ink);
+  const name = colourName(ink, true) ?? "coloured";
   const [first, second] = fixes;
   if (first === undefined) {
-    return `Text in ${from}: no single replacement colour`;
+    return `${name.charAt(0).toUpperCase()}${name.slice(1)} text ${from}: no single replacement colour`;
   }
-  if (second === undefined) {
-    return `Change text colour ${from} to ${first.colour} (${first.level})`;
-  }
-  return `Change text colour ${from} to ${first.colour} (${first.level}) or ${second.colour} (${second.level})`;
+  const direction = from === ink ? lighter(ink, first.colour) : null;
+  const verb = direction === true ? "Lighten" : direction === false ? "Darken" : "Change";
+  const to =
+    second === undefined
+      ? `${first.colour} (${first.level})`
+      : `${first.colour} (${first.level}) or ${second.colour} (${second.level})`;
+  return `${verb} ${name} text ${from} to ${to}`;
 }
 
 function axeGroupView(report: Report, group: FixGroup): AxeGroupView {
@@ -167,10 +207,12 @@ function axeGroupView(report: Report, group: FixGroup): AxeGroupView {
     throw new Error(`Fix group ${group.id} is an axe-core group with no rule details.`);
   }
   const failed = report.axe?.failed ?? [];
-  const members = group.findings.map((index) => {
-    const finding: RuleFinding = memberFinding(failed, index, group.id);
-    return { label: finding.html === "" ? finding.selector : finding.html, selector: finding.selector };
-  });
+  const findings = group.findings.map((index): RuleFinding => memberFinding(failed, index, group.id));
+  const members = findings.map((finding) => ({
+    label: finding.html === "" ? finding.selector : finding.html,
+    element: describeElement(finding),
+    selector: finding.selector,
+  }));
   return {
     kind: "axe-rule",
     id: group.id,
@@ -182,6 +224,7 @@ function axeGroupView(report: Report, group: FixGroup): AxeGroupView {
     helpUrl: rule.helpUrl,
     headline: `${rule.description} (axe-core rule ${rule.rule})`,
     members,
+    affected: elementCounts(findings),
   };
 }
 

@@ -38,15 +38,151 @@ export function formatScanDate(iso: string): string {
 }
 
 /**
- * A colour as Probe reports it, in words: "#9397ab", or "#000000 at opacity 0.20" for an
- * 8-digit hex, whose last two digits are the alpha.
+ * A colour as Probe reports it, written for developers: "#9397ab", or "#000000 at opacity 0.20"
+ * for an 8-digit hex, whose last two digits are the alpha. Used in code-like places (Markdown,
+ * headlines next to the CSS); for people, use colourWords.
  */
-export function describeColour(hex: string): string {
-  if (/^#[0-9a-f]{8}$/i.test(hex)) {
-    const alpha = parseInt(hex.slice(7, 9), 16) / 255;
-    return `${hex.slice(0, 7)} at opacity ${alpha.toFixed(2)}`;
+export function colourCode(hex: string): string {
+  const colour = parseHexColour(hex);
+  if (colour === null || colour.alpha >= OPAQUE) {
+    return colour === null ? hex : colour.hex;
   }
-  return hex;
+  return `${colour.hex} at opacity ${colour.alpha.toFixed(2)}`;
+}
+
+/** An alpha this close to 1 is drawn as solid. */
+const OPAQUE = 0.995;
+
+export interface HexColour {
+  /** The colour without its alpha, as "#rrggbb", lower case. */
+  hex: string;
+  r: number;
+  g: number;
+  b: number;
+  /** 0 to 1. */
+  alpha: number;
+}
+
+/** "#rgb", "#rgba", "#rrggbb" or "#rrggbbaa", or null for anything else. */
+export function parseHexColour(text: string): HexColour | null {
+  const match = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(text.trim());
+  if (match === null) return null;
+  let digits = (match[1] ?? "").toLowerCase();
+  if (digits.length <= 4) {
+    digits = [...digits].map((d) => d + d).join("");
+  }
+  const byte = (i: number) => parseInt(digits.slice(i, i + 2), 16);
+  return {
+    hex: `#${digits.slice(0, 6)}`,
+    r: byte(0),
+    g: byte(2),
+    b: byte(4),
+    alpha: digits.length === 8 ? byte(6) / 255 : 1,
+  };
+}
+
+/** Hue, saturation and lightness (HSL, each 0 to 1 except hue in degrees): enough to name a colour. */
+function hsl({ r, g, b }: HexColour): { h: number; s: number; l: number } {
+  const [rr, gg, bb] = [r / 255, g / 255, b / 255];
+  const max = Math.max(rr, gg, bb);
+  const min = Math.min(rr, gg, bb);
+  const l = (max + min) / 2;
+  const d = max - min;
+  if (d === 0) return { h: 0, s: 0, l };
+  const s = d / (1 - Math.abs(2 * l - 1));
+  let h: number;
+  if (max === rr) h = ((gg - bb) / d + 6) % 6;
+  else if (max === gg) h = (bb - rr) / d + 2;
+  else h = (rr - gg) / d + 4;
+  return { h: h * 60, s, l };
+}
+
+const HUES: [upTo: number, name: string][] = [
+  [15, "red"],
+  [45, "orange"],
+  [70, "yellow"],
+  [165, "green"],
+  [195, "teal"],
+  [240, "blue"],
+  [275, "violet"],
+  [300, "purple"],
+  [340, "pink"],
+  [360, "red"],
+];
+
+/**
+ * A rough everyday name for a colour, from its hue, saturation and lightness: "blue-grey",
+ * "very dark blue-grey", "white". `short` leaves out how light or dark it is ("blue-grey").
+ * Alpha is ignored here; colourWords says it. Null when the text isn't a hex colour.
+ */
+export function colourName(hex: string, short = false): string | null {
+  const colour = parseHexColour(hex);
+  if (colour === null) return null;
+  const { h, s, l } = hsl(colour);
+  if (l <= 0.06) return "black";
+  if (l >= 0.97) return "white";
+  if (s < 0.1) {
+    if (short) return "grey";
+    if (l < 0.2) return "very dark grey";
+    if (l < 0.38) return "dark grey";
+    if (l < 0.68) return "grey";
+    if (l < 0.85) return "light grey";
+    return "very light grey";
+  }
+  let hue = HUES.find(([upTo]) => h < upTo)?.[1] ?? "red";
+  if (hue === "orange" && l < 0.4) hue = "brown";
+  const base = s < 0.3 ? `${hue}-grey` : hue;
+  if (short) return base;
+  if (l < 0.2) return `very dark ${base}`;
+  if (l < 0.38) return `dark ${base}`;
+  if (l >= 0.85) return `very light ${base}`;
+  if (l >= 0.68) return `light ${base}`;
+  return base;
+}
+
+/** How see-through a colour with this alpha is, in words. */
+function opacityWords(alpha: number): string {
+  if (alpha < 0.15) return "almost invisible";
+  if (alpha < 0.4) return "mostly see-through";
+  if (alpha < 0.65) return "about half see-through";
+  return "slightly see-through";
+}
+
+/**
+ * A colour for people: its name, with the exact value kept for developers. The one way the
+ * viewer writes a colour in sentences, so a panel never mixes "#ffffff7e" with "#ffffff at
+ * opacity 0.49":
+ *   "#9397ab"   -> "blue-grey (#9397ab)"
+ *   "#ffffff7e" -> "white (#ffffff) at opacity 0.49, about half see-through"
+ * Opacity is written as a number from 0 to 1, as in CSS, never as a percentage (HANDOFF §10).
+ * Text that isn't a hex colour comes back as it is.
+ */
+export function colourWords(hex: string): string {
+  const colour = parseHexColour(hex);
+  const name = colourName(hex);
+  if (colour === null || name === null) return hex;
+  const solid = `${name} (${colour.hex})`;
+  if (colour.alpha >= OPAQUE) return solid;
+  return `${solid} at opacity ${colour.alpha.toFixed(2)}, ${opacityWords(colour.alpha)}`;
+}
+
+/** Whether `to` is lighter than `from` (HSL lightness), for "Lighten" or "Darken"; null if either isn't a colour or they are as light. */
+export function lighter(from: string, to: string): boolean | null {
+  const a = parseHexColour(from);
+  const b = parseHexColour(to);
+  if (a === null || b === null) return null;
+  const la = hsl(a).l;
+  const lb = hsl(b).l;
+  return la === lb ? null : lb > la;
+}
+
+/** Text cut to about `max` characters at a word boundary, with an ellipsis when cut. */
+export function truncate(text: string, max: number): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > max / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
 }
 
 /** "1.4.6 (AAA)" for the two contrast criteria; other criteria as given. */

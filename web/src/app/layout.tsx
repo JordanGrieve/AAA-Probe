@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { EXAMPLE_PATH, VIEWER_PATH } from "@/lib/links";
+import { EXAMPLE_PATH, GITHUB_ACTION_URL, VIEWER_PATH } from "@/lib/links";
 import { scanApiBase } from "@/lib/scan-api";
 import "./globals.css";
 
@@ -17,6 +17,8 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  // Read at build time, written out in full so Next.js can put its value in.
+  const scanOn = scanApiBase(process.env.NEXT_PUBLIC_PROBE_API) !== null;
   return (
     <html lang="en-GB">
       <body>
@@ -24,30 +26,52 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to main content
         </a>
         <header className="site-header">
-          <p className="site-name">
-            <Link href="/">Probe</Link>
-          </p>
-          <nav aria-label="Site">
-            <ul className="site-nav">
-              <li>
-                <Link href={VIEWER_PATH}>Open a report</Link>
-              </li>
-              <li>
-                <Link href={EXAMPLE_PATH}>Example report</Link>
-              </li>
-            </ul>
-          </nav>
+          <div className="site-header-inner">
+            <p className="site-name">
+              <Link href="/" className="brand">
+                <span className="brand-mark" aria-hidden="true" />
+                Probe
+              </Link>
+            </p>
+            <nav aria-label="Site">
+              <ul className="site-nav">
+                <li>
+                  <Link href={VIEWER_PATH}>Open a report</Link>
+                </li>
+                <li>
+                  <Link href={EXAMPLE_PATH}>Example report</Link>
+                </li>
+                <li>
+                  <a href={GITHUB_ACTION_URL}>GitHub Action</a>
+                </li>
+                {scanOn && (
+                  <li>
+                    <Link href="/#scan-url" className="button button-primary">
+                      Scan a page
+                    </Link>
+                  </li>
+                )}
+              </ul>
+            </nav>
+          </div>
         </header>
         <main id="main" tabIndex={-1}>
           {children}
         </main>
         <footer className="site-footer">
-          <p>
-            Reports open in your browser and stay there. This site has no server code, no analytics and no
-            third-party requests, and nothing you open is uploaded.
-            {scanApiBase(process.env.NEXT_PUBLIC_PROBE_API) !== null &&
-              " A hosted scan sends Probe's scanner only the address you type, and the report comes back from it."}
-          </p>
+          <div className="site-footer-inner">
+            <p className="footer-brand">
+              <span className="brand-mark" aria-hidden="true" />
+              Probe
+            </p>
+            <p>
+              Reports open in your browser and stay there. This site has no server code, no analytics and no
+              third-party requests, and nothing you open is uploaded.
+              {scanOn && " A hosted scan sends Probe's scanner only the address you type, and the report comes back from it."}
+            </p>
+            {/* Straight apostrophe: the wording check allows exactly the report's own notice. */}
+            <p className="footer-notice">{"An automated scan can't show a page is accessible. It shows what was measured."}</p>
+          </div>
         </footer>
       </body>
     </html>

@@ -1,12 +1,14 @@
 "use client";
 
-// One page's report: the overview (the charts, what was scanned and how, what to fix
-// first), the findings, the coverage table, and the finding detail when the address names one
-// (#finding-<key>). No verdict words (HANDOFF §10; tests/wording.ts lists them).
+// One page's report: a header (the page, when and how it was scanned, Copy link, Print), the
+// report's own navigation (ReportNav: a sidebar, or links above the report on narrow windows),
+// then the overview (the charts, how the page was scanned, what to fix first), the findings, the
+// coverage table, and the finding detail when the address names one (#finding-<key>). No verdict
+// words (HANDOFF §10; tests/wording.ts lists them).
 //
 // While a finding is open, the rest of the report is hidden on screen only (screen-hidden), so
 // printing always gives the whole report and never the detail on its own.
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { groupClears, groupViews, type GroupView } from "@/lib/derive";
 import { findByAnchor } from "@/lib/findings";
 import { printMarginCss } from "@/lib/print";
@@ -14,14 +16,16 @@ import type { Report } from "@/lib/report";
 import type { ViewState } from "@/lib/url-state";
 import type { ViewPage } from "@/lib/view-page";
 import { criterionLabel, formatScanDate, limitationText, plural } from "@/lib/words";
-import { CopyButton } from "./CopyButton";
+import { CopyButton, CopyLinkButton } from "./CopyButton";
 import { Coverage } from "./Coverage";
 import { Dashboard } from "./Dashboard";
 import { DecisionControl } from "./DecisionControl";
 import { DecisionCounts, DecisionsPanel } from "./DecisionsPanel";
 import { FindingDetail } from "./FindingDetail";
 import { Findings, rowLinkId } from "./Findings";
+import { ReportNav } from "./ReportNav";
 import { Swatch } from "./Swatch";
+import { Card, PageHeader } from "./Ui";
 
 interface Props {
   page: ViewPage;
@@ -30,29 +34,29 @@ interface Props {
   onViewChange: (next: ViewState) => void;
   /** The address's fragment without the #, or null. */
   fragment: string | null;
+  /** More buttons for the header, after Copy link and Print (a hosted scan's Scan again). */
+  actions?: ReactNode;
 }
 
-export function ReportView({ page, headingRef, view, onViewChange, fragment }: Props) {
+export function ReportView({ page, headingRef, view, onViewChange, fragment, actions }: Props) {
   if (page.unscanned !== null) {
     return (
-      <article className="report" aria-labelledby="report-heading">
-        <h2 id="report-heading" ref={headingRef} tabIndex={-1}>
-          Not scanned: {page.unscanned.url}
-        </h2>
-        <p>
-          The GitHub Action couldn&rsquo;t scan this page (exit code {page.unscanned.exitCode}), so there is no report
-          for it. What Probe said:
-        </p>
-        <pre className="code-block">{page.unscanned.error}</pre>
+      <article className="report report-simple" aria-labelledby="report-heading">
+        <PageHeader headingId="report-heading" headingRef={headingRef} kicker="Not scanned: " title={page.unscanned.url} />
+        <Card className="card-problem">
+          <p>
+            The GitHub Action couldn&rsquo;t scan this page (exit code {page.unscanned.exitCode}), so there is no report
+            for it. What Probe said:
+          </p>
+          <pre className="code-block">{page.unscanned.error}</pre>
+        </Card>
       </article>
     );
   }
   if (page.report === null) {
     return (
-      <article className="report" aria-labelledby="report-heading">
-        <h2 id="report-heading" ref={headingRef} tabIndex={-1}>
-          This file couldn&rsquo;t be opened
-        </h2>
+      <article className="report report-simple" aria-labelledby="report-heading">
+        <PageHeader headingId="report-heading" headingRef={headingRef} title="This file couldn’t be opened" />
         <p className="problem">{page.problem}</p>
       </article>
     );
@@ -65,17 +69,25 @@ export function ReportView({ page, headingRef, view, onViewChange, fragment }: P
       view={view}
       onViewChange={onViewChange}
       fragment={fragment}
+      actions={actions}
     />
   );
 }
 
-function LoadedReport({ report, page, headingRef, view, onViewChange, fragment }: Props & { report: Report }) {
+function LoadedReport({ report, page, headingRef, view, onViewChange, fragment, actions }: Props & { report: Report }) {
   const open = fragment === null ? null : findByAnchor(report, fragment);
   const openAnchor = open?.anchor ?? null;
   const detailHeading = useRef<HTMLHeadingElement>(null);
   const lastOpen = useRef<string | null>(null);
+  // The fragment when the detail closes: a link to a part of the report (the navigation) wins
+  // over going back to the finding's row.
+  const fragmentNow = useRef(fragment);
+  useEffect(() => {
+    fragmentNow.current = fragment;
+  }, [fragment]);
 
-  // Opening a finding moves focus to its heading; closing it returns focus to its row's link.
+  // Opening a finding moves focus to its heading; closing it returns focus to its row's link,
+  // or to the part of the report the address now names.
   useEffect(() => {
     if (openAnchor !== null) {
       lastOpen.current = openAnchor;
@@ -85,6 +97,13 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, fragment }
     const previous = lastOpen.current;
     lastOpen.current = null;
     if (previous === null) return;
+    const named = fragmentNow.current === null ? null : document.getElementById(fragmentNow.current);
+    if (named !== null) {
+      // It was hidden with the rest of the report when the browser tried to scroll to it.
+      named.scrollIntoView();
+      if (named.tabIndex >= 0 || named.hasAttribute("tabindex")) named.focus();
+      return;
+    }
     const link = document.getElementById(rowLinkId(previous));
     if (link !== null && link.offsetParent !== null) {
       link.focus();
@@ -114,85 +133,100 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, fragment }
   }, []);
 
   const title = report.target.title.trim() === "" ? report.target.finalUrl : report.target.title;
+  const c = report.conditions;
+  // A link to this view opens the same report only for the bundled examples and hosted scans;
+  // a report opened from a file lives in this tab alone.
+  const shareable = page.key.startsWith("example/") || page.key.startsWith("scan/");
   return (
     <article className="report" aria-labelledby="report-heading">
       {/* The printed sheets' running header and footer (lib/print.ts escapes the report's text). */}
       <style>{printMarginCss(report.target.finalUrl, report.target.scannedAt)}</style>
-      <h2 id="report-heading" ref={headingRef} tabIndex={-1}>
-        Report: {title}
-      </h2>
-      <p className="screen-only">
-        <button type="button" className="button" onClick={() => window.print()}>
-          Print or save as PDF
-        </button>
-      </p>
-      <p className="notice">{report.notice}</p>
-      <dl className="facts">
-        <div>
-          <dt>Page</dt>
-          <dd className="url">{report.target.finalUrl}</dd>
-        </div>
-        {report.target.requestedUrl !== report.target.finalUrl && (
-          <div>
-            <dt>Asked for</dt>
-            <dd className="url">{report.target.requestedUrl} (the browser was redirected)</dd>
-          </div>
-        )}
-        <div>
-          <dt>Scanned</dt>
-          <dd>
-            <time dateTime={report.target.scannedAt}>{formatScanDate(report.target.scannedAt)}</time>
-          </dd>
-        </div>
-        <div>
-          <dt>Made by</dt>
-          <dd>Probe {report.tool.version}</dd>
-        </div>
-      </dl>
-
-      {open !== null && (
-        <FindingDetail
-          entry={open}
-          report={report}
-          imageUrl={page.imageUrl}
-          headingRef={detailHeading}
+      <div className="report-head">
+        <PageHeader
+          headingId="report-heading"
+          headingRef={headingRef}
+          kicker={
+            <>
+              Report<span className="kicker-colon">:</span>{" "}
+            </>
+          }
+          title={title}
+          meta={
+            <>
+              <p className="report-meta">
+                <span className="url">{report.target.finalUrl}</span>
+                <span className="meta-sep" aria-hidden="true">
+                  ·
+                </span>
+                <time dateTime={report.target.scannedAt}>{formatScanDate(report.target.scannedAt)}</time>
+                <span className="meta-sep" aria-hidden="true">
+                  ·
+                </span>
+                <span>{c.browser}</span>
+                <span className="meta-sep" aria-hidden="true">
+                  ·
+                </span>
+                <span>
+                  {c.viewportWidth}×{c.viewportHeight}
+                  <span className="visually-hidden"> CSS pixels</span>
+                </span>
+                <span className="meta-sep" aria-hidden="true">
+                  ·
+                </span>
+                <span>{c.colorScheme === "dark" ? "dark" : "light"} scheme</span>
+                <span className="meta-sep" aria-hidden="true">
+                  ·
+                </span>
+                <span>Probe {report.tool.version}</span>
+              </p>
+              {report.target.requestedUrl !== report.target.finalUrl && (
+                <p className="report-meta">
+                  Asked for <span className="url">{report.target.requestedUrl}</span> (the browser was redirected)
+                </p>
+              )}
+            </>
+          }
           actions={
-            // Exempt text isn't failed or for a human, so there is nothing to decide.
-            open.state === "exempt" ? undefined : (
-              // Keyed by the finding, so moving to another finding starts a fresh form.
-              <DecisionControl key={open.key} page={report.target.requestedUrl} finding={open.item.finding} state={open.state} />
-            )
+            <div className="screen-only button-row">
+              {shareable && <CopyLinkButton />}
+              <button type="button" className="button" onClick={() => window.print()}>
+                Print or save as PDF
+              </button>
+              {actions}
+            </div>
           }
         />
-      )}
+        <p className="notice">{report.notice}</p>
+      </div>
 
-      <div className={open !== null ? "screen-hidden" : undefined} data-testid="report-body">
-        <nav className="report-nav screen-only" aria-label="In this report">
-          <ul>
-            <li>
-              <a href="#glance-heading">At a glance</a>
-            </li>
-            <li>
-              <a href="#conditions-heading">How the page was scanned</a>
-            </li>
-            <li>
-              <a href="#fix-first-heading">What to fix first</a>
-            </li>
-            <li>
-              <a href="#findings">Findings</a>
-            </li>
-            <li>
-              <a href="#coverage">Coverage</a>
-            </li>
-          </ul>
-        </nav>
-        <Dashboard report={report} />
-        <Conditions report={report} />
-        <DecisionCounts report={report} />
-        <FixFirst report={report} />
-        <DecisionsPanel report={report} />
-        <Findings report={report} page={page} view={view} onViewChange={onViewChange} />
-        <Coverage coverage={report.coverage} filters={view.coverage} onChange={(coverage) => onViewChange({ ...view, coverage })} />
+      <ReportNav report={report} view={view} onViewChange={onViewChange} />
+
+      <div className="report-main">
+        {open !== null && (
+          <FindingDetail
+            entry={open}
+            report={report}
+            imageUrl={page.imageUrl}
+            headingRef={detailHeading}
+            actions={
+              // Exempt text isn't failed or for a human, so there is nothing to decide.
+              open.state === "exempt" ? undefined : (
+                // Keyed by the finding, so moving to another finding starts a fresh form.
+                <DecisionControl key={open.key} page={report.target.requestedUrl} finding={open.item.finding} state={open.state} />
+              )
+            }
+          />
+        )}
+
+        <div className={open !== null ? "screen-hidden" : undefined} data-testid="report-body">
+          <Dashboard report={report} />
+          <Conditions report={report} />
+          <DecisionCounts report={report} />
+          <FixFirst report={report} />
+          <DecisionsPanel report={report} />
+          <Findings report={report} page={page} view={view} onViewChange={onViewChange} />
+          <Coverage coverage={report.coverage} filters={view.coverage} onChange={(coverage) => onViewChange({ ...view, coverage })} />
+        </div>
       </div>
     </article>
   );
@@ -207,7 +241,7 @@ function Conditions({ report }: { report: Report }) {
       : []),
   ];
   return (
-    <section className="card" aria-labelledby="conditions-heading">
+    <Card labelledBy="conditions-heading" className="conditions">
       <h3 id="conditions-heading">How the page was scanned</h3>
       <dl className="facts">
         <div>
@@ -269,7 +303,7 @@ function Conditions({ report }: { report: Report }) {
           </dd>
         </div>
       </dl>
-    </section>
+    </Card>
   );
 }
 
@@ -300,26 +334,30 @@ function FixFirst({ report }: { report: Report }) {
     groups = groupViews(report);
   } catch (error) {
     return (
-      <section aria-labelledby="fix-first-heading">
-        <h3 id="fix-first-heading">What to fix first</h3>
+      <section className="report-section" aria-labelledby="fix-first-heading">
+        <h3 id="fix-first-heading" tabIndex={-1}>
+          What to fix first
+        </h3>
         <p className="problem">These fixes can&rsquo;t be shown: {error instanceof Error ? error.message : String(error)}</p>
       </section>
     );
   }
   return (
-    <section aria-labelledby="fix-first-heading">
-      <h3 id="fix-first-heading">What to fix first</h3>
+    <section className="report-section" aria-labelledby="fix-first-heading">
+      <h3 id="fix-first-heading" tabIndex={-1}>
+        What to fix first
+      </h3>
       {groups.length === 0 ? (
         <p>Nothing is in the failed lists, so there is nothing to fix first. Check Needs a human and Not tested below.</p>
       ) : (
         <>
-          <p>
-            Each line is one change that clears a group of failures. Probe lists them level A first, then AA, then AAA,
+          <p className="section-lead">
+            Each card is one change that clears a group of failures. Probe lists them level A first, then AA, then AAA,
             and within a level the change that clears most first.
           </p>
           <ol className="fix-groups">
             {groups.map((group) => (
-              <li key={group.id} className="fix-group" data-group-id={group.id}>
+              <li key={group.id} className="fix-group card" data-group-id={group.id}>
                 {group.kind === "contrast" ? <ContrastGroupItem group={group} /> : <AxeGroupItem group={group} />}
               </li>
             ))}
@@ -333,8 +371,8 @@ function FixFirst({ report }: { report: Report }) {
 function GroupMeta({ group }: { group: GroupView }) {
   return (
     <p className="fix-meta">
-      {groupClears(group) ? "Clears" : "Holds"} {plural(group.count, "failure", "failures")}. Level {group.level ?? "not given"}. WCAG{" "}
-      {group.criteria.map(criterionLabel).join(" and ")}.
+      {groupClears(group) ? "Clears" : "Holds"} {plural(group.count, "failure", "failures")}: {group.affected}. Level{" "}
+      {group.level ?? "not given"}. WCAG {group.criteria.map(criterionLabel).join(" and ")}.
     </p>
   );
 }
@@ -344,20 +382,31 @@ function ContrastGroupItem({ group }: { group: Extract<GroupView, { kind: "contr
     <>
       <h4>{group.headline}</h4>
       <GroupMeta group={group} />
-      <div className="swatch-row" data-role="now">
-        {group.now.map((s) => (
-          <Swatch key={s.ground} {...s} />
+      {/* One row per background: the text as it is now, then each fix on the same background. */}
+      <div className="swatch-compare">
+        {group.now.map((now, index) => (
+          <div key={now.ground} className="swatch-pair">
+            <span data-role="now">
+              <Swatch {...now} />
+            </span>
+            {group.fixes.map((fix) => {
+              const after = fix.swatches[index];
+              return after === undefined ? null : (
+                <span key={fix.level} className="swatch-after" data-role="fix" data-level={fix.level}>
+                  <span className="swatch-arrow" aria-hidden="true">
+                    →
+                  </span>
+                  <Swatch {...after} />
+                </span>
+              );
+            })}
+          </div>
         ))}
       </div>
       {group.fixes.map((fix) => (
         <div key={fix.level} className="group-fix" data-level={fix.level}>
-          <div className="swatch-row" data-role="fix">
-            {fix.swatches.map((s) => (
-              <Swatch key={s.ground} {...s} />
-            ))}
-          </div>
           <p>{fix.verified}</p>
-          <p>
+          <p className="css-line">
             <code>{fix.css}</code> <CopyButton text={fix.css} label="Copy CSS" context={`${fix.level} colour for ${group.ink}`} />
           </p>
         </div>
@@ -398,7 +447,7 @@ function Members({ group, noun, nouns }: { group: GroupView; noun: string; nouns
       <ul>
         {group.members.map((m, i) => (
           <li key={`${m.selector}-${i}`}>
-            {m.label} <code className="selector">{m.selector}</code>
+            {m.element} <code className="selector">{m.selector}</code>
           </li>
         ))}
       </ul>

@@ -3,6 +3,9 @@ import {
   barLength,
   barTotal,
   coverageBars,
+  DONUT_CIRCUMFERENCE,
+  DONUT_GAP,
+  donutArcs,
   failuresByLevel,
   failuresByPrinciple,
   measuredBars,
@@ -133,7 +136,8 @@ describe("topFixes", () => {
       ["contrast-9397ab-aaa", 8, "AAA"],
       ["contrast-9184d9-aaa", 3, "AAA"],
     ]);
-    expect(top.bars[0]!.label).toBe("Change text colour #9397ab to #abb0c4 (AAA)");
+    expect(top.bars[0]!.label).toBe("Lighten blue-grey text #9397ab to #abb0c4 (AAA)");
+    expect(top.bars[0]!.group.affected).toBe("“Work”, “About”, “Built by hand” and 5 more");
     // contrast-777777-aa (no one colour works on every background) and contrast-8a8fa5-aaa (the
     // shared colour failed verification) hold failures, but no one change clears them.
     expect(top.noSingleFix).toBe(2);
@@ -189,6 +193,37 @@ describe("barLength", () => {
     expect(barLength(0, 8)).toBe(0);
     expect(barLength(3, 0)).toBe(0);
     expect(barLength(9, 8)).toBe(1);
+  });
+});
+
+describe("donutArcs", () => {
+  const bars = (values: number[]) => values.map((value, i) => ({ key: `k${i}`, label: `L${i}`, value }));
+  const lengthOf = (dashArray: string) => Number(dashArray.split(" ")[0]);
+
+  it("draws each part as long as its share, from 12 o'clock, with a gap after each", () => {
+    const arcs = donutArcs(bars([7, 2, 1]));
+    expect(arcs.map((a) => a.key)).toEqual(["k0", "k1", "k2"]);
+    expect(arcs.map((a) => lengthOf(a.dashArray))).toEqual([70 - DONUT_GAP, 20 - DONUT_GAP, 10 - DONUT_GAP]);
+    // Each dash array goes once round the circle.
+    for (const arc of arcs) {
+      const [on, off] = arc.dashArray.split(" ").map(Number);
+      expect(on! + off!).toBeCloseTo(DONUT_CIRCUMFERENCE, 6);
+    }
+    expect(arcs.map((a) => Number(a.dashOffset))).toEqual([25, 25 - 70, 25 - 90]);
+  });
+
+  it("leaves out parts at 0 but keeps each part's pattern number, and draws a lone part as the whole ring", () => {
+    const arcs = donutArcs(bars([0, 0, 4]));
+    expect(arcs).toEqual([{ key: "k2", index: 2, dashArray: `${DONUT_CIRCUMFERENCE} 0`, dashOffset: "25" }]);
+    expect(donutArcs(bars([0, 0, 0]))).toEqual([]);
+  });
+
+  it("matches the measured counts of every fixture", () => {
+    for (const name of FIXTURE_NAMES) {
+      const measured = measuredBars(fixtureJson(name));
+      const drawn = donutArcs(measured);
+      expect(drawn.map((a) => a.key), name).toEqual(measured.filter((b) => b.value > 0).map((b) => b.key));
+    }
   });
 });
 

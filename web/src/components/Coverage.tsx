@@ -28,8 +28,10 @@ export function Coverage({ coverage, filters, onChange }: Props) {
   const filtered = filters.status !== null || filters.level !== null;
   const levels = coverage.levels.join(", ");
   return (
-    <section id="coverage" aria-labelledby="coverage-heading" className="coverage">
-      <h3 id="coverage-heading">Coverage: what automated checks reached</h3>
+    <section id="coverage" aria-labelledby="coverage-heading" className="coverage report-section">
+      <h3 id="coverage-heading" tabIndex={-1}>
+        Coverage: what automated checks reached
+      </h3>
       <p className="coverage-summary">{coverageSummaryText(summary)}</p>
       <p>
         Even where a criterion is checked, the note says what a person still needs to look at. A criterion with no

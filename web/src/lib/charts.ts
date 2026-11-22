@@ -2,7 +2,7 @@
 // work the same for a dropped-in report and the bundled examples; tested in
 // tests/unit/charts.test.ts. Counts only: never a percentage, a verdict or a grade (HANDOFF §10).
 import { coverageStatusLabel, type CriterionCoverage } from "./coverage";
-import { countsFor, groupClears, groupViews } from "./derive";
+import { countsFor, groupClears, groupViews, type GroupView } from "./derive";
 import { entriesFor, type Entry, type Level } from "./findings";
 import type { Report } from "./report";
 import { PRINCIPLE_NAMES } from "./words";
@@ -76,7 +76,7 @@ export function failuresByPrinciple(report: Report): Bar[] {
 
 export interface TopFixes {
   /** The fix groups that clear the most failures, most first; ties keep the engine's order. */
-  bars: (Bar & { level: string })[];
+  bars: (Bar & { level: string; group: GroupView })[];
   /** Groups that clear failures but are past the limit. */
   more: number;
   /** Contrast groups with no shared colour: they hold failures but no one change clears them. */
@@ -95,7 +95,7 @@ export function topFixes(report: Report, limit = 5): TopFixes {
   // Array.prototype.sort is stable, so equal counts stay in the engine's order.
   const sorted = [...clearing].sort((a, b) => b.count - a.count);
   return {
-    bars: sorted.slice(0, limit).map((g) => ({ key: g.id, label: g.headline, value: g.count, level: g.level ?? "not given" })),
+    bars: sorted.slice(0, limit).map((g) => ({ key: g.id, label: g.headline, value: g.count, level: g.level ?? "not given", group: g })),
     more: Math.max(0, sorted.length - limit),
     noSingleFix: views.length - clearing.length,
   };
@@ -127,6 +127,54 @@ export function coverageBars(coverage: Report["coverage"]): CoverageBars {
 /** The sum of the bars: what a stacked bar is out of. */
 export function barTotal(bars: readonly Bar[]): number {
   return bars.reduce((sum, b) => sum + b.value, 0);
+}
+
+/** One part of the donut: an arc of a circle drawn as a dashed stroke (SVG stroke-dasharray). */
+export interface DonutArc {
+  key: string;
+  /** The bar's place in the list: its pattern is pattern-<index + 1>. */
+  index: number;
+  /** stroke-dasharray: the arc's length, then the rest of the circle. */
+  dashArray: string;
+  /** stroke-dashoffset: where the arc starts, measured so the first starts at 12 o'clock. */
+  dashOffset: string;
+}
+
+/** The donut's circle: its circumference is 100 (r = 100 / 2π), so arc lengths are easy to read in tests. */
+export const DONUT_CIRCUMFERENCE = 100;
+/** A white gap between parts, in the same units, so neighbouring parts never touch. */
+export const DONUT_GAP = 1.2;
+
+/**
+ * The arcs of a donut of the bars: each as long as its share of the total, clockwise from the
+ * top, with a gap after each. Bars at 0 draw nothing; a lone bar draws the whole ring with no
+ * gap. Lengths only: the donut shows counts, written beside it, never a share as a number.
+ */
+export function donutArcs(bars: readonly Bar[]): DonutArc[] {
+  const total = barTotal(bars);
+  if (total <= 0) return [];
+  const shown = bars.filter((b) => b.value > 0).length;
+  const gap = shown > 1 ? DONUT_GAP : 0;
+  const arcs: DonutArc[] = [];
+  let start = 0;
+  bars.forEach((bar, index) => {
+    if (bar.value <= 0) return;
+    const length = barLength(bar.value, total) * DONUT_CIRCUMFERENCE;
+    const drawn = Math.max(0.5, length - gap);
+    arcs.push({
+      key: bar.key,
+      index,
+      dashArray: `${round(drawn)} ${round(DONUT_CIRCUMFERENCE - drawn)}`,
+      // SVG starts a circle's stroke at 3 o'clock; a quarter turn back starts it at 12.
+      dashOffset: `${round(DONUT_CIRCUMFERENCE / 4 - start)}`,
+    });
+    start += length;
+  });
+  return arcs;
+}
+
+function round(value: number): number {
+  return Math.round(value * 1000) / 1000;
 }
 
 /**

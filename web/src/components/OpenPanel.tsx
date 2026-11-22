@@ -10,9 +10,11 @@ interface Props {
   onFiles: (files: InputFile[]) => void;
   onExample: () => void;
   onError: (message: string) => void;
+  /** A report is already showing: a smaller panel, headed "Open another report". */
+  compact?: boolean;
 }
 
-export function OpenPanel({ onFiles, onExample, onError }: Props) {
+export function OpenPanel({ onFiles, onExample, onError, compact = false }: Props) {
   const [dragging, setDragging] = useState(false);
 
   async function read(list: File[]) {
@@ -40,15 +42,8 @@ export function OpenPanel({ onFiles, onExample, onError }: Props) {
     }
   }
 
-  return (
-    <section className="open-panel" aria-labelledby="open-heading">
-      <h2 id="open-heading">Open a report</h2>
-      <p>
-        Open a Probe report (<code>.json</code>) together with the screenshot it names (<code>.jpg</code>), a folder of
-        them, or the <code>.zip</code> the GitHub Action uploads. Add your <code>probe-decisions.json</code>, with the
-        reports or on its own, to see the decisions already made. Everything is read here in your browser: nothing is
-        uploaded.
-      </p>
+  const controls = (
+    <>
       <div
         className={dragging ? "drop-zone dragging" : "drop-zone"}
         onDragOver={(event) => {
@@ -93,6 +88,35 @@ export function OpenPanel({ onFiles, onExample, onError }: Props) {
           View an example report
         </button>
       </p>
+    </>
+  );
+
+  // With a report showing, the controls fold away so the report comes first; one click opens them.
+  return (
+    <section className={compact ? "open-panel card compact" : "open-panel card"} aria-labelledby="open-heading">
+      <h2 id="open-heading">{compact ? "Open another report" : "Open a report"}</h2>
+      {compact ? (
+        <>
+          <p>
+            Reports, a folder of them or the Action&rsquo;s <code>.zip</code>, and your <code>probe-decisions.json</code>.
+            Read here in your browser: nothing is uploaded.
+          </p>
+          <details className="open-more">
+            <summary>Choose files to open</summary>
+            {controls}
+          </details>
+        </>
+      ) : (
+        <>
+          <p>
+            Open a Probe report (<code>.json</code>) together with the screenshot it names (<code>.jpg</code>), a folder
+            of them, or the <code>.zip</code> the GitHub Action uploads. Add your <code>probe-decisions.json</code>, with
+            the reports or on its own, to see the decisions already made. Everything is read here in your browser:
+            nothing is uploaded.
+          </p>
+          {controls}
+        </>
+      )}
     </section>
   );
 }

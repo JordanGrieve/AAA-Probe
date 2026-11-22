@@ -4,7 +4,9 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { strToU8, zipSync } from "fflate";
-import { findingKey, type AnyFinding } from "../../src/lib/finding-key";
+import { SWATCH_CHIP, SWATCH_HEIGHT, SWATCH_WIDTH } from "../../src/components/Swatch";
+import { cropFor } from "../../src/lib/crop";
+import { findingAnchor, findingKey, type AnyFinding } from "../../src/lib/finding-key";
 import { fixtureBytes, fixtureJson } from "../fixtures";
 import { bannedWordsIn } from "../wording";
 
@@ -55,7 +57,7 @@ test.describe("viewer start page", () => {
   test("every control can be reached and used from the keyboard", async ({ page }) => {
     await page.goto("/view/");
     const reached: string[] = [];
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 8; i++) {
       await page.keyboard.press("Tab");
       reached.push(
         await page.evaluate(() => {
@@ -70,6 +72,7 @@ test.describe("viewer start page", () => {
       "a:Probe",
       "a:Open a report",
       "a:Example report",
+      "a:GitHub Action",
       "#open-files",
       "#open-folder",
       "button:View an example report",
@@ -87,25 +90,42 @@ test.describe("viewer start page", () => {
     await expect(page.locator("#report-heading")).toBeFocused();
     await expect(page.locator("#report-heading")).toHaveText("Report: Fix groups fixture");
 
-    // Then the print button, the links to each part of the report, each chart's table (and the
-    // coverage chart's link to the full table), and on to the first group's list of members,
-    // which opens with Enter, and its copy button.
+    // Then the header's buttons, the report's navigation (its parts with their counts, then
+    // where to go next), each chart's controls in card order, and on to the first group's list
+    // of members, which opens with Enter, and its copy button.
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Copy link" })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Print or save as PDF" })).toBeFocused();
     const nav = page.getByRole("navigation", { name: "In this report" });
-    for (const name of ["At a glance", "How the page was scanned", "What to fix first", "Findings", "Coverage"]) {
+    for (const name of [
+      "Overview",
+      "What to fix first 4",
+      "Failed 15",
+      "Needs a human 0",
+      "Not tested 0",
+      "Coverage",
+      "Scan another page",
+      "Open a report file",
+    ]) {
       await page.keyboard.press("Tab");
-      await expect(nav.getByRole("link", { name })).toBeFocused();
+      await expect(nav.getByRole("link", { name, exact: true })).toBeFocused();
     }
     const charts = page.locator("#at-a-glance");
-    for (const title of ["What was measured", "Failures by WCAG level", "Failures by WCAG principle", "Fixes that clear the most failures"]) {
+    const steps: [string, Locator][] = [
+      ["what each count", charts.locator("summary", { hasText: "What each count is made of" })],
+      ["measured table", charts.locator("summary", { hasText: "Table: What was measured" })],
+      ["levels table", charts.locator("summary", { hasText: "Table: Failures by WCAG level" })],
+      ["coverage link", charts.getByRole("link", { name: "The coverage table" })],
+      ["coverage table", charts.locator("summary", { hasText: "Table: Coverage of WCAG 2.2 criteria" })],
+      ["fix-first link", charts.getByRole("link", { name: "What to fix first" })],
+      ["fixes table", charts.locator("summary", { hasText: "Table: Fixes that clear the most failures" })],
+      ["principles table", charts.locator("summary", { hasText: "Table: Failures by WCAG principle" })],
+    ];
+    for (const [what, target] of steps) {
       await page.keyboard.press("Tab");
-      await expect(charts.locator("summary", { hasText: `Table: ${title}` })).toBeFocused();
+      await expect(target, what).toBeFocused();
     }
-    await page.keyboard.press("Tab");
-    await expect(charts.getByRole("link", { name: "The coverage table" })).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(charts.locator("summary", { hasText: "Table: Coverage of WCAG 2.2 criteria" })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(page.locator("details.members summary").first()).toBeFocused();
     await page.keyboard.press("Enter");
@@ -163,9 +183,9 @@ test.describe("example report", () => {
         await expect(item.locator("code").first()).toHaveText(`color: ${fix.colour};`);
       }
     }
-    await expect(items.nth(0).locator("h4")).toHaveText("Text in #777777: no single replacement colour");
+    await expect(items.nth(0).locator("h4")).toHaveText("Grey text #777777: no single replacement colour");
     await expect(items.nth(0).locator(".unavailable")).toHaveText(/^No shared AA or AAA colour\. No one colour works/);
-    await expect(items.nth(1).locator("h4")).toHaveText("Change text colour #9397ab to #abb0c4 (AAA)");
+    await expect(items.nth(1).locator("h4")).toHaveText("Lighten blue-grey text #9397ab to #abb0c4 (AAA)");
     await expect(items.nth(1)).toContainText("the lowest contrast was 7.04:1");
     await expect(items.nth(3).locator(".unavailable")).toContainText("No shared AAA colour. A shared colour was computed");
   });
@@ -176,12 +196,39 @@ test.describe("example report", () => {
     const now = group.locator('[data-role="now"] canvas').first();
     const fix = group.locator('[data-role="fix"] canvas').first();
     // The chip at the left is solid ink; the corner is the ground.
-    expect(await canvasPixel(now, 22, 24)).toBe("#9397ab");
+    const chip = { x: SWATCH_CHIP.x + SWATCH_CHIP.size / 2, y: SWATCH_CHIP.y + SWATCH_CHIP.size / 2 };
+    expect(await canvasPixel(now, chip.x, chip.y)).toBe("#9397ab");
     expect(await canvasPixel(now, 2, 2)).toBe("#151825");
-    expect(await canvasPixel(fix, 22, 24)).toBe("#abb0c4");
+    expect(await canvasPixel(fix, chip.x, chip.y)).toBe("#abb0c4");
     expect(await canvasPixel(fix, 2, 2)).toBe("#151825");
-    await expect(group.locator('[data-role="now"] .swatch-label').first()).toHaveText("Now: #9397ab on #151825: 6.10:1");
-    await expect(group.locator('[data-role="fix"] .swatch-label').first()).toHaveText("AAA fix: #abb0c4 on #151825");
+    // The colours in words beside the picture, with the exact values, and the ratio measured.
+    await expect(group.locator('[data-role="now"] .swatch-label').first()).toHaveText(
+      "Now: 6.10:1 Text blue-grey (#9397ab) on very dark blue-grey (#151825)",
+    );
+    await expect(group.locator('[data-role="fix"] .swatch-label').first()).toHaveText(
+      "AAA fix Text light blue-grey (#abb0c4) on very dark blue-grey (#151825)",
+    );
+  });
+
+  test("draws the page's own text in each sample, ink pixels and all, large enough to read", async ({ page }) => {
+    await page.goto("/example/");
+    const now = page.locator('[data-group-id="contrast-9397ab-aaa"] [data-role="now"] canvas').first();
+    const size = await now.boundingBox();
+    expect(size!.width).toBeGreaterThanOrEqual(SWATCH_WIDTH - 1);
+    expect(size!.height).toBeGreaterThanOrEqual(SWATCH_HEIGHT - 1);
+    // Right of the chip, where the text is drawn, some pixels are ink-coloured (anti-aliased text
+    // is a blend, so look for any pixel well away from the ground).
+    const inked = await now.evaluate((element, left) => {
+      const c = element as HTMLCanvasElement;
+      const scale = c.width / c.clientWidth;
+      const data = c.getContext("2d")!.getImageData(Math.floor(left * scale), 0, c.width - Math.floor(left * scale), c.height).data;
+      let count = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i]! > 0x60 && data[i + 2]! > 0x80) count++;
+      }
+      return count;
+    }, SWATCH_CHIP.x * 2 + SWATCH_CHIP.size);
+    expect(inked).toBeGreaterThan(50);
   });
 
   test("outlines a finding's box on the screenshot crop", async ({ page }) => {
@@ -199,12 +246,17 @@ test.describe("example report", () => {
       const outline = await item.getByTestId("crop-outline").boundingBox();
       expect(image).not.toBeNull();
       expect(outline).not.toBeNull();
-      // The whole screenshot is laid out scaled; the outline must sit on the box at that scale.
+      // The whole screenshot is laid out scaled; the outline must sit on the box at that scale,
+      // cut where the crop ends (lib/crop.ts: a box wider than the crop shows its start).
       const scale = image!.width / evidence!.width;
-      expect(outline!.x).toBeCloseTo(image!.x + box!.x * scale, 0);
-      expect(outline!.y).toBeCloseTo(image!.y + box!.y * scale, 0);
-      expect(outline!.width).toBeCloseTo(box!.width * scale, 0);
-      expect(outline!.height).toBeCloseTo(box!.height * scale, 0);
+      const expected = cropFor(box, evidence!)!.outline;
+      expect(expected.x).toBe(box!.x);
+      expect(expected.y).toBe(box!.y);
+      expect(expected.width).toBeLessThanOrEqual(box!.width);
+      expect(outline!.x).toBeCloseTo(image!.x + expected.x * scale, 0);
+      expect(outline!.y).toBeCloseTo(image!.y + expected.y * scale, 0);
+      expect(outline!.width).toBeCloseTo(expected.width * scale, 0);
+      expect(outline!.height).toBeCloseTo(expected.height * scale, 0);
       await expect(item.locator(".crop-image")).toHaveJSProperty("complete", true);
       expect(await item.locator(".crop-image").evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBe(evidence!.width);
     }
@@ -225,6 +277,54 @@ test.describe("example report", () => {
       await showPage(page, title);
       const width = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(width, title).toBeLessThanOrEqual(320);
+    }
+  });
+
+  test("has its own navigation with counts, which chooses a findings tab, and doesn't print", async ({ page }) => {
+    const audit = fixtureJson("audit");
+    await page.goto("/example/audit/");
+    const nav = page.getByRole("navigation", { name: "In this report" });
+    await expect(nav.getByRole("link")).toHaveText([
+      `Overview`,
+      `What to fix first${audit.fixGroups.length}`,
+      `Failed${audit.failed.length}`,
+      `Needs a human${audit.needsHuman.length}`,
+      `Not tested${audit.notTested.length}`,
+      "Coverage",
+      "Scan another page",
+      "Open a report file",
+    ]);
+    await nav.getByRole("link", { name: /^Needs a human/ }).click();
+    await expect(page).toHaveURL(/\/example\/audit\/\?tab=needs-human#findings-heading$/);
+    await expect(page.getByRole("tab", { name: /^Needs a human/ })).toHaveAttribute("aria-selected", "true");
+    await expect(nav.getByRole("link", { name: /^Needs a human/ })).toHaveAttribute("aria-current", "true");
+    await expect(page.locator("#findings-heading")).toBeInViewport();
+
+    // From an open finding, the navigation closes it and goes where it says.
+    await page.goto(`/example/audit/#${findingAnchor(audit.failed[0]!)}`);
+    await expect(page.locator("section.detail")).toBeVisible();
+    await nav.getByRole("link", { name: "Coverage" }).click();
+    await expect(page.locator("section.detail")).toHaveCount(0);
+    await expect(page.locator("#coverage-heading")).toBeFocused();
+
+    await page.emulateMedia({ media: "print" });
+    await expect(nav).toBeHidden();
+  });
+
+  test("puts its navigation above the report on a narrow window, and opens a finding there without sideways scrolling", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const audit = fixtureJson("audit");
+    await page.goto("/example/audit/");
+    const nav = await page.getByRole("navigation", { name: "In this report" }).boundingBox();
+    const glance = await page.locator("#glance-heading").boundingBox();
+    expect(nav!.width).toBeLessThanOrEqual(320);
+    expect(nav!.y + nav!.height).toBeLessThanOrEqual(glance!.y);
+    for (const target of [audit.failed[6]!, audit.needsHuman[0]!]) {
+      await page.goto(`/example/audit/#${findingAnchor(target)}`);
+      await expect(page.locator("section.detail")).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), target.selector).toBeLessThanOrEqual(320);
     }
   });
 

@@ -1,13 +1,16 @@
-// The overview's five charts: what was measured, failures by level and by WCAG principle, the
-// fixes that clear most, and coverage. Plain HTML and CSS, no chart library. Each chart has a
-// visible heading, its numbers printed beside the bars, and a table of the same numbers that
-// opens. Bars are told apart by their labels and patterns, never by colour alone. Counts only:
-// no verdict, no grade, no percentage (HANDOFF §10). The numbers come from lib/charts.ts.
+// The overview's five charts, as cards: what was measured (a donut of the three results with
+// their total), failures by level, coverage, the fixes that clear most, and failures by WCAG
+// principle. Plain SVG, HTML and CSS, no chart library. Each card has a visible heading, its
+// numbers printed beside the drawing, and a table of the same numbers that opens. Parts are
+// told apart by labels and patterns, never by colour alone. Counts only: no verdict, no grade,
+// no percentage (HANDOFF §10). The numbers come from lib/charts.ts.
 import type { ReactNode } from "react";
 import {
+  DONUT_CIRCUMFERENCE,
   barLength,
   barTotal,
   coverageBars,
+  donutArcs,
   failuresByLevel,
   failuresByPrinciple,
   measuredBars,
@@ -15,52 +18,118 @@ import {
   type Bar,
   type TopFixes,
 } from "@/lib/charts";
-import { countsFor, type Counts } from "@/lib/derive";
+import { countsFor, type Counts, type GroupView } from "@/lib/derive";
 import type { Report } from "@/lib/report";
 import { levelsWords, plural } from "@/lib/words";
+import { Swatch } from "./Swatch";
 
 export function Dashboard({ report }: { report: Report }) {
   const measured = measuredBars(report);
   const coverage = coverageBars(report.coverage);
   return (
     <section id="at-a-glance" className="dashboard" aria-labelledby="glance-heading">
-      <h3 id="glance-heading">At a glance</h3>
-      <p className="small">Counts of what this scan measured, drawn from the report. They are not a grade.</p>
+      <h3 id="glance-heading" tabIndex={-1}>
+        At a glance
+      </h3>
+      <p className="section-lead">Counts of what this scan measured, drawn from the report. They are not a grade.</p>
       <div className="charts">
         <Chart id="chart-measured" title="What was measured" table={{ head: ["Result", "Findings"], rows: rowsOf(measured) }}>
-          <StackedBar bars={measured} empty="Nothing was found to count on this page." />
+          <Donut bars={measured} />
           <p className="chart-note">
-            {plural(barTotal(measured), "finding", "findings")} in all. Needs a human and Not tested are as much a
-            part of the result as Failed.
+            Counts, not a grade. Needs a human and Not tested are as much a part of the result as Failed.
           </p>
           <MeasuredDetail counts={countsFor(report)} />
         </Chart>
 
         <LevelChart bars={failuresByLevel(report)} />
-        <PrincipleChart bars={failuresByPrinciple(report)} />
-        <FixesChart report={report} />
 
         <Chart
           id="chart-coverage"
           title="Coverage of WCAG 2.2 criteria"
           table={{ head: ["Status", "Criteria"], rows: rowsOf(coverage.bars) }}
         >
-          <StackedBar bars={coverage.bars} empty="The report lists no criteria." />
+          <BarList bars={coverage.bars} />
           <p className="chart-note">
-            {plural(barTotal(coverage.bars), "criterion", "criteria")} at {levelsWords(coverage.levels)}.
+            Of {plural(barTotal(coverage.bars), "criterion", "criteria")} at {levelsWords(coverage.levels)}.
             {coverage.obsolete > 0 ? ` ${plural(coverage.obsolete, "obsolete criterion is", "obsolete criteria are")} left out.` : ""}{" "}
-            Not checked means only a person can test it. <a href="#coverage">The coverage table</a> lists each one.
+            Not checked means only a person can test it. <a href="#coverage-heading">The coverage table</a> lists each one.
           </p>
         </Chart>
+
+        <FixesChart report={report} />
+        <PrincipleChart bars={failuresByPrinciple(report)} />
       </div>
     </section>
+  );
+}
+
+/**
+ * The three results as a ring, each part as long as its count's share, with the total in the
+ * middle. The ring is a picture (aria-hidden): the key beside it and the table carry the numbers.
+ */
+function Donut({ bars }: { bars: Bar[] }) {
+  const total = barTotal(bars);
+  const arcs = donutArcs(bars);
+  const radius = DONUT_CIRCUMFERENCE / (2 * Math.PI);
+  const size = radius * 2 + 10;
+  const centre = size / 2;
+  return (
+    <div className="donut-wrap">
+      <div className="donut-figure" data-testid="donut">
+        <svg className="donut" viewBox={`0 0 ${size} ${size}`} aria-hidden="true" focusable="false">
+          <defs>
+            <pattern id="donut-pattern-2" width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="2.4" height="2.4" className="donut-paper" />
+              <rect width="1.4" height="2.4" className="donut-ink-2" />
+            </pattern>
+            <pattern id="donut-pattern-3" width="2" height="2" patternUnits="userSpaceOnUse">
+              <rect width="2" height="2" className="donut-paper" />
+              <rect width="0.9" height="2" className="donut-ink-3" />
+            </pattern>
+          </defs>
+          <circle className="donut-track" cx={centre} cy={centre} r={radius} />
+          {arcs.map((arc) => (
+            <circle
+              key={arc.key}
+              className={`donut-arc donut-arc-${arc.index + 1}`}
+              data-key={arc.key}
+              cx={centre}
+              cy={centre}
+              r={radius}
+              strokeDasharray={arc.dashArray}
+              strokeDashoffset={arc.dashOffset}
+            />
+          ))}
+        </svg>
+        {/* The total in the ring's hole: HTML text on the card's white, laid over the picture (as SVG
+            text, Probe's own scan couldn't tell its background from the ring's). */}
+        <p className="donut-middle" aria-hidden="true">
+          <span className="donut-total">{total}</span>
+          <span className="donut-unit">{total === 1 ? "finding" : "findings"}</span>
+        </p>
+      </div>
+      <div className="donut-key">
+        <p className="donut-sum">
+          <span className="bar-value">{total}</span> {total === 1 ? "finding" : "findings"} in all
+        </p>
+        <ul className="chart-key">
+          {bars.map((bar, i) => (
+            <li key={bar.key} data-key={bar.key}>
+              <span className={`key-sample pattern-${i + 1}`} aria-hidden="true" />
+              <span className="key-label">{bar.label}</span> <span className="bar-value">{bar.value}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
   );
 }
 
 // What each result is made of: text the contrast check measured, and elements axe-core checked.
 function MeasuredDetail({ counts }: { counts: Counts }) {
   return (
-    <>
+    <details className="measured-more">
+      <summary>What each count is made of</summary>
       <ul className="measured-detail chart-note">
         <li>
           <strong>Failed:</strong> {plural(counts.failed.contrast, "piece of text", "pieces of text")} below the
@@ -83,7 +152,7 @@ function MeasuredDetail({ counts }: { counts: Counts }) {
           required but exempt, such as text in a disabled control.
         </p>
       ) : null}
-    </>
+    </details>
   );
 }
 
@@ -117,7 +186,7 @@ function FixesChart({ report }: { report: Report }) {
     top = topFixes(report);
   } catch (error) {
     return (
-      <Chart id="chart-fixes" title="Fixes that clear the most failures" table={null}>
+      <Chart id="chart-fixes" title="Fixes that clear the most failures" table={null} wide>
         <p className="problem">This chart can&rsquo;t be drawn: {error instanceof Error ? error.message : String(error)}</p>
       </Chart>
     );
@@ -133,6 +202,7 @@ function FixesChart({ report }: { report: Report }) {
     <Chart
       id="chart-fixes"
       title="Fixes that clear the most failures"
+      wide
       table={
         top.bars.length === 0
           ? null
@@ -142,13 +212,57 @@ function FixesChart({ report }: { report: Report }) {
       {top.bars.length === 0 ? (
         <p>No single change clears a group of failures on this page.</p>
       ) : (
-        <BarList bars={top.bars} />
+        <ol className="fix-cards">
+          {top.bars.map((bar) => (
+            <FixCard key={bar.key} bar={bar} largest={top.bars[0]?.value ?? 0} />
+          ))}
+        </ol>
       )}
       <p className="chart-note">
-        Most failures cleared first. What to fix first, below, lists every fix in Probe&rsquo;s order: level A first.
+        Most failures cleared first. <a href="#fix-first-heading">What to fix first</a> lists every fix in Probe&rsquo;s
+        order, level A first, with the CSS to copy.
         {notes.length > 0 ? ` ${notes.join(" ")}` : ""}
       </p>
     </Chart>
+  );
+}
+
+/** One fix as a card: before and after samples, the change, what it touches, and how many failures it clears. */
+function FixCard({ bar, largest }: { bar: TopFixes["bars"][number]; largest: number }) {
+  const group: GroupView = bar.group;
+  return (
+    <li className="fix-card bar-row" data-key={bar.key}>
+      <div className="fix-card-samples">
+        {group.kind === "contrast" && group.now[0] !== undefined && group.fixes[0]?.swatches[0] !== undefined ? (
+          <>
+            <Swatch {...group.now[0]} size="small" />
+            <span className="fix-card-arrow" aria-hidden="true">
+              →
+            </span>
+            <Swatch {...group.fixes[0].swatches[0]} size="small" />
+          </>
+        ) : (
+          <span className="fix-card-rule" aria-hidden="true">
+            {group.level ?? "?"}
+          </span>
+        )}
+      </div>
+      <div className="fix-card-text">
+        <p className="fix-card-title bar-label">{bar.label}</p>
+        <p className="fix-card-why">
+          {group.affected}
+          {group.kind === "contrast" ? " · verified in the page" : ` · axe-core rule ${group.rule}`} · level {bar.level}
+        </p>
+      </div>
+      <p className="fix-card-count">
+        <span className="bar-value">{bar.value}</span>
+        <span className="fix-card-unit">{bar.value === 1 ? "failure it clears" : "failures it clears"}</span>
+      </p>
+      {/* Kept for the bar's length, against the largest: a thin bar along the card's foot. */}
+      <span className="fix-card-bar" aria-hidden="true">
+        <span className="bar-fill" style={{ width: `${barLength(bar.value, largest) * 100}%` }} />
+      </span>
+    </li>
   );
 }
 
@@ -161,10 +275,22 @@ function rowsOf(bars: Bar[]): (string | number)[][] {
   return bars.map((b) => [b.label, b.value]);
 }
 
-/** One chart: its heading, the drawing, and the same numbers as a table a person can open. */
-function Chart({ id, title, table, children }: { id: string; title: string; table: Table | null; children: ReactNode }) {
+/** One chart card: its heading, the drawing, and the same numbers as a table a person can open. */
+function Chart({
+  id,
+  title,
+  table,
+  wide = false,
+  children,
+}: {
+  id: string;
+  title: string;
+  table: Table | null;
+  wide?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <section className="chart" aria-labelledby={`${id}-heading`} data-testid={id}>
+    <section className={wide ? "chart card chart-wide" : "chart card"} aria-labelledby={`${id}-heading`} data-testid={id}>
       <h4 id={`${id}-heading`}>{title}</h4>
       {children}
       {table !== null && (
@@ -215,40 +341,5 @@ function BarList({ bars }: { bars: Bar[] }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-/**
- * One bar split into parts, each as long as its share of the total. Each part has its own
- * pattern, repeated in the key beside its name and number, so colour is never the only cue.
- */
-function StackedBar({ bars, empty }: { bars: Bar[]; empty: string }) {
-  const total = barTotal(bars);
-  return (
-    <>
-      {total === 0 ? (
-        <p>{empty}</p>
-      ) : (
-        <div className="stacked-bar" aria-hidden="true">
-          {bars.map((bar, i) =>
-            bar.value > 0 ? (
-              <span
-                key={bar.key}
-                className={`stacked-part pattern-${i + 1}`}
-                style={{ width: `${barLength(bar.value, total) * 100}%` }}
-              />
-            ) : null,
-          )}
-        </div>
-      )}
-      <ul className="chart-key">
-        {bars.map((bar, i) => (
-          <li key={bar.key} data-key={bar.key}>
-            <span className={`key-sample pattern-${i + 1}`} aria-hidden="true" />
-            <span className="key-label">{bar.label}</span> <span className="bar-value">{bar.value}</span>
-          </li>
-        ))}
-      </ul>
-    </>
   );
 }

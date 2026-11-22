@@ -1,49 +1,109 @@
 "use client";
 
-// A sample of text in one colour on one background. Drawn on a canvas, so it is a picture of
-// the colours rather than page text: the "now" sample is low contrast on purpose, and as
-// real text it would be a contrast failure in the viewer itself. Its colours and ratio are
-// always written out in the label beside it, so the picture is never the only signal.
+// A sample of the page's own text in one colour on one background. Drawn on a canvas, so it is
+// a picture of the colours rather than page text: the "now" sample is low contrast on purpose,
+// and as real text it would be a contrast failure in the viewer itself. Its title, ratio and
+// colours are always written out beside it, so the picture is never the only signal.
 import { useEffect, useRef } from "react";
+import { colourWords } from "@/lib/words";
 
-export const SWATCH_WIDTH = 168;
-export const SWATCH_HEIGHT = 48;
+export const SWATCH_WIDTH = 248;
+export const SWATCH_HEIGHT = 72;
 /** The solid square of ink at the left: tests read its centre pixel. */
-export const SWATCH_CHIP = { x: 10, y: 12, size: 24 };
+export const SWATCH_CHIP = { x: 12, y: 20, size: 32 };
+/** The small form, for the dashboard's fix cards: the chip only, with "Aa". */
+export const SWATCH_SMALL = 40;
 
-export function Swatch({ ink, ground, label }: { ink: string; ground: string; label: string }) {
+/** Text is drawn at the page's own size, within these bounds, so a sample fits its box. */
+const MIN_FONT = 14;
+const MAX_FONT = 30;
+
+interface Props {
+  ink: string;
+  ground: string;
+  /** "Now" or "AAA fix". */
+  title: string;
+  /** The ratio measured in the page, as "6.10:1", or null. */
+  ratio: string | null;
+  /** The page's own text, drawn in the sample (cut to fit). */
+  text: string;
+  fontSizePx?: number;
+  fontWeight?: number;
+  /** "small": a 40px tile with "Aa", for the fix cards; the label is then only for screen readers. */
+  size?: "normal" | "small";
+}
+
+export function Swatch({ ink, ground, title, ratio, text, fontSizePx = 18, fontWeight = 400, size = "normal" }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const small = size === "small";
+  const width = small ? SWATCH_SMALL : SWATCH_WIDTH;
+  const height = small ? SWATCH_SMALL : SWATCH_HEIGHT;
 
   useEffect(() => {
     const element = canvas.current;
     const context = element?.getContext("2d");
     if (element == null || context == null) return;
     const scale = window.devicePixelRatio || 1;
-    element.width = Math.round(SWATCH_WIDTH * scale);
-    element.height = Math.round(SWATCH_HEIGHT * scale);
+    element.width = Math.round(width * scale);
+    element.height = Math.round(height * scale);
     context.setTransform(scale, 0, 0, scale, 0, 0);
     context.fillStyle = ground;
-    context.fillRect(0, 0, SWATCH_WIDTH, SWATCH_HEIGHT);
+    context.fillRect(0, 0, width, height);
     context.fillStyle = ink;
-    context.fillRect(SWATCH_CHIP.x, SWATCH_CHIP.y, SWATCH_CHIP.size, SWATCH_CHIP.size);
-    context.font = "18px system-ui, sans-serif";
     context.textBaseline = "middle";
-    context.fillText("Sample text", 44, SWATCH_HEIGHT / 2);
-  }, [ink, ground]);
+    const family = getComputedStyle(element).fontFamily || "system-ui, sans-serif";
+    if (small) {
+      context.font = `700 17px ${family}`;
+      context.textAlign = "center";
+      context.fillText("Aa", width / 2, height / 2 + 1);
+      return;
+    }
+    context.fillRect(SWATCH_CHIP.x, SWATCH_CHIP.y, SWATCH_CHIP.size, SWATCH_CHIP.size);
+    const px = Math.min(MAX_FONT, Math.max(MIN_FONT, fontSizePx));
+    context.font = `${fontWeight} ${px}px ${family}`;
+    const left = SWATCH_CHIP.x * 2 + SWATCH_CHIP.size;
+    context.fillText(fitText(context, text, width - left - 10), left, height / 2 + 1);
+  }, [ink, ground, text, fontSizePx, fontWeight, small, width, height]);
 
+  const description = `${title}${ratio === null ? "" : `, ${ratio}`}: text ${colourWords(ink)} on ${colourWords(ground)}`;
   return (
-    <span className="swatch">
+    <span className={small ? "swatch swatch-small" : "swatch"}>
       <canvas
         ref={canvas}
         className="swatch-canvas"
-        width={SWATCH_WIDTH}
-        height={SWATCH_HEIGHT}
+        width={width}
+        height={height}
         role="img"
-        aria-label={`Sample text in ${ink} on ${ground}`}
+        aria-label={small ? description : `Sample of the page's text in ${ink} on ${ground}`}
         data-ink={ink}
         data-ground={ground}
       />
-      <span className="swatch-label">{label}</span>
+      {!small && (
+        <span className="swatch-label">
+          <span className="swatch-title">
+            {title}
+            {ratio !== null && (
+              <>
+                : <span className="swatch-ratio">{ratio}</span>
+              </>
+            )}
+          </span>{" "}
+          <span className="swatch-colours">
+            Text {colourWords(ink)} on {colourWords(ground)}
+          </span>
+        </span>
+      )}
     </span>
   );
+}
+
+/** The text, cut with an ellipsis until it fits `max` pixels. */
+function fitText(context: CanvasRenderingContext2D, text: string, max: number): string {
+  const clean = text.replace(/\s+/g, " ").trim() || "Sample text";
+  if (context.measureText(clean).width <= max) return clean;
+  let cut = clean;
+  while (cut.length > 1 && context.measureText(`${cut}…`).width > max) {
+    cut = cut.slice(0, -1);
+  }
+  return `${cut.trimEnd()}…`;
 }
