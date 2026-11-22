@@ -12,6 +12,7 @@ import {
   rulesRanWords,
   type CriterionCoverage,
 } from "@/lib/coverage";
+import { barLength, barTotal, coverageBars } from "@/lib/charts";
 import type { Report } from "@/lib/report";
 import { COVERAGE_STATUSES, type CoverageFilters, type CoverageStatus } from "@/lib/url-state";
 import { levelLimitLabel, plural } from "@/lib/words";
@@ -27,11 +28,39 @@ export function Coverage({ coverage, filters, onChange }: Props) {
   const shown = coverage.criteria.filter((c) => coverageMatches(c, filters)).length;
   const filtered = filters.status !== null || filters.level !== null;
   const levels = coverage.levels.join(", ");
+  const bars = coverageBars(coverage);
+  const total = barTotal(bars.bars);
   return (
-    <section id="coverage" aria-labelledby="coverage-heading" className="coverage report-section">
-      <h3 id="coverage-heading" tabIndex={-1}>
+    <>
+      <h2 id="coverage-heading" tabIndex={-1}>
         Coverage: what automated checks reached
-      </h3>
+      </h2>
+      {/* Every criterion as one bar, drawn as the landing page draws it: checked solid, partly
+          checked striped, not checked empty, so the parts differ by fill as well as colour. A
+          picture of the counts written under it. */}
+      <div className="coverage-bar report-coverage-bar" aria-hidden="true" data-testid="coverage-bar">
+        {bars.bars.map((bar) =>
+          bar.value === 0 ? null : (
+            <span
+              key={bar.key}
+              className={`coverage-seg ${SEGMENTS[bar.key as CoverageStatus]}`}
+              data-key={bar.key}
+              style={{ width: `${barLength(bar.value, total) * 100}%` }}
+            />
+          ),
+        )}
+      </div>
+      <p className="coverage-counts" data-testid="coverage-counts">
+        {bars.bars.map((bar, index) => (
+          <span key={bar.key} className="coverage-count">
+            {index > 0 && " · "}
+            <span className={`coverage-key ${SEGMENTS[bar.key as CoverageStatus]}`} aria-hidden="true" />{" "}
+            <strong>{bar.value}</strong> {COUNT_WORDS[bar.key as keyof typeof COUNT_WORDS]}
+          </span>
+        ))}
+        {summary.obsolete.length > 0 &&
+          ` · ${summary.obsolete.join(" and ")} ${summary.obsolete.length === 1 ? "is" : "are"} obsolete`}
+      </p>
       <p className="coverage-summary">{coverageSummaryText(summary)}</p>
       <p>
         Even where a criterion is checked, the note says what a person still needs to look at. A criterion with no
@@ -49,8 +78,7 @@ export function Coverage({ coverage, filters, onChange }: Props) {
         ))}
       </dl>
 
-      <form className="filters screen-only" aria-labelledby="coverage-filters-heading" onSubmit={(event) => event.preventDefault()}>
-        <h4 id="coverage-filters-heading">Filter the criteria</h4>
+      <form className="filters screen-only" aria-label="Filter the criteria" onSubmit={(event) => event.preventDefault()}>
         <div className="filter-fields">
           <div className="field">
             <label htmlFor="coverage-status">Status</label>
@@ -112,9 +140,24 @@ export function Coverage({ coverage, filters, onChange }: Props) {
         </table>
       </div>
       {shown === 0 && <p className="screen-only">No criteria match the filters.</p>}
-    </section>
+    </>
   );
 }
+
+/** Each status's fill, shared with the landing page's bar (globals.css, "coverage-seg"). */
+const SEGMENTS: Record<CoverageStatus, string> = {
+  checked: "coverage-seg-checked",
+  "partly-checked": "coverage-seg-partly",
+  "not-checked": "coverage-seg-not",
+  obsolete: "coverage-seg-obsolete",
+};
+
+/** What each part of the bar counts, after its number. */
+const COUNT_WORDS = {
+  checked: "checked",
+  "partly-checked": "partly checked",
+  "not-checked": "only a person can test",
+} as const;
 
 function CriterionRow({ criterion: c, hidden }: { criterion: CriterionCoverage; hidden: boolean }) {
   const rules = rulesRanWords(c);
@@ -124,7 +167,12 @@ function CriterionRow({ criterion: c, hidden }: { criterion: CriterionCoverage; 
         {c.criterion} {c.name}
       </th>
       <td>{c.level}</td>
-      <td>{coverageStatusLabel(c.status)}</td>
+      <td>
+        <span className="status-cell">
+          <span className={`coverage-key ${SEGMENTS[c.status]}`} aria-hidden="true" />
+          {coverageStatusLabel(c.status)}
+        </span>
+      </td>
       <td>{c.note}</td>
       <td>
         {rules.length === 0 ? (

@@ -55,7 +55,7 @@ export function DecisionsPanel({ report }: { report: Report }) {
     <section className="card decisions-panel screen-only" aria-labelledby="decisions-heading">
       <h3 id="decisions-heading">Your decisions</h3>
       <p>
-        Record a decision on any failed or needs-a-human finding below, with a note saying why. Probe doesn&rsquo;t make
+        Record a decision on any failed or needs-a-human finding from its details (open it from the Failed or Needs a human tab), with a note saying why. Probe doesn&rsquo;t make
         these decisions or check them: they are yours. Download them as <code>{DECISIONS_FILE_NAME}</code> and commit
         it to your site&rsquo;s repository, so git records who decided what and when. The GitHub Action reads it: a
         failure marked false positive or not applicable no longer fails the job, and is still listed with your note.

@@ -136,7 +136,7 @@ function AuditView({ api, id, mode, onTryAgain }: { api: string; id: string; mod
   const url = state.kind === "progress" || state.kind === "done" || state.kind === "failed" ? state.audit.url : null;
 
   return (
-    <div className={state.kind === "done" ? "scan-page page page-wide" : "scan-page page page-narrow"}>
+    <div className={state.kind === "done" ? "scan-page scan-page-done" : "scan-page page page-narrow"}>
       {/* One wrapper in every state, so the live region below stays the same element and is
           never remounted: screen readers announce changes to a region they already know. */}
       <div className={state.kind === "done" ? "scan-result" : `card scan-card scan-card-${state.kind}`}>
@@ -352,26 +352,22 @@ function ScanReport({
   api: string;
 }) {
   const keep = useMemo((): [string, string][] => [["id", audit.id]], [audit.id]);
-  const { view, fragment, changeView } = useViewState(keep);
+  const { view, fragment, changeView, hrefFor } = useViewState(keep);
   // Decisions are kept per page; tell the store which page is on show.
   useEffect(() => {
     showPages(page.report === null ? [] : [page.report.target.requestedUrl]);
   }, [page]);
+  // The report's own header says it was scanned by the hosted scanner, and its title is the
+  // page's h1; Copy link gives this permalink.
   return (
-    <>
-      <h1 className="print-hidden scan-report-title">Scan report</h1>
-      <p className="print-hidden scan-report-intro">
-        Scanned by Probe&rsquo;s hosted scanner. <Link href={permalinkHref(audit.id)}>Link to this report</Link>.{" "}
-        <Link href="/">Scan another page</Link>.
-      </p>
-      <ReportView
-        page={page}
-        headingRef={headingRef}
-        view={view}
-        onViewChange={changeView}
-        fragment={fragment}
-        actions={<ScanAgain api={api} url={audit.url} />}
-      />
-    </>
+    <ReportView
+      page={page}
+      headingRef={headingRef}
+      view={view}
+      onViewChange={changeView}
+      hrefFor={hrefFor}
+      fragment={fragment}
+      actions={<ScanAgain api={api} url={audit.url} />}
+    />
   );
 }

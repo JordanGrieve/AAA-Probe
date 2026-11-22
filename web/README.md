@@ -156,16 +156,41 @@ refused with a message saying which, rather than shown wrong.
 
 For the chosen page:
 
-- **The report's frame:** a header (the report's title, its address, date, browser, window and
-  scheme, **Copy link** for the examples and hosted scans, **Print or save as PDF**, and **Scan
-  again** for a hosted scan), the report's notice, and its own navigation
-  (`components/ReportNav.tsx`): Overview, What to fix first, Failed, Needs a human and Not
-  tested with their counts (the three also choose that tab), Coverage, then Scan another page
-  and Open a report file. The link for the part of the report on screen is marked
-  (`aria-current="location"`, `lib/sections.ts`); in the findings, the open tab's. A sticky
-  sidebar from 64rem wide; above the report on narrower windows as tiles in even columns (one
-  at 320px), so nothing scrolls sideways. Not printed.
-- **At a glance:** the overview leads with five chart cards, drawn from the report alone
+- **The report's header band** (design D2, `components/ReportHeader.tsx`): a white band across
+  the window. A small line saying where the report came from ("Report · example", "Report ·
+  scanned by Probe's hosted scanner", "Report · opened from a file, in this browser";
+  `lib/overview.ts`), the page's title as the page's one `h1`, its address in a monospace box
+  (cut with an ellipsis when long; the whole address is still its text and is written out in
+  "How the page was scanned") with **Open ↗** only for `http` and `https` addresses, the scan's
+  details as pills (date, browser, window, colour scheme, Probe version), the buttons (**Copy
+  link** for the examples and hosted scans, **Print or save as PDF**, **Scan again** for a hosted
+  scan), and under a thin rule the report's notice as a bold line after an indigo "i" (an SVG,
+  so not part of the sentence). Beside them, the report's own screenshot in a plain browser
+  frame (three dots and the host), its top part (`object-fit: cover`); a report with no
+  screenshot has no frame and the text takes the width. On every tab but the overview, and with
+  a finding open, the band folds to one row: a small screenshot, the title, the address and the
+  buttons, with the notice still under them. Printing always gives the whole band.
+- **Tabs** (`components/ReportTabs.tsx`): Overview, What to fix first, Failed, Needs a human,
+  Not tested and Coverage, with counts as small pills. Links in a navigation landmark ("In this
+  report"), the one showing marked `aria-current="page"` (bolder, in the accent, with a bar
+  under it); each is a tab stop, works as any link (a new tab too), and a plain click shows the
+  view in place, keeping focus on the link. The tab is in the address (`?tab=`). Old links still
+  open what they showed: `?tab=failed` and the rest, findings filters with no tab (the Failed
+  list), coverage filters with no tab (Coverage), the old navigation's fragments
+  (`#coverage-heading`, `#fix-first-heading`, `#findings-heading`), and `#finding-…` (opens the
+  finding under its list's tab; exempt text under Failed). From 48rem wide and 25rem tall the
+  bar sticks under the site header (and to the top while the header is slid away); its height
+  is kept in `--tabs-now`, which the page's scroll padding adds to the header's, so focus and
+  linked headings are never left under it (2.4.11). Narrower, its links wrap in two columns and
+  it scrolls with the page, so nothing scrolls sideways at 320px. Not printed.
+- **Overview:** one plain sentence built from the counts ("Nothing Probe measured failed. 1
+  finding needs a person to judge, and 31 pieces of text weren't tested, each with a reason.",
+  or "Probe found 7 failures in what it measured. …"), a muted line of how many criteria only a
+  person can check ("And 60 of the 86 WCAG 2.2 criteria can only be checked by a person.", from
+  `report.coverage`), four count cards (Failed, Needs a human, Not tested, and Criteria for a
+  person with the heaviest edge, each with its pattern), your decisions' counts, the charts, how
+  the page was scanned, and the decisions panel.
+- **At a glance:** the overview's five chart cards, drawn from the report alone
   (`lib/charts.ts`, `components/Dashboard.tsx`): what was measured (Failed, Needs a human and
   Not tested as a donut with the total in the middle: counts only, never a share), failures by level (each failure once, at the lowest level it falls
   short of, as the level filter), failures by WCAG principle (each failure once, under the
@@ -176,43 +201,66 @@ For the chosen page:
   and coverage (checked, partly checked and not checked; obsolete left out). Plain SVG, HTML
   and CSS, no chart library: each has a heading, its numbers printed beside the drawing, a
   `<details>` with a real `<table>` of the same numbers (opened when printing), and a pattern as
-  well as a colour for each part of the donut. Marks are at least 3:1, text at least 7:1.
-- **Overview:** the URL, scan date, the report's notice, how the page was scanned (browser,
-  window, colour scheme and whether it took effect, what Probe waited for, settling, what it
-  couldn't look inside, axe-core version and rules run, the screenshot), and **What to fix first**: each fix group in the engine's
-  order, with before and after colour samples and the measured ratios for contrast, or axe-core's
-  rule, description and link for axe groups. Groups with no shared colour say why.
-- **Findings:** three tabs of equal weight, Failed, Needs a human and Not tested (WAI-ARIA tabs:
-  one tab stop, arrow keys, Home and End), with exempt text listed under them. Filters: WCAG
-  level (up to A, up to AA, or all), who usually fixes it (`about.owners`), rule and check
-  (contrast or axe-core). Each row has the plain-language problem, who it affects, the evidence,
-  the element in plain words (`lib/element.ts`: 'link “Read more”', 'paragraph “Work” in
-  footer', 'button with no text') with the selector and HTML behind **Show code**, and a crop
-  of the screenshot with the element outlined. Not tested is grouped by reason, each reason
-  explained once.
+  well as a colour for each part of the donut. Marks are at least 3:1, text at least 7:1. With
+  nothing failed, the level, principle and fixes cards say so ("No failures at any level",
+  "Nothing failed, so no fixes") beside a plain 0 in a ring: no tick, nothing that reads as a
+  result.
+- **How the page was scanned** (on the overview): the full address (and the one asked for, if
+  the browser was redirected), browser, window, colour scheme and whether it took effect, what
+  Probe waited for, settling, what it couldn't look inside, axe-core version and rules run, the
+  screenshot.
+- **What to fix first** (`components/FixFirst.tsx`): one card per fix group in the engine's
+  order: the text now and with the fix as small canvas samples, the change with its level, the
+  texts it touches and how many failures it clears, the CSS with **Copy CSS**, and links to its
+  findings (**See it**, or **See the N** listing each). The full samples, with their colours and
+  ratios written out, and the verification open under **Colours and ratios**. axe-core groups
+  give the rule's description and link; groups with no shared colour say why.
+- **Findings:** three tabs of equal weight, Failed, Needs a human and Not tested, with exempt
+  text listed under Failed. Filters: WCAG level (up to A, up to AA, or all), who usually fixes
+  it (`about.owners`), rule and check (contrast or axe-core), and how many show. Each finding is
+  one row and one link to its detail: a sample of its colours (a canvas picture, never page text
+  in a failing colour), its text and element kind ("Paragraph · text contrast"), what was
+  measured against what is required ("4.47:1", "needs 4.5:1 (1.4.3)"), its level, and an arrow.
+  The plain-language problem, who it affects, the evidence, the element in plain words
+  (`lib/element.ts`: 'link “Read more”', 'paragraph “Work” in footer', 'button with no text')
+  with the selector and HTML behind **Show code**, and a crop of the screenshot are in the
+  detail, and printed under each row. Not tested is grouped by reason, each reason explained
+  once.
 - **Colours** are written one way everywhere people read them (`colourWords` in
   `lib/words.ts`): a name and the exact value, "blue-grey (#9397ab)", and for see-through ink
   "white (#ffffff) at opacity 0.49, about half see-through" (opacity as CSS writes it, never a
   percentage). Markdown and headlines next to CSS keep the developer form (`colourCode`).
 - **Crops** show a small element enlarged (up to three times, `lib/crop.ts`), and a wide one
   whole, drawn smaller (its text and colours are written out above), so the outlined element
-  can be seen and none of it is cut off. Only a tall element shows its top part alone.
+  can be seen and none of it is cut off. Only a tall element shows its top part alone. A flat
+  crop is made at least a quarter of its width tall (up to 200px), so a line of text shows with a
+  band of the page around it. In an opened finding the crop sits in the wide column, right under
+  what's wrong; the samples stack below it (now, then each fix, words beside each).
 - **Colour samples** draw the finding's own text at its own size (up to 30px) in each pair of
   colours, the "now" sample and each verified fix side by side with their ratios.
-- **Finding detail:** opened from a row's Details link, or directly with
-  `#finding-<key>` (`lib/finding-key.ts`). Focus moves to its heading. Contrast: ink, ground,
+- **Finding detail:** opened from a row, or directly with `#finding-<key>`
+  (`lib/finding-key.ts`), under its list's tab, with **← Back to** that list (to the row's link).
+  Two columns from 64rem wide, one below: on the left the finding (its state and level, the
+  heading, what's wrong, the evidence with its now and fix samples, the facts, the fixes) and the
+  decision form; on the right where it is on the page (the crop) and how to share it. Focus
+  moves to its heading. Contrast: ink, ground,
   ratio, required ratios, the verified fixes with swatches and **Copy CSS**. Needs a human: why
   automation couldn't decide, worst and best ratios, what a person should look at. axe-core: its
   messages, the HTML as text, a link to its rule page. **Copy as GitHub issue** and **Copy as
   Markdown** (`lib/markdown.ts`, which escapes everything taken from the page). The component
   takes an `actions` prop, rendered after the evidence, for controls such as recording a decision.
-- **Coverage:** every WCAG 2.2 criterion at the audited levels from `report.coverage`, led by
-  "Automated checks looked at N of M WCAG 2.2 criteria at least in part. The other K need a
-  person." Filters by status and level.
-- **Print or save as PDF:** a print stylesheet lays the report out as a document: every tab's
-  findings in turn whatever is showing on screen, crops, the full coverage table, no controls,
-  link addresses printed, each sheet headed with the page's URL and footed with the scan date
-  and sheet number (CSS `@page` margin boxes, `lib/print.ts`).
+- **Coverage:** one bar of every criterion (checked solid, partly checked striped, not checked
+  empty: the landing page's segments) with the counts in words, then "Automated checks looked at
+  N of M WCAG 2.2 criteria at least in part. The other K need a person.", every WCAG 2.2
+  criterion at the audited levels from `report.coverage` in a table (each status with its fill
+  as well as its name), and filters by status and level.
+- **Print or save as PDF:** a print stylesheet lays the report out as a document: the whole
+  header band and the notice, then every tab's view in turn (the overview, what to fix first,
+  each findings list with every finding's evidence and crop, the full coverage table) whatever
+  is showing on screen, with no tabs, buttons or other controls, link addresses printed, each
+  sheet headed with the page's URL and footed with the scan date and sheet number (CSS `@page`
+  margin boxes, `lib/print.ts`). Every view is in the page all the time; the ones not chosen are
+  hidden on screen only.
 
 The tab, the filters and the open finding live in the address
 (`?tab=needs-human&level=AA&owner=design&rule=image-alt&probe=axe&cstatus=not-checked&clevel=A#finding-<key>`,
@@ -242,15 +290,18 @@ No score, no badge, no percentage, never "compliant" or "passes" (HANDOFF §10).
 src/app/            pages: / (landing), /view/, /example/, /example/<name>/, /scan/, /r/
 src/components/     ScanBox (the landing page's URL box), ScanPage (/scan/ and /r/: progress,
                     report, failure), useScanSubmit (starting a scan, and its problems),
-                    Dashboard (the overview's charts), ReportNav (the report's navigation),
+                    ReportView (a report: band, tabs, views), ReportHeader (the band),
+                    ReportTabs (the tab bar), Overview (sentence, counts, conditions),
+                    Dashboard (the overview's charts), FixFirst (what to fix first),
                     Ui (Card, Pill, PageHeader),
-                    Viewer (state), OpenPanel, ReportView (overview), Findings (tabs, filters),
+                    Viewer (state), OpenPanel, Findings (the three lists, filters),
                     FindingDetail, Coverage, Swatch, Crop, CopyButton, useAddress (the URL as state),
                     DecisionControl (one finding's decision), DecisionsPanel (counts, download)
 src/lib/            plain logic, unit tested: report (parse and version check), files (pairing
                     files into pages, zips), derive (counts, fix group display), crop, words
                     (all wording, colours in words), element (an element in plain words),
-                    finding-key, findings (list and filters), url-state, markdown, coverage, print,
+                    finding-key, findings (list and filters), url-state (tab and filters in the
+                    address), overview (the header's and overview's words), markdown, coverage, print,
                     charts (the numbers behind the charts), scan-api (the hosted scanner's API
                     client), scan-poll (polling an audit), links,
                     decisions (read, merge, write, apply), decision-store (shared state)
