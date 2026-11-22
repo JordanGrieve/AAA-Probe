@@ -128,7 +128,13 @@ test.describe("example report", () => {
     await expect(list.getByRole("button", { name: "Fix groups fixture" })).toHaveAttribute("aria-current", "true");
     const report = fixtureJson("fix-groups");
     await expect(page.locator(".notice")).toHaveText(report.notice);
-    await expect(page.locator(".count-card")).toHaveText([/^15\s*Failed/, /^0\s*Needs a human/, /^0\s*Not tested/]);
+    // The counts live in the "What was measured" chart, once; no second set of count cards.
+    await expect(page.locator(".count-card")).toHaveCount(0);
+    await expect(page.getByTestId("chart-measured").locator(".measured-detail li")).toHaveText([
+      /^Failed: 15 pieces of text below the contrast required, and 0 elements failing an axe-core rule\.$/,
+      /^Needs a human: 0 pieces of text whose contrast a person must judge, and 0 elements axe-core couldn.t decide\.$/,
+      /^Not tested: 0 pieces of text the contrast check skipped, each with a reason\.$/,
+    ]);
   });
 
   test("has a page per example, opening on that report", async ({ page }) => {

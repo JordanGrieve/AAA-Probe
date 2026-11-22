@@ -75,8 +75,7 @@ For the chosen page:
   well as a colour for each part of a stacked bar. Bars are at least 3:1, text at least 7:1.
 - **Overview:** the URL, scan date, the report's notice, how the page was scanned (browser,
   window, colour scheme and whether it took effect, what Probe waited for, settling, what it
-  couldn't look inside, axe-core version and rules run, the screenshot), three equal counts
-  (Failed, Needs a human, Not tested), and **What to fix first**: each fix group in the engine's
+  couldn't look inside, axe-core version and rules run, the screenshot), and **What to fix first**: each fix group in the engine's
   order, with before and after colour samples and the measured ratios for contrast, or axe-core's
   rule, description and link for axe groups. Groups with no shared colour say why.
 - **Findings:** three tabs of equal weight, Failed, Needs a human and Not tested (WAI-ARIA tabs:

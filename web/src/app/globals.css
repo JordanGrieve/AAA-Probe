@@ -455,36 +455,6 @@ input[type="file"]::file-selector-button {
   margin-top: 0.75rem;
 }
 
-/* Three counts of equal size and weight: Failed isn't the only verdict. */
-.counts {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: var(--space);
-}
-
-.count-card {
-  border: 2px solid var(--border);
-  border-radius: 4px;
-  padding: var(--space);
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.count-number {
-  font-size: 2.5rem;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.count-name {
-  font-size: 1.2rem;
-  font-weight: 700;
-}
-
-.count-detail,
 .small {
   color: var(--muted);
 }
@@ -864,6 +834,10 @@ select {
   font-size: 0.95rem;
 }
 
+.measured-detail {
+  padding-left: 1.25rem;
+}
+
 .bar-list,
 .chart-key {
   list-style: none;
@@ -1065,7 +1039,6 @@ select {
   .finding,
   .fix-group,
   .chart,
-  .count-card,
   .reason-group,
   .crop,
   .facts > div,

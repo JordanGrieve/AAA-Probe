@@ -3,6 +3,7 @@
 // checks against the fixtures.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { coverageBars, failuresByLevel, failuresByPrinciple, measuredBars, topFixes, type Bar } from "../../src/lib/charts";
+import { countsFor } from "../../src/lib/derive";
 import { fixtureJson } from "../fixtures";
 
 const CHARTS = [
@@ -70,6 +71,18 @@ test.describe("overview charts", () => {
       expect(await shown(chart(page, "chart-coverage"), ".chart-key li"), name).toEqual(
         expected(coverageBars(report.coverage).bars),
       );
+    }
+  });
+
+  test("say what each result is made of, text and elements", async ({ page }) => {
+    for (const name of ["fix-groups", "audit", "axe"] as const) {
+      const counts = countsFor(fixtureJson(name));
+      await page.goto(`/example/${name}/`);
+      const items = chart(page, "chart-measured").locator(".measured-detail li");
+      await expect(items, name).toHaveCount(3);
+      await expect(items.nth(0), name).toContainText(`${counts.failed.axe} element`);
+      await expect(items.nth(1), name).toContainText(`${counts.needsHuman.axe} element`);
+      await expect(items.nth(2), name).toContainText(`${counts.notTested.contrast} piece`);
     }
   });
 

@@ -15,6 +15,7 @@ import {
   type Bar,
   type TopFixes,
 } from "@/lib/charts";
+import { countsFor, type Counts } from "@/lib/derive";
 import type { Report } from "@/lib/report";
 import { levelsWords, plural } from "@/lib/words";
 
@@ -32,6 +33,7 @@ export function Dashboard({ report }: { report: Report }) {
             {plural(barTotal(measured), "finding", "findings")} in all. Needs a human and Not tested are as much a
             part of the result as Failed.
           </p>
+          <MeasuredDetail counts={countsFor(report)} />
         </Chart>
 
         <LevelChart bars={failuresByLevel(report)} />
@@ -52,6 +54,36 @@ export function Dashboard({ report }: { report: Report }) {
         </Chart>
       </div>
     </section>
+  );
+}
+
+// What each result is made of: text the contrast check measured, and elements axe-core checked.
+function MeasuredDetail({ counts }: { counts: Counts }) {
+  return (
+    <>
+      <ul className="measured-detail chart-note">
+        <li>
+          <strong>Failed:</strong> {plural(counts.failed.contrast, "piece of text", "pieces of text")} below the
+          contrast required, and {plural(counts.failed.axe, "element", "elements")} failing an axe-core rule.
+        </li>
+        <li>
+          <strong>Needs a human:</strong> {plural(counts.needsHuman.contrast, "piece of text", "pieces of text")} whose
+          contrast a person must judge, and {plural(counts.needsHuman.axe, "element", "elements")} axe-core
+          couldn&rsquo;t decide.
+        </li>
+        <li>
+          <strong>Not tested:</strong> {plural(counts.notTested.contrast, "piece of text", "pieces of text")} the
+          contrast check skipped, each with a reason.
+        </li>
+      </ul>
+      {counts.axeRan ? null : <p className="chart-note">axe-core didn&rsquo;t run, so its rules weren&rsquo;t checked at all.</p>}
+      {counts.exempt > 0 ? (
+        <p className="chart-note">
+          {plural(counts.exempt, "more piece of text was", "more pieces of text were")} measured below the contrast
+          required but exempt, such as text in a disabled control.
+        </p>
+      ) : null}
+    </>
   );
 }
 

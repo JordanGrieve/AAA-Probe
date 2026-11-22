@@ -123,7 +123,8 @@ A new `fixGroups` section in the report, computed by the engine, not the viewer.
 1. **Overview**
    - URL, date, the notice, and the conditions card (browser, viewport, scheme, what Probe waited
      for, what it couldn't look inside, the axe version).
-   - Three equal counts: Failed, Needs a human, Not tested.
+   - Three equal counts: Failed, Needs a human, Not tested. Since H1 these live in the
+     "What was measured" chart, with what each is made of, not in separate cards.
    - **What to fix first:** the fix groups, each one line, for example "Lighten grey `#9397ab` to
      `#abb0c4` (verified), which clears 15 failures: nav, footer, card captions". Swatches show
      before and after.

@@ -1,13 +1,13 @@
 "use client";
 
-// One page's report: the overview (what was scanned and how, the three counts, what to fix
+// One page's report: the overview (the charts, what was scanned and how, what to fix
 // first), the findings, the coverage table, and the finding detail when the address names one
 // (#finding-<key>). No verdict words (HANDOFF §10; tests/wording.ts lists them).
 //
 // While a finding is open, the rest of the report is hidden on screen only (screen-hidden), so
 // printing always gives the whole report and never the detail on its own.
 import { useEffect, useRef, type RefObject } from "react";
-import { countsFor, groupClears, groupViews, type Counts, type GroupView } from "@/lib/derive";
+import { groupClears, groupViews, type GroupView } from "@/lib/derive";
 import { findByAnchor } from "@/lib/findings";
 import { printMarginCss } from "@/lib/print";
 import type { Report } from "@/lib/report";
@@ -188,7 +188,6 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, fragment }
         </nav>
         <Dashboard report={report} />
         <Conditions report={report} />
-        <CountCards counts={countsFor(report)} />
         <DecisionCounts report={report} />
         <FixFirst report={report} />
         <DecisionsPanel report={report} />
@@ -293,44 +292,6 @@ function SettledText({ settled }: { settled: Report["conditions"]["settled"] }) 
     lines.push(`${plural(settled.endlessAnimationsPaused, "endless animation was", "endless animations were")} paused where it was.`);
   }
   return <>{lines.join(" ")}</>;
-}
-
-function CountCards({ counts }: { counts: Counts }) {
-  return (
-    <section aria-labelledby="counts-heading">
-      <h3 id="counts-heading">Counts</h3>
-      <ul className="counts">
-        <li className="count-card">
-          <span className="count-number">{counts.failed.total}</span> <span className="count-name">Failed</span>
-          <span className="count-detail">
-            {plural(counts.failed.contrast, "piece of text", "pieces of text")} below the contrast required, and{" "}
-            {plural(counts.failed.axe, "element", "elements")} failing an axe-core rule.
-          </span>
-        </li>
-        <li className="count-card">
-          <span className="count-number">{counts.needsHuman.total}</span>{" "}
-          <span className="count-name">Needs a human</span>
-          <span className="count-detail">
-            {plural(counts.needsHuman.contrast, "piece of text", "pieces of text")} whose contrast a person must judge,
-            and {plural(counts.needsHuman.axe, "element", "elements")} axe-core couldn&rsquo;t decide.
-          </span>
-        </li>
-        <li className="count-card">
-          <span className="count-number">{counts.notTested.total}</span> <span className="count-name">Not tested</span>
-          <span className="count-detail">
-            {plural(counts.notTested.contrast, "piece of text", "pieces of text")} the contrast check skipped, each with a
-            reason.{counts.axeRan ? "" : " axe-core didn't run, so its rules weren't checked at all."}
-          </span>
-        </li>
-      </ul>
-      <p className="small">
-        These are counts of what was found, not a grade.
-        {counts.exempt > 0
-          ? ` ${plural(counts.exempt, "more piece of text was", "more pieces of text were")} measured below the contrast required but exempt, such as text in a disabled control.`
-          : ""}
-      </p>
-    </section>
-  );
 }
 
 function FixFirst({ report }: { report: Report }) {
