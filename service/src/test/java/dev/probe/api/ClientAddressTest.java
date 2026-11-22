@@ -67,6 +67,24 @@ class ClientAddressTest {
         assertThat(new ClientAddress(1).of(request("10.1.2.3", "not-an-address"))).isEqualTo("unknown");
     }
 
+    /**
+     * The production setting (application-prod.properties), on a request as Cloud Run delivers
+     * it: Google's front end appends the address it saw to whatever X-Forwarded-For the visitor
+     * sent, and the API's peer is Google's own. A visitor who writes their own entries must
+     * still be counted by the address Google saw.
+     */
+    @Test
+    void theProductionSettingCountsTheAddressCloudRunSaw() throws java.io.IOException {
+        java.util.Properties prod = new java.util.Properties();
+        try (java.io.InputStream in = ClientAddressTest.class.getResourceAsStream("/application-prod.properties")) {
+            prod.load(in);
+        }
+        ClientAddress clients = new ClientAddress(Integer.parseInt(prod.getProperty("probe.api.trusted-proxy-hops")));
+
+        assertThat(clients.of(request("169.254.1.1", "203.0.113.5"))).isEqualTo("203.0.113.5");
+        assertThat(clients.of(request("169.254.1.1", "1.2.3.4, 5.6.7.8, 203.0.113.5"))).isEqualTo("203.0.113.5");
+    }
+
     @Test
     void aNegativeNumberOfProxiesIsAMistake() {
         assertThatThrownBy(() -> new ClientAddress(-1)).isInstanceOf(IllegalArgumentException.class);

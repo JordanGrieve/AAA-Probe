@@ -220,6 +220,69 @@ class BrowserRequestsTest {
         }
     }
 
+    /**
+     * Behind the egress proxy (S3), the driver's fetches go through it too, and a connection the
+     * proxy refuses fails the page as a blocked address. Smokescreen refuses with its own answer:
+     * 407 and an {@code X-Smokescreen-Error} header saying why. The stand-in proxy here refuses
+     * everything, so if the fetch went around it the page would load from {@link PageServer}.
+     */
+    @Test
+    void aPageTheEgressProxyRefusesFailsAsABlockedAddress() throws Exception {
+        try (RefusingProxy proxy = new RefusingProxy()) {
+            PageLoader proxied = new PageLoader(PageLoader.Limits.DEFAULT, List.of(),
+                    PageLoader.Browsing.of("http://127.0.0.1:" + proxy.port(), false));
+
+            assertThatThrownBy(() -> proxied.withPage(URI.create(PageServer.url("/pages/titled.html")), LIMIT, gate,
+                    stage -> { }, page -> page.title()))
+                    .isInstanceOfSatisfying(PageLoader.BlockedException.class, e -> {
+                        assertThat(e.refusal().blockedAddress()).isTrue();
+                        assertThat(e.getMessage()).contains("network proxy refused it: denied by the test proxy");
+                    });
+            assertThat(proxy.requests()).anySatisfy(line -> assertThat(line).contains("127.0.0.1:" + PageServer.port()));
+        }
+    }
+
+    /**
+     * A proxy that answers every request, CONNECT included, as Smokescreen answers one it refuses,
+     * and remembers each request line. Raw sockets, because Java's own HTTP server cannot read a
+     * CONNECT request.
+     */
+    private static final class RefusingProxy implements AutoCloseable {
+        private final java.net.ServerSocket server;
+        private final List<String> requests = new CopyOnWriteArrayList<>();
+
+        RefusingProxy() throws java.io.IOException {
+            server = new java.net.ServerSocket(0, 50, InetAddress.getLoopbackAddress());
+            Thread.ofVirtual().start(() -> {
+                while (!server.isClosed()) {
+                    try (java.net.Socket socket = server.accept()) {
+                        java.io.BufferedReader in = new java.io.BufferedReader(
+                                new java.io.InputStreamReader(socket.getInputStream(), StandardCharsets.US_ASCII));
+                        requests.add(in.readLine());
+                        socket.getOutputStream().write(("HTTP/1.1 407 Request Rejected by Proxy\r\n"
+                                + "X-Smokescreen-Error: denied by the test proxy\r\n"
+                                + "Content-Length: 0\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                    } catch (java.io.IOException e) {
+                        // Closed by the test, or the client went away: either way, next.
+                    }
+                }
+            });
+        }
+
+        int port() {
+            return server.getLocalPort();
+        }
+
+        List<String> requests() {
+            return List.copyOf(requests);
+        }
+
+        @Override
+        public void close() throws java.io.IOException {
+            server.close();
+        }
+    }
+
     private URI escape(String kind) {
         return URI.create(PageServer.url("/pages/escape.html?kind=" + kind + "&trap=" + encode(trap.origin())));
     }

@@ -110,9 +110,19 @@ class AuditController {
 
     record Failure(String code, String message) {}
 
+    /**
+     * An audit still queued this long after it was submitted may have no worker coming (starting
+     * one failed, or the worker was lost), so a poll asks the launcher again. The launcher starts
+     * one only if none is already starting (WorkerLaunches), so polls never start a storm.
+     */
+    static final Duration STILL_QUEUED = Duration.ofSeconds(30);
+
     @GetMapping("/v1/audits/{id}")
     AuditView get(@PathVariable String id) {
         AuditJobs.Audit audit = jobs.find(parseId(id)).orElseThrow(ApiErrors.NotFound::new);
+        if (audit.status().equals("queued") && audit.createdAt().isBefore(Instant.now().minus(STILL_QUEUED))) {
+            launcher.launch();
+        }
         return new AuditView(
                 audit.id(),
                 audit.url(),
