@@ -195,9 +195,10 @@ report's `schemaVersion` says which version of that shape it follows. Exit codes
 
 ## Report viewer
 
-`web/` is a static site that opens Probe's reports in the browser: a report and its
-screenshot, a folder of them, or the `.zip` the Action uploads. It shows the scan conditions,
-the three counts, what to fix first (with before and after colour samples) and every finding,
+`web/` is a static site: a landing page at `/`, and at `/view/` a viewer that opens Probe's
+reports in the browser: a report and its screenshot, a folder of them, or the `.zip` the
+Action uploads. Each report opens on five charts of what was measured, then the scan
+conditions, what to fix first (with before and after colour samples) and every finding,
 with the screenshot cropped around the element and outlined. There is also a bundled example
 (`/example/`). You can record a decision on each failed or needs-a-human finding and download
 them as `probe-decisions.json` for the Action (see [Decisions](#decisions)); open that file

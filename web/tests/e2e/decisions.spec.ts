@@ -46,7 +46,7 @@ async function recordDecision(detail: Locator, choice: RegExp, note: string) {
 }
 
 async function openWithDecisions(page: Page, decisions: unknown[]) {
-  await page.goto("/");
+  await page.goto("/view/");
   await page.getByLabel("Choose report files or a .zip").setInputFiles([
     { name: "audit.json", mimeType: "application/json", buffer: Buffer.from(fixtureBytes("audit.json")) },
     { name: "audit.jpg", mimeType: "image/jpeg", buffer: Buffer.from(fixtureBytes("audit.jpg")) },

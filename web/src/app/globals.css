@@ -168,6 +168,119 @@ code {
   color: var(--muted);
 }
 
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem var(--space);
+}
+
+.site-nav {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space);
+  margin: 0;
+  padding: 0;
+}
+
+/* Links in the header are at least 44px tall to tap (2.5.5). */
+.site-name a,
+.site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* The landing page (app/page.tsx). */
+.lead {
+  font-size: 1.25rem;
+  max-width: 48rem;
+}
+
+.hero {
+  border-bottom: 2px solid var(--border);
+  padding-bottom: var(--space);
+}
+
+.scan-box {
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  padding: var(--space);
+  max-width: 48rem;
+  margin-bottom: var(--space);
+}
+
+.scan-box label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.scan-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.scan-row input {
+  flex: 1 1 16rem;
+  min-width: 0;
+  min-height: 44px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  padding: 0.5rem;
+}
+
+/* Dark text on white is 17.4:1; white on --text is the same, for the main action. */
+.button-primary {
+  color: var(--bg);
+  background: var(--text);
+  border-color: var(--text);
+  font-weight: 700;
+}
+
+.button-primary:hover {
+  background: var(--muted);
+}
+
+/* Switched off until the hosted scan is live: dashed borders and the note say so, not colour. */
+.scan-row input:disabled,
+.button:disabled {
+  color: var(--text);
+  background: var(--panel);
+  border: 2px dashed var(--border);
+  cursor: not-allowed;
+}
+
+.scan-coming {
+  margin: 0.75rem 0 0;
+}
+
+.feature-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space);
+}
+
+.feature-list li {
+  border-top: 4px solid var(--border);
+}
+
+.feature-list h3 {
+  margin-top: 0.75rem;
+}
+
+.coverage-numbers li {
+  margin-bottom: 0.25rem;
+}
+
 /* Buttons and file inputs: dark text on white with a dark border, at least 44px tall (2.5.5). */
 .button,
 .page-list button,
@@ -342,36 +455,6 @@ input[type="file"]::file-selector-button {
   margin-top: 0.75rem;
 }
 
-/* Three counts of equal size and weight: Failed isn't the only verdict. */
-.counts {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: var(--space);
-}
-
-.count-card {
-  border: 2px solid var(--border);
-  border-radius: 4px;
-  padding: var(--space);
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.count-number {
-  font-size: 2.5rem;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.count-name {
-  font-size: 1.2rem;
-  font-weight: 700;
-}
-
-.count-detail,
 .small {
   color: var(--muted);
 }
@@ -718,6 +801,158 @@ select {
   }
 }
 
+/*
+ * The overview's charts (components/Dashboard.tsx). Bars are at least 3:1 against what is
+ * around them (1.4.11): --chart-1 is 10.4:1 on white and 9.3:1 on --panel, --chart-2 8.4:1
+ * and 7.5:1, --chart-3 11.2:1 and 10:1. Every number is text in --text beside the bar, never
+ * on it. The parts of a stacked bar have a pattern each as well as a colour, and a white gap.
+ */
+:root {
+  --chart-1: #00407a;
+  --chart-2: #7a3d00;
+  --chart-3: #3b3b3b;
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space);
+}
+
+.chart {
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  padding: 0 var(--space) var(--space);
+}
+
+.chart h4 {
+  margin-top: 0.75rem;
+}
+
+.chart-note {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.measured-detail {
+  padding-left: 1.25rem;
+}
+
+.bar-list,
+.chart-key {
+  list-style: none;
+  padding: 0;
+}
+
+/* The label above, then the bar with its number after it. */
+.bar-row {
+  display: grid;
+  grid-template-columns: 1fr minmax(2.5rem, auto);
+  gap: 0.125rem 0.75rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.bar-label {
+  grid-column: 1 / -1;
+}
+
+.bar-track {
+  display: block;
+  height: 1.25rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+
+.bar-fill {
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  background: var(--chart-1);
+}
+
+.bar-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stacked-bar {
+  display: flex;
+  gap: 3px;
+  height: 2rem;
+  margin-bottom: 0.75rem;
+}
+
+.stacked-part {
+  display: block;
+  min-width: 6px;
+}
+
+.chart-key li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.key-sample {
+  display: inline-block;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+/* Solid, diagonal stripes and vertical lines: told apart without colour. */
+.pattern-1 {
+  background: var(--chart-1);
+  border: 2px solid var(--chart-1);
+}
+
+.pattern-2 {
+  background: repeating-linear-gradient(45deg, var(--chart-2) 0 4px, var(--bg) 4px 7px);
+  border: 2px solid var(--chart-2);
+}
+
+.pattern-3 {
+  background: repeating-linear-gradient(90deg, var(--chart-3) 0 2px, var(--bg) 2px 6px);
+  border: 2px solid var(--chart-3);
+}
+
+.chart-data {
+  margin-top: 0.5rem;
+}
+
+.chart-data[open] summary {
+  margin-bottom: 0.5rem;
+}
+
+.data-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.data-table caption {
+  text-align: left;
+  font-weight: 700;
+  padding: 0.5rem 0;
+}
+
+.data-table th,
+.data-table td {
+  border: 1px solid var(--border);
+  padding: 0.5rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.data-table thead th {
+  background: var(--panel);
+}
+
+.data-table td:last-child {
+  font-variant-numeric: tabular-nums;
+}
+
 /* Nothing here animates; this keeps it that way for anything a browser might add. */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -779,7 +1014,11 @@ select {
   .notice,
   .chip,
   .crop,
-  .swatch-canvas {
+  .swatch-canvas,
+  .bar-track,
+  .bar-fill,
+  .stacked-part,
+  .key-sample {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
@@ -799,7 +1038,7 @@ select {
   /* Keep each finding, group, card and table row on one sheet where it fits. */
   .finding,
   .fix-group,
-  .count-card,
+  .chart,
   .reason-group,
   .crop,
   .facts > div,
