@@ -1,0 +1,51 @@
+// The site's footer: what Probe is, its links in two groups, the notice and the privacy promise.
+// The build these tests run on has no hosted scan, so there is no "Scan a page" link.
+import { expect, test } from "@playwright/test";
+
+test("says what Probe is, with its links in two groups, the notice and the privacy promise", async ({ page }) => {
+  await page.goto("/example/");
+  const footer = page.getByRole("contentinfo");
+  await expect(footer.locator(".footer-blurb")).toContainText("Measures a page against WCAG 2.2");
+  const nav = footer.getByRole("navigation", { name: "Footer" });
+  await expect(nav.getByRole("heading", { level: 2 })).toHaveText(["Use Probe", "About"]);
+  await expect(nav.getByRole("list", { name: "Use Probe" }).getByRole("link")).toHaveText(["Open a report", "Example report"]);
+  await expect(nav.getByRole("list", { name: "About" }).getByRole("link")).toHaveText([
+    "What Probe measures",
+    "What it can’t tell you",
+    "Questions",
+  ]);
+  await expect(footer.locator(".footer-notice")).toHaveText(
+    "An automated scan can't show a page is accessible. It shows what was measured.",
+  );
+  await expect(footer).toContainText("nothing you open is uploaded");
+  // Nothing points into the GitHub repository while it is private.
+  const hrefs = await footer.getByRole("link").evaluateAll((links) => links.map((a) => a.getAttribute("href") ?? ""));
+  expect(hrefs.filter((href) => href.includes("github.com"))).toEqual([]);
+});
+
+test("links to places that are there, each a target at least 44px tall", async ({ page }) => {
+  await page.goto("/");
+  const links = page.getByRole("navigation", { name: "Footer" }).getByRole("link");
+  for (const link of await links.all()) {
+    expect((await link.boundingBox())!.height, await link.innerText()).toBeGreaterThanOrEqual(44);
+    const href = (await link.getAttribute("href"))!;
+    const [path, fragment] = href.split("#");
+    if (fragment !== undefined) {
+      expect(path, href).toBe("/");
+      await expect(page.locator(`[id="${fragment}"]`), href).toHaveCount(1);
+    }
+  }
+  await links.filter({ hasText: "Questions" }).click();
+  await expect(page.locator("#faq-heading")).toBeInViewport();
+  await page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "Open a report" }).click();
+  await expect(page).toHaveURL(/\/view\/$/);
+});
+
+test("stacks its two parts on a narrow window without sideways scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/");
+  const about = (await page.locator(".footer-about").boundingBox())!;
+  const groups = (await page.locator(".footer-groups").boundingBox())!;
+  expect(groups.y).toBeGreaterThanOrEqual(about.y + about.height);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

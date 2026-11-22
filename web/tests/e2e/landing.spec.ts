@@ -4,7 +4,6 @@ import { expect, test } from "@playwright/test";
 import { coverageBars, failuresByLevel, measuredBars, topFixes } from "../../src/lib/charts";
 import { coverageSummary } from "../../src/lib/coverage";
 import { findingAnchor } from "../../src/lib/finding-key";
-import { ACTION_SNIPPET, GITHUB_ACTION_URL } from "../../src/lib/links";
 import { formatRatio } from "../../src/lib/words";
 import { fixtureJson } from "../fixtures";
 import { contrast } from "../contrast";
@@ -23,7 +22,6 @@ test.describe("landing page", () => {
     // The note is the box's description, so a screen reader hears why it is switched off.
     await expect(box).toHaveAccessibleDescription(/^The hosted scan is coming\./);
     await expect(form.getByRole("link", { name: "see an example report" })).toHaveAttribute("href", "/example/");
-    await expect(form.getByRole("link", { name: "the Probe GitHub Action" })).toHaveAttribute("href", GITHUB_ACTION_URL);
   });
 
   for (const path of ["/scan/?id=00000000-0000-4000-8000-000000000001", "/r/?id=00000000-0000-4000-8000-000000000001"]) {
@@ -34,7 +32,6 @@ test.describe("landing page", () => {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hosted scan");
       await expect(page.locator(".unavailable")).toContainText("The hosted scan isn’t available on this site yet");
       await expect(page.getByRole("link", { name: "See an example report" })).toHaveAttribute("href", "/example/");
-      await expect(page.getByRole("link", { name: "the Probe GitHub Action" })).toHaveAttribute("href", GITHUB_ACTION_URL);
       await expect(page.getByRole("link", { name: "open a report file" })).toHaveAttribute("href", "/view/");
       // Nothing is asked of any scanner.
       expect(requests.filter((url) => url.includes("/v1/audits"))).toEqual([]);
@@ -43,7 +40,7 @@ test.describe("landing page", () => {
 
   test("says what Probe measures, what it can't tell you, the ways to use it, and answers questions", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+    await expect(page.getByRole("main").getByRole("heading", { level: 2 })).toHaveText([
       "What Probe measures",
       "What it can’t tell you",
       "Ways to use it",
@@ -125,8 +122,7 @@ test.describe("landing page", () => {
   test("links to each way of using Probe, and they open", async ({ page }) => {
     await page.goto("/");
     const ways = page.getByRole("region", { name: "Ways to use it" });
-    await expect(ways.getByRole("link", { name: "Set up the Action" })).toHaveAttribute("href", GITHUB_ACTION_URL);
-    await expect(ways.locator(".snippet-code")).toHaveText(ACTION_SNIPPET);
+    await expect(ways.getByRole("heading", { level: 3 })).toHaveText(["Scan a page here", "Open a report file"]);
     await ways.getByRole("link", { name: "Open a report", exact: true }).click();
     await expect(page).toHaveURL(/\/view\/$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Probe report viewer");
@@ -136,16 +132,6 @@ test.describe("landing page", () => {
     await ways.getByRole("link", { name: "See an example report" }).click();
     await expect(page).toHaveURL(/\/example\/audit\/$/);
     await expect(page.locator("#report-heading")).toHaveText("Audit fixture");
-  });
-
-  test("copies the GitHub Action step", async ({ page, context }) => {
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.goto("/");
-    const ways = page.getByRole("region", { name: "Ways to use it" });
-    await ways.getByRole("button", { name: "Copy, the GitHub Action step" }).click();
-    await expect(ways.getByRole("status")).toHaveText("Copied.");
-    // The clipboard may hand line ends back as CRLF (Windows).
-    expect((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n")).toBe(ACTION_SNIPPET);
   });
 
   test("answers questions in place, the first open, each question a heading", async ({ page }) => {
@@ -174,7 +160,7 @@ test.describe("landing page", () => {
   test("can be used from the keyboard, skipping the switched-off box", async ({ page }) => {
     await page.goto("/");
     const reached: string[] = [];
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 6; i++) {
       await page.keyboard.press("Tab");
       reached.push(await page.evaluate(() => document.activeElement?.textContent?.trim() ?? "nothing"));
     }
@@ -183,9 +169,7 @@ test.describe("landing page", () => {
       "Probe",
       "Open a report",
       "Example report",
-      "GitHub Action",
       "see an example report",
-      "the Probe GitHub Action",
       // The preview card beside the box: its one link.
       "Open the example report",
     ]);
@@ -212,7 +196,7 @@ test.describe("landing page", () => {
     await expect(page.locator("#report-heading")).toHaveText(report.target.title);
   });
 
-  test("marks the header link for the page you are on, and names the GitHub link without its arrow", async ({ page }) => {
+  test("marks the header link for the page you are on", async ({ page }) => {
     const site = page.getByRole("navigation", { name: "Site" });
     await page.goto("/");
     await expect(site.locator("[aria-current]")).toHaveCount(0);
@@ -221,7 +205,6 @@ test.describe("landing page", () => {
     await expect(site.getByRole("link", { name: "Example report" })).toHaveAttribute("aria-current", "page");
     await page.goto("/view/");
     await expect(site.getByRole("link", { name: "Open a report" })).toHaveAttribute("aria-current", "page");
-    await expect(site.getByRole("link", { name: "GitHub Action", exact: true })).toHaveAttribute("href", GITHUB_ACTION_URL);
   });
 
   test("keeps every text at 7:1 and focus visible, on the page's own colours", async ({ page }) => {

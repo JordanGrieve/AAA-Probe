@@ -106,7 +106,7 @@ export function OpenPanel({ onFiles, onExample, onError, compact = false }: Prop
       {compact ? (
         <>
           <p>
-            Reports, a folder of them or the Action&rsquo;s <code>.zip</code>, and your <code>probe-decisions.json</code>.
+            Reports, a folder of them or a <code>.zip</code> of them, and your <code>probe-decisions.json</code>.
             Read here in your browser: nothing is uploaded.
           </p>
           <details className="open-more">
@@ -118,7 +118,7 @@ export function OpenPanel({ onFiles, onExample, onError, compact = false }: Prop
         <>
           <p>
             Open a Probe report (<code>.json</code>) together with the screenshot it names (<code>.jpg</code>), a folder
-            of them, or the <code>.zip</code> the GitHub Action uploads. Add your <code>probe-decisions.json</code>, with
+            of them, or a <code>.zip</code> of them. Add your <code>probe-decisions.json</code>, with
             the reports or on its own, to see the decisions already made. Everything is read here in your browser:
             nothing is uploaded.
           </p>

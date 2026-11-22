@@ -175,7 +175,7 @@ function DecisionLine({ status, state, now }: { status: DecisionStatus | null; s
   if (state === "needs-human") {
     lead = `Your decision: ${decisionWords(d.decision)}.`;
   } else if (status.used) {
-    lead = `Dismissed by your decision: ${decisionWords(d.decision)}. It stays listed here; the GitHub Action no longer fails the job on it.`;
+    lead = `Dismissed by your decision: ${decisionWords(d.decision)}. It stays listed here, with your note.`;
   } else {
     lead = `Your decision (${decisionWords(d.decision)}) changes nothing here: only false positive or not applicable dismiss a failure.`;
   }

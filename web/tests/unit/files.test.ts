@@ -65,7 +65,7 @@ describe("buildSet", () => {
     expect(set.pages).toEqual([]);
     expect(set.notes).toEqual([
       "Left out 1 file that no report names: holiday.jpg.",
-      "No Probe reports were found. Open the .json report (and its screenshot), a folder of them, or the Action's .zip.",
+      "No Probe reports were found. Open the .json report (and its screenshot), a folder of them, or a .zip of them.",
     ]);
   });
 });

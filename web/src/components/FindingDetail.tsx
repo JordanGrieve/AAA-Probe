@@ -129,7 +129,7 @@ export function FindingDetail({ entry, report, imageUrl, headingRef, actions, ba
               {item.kind === "contrast" && item.state === "failed" ? " and the verified fix" : ""}.
             </p>
             <p className="share-buttons">
-              <CopyButton text={githubIssue(item, context)} label="Copy as GitHub issue" context={subject} />
+              <CopyButton text={githubIssue(item, context)} label="Copy as issue" context={subject} />
               <CopyButton text={findingMarkdown(item, context)} label="Copy as Markdown" context={subject} />
             </p>
           </Card>

@@ -244,7 +244,7 @@ test.describe("finding detail", () => {
     }
   });
 
-  test("copies the finding as a GitHub issue and as Markdown", async ({ page, context }) => {
+  test("copies the finding as an issue and as Markdown", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     const report = fixtureJson("audit");
     const entry = entriesFor(report).find((e) => e.state === "failed")!;
@@ -252,7 +252,7 @@ test.describe("finding detail", () => {
     await page.goto(`/example/audit/#${entry.anchor}`);
     const detail = page.locator("section.detail");
 
-    await detail.getByRole("button", { name: /^Copy as GitHub issue/ }).click();
+    await detail.getByRole("button", { name: /^Copy as issue/ }).click();
     await expect(detail.locator(".share-buttons .copy-status").first()).toHaveText("Copied.");
     expect(await clipboard(page)).toBe(githubIssue(entry.item, page_));
 

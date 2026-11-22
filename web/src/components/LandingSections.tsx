@@ -7,11 +7,10 @@ import Link from "next/link";
 import { coverageBars, measuredBars } from "@/lib/charts";
 import { coverageSummary } from "@/lib/coverage";
 import { findingAnchor } from "@/lib/finding-key";
-import { ACTION_SNIPPET, GITHUB_ACTION_URL, VIEWER_PATH } from "@/lib/links";
+import { VIEWER_PATH } from "@/lib/links";
 import type { ContrastFinding, Report } from "@/lib/report";
 import { formatRatio, levelsWords } from "@/lib/words";
 import { ColourValue } from "./Bits";
-import { CopyButton } from "./CopyButton";
 import { Crop } from "./Crop";
 import { Donut } from "./Dashboard";
 import { ScanBox } from "./ScanBox";
@@ -290,31 +289,12 @@ export function WaysSection({ api, exampleHref }: { api: string | null; exampleH
           </li>
           <li className="way card">
             <span className="way-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="6" cy="5" r="2" /><circle cx="6" cy="19" r="2" /><circle cx="18" cy="7" r="2" /><path d="M6 7v10M18 9c0 5-7 4-11 8" /></svg>
-            </span>
-            <h3>In GitHub, with the Action</h3>
-            <div className="snippet">
-              <pre className="snippet-code">
-                <code>{ACTION_SNIPPET}</code>
-              </pre>
-              <CopyButton text={ACTION_SNIPPET} label="Copy" context="the GitHub Action step" />
-            </div>
-            <p className="way-useful">
-              <strong>Useful for</strong> checking every pull request before it merges, on pages that aren&rsquo;t
-              public yet.
-            </p>
-            <a className="button way-button" href={GITHUB_ACTION_URL}>
-              Set up the Action
-            </a>
-          </li>
-          <li className="way card">
-            <span className="way-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4M9 12h6M9 16h6" /></svg>
             </span>
             <h3>Open a report file</h3>
             <p>
-              Open a report, a folder of them, or the Action&rsquo;s <code>.zip</code>. It stays in your browser: nothing
-              is uploaded.
+              Open a report, a folder of them, or a <code>.zip</code> of them. It stays in your browser: nothing is
+              uploaded.
             </p>
             <p className="way-useful">
               <strong>Useful for</strong> reading what your CI found, and recording your decisions about it.
@@ -367,7 +347,7 @@ export function FaqSection({ report }: { report: Report }) {
       a: (
         <>
           Yes, with no sign-up. Each address can start 10 scans every 10 minutes, so the scanner stays available for
-          everyone. The GitHub Action and the report viewer are free too.
+          everyone. The report viewer is free too.
         </>
       ),
     },
