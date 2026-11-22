@@ -11,16 +11,22 @@ import { useRef } from "react";
 import { EXAMPLE_PATH, GITHUB_ACTION_URL } from "@/lib/links";
 import { ScanProblemText, isAddressProblem, useScanSubmit } from "./useScanSubmit";
 
-export function ScanBox({ api }: { api: string | null }) {
+/**
+ * `id` prefixes the box's ids, so the page can have a second box (the landing page's closing
+ * band) without two elements sharing an id. The first box keeps "scan": the header's "Scan a
+ * page" link goes to #scan-url. `name` is the form's name, so two boxes aren't two forms with
+ * the same name.
+ */
+export function ScanBox({ api, id = "scan", name = "Scan a page" }: { api: string | null; id?: string; name?: string }) {
   if (api === null) {
     return (
-      <form className="scan-box scan-box-off" aria-label="Scan a page" onSubmit={(event) => event.preventDefault()}>
-        <label htmlFor="scan-url" className="scan-label">
+      <form className="scan-box scan-box-off" aria-label={name} onSubmit={(event) => event.preventDefault()}>
+        <label htmlFor={`${id}-url`} className="scan-label">
           Address of the page to scan
         </label>
         <div className="scan-row">
           <input
-            id="scan-url"
+            id={`${id}-url`}
             name="url"
             type="url"
             inputMode="url"
@@ -28,23 +34,23 @@ export function ScanBox({ api }: { api: string | null }) {
             spellCheck={false}
             placeholder="https://"
             disabled
-            aria-describedby="scan-coming"
+            aria-describedby={`${id}-coming`}
           />
           <button type="submit" className="button button-primary button-large" disabled>
             Scan
           </button>
         </div>
-        <p id="scan-coming" className="scan-coming">
+        <p id={`${id}-coming`} className="scan-coming">
           The hosted scan is coming. Until then, <Link href={EXAMPLE_PATH}>see an example report</Link>, or scan your own
           pages in GitHub with <a href={GITHUB_ACTION_URL}>the Probe GitHub Action</a>.
         </p>
       </form>
     );
   }
-  return <LiveScanBox api={api} />;
+  return <LiveScanBox api={api} id={id} name={name} />;
 }
 
-function LiveScanBox({ api }: { api: string }) {
+function LiveScanBox({ api, id, name }: { api: string; id: string; name: string }) {
   const { start, problem, busy, answers } = useScanSubmit(api);
   const input = useRef<HTMLInputElement>(null);
   const addressProblem = isAddressProblem(problem);
@@ -61,14 +67,14 @@ function LiveScanBox({ api }: { api: string }) {
   return (
     // noValidate: the browser's own bubble for type="url" vanishes and can't be styled; the
     // scanner checks the address and the answer stays on the page.
-    <form className="scan-box" aria-label="Scan a page" noValidate onSubmit={submit}>
-      <label htmlFor="scan-url" className="scan-label">
+    <form className="scan-box" aria-label={name} noValidate onSubmit={submit}>
+      <label htmlFor={`${id}-url`} className="scan-label">
         Address of the page to scan
       </label>
       <div className={addressProblem ? "scan-row scan-row-invalid" : "scan-row"}>
         <input
           ref={input}
-          id="scan-url"
+          id={`${id}-url`}
           name="url"
           type="url"
           inputMode="url"
@@ -76,20 +82,20 @@ function LiveScanBox({ api }: { api: string }) {
           spellCheck={false}
           placeholder="https://"
           aria-invalid={addressProblem ? true : undefined}
-          aria-describedby={problem === null ? "scan-hint" : "scan-problem scan-hint"}
+          aria-describedby={problem === null ? `${id}-hint` : `${id}-problem ${id}-hint`}
         />
         <button type="submit" className="button button-primary button-large" aria-disabled={busy ? true : undefined}>
           {busy ? "Starting the scan…" : "Scan"}
         </button>
       </div>
-      <div role="alert" id="scan-problem" className={problem === null ? undefined : "scan-problem"}>
+      <div role="alert" id={`${id}-problem`} className={problem === null ? undefined : "scan-problem"}>
         {problem !== null && (
           <p key={answers}>
             <ScanProblemText problem={problem} />
           </p>
         )}
       </div>
-      <p id="scan-hint" className="scan-hint">
+      <p id={`${id}-hint`} className="scan-hint">
         Free. No sign-up. About 30 seconds. Only the address you type is sent. The page must be public, and the report
         opens here when it&rsquo;s done.
       </p>

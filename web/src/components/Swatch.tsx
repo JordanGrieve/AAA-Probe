@@ -13,6 +13,8 @@ export const SWATCH_HEIGHT = 72;
 export const SWATCH_CHIP = { x: 12, y: 20, size: 32 };
 /** The small form, for the dashboard's fix cards: the chip only, with "Aa". */
 export const SWATCH_SMALL = 40;
+/** The tile form, for the landing page: a larger "Aa", with the label written under it. */
+export const SWATCH_TILE = 88;
 
 /** Text is drawn at the page's own size, within these bounds, so a sample fits its box. */
 const MIN_FONT = 14;
@@ -29,15 +31,19 @@ interface Props {
   text: string;
   fontSizePx?: number;
   fontWeight?: number;
-  /** "small": a 40px tile with "Aa", for the fix cards; the label is then only for screen readers. */
-  size?: "normal" | "small";
+  /**
+   * "small": a 40px tile with "Aa", for the fix cards; the label is then only for screen readers.
+   * "tile": a larger "Aa" tile with the label under it, for the landing page.
+   */
+  size?: "normal" | "small" | "tile";
 }
 
 export function Swatch({ ink, ground, title, ratio, text, fontSizePx = 18, fontWeight = 400, size = "normal" }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const small = size === "small";
-  const width = small ? SWATCH_SMALL : SWATCH_WIDTH;
-  const height = small ? SWATCH_SMALL : SWATCH_HEIGHT;
+  const tile = size === "tile";
+  const width = small ? SWATCH_SMALL : tile ? SWATCH_TILE : SWATCH_WIDTH;
+  const height = small ? SWATCH_SMALL : tile ? SWATCH_TILE : SWATCH_HEIGHT;
 
   useEffect(() => {
     const element = canvas.current;
@@ -52,8 +58,8 @@ export function Swatch({ ink, ground, title, ratio, text, fontSizePx = 18, fontW
     context.fillStyle = ink;
     context.textBaseline = "middle";
     const family = getComputedStyle(element).fontFamily || "system-ui, sans-serif";
-    if (small) {
-      context.font = `700 17px ${family}`;
+    if (small || tile) {
+      context.font = `700 ${tile ? 34 : 17}px ${family}`;
       context.textAlign = "center";
       context.fillText("Aa", width / 2, height / 2 + 1);
       return;
@@ -63,11 +69,11 @@ export function Swatch({ ink, ground, title, ratio, text, fontSizePx = 18, fontW
     context.font = `${fontWeight} ${px}px ${family}`;
     const left = SWATCH_CHIP.x * 2 + SWATCH_CHIP.size;
     context.fillText(fitText(context, text, width - left - 10), left, height / 2 + 1);
-  }, [ink, ground, text, fontSizePx, fontWeight, small, width, height]);
+  }, [ink, ground, text, fontSizePx, fontWeight, small, tile, width, height]);
 
   const description = `${title}${ratio === null ? "" : `, ${ratio}`}: text ${colourWords(ink)} on ${colourWords(ground)}`;
   return (
-    <span className={small ? "swatch swatch-small" : "swatch"}>
+    <span className={small ? "swatch swatch-small" : tile ? "swatch swatch-tile" : "swatch"}>
       <canvas
         ref={canvas}
         className="swatch-canvas"

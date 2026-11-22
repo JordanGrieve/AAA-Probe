@@ -1046,7 +1046,7 @@ a.site-nav-link:visited {
 }
 
 .band {
-  padding: var(--space-9) 0 var(--space-7);
+  padding: var(--space-9) 0;
 }
 
 .band-white {
@@ -1056,55 +1056,543 @@ a.site-nav-link:visited {
 }
 
 .band h2 {
-  font-size: var(--text-2xl);
-  margin: 0 0 var(--space-2);
+  font-size: clamp(1.75rem, 1.4rem + 1vw, 2.125rem);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  margin: 0 0 var(--space-3);
 }
 
 .band .section-lead {
-  margin-bottom: var(--space-6);
-}
-
-.feature-list {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  gap: var(--space-5);
-}
-
-.feature h3 {
-  margin: 0 0 var(--space-2);
-}
-
-.feature p {
+  max-width: 44rem;
+  margin: 0;
+  font-size: var(--text-lg);
   color: var(--color-muted);
 }
 
-.feature-num {
+.section-head {
+  margin-bottom: var(--space-8);
+}
+
+/* What Probe measures: one row per point, its words beside a real picture from the example
+   report, the pictures alternating sides. */
+.measure-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-9);
+}
+
+.measure-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: center;
+}
+
+.measure-row:nth-child(even) .measure-visual {
+  order: -1;
+}
+
+.measure-text h3 {
+  font-size: var(--text-xl);
+  margin: 0 0 var(--space-2);
+}
+
+.measure-text p {
+  max-width: 34rem;
+  color: var(--color-muted);
+  margin: 0 0 var(--space-3);
+}
+
+.measure-num {
   display: inline-grid;
   place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  margin-bottom: var(--space-3);
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-bottom: var(--space-4);
   border-radius: var(--radius-md);
   background: var(--color-accent-soft);
   color: var(--color-accent);
   font-weight: var(--weight-heavy);
 }
 
+.more-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  font-weight: var(--weight-bold);
+}
+
+/* An arrow after it, drawn by CSS and left out of its name. */
+.more-link::after {
+  content: "\2192" / "";
+  margin-left: var(--space-1);
+}
+
+.measure-visual {
+  margin: 0;
+  min-width: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  padding: var(--space-6);
+}
+
+.measure-visual .crop {
+  margin: 0;
+}
+
+.measure-facts {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+}
+
+.measure-facts > div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.measure-facts dt {
+  font-weight: var(--weight-bold);
+}
+
+.measure-facts dd {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.measure-facts strong {
+  color: var(--color-text);
+}
+
+/* Now, then each fix: tiles in a row, with an arrow between them. */
+.measure-swatches {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-7);
+}
+
+.measure-swatches li {
+  position: relative;
+  width: 8.5rem;
+}
+
+.measure-swatches li + li::before {
+  content: "\2192" / "";
+  position: absolute;
+  left: calc(-1 * var(--space-7));
+  width: var(--space-7);
+  top: 2.75rem;
+  text-align: center;
+  color: var(--color-muted);
+}
+
+.swatch-tile .swatch-canvas {
+  width: 88px;
+  height: 88px;
+}
+
+.measure-verified {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  font-weight: var(--weight-bold);
+}
+
+.measure-verified::before {
+  content: "\2713" / "";
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-size: var(--text-sm);
+}
+
+.measure-visual .donut-wrap {
+  margin-bottom: var(--space-2);
+}
+
+.also-axe {
+  margin: var(--space-8) 0 0;
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  color: var(--color-muted);
+}
+
+.also-axe strong {
+  color: var(--color-text);
+}
+
+/* What it can't tell you: the words beside one bar of every criterion and the counts. */
+.limits {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: var(--space-8);
+  align-items: start;
+}
+
+.limits .notice {
+  margin: var(--space-5) 0;
+}
+
+.limits-visual {
+  background: var(--color-bg);
+  border-radius: var(--radius-xl);
+  padding: var(--space-7);
+}
+
+.limits-visual p {
+  margin: 0;
+}
+
+.limits-title {
+  font-weight: var(--weight-bold);
+}
+
+.limits-sub {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.coverage-bar {
+  display: flex;
+  height: 3rem;
+  margin-top: var(--space-4);
+  border: 1px solid var(--color-control);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+.coverage-seg {
+  display: block;
+  height: 100%;
+}
+
+/* Told apart by fill as well as colour: solid, stripes, empty. */
+.coverage-seg-checked {
+  background: var(--chart-1);
+}
+
+.coverage-seg-partly {
+  background: repeating-linear-gradient(45deg, var(--chart-1) 0 4px, var(--color-surface) 4px 8px);
+}
+
+.coverage-seg-not {
+  background: var(--color-surface);
+}
+
+.coverage-bar .coverage-seg-not {
+  border-left: 2px solid var(--color-control);
+}
+
+.limits-visual .coverage-scale {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
 .coverage-numbers {
   list-style: none;
   padding: 0;
+  margin: var(--space-6) 0 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-3);
 }
 
-.coverage-numbers .bar-value {
-  display: block;
+.coverage-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+}
+
+.coverage-stat .bar-value {
   text-align: left;
+  font-size: 2.5rem;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+/* The criteria only a person can test: the point of the section, so the biggest. */
+.coverage-stat-main {
+  border: 2px solid var(--color-text);
+}
+
+.coverage-stat-main .bar-value {
+  font-size: 3.25rem;
+}
+
+.coverage-stat-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  font-weight: var(--weight-bold);
+}
+
+.coverage-key {
+  flex: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 1px solid var(--color-control);
+  border-radius: 3px;
+}
+
+.coverage-stat-note {
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+
+/* Ways to use it: a card per way, each ending with its button. */
+.ways {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-5);
+}
+
+.way {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-6);
+  border-radius: var(--radius-xl);
+}
+
+.way h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.way p {
+  margin: 0 0 var(--space-4);
+  color: var(--color-muted);
+}
+
+.way-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.way-icon svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.way .way-useful {
+  margin-top: auto;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-line);
+  font-size: var(--text-sm);
+}
+
+.way-useful strong {
+  color: var(--color-text);
+}
+
+.way-button {
+  align-self: flex-start;
+}
+
+.snippet {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.snippet-code {
+  justify-self: stretch;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  overflow-x: auto;
+  background: var(--color-text);
+  color: #f3f4f6; /* 15.9:1 on --color-text */
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.snippet-code code {
+  background: none;
+  color: inherit;
+  padding: 0;
+  font-size: inherit;
+}
+
+/* Questions: each opens in place. */
+.faq {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: var(--space-8);
+  align-items: start;
+}
+
+.faq-list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.faq-item {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  padding: 0 var(--space-5);
+}
+
+/* The whole question is the control, so it drops the site's button look for disclosures. */
+.faq-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: 3.5rem;
+  margin: 0;
+  padding: var(--space-2) 0;
+  border: 0;
+  background: none;
+  font-size: var(--text-md);
+  text-align: left;
+  cursor: pointer;
+  list-style: none;
+}
+
+.faq-item summary:hover {
+  background: none;
+}
+
+.faq-item summary:hover h3 {
+  text-decoration: underline;
+}
+
+.faq-item summary::before {
+  content: none;
+}
+
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Plus when shut, minus when open: drawn by CSS and left out of the question's name. */
+.faq-item summary::after {
+  content: "+" / "";
+  flex: none;
+  color: var(--color-accent);
   font-size: var(--text-2xl);
-  font-weight: var(--weight-heavy);
+  line-height: 1;
+}
+
+.faq-item[open] summary::after {
+  content: "\2212" / "";
+}
+
+.faq-item summary h3 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.faq-item p {
+  margin: 0 0 var(--space-5);
+  color: var(--color-muted);
+}
+
+/* The closing band: the scan box again, on the accent, in a white panel of its own. */
+.final-band {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: var(--space-7);
+  align-items: center;
+  padding: var(--space-8);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  border-radius: var(--radius-xl);
+}
+
+.final-band h2 {
+  color: var(--color-accent-ink);
+}
+
+.final-band > div > p {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.final-band .scan-box {
+  padding: var(--space-5);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-radius: var(--radius-lg);
+}
+
+@media (max-width: 56rem) {
+  .measure-row,
+  .limits,
+  .faq,
+  .final-band {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+
+  .measure-row:nth-child(even) .measure-visual {
+    order: 0;
+  }
+
+  .measure-rows {
+    gap: var(--space-8);
+  }
+
+  .limits-visual,
+  .final-band {
+    padding: var(--space-5);
+  }
+}
+
+@media (max-width: 30rem) {
+  /* The tiles wrap here, so an arrow could start a line: their labels say the order. */
+  .measure-swatches li + li::before {
+    content: none;
+  }
+
+  .measure-visual {
+    padding: var(--space-4);
+  }
+
+  .measure-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
 }
 
 /* ---------- 6. Viewer and report ---------- */
@@ -1618,14 +2106,6 @@ a.side-link:visited {
 
 .donut-arc-1 {
   stroke: var(--chart-1);
-}
-
-.donut-arc-2 {
-  stroke: url(#donut-pattern-2);
-}
-
-.donut-arc-3 {
-  stroke: url(#donut-pattern-3);
 }
 
 .donut-paper {

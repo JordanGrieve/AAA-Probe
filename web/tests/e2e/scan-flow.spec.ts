@@ -48,10 +48,15 @@ function auditRequests(page: Page): string[] {
   return urls;
 }
 
+/** The scan box at the top of the landing page (there is a second one at the end of it). */
+function heroBox(page: Page) {
+  return page.getByRole("form", { name: "Scan a page" });
+}
+
 async function scan(page: Page, address: string) {
   await page.goto("/");
-  await page.getByLabel("Address of the page to scan").fill(address);
-  await page.getByRole("button", { name: "Scan" }).click();
+  await heroBox(page).getByLabel("Address of the page to scan").fill(address);
+  await heroBox(page).getByRole("button", { name: "Scan" }).click();
 }
 
 function idFrom(page: Page): string {
@@ -150,7 +155,7 @@ test.describe("scan flow", () => {
 
   test("shows a refused address next to the box, and puts focus back in it", async ({ page }) => {
     await scan(page, "https://invalid-url.test/");
-    const box = page.getByLabel("Address of the page to scan");
+    const box = heroBox(page).getByLabel("Address of the page to scan");
     const problem = page.locator("#scan-problem");
     await expect(problem).toHaveText("Couldn't find a site called invalid-url.test.");
     await expect(page).toHaveURL("/");
@@ -164,20 +169,42 @@ test.describe("scan flow", () => {
     await expect(box).toBeFocused();
 
     await box.fill("   ");
-    await page.getByRole("button", { name: "Scan" }).click();
+    await heroBox(page).getByRole("button", { name: "Scan" }).click();
     await expect(problem).toHaveText("Enter the address of the page to scan.");
     await expect(box).toBeFocused();
   });
 
+  test("scans from the box at the end of the landing page too, with its own message and ids", async ({ page }) => {
+    await page.goto("/");
+    const end = page.getByRole("form", { name: "Scan your page" });
+    const box = end.getByLabel("Address of the page to scan");
+    await box.fill("https://invalid-url.test/");
+    await end.getByRole("button", { name: "Scan" }).click();
+    await expect(page.locator("#scan-again-problem")).toHaveText("Couldn't find a site called invalid-url.test.");
+    await expect(box).toBeFocused();
+    await expect(box).toHaveAccessibleDescription(/^Couldn't find a site called invalid-url\.test\./);
+    // The box at the top is left alone.
+    await expect(heroBox(page).getByLabel("Address of the page to scan")).not.toHaveAttribute("aria-invalid");
+    await expect(page.locator("#scan-problem")).toHaveText("");
+    // Every id on the page is used once.
+    const ids = await page.locator("[id]").evaluateAll((all) => all.map((el) => el.id));
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+
+    // An address of its own: the mock API answers the same address with the same audit.
+    await box.fill("https://example.com/from-the-end");
+    await box.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`/scan/\\?id=${UUID}$`));
+  });
+
   test("says how long to wait when too many scans were started, leaving focus on the button", async ({ page }) => {
     await scan(page, "https://rate-limited.test/");
-    const box = page.getByLabel("Address of the page to scan");
+    const box = heroBox(page).getByLabel("Address of the page to scan");
     await expect(page.locator("#scan-problem")).toHaveText(
       "Too many scans have been started from your address. Try again in 30 seconds.",
     );
     await expect(box).toHaveAccessibleDescription(/^Too many scans/);
     await expect(box).not.toHaveAttribute("aria-invalid");
-    await expect(page.getByRole("button", { name: "Scan" })).toBeFocused();
+    await expect(heroBox(page).getByRole("button", { name: "Scan" })).toBeFocused();
   });
 
   test("says so when the scanner is down, and points to the Action and the viewer", async ({ page }) => {
