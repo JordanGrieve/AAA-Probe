@@ -20,8 +20,10 @@ fi
 docker build --platform=linux/amd64 -t "$IMAGE:$tag" "$root"
 
 # The image the local proof ran (deploy/local/compose.yaml names it probe:local).
-built=$(docker image inspect --format='{{.Id}}' "$IMAGE:$tag")
-proved=$(docker image inspect --format='{{.Id}}' probe:local 2> /dev/null || true)
+# Compare the layers (the files in the image), not the image ids: Docker Compose adds its own
+# labels to probe:local, so the ids never match even when the contents are identical.
+built=$(docker image inspect --format='{{json .RootFS.Layers}}' "$IMAGE:$tag")
+proved=$(docker image inspect --format='{{json .RootFS.Layers}}' probe:local 2> /dev/null || true)
 if [ "$built" != "$proved" ]; then
   echo "This image is not the one deploy/local/prove.sh last tested (the code changed since?)." >&2
   read -r -p "Run prove.sh again first (recommended). Push anyway? Type yes: " answer
