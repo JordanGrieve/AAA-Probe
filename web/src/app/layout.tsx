@@ -1,8 +1,14 @@
 import type { Metadata, Viewport } from "next";
+import { Sora } from "next/font/google";
 import Link from "next/link";
+import { BrandMark } from "@/components/BrandMark";
 import { SiteNav } from "@/components/SiteNav";
 import { scanApiBase } from "@/lib/scan-api";
 import "./globals.css";
+
+// The wordmark's typeface. next/font downloads it when the site is built and serves it from
+// the site itself, so a visit makes no request to Google (or anyone else).
+const brandFont = Sora({ subsets: ["latin"], weight: "800", variable: "--font-brand", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Probe",
@@ -20,7 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   // Read at build time, written out in full so Next.js can put its value in.
   const scanOn = scanApiBase(process.env.NEXT_PUBLIC_PROBE_API) !== null;
   return (
-    <html lang="en-GB">
+    <html lang="en-GB" className={brandFont.variable}>
       <body>
         <a className="skip-link" href="#main">
           Skip to main content
@@ -29,8 +35,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="site-header-inner">
             <p className="site-name">
               <Link href="/" className="brand">
-                <span className="brand-mark" aria-hidden="true" />
-                Probe
+                <BrandMark />
+                <span className="brand-name">Probe</span>
               </Link>
             </p>
             <SiteNav scanOn={scanOn} />
@@ -42,8 +48,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <footer className="site-footer">
           <div className="site-footer-inner">
             <p className="footer-brand">
-              <span className="brand-mark" aria-hidden="true" />
-              Probe
+              <BrandMark />
+              <span className="brand-name">Probe</span>
             </p>
             <p>
               Reports open in your browser and stay there. This site has no server code, no analytics and no

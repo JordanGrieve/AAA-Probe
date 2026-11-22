@@ -618,21 +618,19 @@ a.brand:visited {
   color: var(--color-text);
 }
 
+/* The mark (components/BrandMark.tsx), a picture beside the name. */
 .brand-mark {
-  display: inline-grid;
-  place-items: center;
-  width: 1.9rem;
-  height: 1.9rem;
-  border-radius: var(--radius-md);
-  background: var(--color-accent);
-  color: var(--color-accent-ink);
-  font-size: 1.05rem;
-  font-weight: var(--weight-heavy);
+  display: block;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
 }
 
-/* The logo's letter is drawn by CSS, so it isn't part of the link's text ("Probe"). */
-.brand-mark::before {
-  content: "P" / "";
+/* The wordmark: Sora, self-hosted by next/font, falling back to the site's own sans. */
+.brand-name {
+  font-family: var(--font-brand), var(--font-sans);
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
 .site-nav {
@@ -729,7 +727,6 @@ a.site-nav-link:visited {
 .footer-brand .brand-mark {
   width: 1.5rem;
   height: 1.5rem;
-  font-size: var(--text-sm);
 }
 
 .footer-notice {
