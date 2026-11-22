@@ -7,6 +7,8 @@ type scale, spacing, radius, shadows), and a few shared pieces in `src/component
 (`Card`, `Pill` for counts, `PageHeader`) with button classes (`.button`, `.button-primary`,
 `.button-small`, `.button-large`). Plain CSS, no UI framework.
 
+The mark (`components/BrandMark.tsx`: a lens with a measuring tip, white on the indigo) sits beside the name in the header and footer; the same drawing is the favicon (`src/app/icon.svg`, with `favicon.ico` and `apple-icon.png` made from it). The wordmark is Sora 800, loaded with `next/font`, which downloads it at build time and serves it from the site itself: a visit makes no request to another site (`tests/e2e/brand.spec.ts` checks).
+
 The site header (`components/SiteNav.tsx`) marks the link for the page you are on
 (`aria-current="page"`: bolder, in the accent, with a bar under it). It sticks to the top on
 windows at least 56rem wide and 32rem tall, with `scroll-padding-top` keeping what a link or
