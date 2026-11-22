@@ -67,7 +67,7 @@ export function Dashboard({ report }: { report: Report }) {
  * The three results as a ring, each part as long as its count's share, with the total in the
  * middle. The ring is a picture (aria-hidden): the key beside it and the table carry the numbers.
  */
-function Donut({ bars }: { bars: Bar[] }) {
+export function Donut({ bars }: { bars: Bar[] }) {
   const total = barTotal(bars);
   const arcs = donutArcs(bars);
   const radius = DONUT_CIRCUMFERENCE / (2 * Math.PI);
@@ -327,7 +327,7 @@ function Chart({
 }
 
 /** Horizontal bars, one per row, each as long as its value against the largest. */
-function BarList({ bars }: { bars: Bar[] }) {
+export function BarList({ bars }: { bars: Bar[] }) {
   const largest = Math.max(0, ...bars.map((b) => b.value));
   return (
     <ul className="bar-list">

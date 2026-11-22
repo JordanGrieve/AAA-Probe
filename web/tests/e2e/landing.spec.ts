@@ -1,7 +1,7 @@
 // The landing page at /, on the built site. The build has no NEXT_PUBLIC_PROBE_API, so the
 // scan box says the hosted scan is coming.
 import { expect, test } from "@playwright/test";
-import { coverageBars, measuredBars, topFixes } from "../../src/lib/charts";
+import { coverageBars, failuresByLevel, measuredBars, topFixes } from "../../src/lib/charts";
 import { coverageSummary } from "../../src/lib/coverage";
 import { GITHUB_ACTION_URL } from "../../src/lib/links";
 import { fixtureJson } from "../fixtures";
@@ -112,16 +112,56 @@ test.describe("landing page", () => {
     ]);
   });
 
-  test("previews the bundled example report with its real counts and top fix", async ({ page }) => {
-    const report = fixtureJson("fix-groups");
+  test("previews an example report as a small dashboard, with its real numbers", async ({ page }) => {
+    // The example with the most kinds of result, so each part of the ring shows: the audit fixture.
+    const report = fixtureJson("audit");
     const top = topFixes(report).bars[0]!;
     await page.goto("/");
+    await expect(page.locator(".eyebrow")).toHaveText("Web accessibility checker");
     const preview = page.getByRole("complementary", { name: report.target.title });
-    await expect(preview.locator(".preview-counts li")).toHaveText(measuredBars(report).map((b) => `${b.value} ${b.label}`));
-    await expect(preview.locator(".preview-fix-title")).toHaveText(top.label);
-    await expect(preview.locator(".preview-fix-why")).toHaveText(top.group.affected);
-    await expect(preview.locator(".preview-fix-count")).toHaveText(`${top.value} failures it clears`);
-    await expect(preview.getByRole("link", { name: "Open the example report" })).toHaveAttribute("href", "/example/");
+    await expect(preview.getByTestId("donut")).toBeVisible();
+    await expect(preview.locator(".donut-total")).toHaveText(String(measuredBars(report).reduce((n, b) => n + b.value, 0)));
+    await expect(preview.locator(".chart-key li")).toHaveText(measuredBars(report).map((b) => `${b.label} ${b.value}`));
+    const levels = preview.getByRole("group", { name: "Failures by WCAG level" });
+    await expect(levels.locator(".bar-row")).toHaveText(failuresByLevel(report).map((b) => `${b.label}${b.value}`));
+    const fix = preview.getByRole("group", { name: "Fix that clears the most" });
+    await expect(fix.locator(".preview-fix-title")).toHaveText(top.label);
+    await expect(fix.locator(".preview-fix-why")).toHaveText(top.group.affected);
+    await expect(fix.locator(".preview-fix-count")).toHaveText(`${top.value} ${top.value === 1 ? "failure it clears" : "failures it clears"}`);
+    await preview.getByRole("link", { name: "Open the example report" }).click();
+    await expect(page).toHaveURL(/\/example\/audit\/$/);
+    await expect(page.locator("#report-heading")).toHaveText(`Report: ${report.target.title}`);
+  });
+
+  test("keeps the header at the top on a wide window, clear of what it scrolls to, and lets it go on a narrow one", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/example/audit/");
+    const header = page.locator(".site-header");
+    await page.mouse.wheel(0, 1500);
+    await expect.poll(() => header.evaluate((h) => h.getBoundingClientRect().top)).toBe(0);
+    // A link to a heading leaves it below the header, not under it.
+    await page.getByRole("navigation", { name: "In this report" }).getByRole("link", { name: "Coverage" }).click();
+    const headerBottom = await header.evaluate((h) => h.getBoundingClientRect().bottom);
+    await expect.poll(() => page.locator("#coverage-heading").evaluate((h) => h.getBoundingClientRect().top)).toBeGreaterThanOrEqual(headerBottom);
+
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("/");
+    await page.mouse.wheel(0, 1500);
+    await expect.poll(() => header.evaluate((h) => h.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
+  });
+
+  test("marks the header link for the page you are on, and names the GitHub link without its arrow", async ({ page }) => {
+    const site = page.getByRole("navigation", { name: "Site" });
+    await page.goto("/");
+    await expect(site.locator("[aria-current]")).toHaveCount(0);
+    await page.goto("/example/audit/");
+    await expect(site.locator("[aria-current]")).toHaveCount(1);
+    await expect(site.getByRole("link", { name: "Example report" })).toHaveAttribute("aria-current", "page");
+    await page.goto("/view/");
+    await expect(site.getByRole("link", { name: "Open a report" })).toHaveAttribute("aria-current", "page");
+    await expect(site.getByRole("link", { name: "GitHub Action", exact: true })).toHaveAttribute("href", GITHUB_ACTION_URL);
   });
 
   test("keeps every text at 7:1 and focus visible, on the page's own colours", async ({ page }) => {

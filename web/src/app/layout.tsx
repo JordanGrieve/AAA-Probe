@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { EXAMPLE_PATH, GITHUB_ACTION_URL, VIEWER_PATH } from "@/lib/links";
+import { SiteNav } from "@/components/SiteNav";
 import { scanApiBase } from "@/lib/scan-api";
 import "./globals.css";
 
@@ -33,26 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 Probe
               </Link>
             </p>
-            <nav aria-label="Site">
-              <ul className="site-nav">
-                <li>
-                  <Link href={VIEWER_PATH}>Open a report</Link>
-                </li>
-                <li>
-                  <Link href={EXAMPLE_PATH}>Example report</Link>
-                </li>
-                <li>
-                  <a href={GITHUB_ACTION_URL}>GitHub Action</a>
-                </li>
-                {scanOn && (
-                  <li>
-                    <Link href="/#scan-url" className="button button-primary">
-                      Scan a page
-                    </Link>
-                  </li>
-                )}
-              </ul>
-            </nav>
+            <SiteNav scanOn={scanOn} />
           </div>
         </header>
         <main id="main" tabIndex={-1}>

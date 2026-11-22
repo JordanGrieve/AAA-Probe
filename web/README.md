@@ -7,11 +7,16 @@ type scale, spacing, radius, shadows), and a few shared pieces in `src/component
 (`Card`, `Pill` for counts, `PageHeader`) with button classes (`.button`, `.button-primary`,
 `.button-small`, `.button-large`). Plain CSS, no UI framework.
 
+The site header (`components/SiteNav.tsx`) marks the link for the page you are on
+(`aria-current="page"`: bolder, in the accent, with a bar under it). It sticks to the top on
+windows at least 56rem wide and 32rem tall, with `scroll-padding-top` keeping what a link or
+focus scrolls to clear of it (2.4.11, 2.4.12); on narrower or shorter windows it scrolls away.
+
 ## Pages
 
 | Address | What |
 |---|---|
-| `/` | The landing page (milestone H1): the scan box, what Probe measures, what it can't tell you (the notice and the coverage numbers), and the ways to use it. |
+| `/` | The landing page (milestone H1): the scan box beside a small dashboard of an example report (its donut, failures by level and top fix, from the example with the most kinds of result), what Probe measures, what it can't tell you (the notice and the coverage numbers), and the ways to use it. |
 | `/view/` | The report viewer: open a report, a folder or the Action's `.zip`. |
 | `/example/`, `/example/<name>/` | The viewer with the bundled example reports open. |
 | `/scan/?id=<id>` | A hosted scan's progress, then its report (milestone H2). |
