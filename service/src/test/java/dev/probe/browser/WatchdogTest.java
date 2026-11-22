@@ -1,4 +1,4 @@
-package dev.probe.cli;
+package dev.probe.browser;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

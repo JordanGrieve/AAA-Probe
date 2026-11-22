@@ -72,6 +72,8 @@ jobs:
           -Dexec.args="install --with-deps chromium"
 
       # verify compiles (the type check), runs every test and packages the runnable jar.
+      # The hosted scanner's tests start Postgres with Testcontainers, using the runner's own
+      # Docker (preinstalled on GitHub's Ubuntu runners), so nothing else is set up here.
       - name: Build and test
         run: ./mvnw -B verify
 
