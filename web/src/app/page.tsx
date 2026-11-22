@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BarList, Donut } from "@/components/Dashboard";
 import { ScanBox } from "@/components/ScanBox";
 import { Swatch } from "@/components/Swatch";
-import { coverageBars, measuredBars, topFixes } from "@/lib/charts";
+import { coverageBars, failuresByLevel, measuredBars, topFixes } from "@/lib/charts";
 import { coverageSummary } from "@/lib/coverage";
 import { examplePages } from "@/lib/example";
 import { EXAMPLE_PATH, GITHUB_ACTION_URL, VIEWER_PATH } from "@/lib/links";
@@ -14,15 +15,24 @@ export const metadata: Metadata = {
   title: "Probe: measure a web page against WCAG 2.2",
 };
 
-// The bundled example report: its coverage numbers are Probe's own reach (every report carries
-// the same list of WCAG 2.2 criteria, the engine's content/wcag.json), and the preview card
-// beside the scan box is drawn from it, so no number on this page is made up.
-function exampleReport(): Report {
-  const report = examplePages()[0]?.report ?? null;
-  if (report === null) {
-    throw new Error("The bundled example report is missing, so the landing page can't show its numbers.");
+// A bundled example report: its coverage numbers are Probe's own reach (every report carries
+// the same list of WCAG 2.2 criteria, the engine's content/wcag.json), and the dashboard beside
+// the scan box is drawn from it, so no number on this page is made up. The example shown is the
+// one with the most kinds of result (Failed, Needs a human, Not tested), then the most findings,
+// so the preview shows each part of the ring.
+function exampleToShow(): { report: Report; href: string } {
+  const ranked = examplePages()
+    .filter((page) => page.report !== null)
+    .map((page) => {
+      const values = measuredBars(page.report!).map((b) => b.value);
+      return { page, kinds: values.filter((v) => v > 0).length, total: values.reduce((a, b) => a + b, 0) };
+    })
+    .sort((a, b) => b.kinds - a.kinds || b.total - a.total);
+  const best = ranked[0];
+  if (best === undefined) {
+    throw new Error("The bundled example reports are missing, so the landing page can't show their numbers.");
   }
-  return report;
+  return { report: best.page.report!, href: `/${best.page.key}/` };
 }
 
 // The landing page (FRONTEND-PLAN §5). Wording as HANDOFF §10: no verdict, no grade, no
@@ -30,7 +40,7 @@ function exampleReport(): Report {
 // can put its value in.
 export default function Home() {
   const api = scanApiBase(process.env.NEXT_PUBLIC_PROBE_API);
-  const example = exampleReport();
+  const { report: example, href: exampleHref } = exampleToShow();
   const coverage = example.coverage;
   const summary = coverageSummary(coverage);
   const [checked, partly, notChecked] = coverageBars(coverage).bars.map((b) => b.value);
@@ -39,7 +49,7 @@ export default function Home() {
       <section className="hero" aria-labelledby="hero-heading">
         <div className="container hero-inner">
           <div className="hero-text">
-            <p className="eyebrow">WCAG 2.2 at {levelsWords(coverage.levels)}</p>
+            <p className="eyebrow">Web accessibility checker</p>
             <h1 id="hero-heading">Measure a page against WCAG 2.2, and see how to fix what fails.</h1>
             <p className="lead">
               Probe measures contrast from real pixels, checks every fix in the page before suggesting it, and is plain
@@ -52,7 +62,7 @@ export default function Home() {
               <li>Counts, not a grade</li>
             </ul>
           </div>
-          <Preview report={example} />
+          <Preview report={example} href={exampleHref} />
         </div>
       </section>
 
@@ -174,49 +184,67 @@ export default function Home() {
   );
 }
 
-/** A small card of the example report beside the scan box: its real counts and its top fix. */
-function Preview({ report }: { report: Report }) {
-  const counts = measuredBars(report);
+/**
+ * A small dashboard of an example report beside the scan box, as a report opens: what was
+ * measured (the donut), failures by level, and the fix that clears the most. Real numbers only.
+ */
+function Preview({ report, href }: { report: Report; href: string }) {
   const fix = topFixes(report).bars[0];
   const group = fix?.group;
   return (
     <aside className="preview card" aria-labelledby="preview-heading">
-      <p className="preview-kicker">From the example report</p>
-      <p className="preview-title" id="preview-heading">
-        {report.target.title}
-      </p>
-      <p className="preview-meta">
-        Scanned {formatScanDate(report.target.scannedAt)} · {report.conditions.viewportWidth}×{report.conditions.viewportHeight}
-      </p>
-      <ul className="preview-counts">
-        {counts.map((bar) => (
-          <li key={bar.key}>
-            <span className="preview-count">{bar.value}</span> {bar.label}
-          </li>
-        ))}
-      </ul>
-      {fix !== undefined && group !== undefined && (
-        <div className="preview-fix">
-          {group.kind === "contrast" && group.now[0] !== undefined && group.fixes[0]?.swatches[0] !== undefined && (
-            <span className="fix-card-samples">
-              <Swatch {...group.now[0]} size="small" />
-              <span className="fix-card-arrow" aria-hidden="true">
-                →
-              </span>
-              <Swatch {...group.fixes[0].swatches[0]} size="small" />
-            </span>
-          )}
-          <span className="preview-fix-text">
-            <span className="preview-fix-title">{fix.label}</span>
-            <span className="preview-fix-why">{group.affected}</span>
-          </span>
-          <span className="preview-fix-count">
-            <span className="bar-value">{fix.value}</span> {fix.value === 1 ? "failure it clears" : "failures it clears"}
-          </span>
+      <div className="preview-head">
+        <p className="preview-kicker">Example report</p>
+        <p className="preview-title" id="preview-heading">
+          {report.target.title}
+        </p>
+        <p className="preview-meta">
+          Scanned {formatScanDate(report.target.scannedAt)} · {report.conditions.viewportWidth}×
+          {report.conditions.viewportHeight}
+        </p>
+      </div>
+      <div className="preview-board">
+        <div role="group" className="preview-panel" aria-labelledby="preview-measured">
+          <p className="preview-panel-title" id="preview-measured">
+            What was measured
+          </p>
+          <Donut bars={measuredBars(report)} />
         </div>
-      )}
+        <div role="group" className="preview-panel" aria-labelledby="preview-levels">
+          <p className="preview-panel-title" id="preview-levels">
+            Failures by WCAG level
+          </p>
+          <BarList bars={failuresByLevel(report)} />
+        </div>
+        {fix !== undefined && group !== undefined && (
+          <div role="group" className="preview-panel preview-panel-wide" aria-labelledby="preview-fix">
+            <p className="preview-panel-title" id="preview-fix">
+              Fix that clears the most
+            </p>
+            <div className="preview-fix">
+              {group.kind === "contrast" && group.now[0] !== undefined && group.fixes[0]?.swatches[0] !== undefined && (
+                <span className="fix-card-samples">
+                  <Swatch {...group.now[0]} size="small" />
+                  <span className="fix-card-arrow" aria-hidden="true">
+                    →
+                  </span>
+                  <Swatch {...group.fixes[0].swatches[0]} size="small" />
+                </span>
+              )}
+              <span className="preview-fix-text">
+                <span className="preview-fix-title">{fix.label}</span>
+                <span className="preview-fix-why">{group.affected}</span>
+              </span>
+              <span className="preview-fix-count">
+                <span className="bar-value">{fix.value}</span>{" "}
+                {fix.value === 1 ? "failure it clears" : "failures it clears"}
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
       <p className="preview-link">
-        <Link href={EXAMPLE_PATH}>Open the example report</Link>
+        <Link href={href}>Open the example report</Link>
       </p>
     </aside>
   );
