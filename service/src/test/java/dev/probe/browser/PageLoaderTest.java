@@ -7,6 +7,7 @@ import java.net.URI;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -14,6 +15,19 @@ import org.junit.jupiter.api.Timeout;
 class PageLoaderTest {
 
     private final PageLoader loader = new PageLoader();
+
+    /** These tests open file: URLs, which never reach the network; what is checked is BrowserRequestsTest's subject. */
+    private static final RequestGate ALLOW_ALL = new RequestGate() {
+        @Override
+        public Optional<Refusal> refuse(String url) {
+            return Optional.empty();
+        }
+
+        @Override
+        public Optional<Refusal> refuseConnection(String ipAddress, int port) {
+            return Optional.empty();
+        }
+    };
 
     @Test
     void causeTakesTheMessageLineFromAPlaywrightError() {
@@ -41,7 +55,7 @@ class PageLoaderTest {
         URI page = PageLoaderTest.class.getResource("/pages/titled.html").toURI();
         List<PageLoader.Stage> stages = new ArrayList<>();
 
-        String title = loader.withPage(page, Duration.ofSeconds(60), stages::add, p -> p.title());
+        String title = loader.withPage(page, Duration.ofSeconds(60), ALLOW_ALL, stages::add, p -> p.title());
 
         assertThat(title).isEqualTo("Probe test page");
         assertThat(stages).containsExactly(
@@ -61,14 +75,14 @@ class PageLoaderTest {
         URI hang = PageLoaderTest.class.getResource("/pages/hang.html").toURI();
         long start = System.nanoTime();
 
-        assertThatThrownBy(() -> loader.withPage(hang, Duration.ofSeconds(5), stage -> { }, p -> {
+        assertThatThrownBy(() -> loader.withPage(hang, Duration.ofSeconds(5), ALLOW_ALL, stage -> { }, p -> {
             p.waitForTimeout(500);
             return p.evaluate("() => 1");
         })).isInstanceOf(PageLoader.TimeoutException.class);
 
         assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(45));
         URI titled = PageLoaderTest.class.getResource("/pages/titled.html").toURI();
-        String title = loader.withPage(titled, Duration.ofSeconds(60), stage -> { }, p -> p.title());
+        String title = loader.withPage(titled, Duration.ofSeconds(60), ALLOW_ALL, stage -> { }, p -> p.title());
         assertThat(title).isEqualTo("Probe test page");
     }
 }

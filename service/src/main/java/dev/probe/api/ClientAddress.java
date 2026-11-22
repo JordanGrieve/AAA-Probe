@@ -1,0 +1,96 @@
+package dev.probe.api;
+
+import jakarta.servlet.http.HttpServletRequest;
+import java.net.Inet6Address;
+import java.net.InetAddress;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Component;
+
+/**
+ * Works out who sent a request, for the rate limit.
+ *
+ * <p><b>The trust model.</b> The address the TCP connection came from (the "peer") cannot be
+ * forged, but behind Cloud Run it is always Google's front end, not the visitor. The front end
+ * adds the visitor's address to the end of the {@code X-Forwarded-For} header. Anything earlier
+ * in that header came from the client and may be invented, so it is never used. Each proxy we
+ * run in front of the API (Cloud Run's front end, and a load balancer if one is added) appends
+ * one or more entries, so the visitor's address is a known number of places from the end:
+ * {@code probe.api.trusted-proxy-hops}.
+ * <ul>
+ *   <li>0 (the default): ignore the header and use the peer. Safe anywhere, because nothing a
+ *       client sends is believed; behind Cloud Run every visitor then shares one limit, which
+ *       fails closed rather than open.</li>
+ *   <li>1: Cloud Run on its own (its front end appends the visitor's address). The visitor is
+ *       the last entry.</li>
+ *   <li>2: a Google load balancer in front of Cloud Run, which appends the visitor and then its
+ *       own address. Check this on the real deploy (S3) by logging the header once.</li>
+ * </ul>
+ * Setting it higher than the number of proxies really there would let a client choose its own
+ * address, so it must match the deploy. If the header is missing, too short or not an address,
+ * the peer is used.
+ *
+ * <p>IPv6 visitors are counted by their /64 network, not their full address: one connection
+ * usually has a whole /64 to itself and could rotate through it to dodge a per-address limit.
+ */
+@Component
+@Profile("api")
+class ClientAddress {
+
+    private final int trustedProxyHops;
+
+    ClientAddress(@Value("${probe.api.trusted-proxy-hops}") int trustedProxyHops) {
+        if (trustedProxyHops < 0) {
+            throw new IllegalArgumentException("probe.api.trusted-proxy-hops must be 0 or more");
+        }
+        this.trustedProxyHops = trustedProxyHops;
+    }
+
+    /** The key the rate limit counts this request against. */
+    String of(HttpServletRequest request) {
+        String peer = request.getRemoteAddr();
+        if (trustedProxyHops == 0) {
+            return key(peer);
+        }
+        // The header may be sent more than once; together they form one list, in order.
+        List<String> entries = new ArrayList<>();
+        for (String header : Collections.list(request.getHeaders("X-Forwarded-For"))) {
+            for (String entry : header.split(",")) {
+                if (!entry.isBlank()) {
+                    entries.add(entry.strip());
+                }
+            }
+        }
+        if (entries.size() < trustedProxyHops) {
+            return key(peer);
+        }
+        return key(entries.get(entries.size() - trustedProxyHops));
+    }
+
+    /**
+     * An IPv4 address as it is, an IPv6 address as its /64 network ("2001:db8:1:2::/64"), and
+     * anything that is not an address as "unknown" (so it shares one limit, rather than every
+     * invented string getting its own).
+     */
+    static String key(String address) {
+        InetAddress parsed;
+        try {
+            // ofLiteral only parses an address written out; it never looks a name up.
+            parsed = InetAddress.ofLiteral(address.startsWith("[") ? address.substring(1, address.length() - 1) : address);
+        } catch (IllegalArgumentException e) {
+            return "unknown";
+        }
+        if (parsed instanceof Inet6Address) {
+            byte[] bytes = parsed.getAddress();
+            return String.format("%x:%x:%x:%x::/64", word(bytes, 0), word(bytes, 2), word(bytes, 4), word(bytes, 6));
+        }
+        return parsed.getHostAddress();
+    }
+
+    private static int word(byte[] bytes, int at) {
+        return ((bytes[at] & 0xff) << 8) | (bytes[at + 1] & 0xff);
+    }
+}

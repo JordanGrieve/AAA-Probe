@@ -1,5 +1,10 @@
 package dev.probe.worker;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
@@ -26,9 +31,24 @@ class WorkerRunner implements CommandLineRunner {
         this.worker = worker;
     }
 
+    /**
+     * Drains with as many threads as the process may run browsers ({@code probe.worker.max-browsers}),
+     * and returns when every one of them has found nothing more to claim.
+     */
     @Override
-    public void run(String... args) {
-        int count = worker.drain();
+    public void run(String... args) throws Exception {
+        int threads = worker.maxBrowsers();
+        int count = 0;
+        // try-with-resources on an ExecutorService waits for its tasks to finish when it closes.
+        try (ExecutorService pool = Executors.newFixedThreadPool(threads, Thread.ofPlatform().name("probe-worker-", 1).factory())) {
+            List<Future<Integer>> drains = new ArrayList<>();
+            for (int i = 0; i < threads; i++) {
+                drains.add(pool.submit(worker::drain));
+            }
+            for (Future<Integer> drain : drains) {
+                count += drain.get();
+            }
+        }
         log.info("Queue empty after {} audit(s); exiting", count);
     }
 }

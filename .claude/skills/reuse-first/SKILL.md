@@ -73,16 +73,20 @@ Don't write `0.04045` or `2.4` anywhere else.
 | Measure contrast: ink only / full / with overrides | `ContrastProbe.measureInk`, `measure`, `measureWith` | `probes/contrast/ContrastProbe.java` |
 | Ground pixels behind glyphs | `GroundSampler.sample` | `probes/contrast/GroundSampler.java` |
 | Run something with a hard deadline | `Watchdog` (try-with-resources) | `browser/Watchdog.java` |
-| Open a page with a deadline that kills only this browser, with stage callbacks | `PageLoader.withPage(uri, limit, progress, work)`; throws `PageLoader.TimeoutException` | `browser/PageLoader.java` |
+| Open a page for a hosted scan: every request checked, a deadline that kills only this browser, stage callbacks | `PageLoader.withPage(uri, limit, gate, progress, work)`; throws `PageLoader.TimeoutException`, `PageLoader.BlockedException`; limits in `PageLoader.Limits` | `browser/PageLoader.java`, `browser/RequestFilter.java` |
 | The useful line of a Playwright error | `PageLoader.cause(message)` | same |
 
 ### Hosted scanner (Java)
 
 | Need | Use | Where |
 |---|---|---|
-| May the scanner load this URL? Its normal form (cache key) | `UrlGuard.check(raw)` (throws `UrlGuard.Rejected` with a `Reason`), `UrlGuard.normalise(uri)` | `guard/UrlGuard.java` |
-| Is this address private / loopback / link-local / metadata? | `UrlGuard.blocked(address)` (package-private) | same |
-| Any read or write of the `audits` table; claim, lease, retry, dead letter | `AuditJobs` | `jobs/AuditJobs.java` |
+| May the scanner load this URL? Its normal form (cache key) | `UrlGuard.check(raw)` (throws `UrlGuard.Rejected` with a `Reason`), `UrlGuard.normalise(uri)`; without DNS: `normalForm(raw)` | `guard/UrlGuard.java` |
+| May the browser make this request (subresource, redirect hop, ws:, data:)? Did this connection go somewhere allowed? | `UrlGuard.checkRequest(url)`, `UrlGuard.checkConnection(ip, port)` | same |
+| Is this address in a blocked range (IPv4 inside IPv6 unwrapped)? | `UrlGuard.blocked(address)` (package-private) | same |
+| The browser gate for a hosted scan, built from a guard | `AuditWorker.gate(guard)` (a `browser.RequestGate`) | `worker/AuditWorker.java` |
+| Any read or write of the `audits` table; claim (with the global cap), lease, retry, dead letter, queue length | `AuditJobs` | `jobs/AuditJobs.java` |
+| Count a request against a per-client limit shared by all API instances | `RateLimits.take(client, limit, window)` | `jobs/RateLimits.java` |
+| The rate limit's key for a request (X-Forwarded-For trust, IPv6 /64) | `ClientAddress.of(request)`, `ClientAddress.key(ip)` | `api/ClientAddress.java` |
 | Run queued audits | `AuditWorker.drain()` / `runNext()` | `worker/AuditWorker.java` |
 | The contract's failure codes | `FailureCode` | `jobs/FailureCode.java` |
 
@@ -106,7 +110,10 @@ rather than paste them; there is no shared JS module yet, so raise it before cop
 | Run the whole app with real arguments, get its exit code | `ProbeApplicationTest.runApp(args...)` (with `OutputCaptureExtension` for stdout) | `test/.../ProbeApplicationTest.java` |
 | Hand-built reports and findings with known values (with `about` and coverage filled in as the engine would) | `Reports.report`, `grey777`, `ghost`, `overGradient`, `rule`, `withAxe`, `CONTRAST` | `test/.../summary/Reports.java` |
 | Check a report's JSON against the contract | `ReportSchemaTest.assertMatchesSchema(json)` (add a case there rather than a second validator) | `test/.../ReportSchemaTest.java` |
-| Fixture pages over HTTP (the scanner refuses file: URLs) | `PageServer.url("/pages/x.html")` | `test/.../PageServer.java` |
+| Fixture pages over HTTP (the scanner refuses file: URLs) | `PageServer.url("/pages/x.html")`; also `/redirect?to=<url>`, `/loop?n=<n>` (with `loopRequests(from)`), `/bytes?n=<n>`, `/download`, `/never` | `test/.../PageServer.java` |
+| A private address that records whatever reaches it | `PrivateServer` (`origin()`, `hits()`) | `test/.../PrivateServer.java` |
+| The real URL guard, letting only `PageServer` through (the test seam) | `new PageServerGuard()`; in Spring, `@Import(ScannerTestSupport.LetThePageServerThrough.class)` | `test/.../PageServerGuard.java` |
+| A page that tries one kind of request (image, iframe, fetch, WebSocket, worker, service worker, each also behind a redirect) to a given address | `pages/escape.html?kind=<kind>&trap=<origin>`; `window.done` resolves when it has tried | `test/resources/pages/escape.html` |
 | A real Postgres for a Spring test; let `PageServer` through the URL guard | `ScannerTestSupport.database(registry)` in `@DynamicPropertySource`; `@Import(ScannerTestSupport.LetThePageServerThrough.class)` | `test/.../ScannerTestSupport.java` |
 | Standard checks for a measured case (worst/best ratio, AA/AAA, cautions, exemption) | `ContrastCaseChecks.check` | `test/.../probes/contrast/ContrastCaseChecks.java` |
 | Compare a screenshot pixel with a colour, allowing for JPEG error | `Pixels.near(rgb, expected)` | `test/.../browser/Pixels.java` |

@@ -80,44 +80,124 @@ class AuditQueueTest {
     }
 
     /**
-     * While one worker holds its claim's row lock (its transaction still open), a second worker
-     * claiming at the same moment gets the other audit at once: it neither waits for the lock
-     * nor takes the same row. This is what {@code FOR UPDATE SKIP LOCKED} is for.
+     * While another transaction holds the oldest audit's row lock (a worker part-way through
+     * updating it), a claim gets the next audit at once: it neither waits for the lock nor takes
+     * the same row. This is what {@code FOR UPDATE SKIP LOCKED} is for.
+     *
+     * <p>Claims themselves take turns (the global cap needs them to; see {@link AuditJobs#claim()}),
+     * so the lock here is taken by a plain {@code SELECT ... FOR UPDATE}, not by a second claim.
      */
     @Test
     @Timeout(value = 60, unit = TimeUnit.SECONDS)
-    void aSecondWorkerSkipsAnAuditAnotherIsClaiming() throws Exception {
+    void aClaimSkipsAnAuditAnotherTransactionHasLocked() throws Exception {
         UUID older = jobs.insert("https://one.test/");
         UUID newer = jobs.insert("https://two.test/");
-        CountDownLatch firstHasClaimed = new CountDownLatch(1);
+        CountDownLatch locked = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         ExecutorService threads = Executors.newFixedThreadPool(2);
         try {
-            Future<Optional<AuditJobs.Claim>> first = threads.submit(() -> transaction.execute(status -> {
-                Optional<AuditJobs.Claim> claim = jobs.claim();
-                firstHasClaimed.countDown();
+            Future<?> holder = threads.submit(() -> transaction.executeWithoutResult(status -> {
+                db.sql("SELECT id FROM audits WHERE id = :id FOR UPDATE").param("id", older).query().listOfRows();
+                locked.countDown();
                 await(release);
-                return claim;
             }));
-            assertThat(firstHasClaimed.await(20, TimeUnit.SECONDS)).isTrue();
+            assertThat(locked.await(20, TimeUnit.SECONDS)).isTrue();
 
-            Future<Optional<AuditJobs.Claim>> second = threads.submit(() -> jobs.claim());
-            Optional<AuditJobs.Claim> secondClaim = second.get(10, TimeUnit.SECONDS);
+            Optional<AuditJobs.Claim> claim = threads.submit(() -> jobs.claim()).get(10, TimeUnit.SECONDS);
             release.countDown();
-            Optional<AuditJobs.Claim> firstClaim = first.get(10, TimeUnit.SECONDS);
+            holder.get(10, TimeUnit.SECONDS);
 
-            assertThat(firstClaim.map(AuditJobs.Claim::id)).hasValue(older);
-            assertThat(secondClaim.map(AuditJobs.Claim::id)).hasValue(newer);
+            assertThat(claim.map(AuditJobs.Claim::id)).hasValue(newer);
         } finally {
             release.countDown();
             threads.shutdownNow();
         }
     }
 
+    /**
+     * The global cap ({@code probe.worker.max-running}): with that many audits running, nothing
+     * more is claimed until one finishes. An audit whose lease ran out (its worker died) does not
+     * count as running.
+     */
+    @Test
+    void noMoreAuditsAreClaimedThanTheGlobalCap() {
+        AuditJobs capped = jobsWithCap(2);
+        for (int i = 0; i < 4; i++) {
+            capped.insert("https://site" + i + ".test/");
+        }
+
+        AuditJobs.Claim first = capped.claim().orElseThrow();
+        AuditJobs.Claim second = capped.claim().orElseThrow();
+        assertThat(capped.claim()).as("two running, the cap is two").isEmpty();
+
+        assertThat(capped.finish(first, "{}", null)).isTrue();
+        AuditJobs.Claim third = capped.claim().orElseThrow();
+        assertThat(capped.claim()).isEmpty();
+
+        expireLease(second.id());
+        assertThat(capped.claim()).as("a dead worker's audit frees its place").isPresent();
+        assertThat(third.id()).isNotIn(first.id(), second.id());
+    }
+
+    /**
+     * Many workers claiming at the same moment still respect the global cap: the claims take
+     * turns, so none of them counts the running audits before another's claim is committed.
+     */
+    @Test
+    @Timeout(value = 60, unit = TimeUnit.SECONDS)
+    void workersRacingForClaimsStillRespectTheGlobalCap() throws Exception {
+        AuditJobs capped = jobsWithCap(3);
+        for (int i = 0; i < 20; i++) {
+            capped.insert("https://site" + i + ".test/");
+        }
+        List<UUID> claimed = Collections.synchronizedList(new ArrayList<>());
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService workers = Executors.newFixedThreadPool(10);
+        List<Future<?>> done = new ArrayList<>();
+        for (int w = 0; w < 10; w++) {
+            done.add(workers.submit(() -> {
+                await(start);
+                capped.claim().ifPresent(c -> claimed.add(c.id()));
+            }));
+        }
+        start.countDown();
+        for (Future<?> worker : done) {
+            worker.get(30, TimeUnit.SECONDS);
+        }
+        workers.shutdown();
+
+        assertThat(claimed).hasSize(3).doesNotHaveDuplicates();
+    }
+
+    /**
+     * The per-process cap ({@code probe.worker.max-browsers}, here 1): while this worker's one
+     * browser is busy with a page that hangs, another thread of the same worker claims nothing,
+     * and the second audit stays queued.
+     */
+    @Test
+    @Timeout(value = 120, unit = TimeUnit.SECONDS)
+    void aWorkerRunsNoMoreBrowsersThanItsCap() throws Exception {
+        AuditWorker worker = new AuditWorker(jobs, guard, pageLoader, pageAudit, json, Duration.ofSeconds(10), 1);
+        UUID hanging = jobs.insert(PageServer.url("/pages/hang.html"));
+        CompletableFuture<Boolean> busy = CompletableFuture.supplyAsync(worker::runNext);
+        while (!"running".equals(jobs.find(hanging).orElseThrow().status())) {
+            Thread.sleep(50);
+        }
+        UUID waiting = jobs.insert(PageServer.url("/pages/titled.html"));
+
+        boolean ranAnother = worker.runNext();
+
+        assertThat(ranAnother).isFalse();
+        assertThat(jobs.find(waiting).orElseThrow().status()).isEqualTo("queued");
+        assertThat(busy.get(60, TimeUnit.SECONDS)).isTrue();
+    }
+
     /** Many workers racing for many audits: each audit is claimed exactly once. */
     @Test
     @Timeout(value = 60, unit = TimeUnit.SECONDS)
     void manyWorkersNeverClaimTheSameAudit() throws Exception {
+        // A cap above the number of audits, so that only the queue limits the claims.
+        AuditJobs uncapped = jobsWithCap(1000);
         Set<UUID> queued = new HashSet<>();
         for (int i = 0; i < 40; i++) {
             queued.add(jobs.insert("https://site" + i + ".test/"));
@@ -129,7 +209,7 @@ class AuditQueueTest {
         for (int w = 0; w < 8; w++) {
             done.add(workers.submit(() -> {
                 await(start);
-                for (Optional<AuditJobs.Claim> c = jobs.claim(); c.isPresent(); c = jobs.claim()) {
+                for (Optional<AuditJobs.Claim> c = uncapped.claim(); c.isPresent(); c = uncapped.claim()) {
                     claimed.add(c.get().id());
                 }
             }));
@@ -184,7 +264,7 @@ class AuditQueueTest {
     @Test
     @Timeout(value = 120, unit = TimeUnit.SECONDS)
     void aPageThatHangsFailsWithTimeout() throws Exception {
-        AuditWorker worker = new AuditWorker(jobs, guard, pageLoader, pageAudit, json, Duration.ofSeconds(5));
+        AuditWorker worker = new AuditWorker(jobs, guard, pageLoader, pageAudit, json, Duration.ofSeconds(5), 1);
         UUID id = jobs.insert(PageServer.url("/pages/hang.html"));
 
         CompletableFuture<Integer> drained = CompletableFuture.supplyAsync(worker::drain);
@@ -227,6 +307,32 @@ class AuditQueueTest {
         assertThat(audit.status()).isEqualTo("failed");
         assertThat(audit.failureCode()).isEqualTo("blocked-address");
         assertThat(audit.failureMessage()).isEqualTo("10.0.0.1 points to a private address, which Probe doesn't scan.");
+    }
+
+    /**
+     * The submitted URL passed the check, but the page redirects to a private address. The
+     * worker's browser refuses the redirect and the audit fails as blocked-address, with no
+     * report and no screenshot.
+     */
+    @Test
+    @Timeout(value = 120, unit = TimeUnit.SECONDS)
+    void aPageThatRedirectsToAPrivateAddressFailsAsBlockedAddress() {
+        UUID id = jobs.insert(PageServer.url("/redirect?to=http%3A%2F%2F10.0.0.1%2Fadmin"));
+        AuditWorker worker = new AuditWorker(jobs, guard, pageLoader, pageAudit, json, Duration.ofSeconds(60), 1);
+
+        assertThat(worker.drain()).isEqualTo(1);
+
+        AuditJobs.Audit audit = jobs.find(id).orElseThrow();
+        assertThat(audit.status()).isEqualTo("failed");
+        assertThat(audit.failureCode()).isEqualTo("blocked-address");
+        assertThat(audit.failureMessage()).isEqualTo("10.0.0.1 points to a private address, which Probe doesn't scan.");
+        assertThat(audit.report()).isNull();
+        assertThat(audit.hasScreenshot()).isFalse();
+    }
+
+    /** The same queue as the application's, with a different global cap. */
+    private AuditJobs jobsWithCap(int maxRunning) {
+        return new AuditJobs(db, transaction, jobs.lease(), 3, maxRunning, Duration.ofMinutes(10));
     }
 
     /** What a crashed worker leaves behind once its lease has run out. */

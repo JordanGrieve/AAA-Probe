@@ -1,5 +1,6 @@
 package dev.probe;
 
+import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.InputStream;
@@ -7,6 +8,11 @@ import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
 
 /**
  * Serves the test classpath's fixture pages over HTTP, for the hosted scanner, which (unlike
@@ -16,7 +22,14 @@ import java.net.InetSocketAddress;
  */
 final class PageServer {
 
+    /** Every n that /loop has served. Tests start from different numbers, so they can tell their hops apart. */
+    private static final Set<Integer> LOOPS = ConcurrentHashMap.newKeySet();
     private static final HttpServer SERVER = start();
+
+    /** How many /loop requests were served with n from {@code from} up to {@code from + 999}. */
+    static long loopRequests(int from) {
+        return LOOPS.stream().filter(n -> n >= from && n < from + 1000).count();
+    }
 
     private PageServer() {}
 
@@ -27,12 +40,59 @@ final class PageServer {
 
     /** {@code http://127.0.0.1:<port>}. */
     static String origin() {
-        return "http://127.0.0.1:" + SERVER.getAddress().getPort();
+        return "http://127.0.0.1:" + port();
+    }
+
+    static int port() {
+        return SERVER.getAddress().getPort();
     }
 
     private static HttpServer start() {
         try {
             HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+            // /redirect?to=<url> answers 302 to that URL: a public-looking page that sends the
+            // browser somewhere else. The query arrives already decoded.
+            server.createContext("/redirect", exchange -> {
+                try (exchange) {
+                    exchange.getResponseHeaders().set("Location", exchange.getRequestURI().getQuery().substring("to=".length()));
+                    exchange.sendResponseHeaders(302, -1);
+                }
+            });
+            // /loop?n=<n> redirects to /loop?n=<n+1>, for ever. Each n served is remembered.
+            server.createContext("/loop", exchange -> {
+                try (exchange) {
+                    int n = Integer.parseInt(exchange.getRequestURI().getQuery().substring("n=".length()));
+                    LOOPS.add(n);
+                    exchange.getResponseHeaders().set("Location", "/loop?n=" + (n + 1));
+                    exchange.sendResponseHeaders(302, -1);
+                }
+            });
+            // /bytes?n=<n> answers n bytes of HTML, with their Content-Length.
+            server.createContext("/bytes", exchange -> {
+                byte[] body = ("<!doctype html><title>Big</title>"
+                        + " ".repeat(Integer.parseInt(exchange.getRequestURI().getQuery().substring("n=".length()))))
+                        .getBytes(StandardCharsets.UTF_8);
+                send(exchange, 200, "text/html; charset=utf-8", body);
+            });
+            // /download answers with a file to save, not a page to show.
+            server.createContext("/download", exchange -> {
+                exchange.getResponseHeaders().set("Content-Disposition", "attachment; filename=\"report.bin\"");
+                send(exchange, 200, "application/octet-stream", new byte[1024]);
+            });
+            // /never sends its headers and the start of a page, then nothing more until the
+            // client gives up: a page that never finishes loading.
+            server.createContext("/never", exchange -> {
+                try (exchange) {
+                    exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
+                    exchange.sendResponseHeaders(200, 0);
+                    OutputStream out = exchange.getResponseBody();
+                    out.write("<!doctype html><title>Never</title><p>Loading".getBytes(StandardCharsets.UTF_8));
+                    out.flush();
+                    Thread.sleep(Duration.ofMinutes(5));
+                } catch (InterruptedException | IOException e) {
+                    // The client went away, or the test run is ending.
+                }
+            });
             server.createContext("/", exchange -> {
                 String path = exchange.getRequestURI().getPath();
                 try (exchange; InputStream page = PageServer.class.getResourceAsStream(path)) {
@@ -40,18 +100,25 @@ final class PageServer {
                         exchange.sendResponseHeaders(404, -1);
                         return;
                     }
-                    byte[] body = page.readAllBytes();
-                    exchange.getResponseHeaders().set("Content-Type", contentType(path));
-                    exchange.sendResponseHeaders(200, body.length);
-                    try (OutputStream out = exchange.getResponseBody()) {
-                        out.write(body);
-                    }
+                    send(exchange, 200, contentType(path), page.readAllBytes());
                 }
             });
+            // A thread per request (virtual threads are cheap), so /never cannot hold up the rest.
+            server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
             server.start();
             return server;
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        }
+    }
+
+    private static void send(HttpExchange exchange, int status, String contentType, byte[] body) throws IOException {
+        try (exchange) {
+            exchange.getResponseHeaders().set("Content-Type", contentType);
+            exchange.sendResponseHeaders(status, body.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(body);
+            }
         }
     }
 

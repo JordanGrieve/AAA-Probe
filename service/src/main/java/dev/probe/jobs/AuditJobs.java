@@ -11,10 +11,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Every query on the {@code audits} table, in hand-written SQL: the API's inserts and reads,
- * and the worker's queue. Nothing else in the code base writes SQL.
+ * and the worker's queue. Nothing outside this package writes SQL; the rate limit's table has
+ * its own class, {@link RateLimits}.
  *
  * <p>{@link JdbcClient} is Spring's thin layer over JDBC (Java's standard database API).
  * {@code :name} in the SQL is a named parameter, filled by {@code .param("name", value)};
@@ -27,19 +29,31 @@ import org.springframework.stereotype.Repository;
 @Profile({"api", "worker"})
 public class AuditJobs {
 
+    /**
+     * The key of the Postgres advisory lock that makes claims take turns (see {@link #claim()}).
+     * Any number agreed by every worker; this one spells "PROBE" in letters' positions.
+     */
+    static final long CLAIM_LOCK = 16_18_15_02_05L;
+
     private final JdbcClient db;
+    private final TransactionTemplate transaction;
     private final Duration lease;
     private final int maxAttempts;
+    private final int maxRunning;
     private final Duration cacheWindow;
 
     public AuditJobs(
             JdbcClient db,
+            TransactionTemplate transaction,
             @Value("${probe.worker.lease}") Duration lease,
             @Value("${probe.worker.max-attempts}") int maxAttempts,
+            @Value("${probe.worker.max-running}") int maxRunning,
             @Value("${probe.api.cache-window}") Duration cacheWindow) {
         this.db = db;
+        this.transaction = transaction;
         this.lease = lease;
         this.maxAttempts = maxAttempts;
+        this.maxRunning = maxRunning;
         this.cacheWindow = cacheWindow;
     }
 
@@ -70,6 +84,11 @@ public class AuditJobs {
                 .param("windowMillis", cacheWindow.toMillis())
                 .query((rs, row) -> new Submitted(rs.getObject("id", UUID.class), rs.getString("status")))
                 .optional();
+    }
+
+    /** How many audits are waiting for a worker. The API refuses new ones above probe.api.max-queued. */
+    public long queued() {
+        return db.sql("SELECT count(*) FROM audits WHERE status = 'queued'").query(Long.class).single();
     }
 
     /** Queues a new audit and returns its id. */
@@ -135,28 +154,46 @@ public class AuditJobs {
      * inner SELECT locks the row it picks, and a row another worker has already locked is
      * skipped rather than waited for. So two workers never get the same audit, and neither
      * waits for the other. The UPDATE then marks it running in the same statement.
+     *
+     * <p><b>The global cap on browsers</b> ({@code probe.worker.max-running}): nothing is claimed
+     * while that many audits are running with a live lease, however many workers there are. A
+     * count followed by a claim is a race (two workers could both count three of four and both
+     * claim), so claims take turns: each runs in a transaction that first takes one Postgres
+     * advisory lock, which the next claimer waits for until this one commits. A claim takes a few
+     * milliseconds, so the wait is short. Rows other transactions have locked for other reasons
+     * are still skipped, not waited for.
+     *
+     * <p>Empty when the queue is empty or the cap is reached. A worker that gets nothing exits;
+     * the audits still waiting are claimed by the workers that are running, each of which keeps
+     * claiming until it gets nothing.
      */
     public Optional<Claim> claim() {
-        deadLetterExhausted();
-        UUID token = UUID.randomUUID();
-        return db.sql("""
-                UPDATE audits
-                SET status = 'running', stage = NULL, attempt_count = attempt_count + 1,
-                    lease_token = :token, lease_until = now() + :leaseMillis * interval '1 millisecond',
-                    started_at = now()
-                WHERE id = (
-                    SELECT id FROM audits
-                    WHERE status = 'queued' OR (status = 'running' AND lease_until < now())
-                    ORDER BY created_at, id
-                    LIMIT 1
-                    FOR UPDATE SKIP LOCKED)
-                RETURNING id, url, attempt_count
-                """)
-                .param("token", token)
-                .param("leaseMillis", lease.toMillis())
-                .query((rs, row) -> new Claim(rs.getObject("id", UUID.class), rs.getString("url"),
-                        rs.getInt("attempt_count"), token))
-                .optional();
+        return transaction.execute(status -> {
+            // Held until this transaction commits. A plain SELECT runs a function in SQL.
+            db.sql("SELECT pg_advisory_xact_lock(:key)").param("key", CLAIM_LOCK).query().listOfRows();
+            deadLetterExhausted();
+            UUID token = UUID.randomUUID();
+            return db.sql("""
+                    UPDATE audits
+                    SET status = 'running', stage = NULL, attempt_count = attempt_count + 1,
+                        lease_token = :token, lease_until = now() + :leaseMillis * interval '1 millisecond',
+                        started_at = now()
+                    WHERE id = (
+                        SELECT id FROM audits
+                        WHERE status = 'queued' OR (status = 'running' AND lease_until < now())
+                        ORDER BY created_at, id
+                        LIMIT 1
+                        FOR UPDATE SKIP LOCKED)
+                      AND (SELECT count(*) FROM audits WHERE status = 'running' AND lease_until >= now()) < :maxRunning
+                    RETURNING id, url, attempt_count
+                    """)
+                    .param("token", token)
+                    .param("leaseMillis", lease.toMillis())
+                    .param("maxRunning", maxRunning)
+                    .query((rs, row) -> new Claim(rs.getObject("id", UUID.class), rs.getString("url"),
+                            rs.getInt("attempt_count"), token))
+                    .optional();
+        });
     }
 
     /**

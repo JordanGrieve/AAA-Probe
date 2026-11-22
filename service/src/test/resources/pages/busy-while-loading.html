@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Never finishes loading</title>
+  <script>
+    // Blocks the main thread before the page has finished loading, so its load event never comes.
+    for (;;) {}
+  </script>
+</head>
+<body>
+  <p>Never shown.</p>
+</body>
+</html>

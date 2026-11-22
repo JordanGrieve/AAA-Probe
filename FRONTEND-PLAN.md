@@ -231,6 +231,7 @@ POST /v1/audits          {"url": "https://example.com/"}
   200 the same body, when the same URL was scanned in the last 10 minutes (cache)
   400 {"error": "invalid-url" | "blocked-address", "message": "..."}
   429 {"error": "rate-limited", "message": "..."}, with Retry-After
+      (also when the scanner's queue is full: the message then says Probe is busy)
 GET /v1/audits/{id}
   200 {"id", "url", "status": "queued" | "running" | "done" | "failed",
        "stage": null | "starting-browser" | "loading-page" | "measuring",
@@ -263,9 +264,26 @@ GET /v1/audits/{id}/screenshot    image/jpeg
   - a per-IP rate limit and a cap on concurrent browsers;
   - a hard per-audit timeout, after which the browser is killed;
   - the browser runs as a non-root user.
-- **Known gap:** intercepting requests can't stop DNS rebinding, because Chromium resolves the
-  name again on its own. The filtering egress proxy (for example Smokescreen) closes that at
-  deploy time. **No public URL until it's in place.**
+- **What S2 built** (details in `service/README.md`):
+  - the guard refuses every special-purpose range, IPv4 wrapped in IPv6 (mapped, NAT64, 6to4,
+    Teredo and others), `localhost` and `*.localhost` by name, and odd spellings of an address
+    (`2130706433`, `0177.0.0.1`, `127.1`) before any lookup;
+  - Chromium's request routing does not see redirect hops, so the worker fetches every request
+    itself with redirects off and checks each hop. It also checks the address each fetch really
+    connected to, so a rebound name's answer never reaches the page;
+  - WebSockets are checked, service workers blocked, WebRTC may send no UDP, downloads refused,
+    dialogs dismissed, popups closed, at most 10 redirects, and size limits;
+  - the rate limit is per client in Postgres (10 per 10 minutes, cached answers free), with
+    `X-Forwarded-For` read by a configured number of trusted proxies (default: not at all);
+  - at most `probe.worker.max-running` audits run across all workers, `max-browsers` per worker,
+    and with `probe.api.max-queued` audits waiting new ones get the contract's 429 (no new code).
+- **Known gaps, closed by the egress proxy (S3):**
+  - DNS rebinding: the worker sees the connected address only after the request was sent;
+  - a WebSocket opened inside a dedicated worker is not seen by Playwright. Today only Chromium's
+    own Local Network Access check stops it (tested);
+  - connections no request interception sees: `<link rel=preconnect>` (TCP only, no request),
+    WebTransport.
+  **No public URL until the proxy is in place.**
 - **No shared secret between the viewer and the API.** The viewer is a static site, so any
   secret in it would be public. Protection comes from the rate limit, the concurrency cap and
   CORS. This differs from HANDOFF §9 and is to be confirmed before deploying.
