@@ -10,11 +10,82 @@ A static Next.js site that opens Probe's reports in the browser. First version (
 | `/` | The landing page (milestone H1): the scan box, what Probe measures, what it can't tell you (the notice and the coverage numbers), and the ways to use it. |
 | `/view/` | The report viewer: open a report, a folder or the Action's `.zip`. |
 | `/example/`, `/example/<name>/` | The viewer with the bundled example reports open. |
+| `/scan/?id=<id>` | A hosted scan's progress, then its report (milestone H2). |
+| `/r/?id=<id>` | A hosted scan's permalink: the finished report. One still running is sent to `/scan/`. |
 
-The scan box needs the hosted scanner's API, set at build time as `NEXT_PUBLIC_PROBE_API` (an
-`http` or `https` address, `lib/scan-api.ts`). Until it is set, the box is shown switched off,
-with a note that the hosted scan is coming and links to the example report and the GitHub
-Action. Submitting a scan is milestone H2.
+The ids are in the query, not the path (`/r/<id>`), because the site is a static export: there
+is no server to answer a path it hasn't built.
+
+## The hosted scan
+
+The scan box needs the hosted scanner's API (`service/`, profile `api`), set at build time as
+`NEXT_PUBLIC_PROBE_API` (an `http` or `https` address, `lib/scan-api.ts`). Until it is set, the
+box is shown switched off, with a note that the hosted scan is coming and links to the example
+report and the GitHub Action, and `/scan/` and `/r/` say the hosted scan isn't available.
+
+With it set (FRONTEND-PLAN §5, "The scan flow in the frontend"):
+
+- **Submit:** the box sends `POST /v1/audits` and goes to `/scan/?id=<id>`. An address typed
+  without `https://` gets it added. A refused address (400, with the service's own sentence),
+  too many scans (429, with how long to wait from `Retry-After`) or the scanner being down is
+  shown under the box, as an alert and as the box's description; focus goes back to the box
+  when the address is what needs changing.
+- **Progress:** `/scan/` polls `GET /v1/audits/{id}` (`lib/scan-poll.ts`): at once, then every
+  second while the audit moves on, waiting 1.5 times longer after each answer that changes
+  nothing (up to 5 seconds). Three network failures in a row (with 2 and 4 second waits) mean
+  the scanner is down; after ten minutes it stops asking. It stops for good on done, failed or
+  not found, and when the page is left. The steps (Queued, Starting browser, Loading page,
+  Measuring) are a list with the current one marked "(now)" and `aria-current="step"`, not by
+  colour alone; a polite live region says each new step once, not on every poll.
+- **Done:** the report opens in place, drawn by the viewer's own `ReportView`, with the
+  screenshot fetched from the API. The address becomes `/r/?id=<id>` (a history replace), so
+  the address bar holds the link to share, a reload shows the report rather than progress, and
+  Back goes where the person came from. Focus moves to the report's heading.
+- **Failed:** a plain sentence per failure code (`lib/words.ts`, `SCAN_FAILURES`), what the
+  scanner said, **Scan again** (sends the same address again) and a link to scan another.
+- **Down:** says the scanner can't be reached, and points to the GitHub Action and to opening
+  a report file (HANDOFF §13, "degrades gracefully").
+
+### The mock API
+
+`scripts/mock-api.mjs` stands in for the Java service, so the scan flow runs without Postgres,
+Docker or a browser. It answers like `service/src/main/java/dev/probe/api/AuditController.java`:
+the same paths, status codes, field names, error bodies and CORS rules (the allowed origins only;
+any other gets 403). Reports and screenshots are the fixtures in `fixtures/`. Each GET of an
+audit moves it one step on, so every stage is seen however fast the page polls.
+
+```bash
+npm run mock-api                                 # http://127.0.0.1:3199
+PROBE_MOCK_ORIGINS=http://localhost:3002 node scripts/mock-api.mjs 3199   # other origins
+```
+
+Default origins: `http://localhost:3000`, `http://127.0.0.1:3000`, `http://127.0.0.1:3101` (the
+e2e tests) and `http://127.0.0.1:8001` (CI's Probe run). The submitted address's host name picks
+what happens:
+
+| Host | What the mock does |
+|---|---|
+| anything else | queued, each stage, then done with the fix-groups report |
+| `audit.test`, `axe.test`, `reveal.test`, `fix-groups.test` | the same, with that fixture |
+| `stuck.test` | stops at Loading page and stays there |
+| `fail-blocked-address.test`, `fail-load-failed.test`, `fail-timeout.test`, `fail-internal.test` | runs, then fails with that code and the service's message |
+| `invalid-url.test` (or not http/https, or a port) | 400 `invalid-url` |
+| `blocked-address.test` (or `localhost`, a private IPv4 address) | 400 `blocked-address` |
+| `rate-limited.test` | 429 `rate-limited`, `Retry-After: 30` |
+
+The same address again within ten minutes gets the earlier audit (200), unless it failed, as the
+service does. A GET of an unknown or non-UUID id is 404. The service being down is the mock not
+running (the e2e tests abort its requests instead). Audits it knows from the start, for
+permalinks: `scripts/mock-api-presets.json` (one done per fixture, one running, one failed per
+code, one missing).
+
+To try the flow by hand: `npm run mock-api` in one terminal, and
+`NEXT_PUBLIC_PROBE_API=http://127.0.0.1:3199 npm run dev` in another, then scan
+`https://example.com/` at http://localhost:3000.
+
+Against the real service, run it as `service/README.md` says, with your dev server's origin
+allowed, for example `--probe.api.allowed-origins=http://localhost:3000`, and set
+`NEXT_PUBLIC_PROBE_API` to its address.
 
 ## Privacy
 
@@ -36,7 +107,14 @@ Node 22 or newer, from this folder:
 | Lint | `npm run lint` |
 | Type check | `npm run typecheck` |
 | Unit tests (Vitest) | `npm test` |
-| Browser tests (Playwright, on the build) | `npm run build`, then `npx playwright install chromium` once, then `npm run test:e2e` |
+| Build with the hosted scan on, against the mock API, into `out-scan/` | `npm run build:scan` |
+| The mock API (http://127.0.0.1:3199) | `npm run mock-api` |
+| Browser tests (Playwright, on both builds) | `npm run build` and `npm run build:scan`, then `npx playwright install chromium` once, then `npm run test:e2e` |
+
+The browser tests run on two builds. `out/` has no `NEXT_PUBLIC_PROBE_API`, as the site ships
+until the scanner is deployed: the viewer, the switched-off scan box, and `/scan/` and `/r/`
+saying the hosted scan isn't available. `out-scan/` has it pointing at the mock API, which
+Playwright starts: `tests/e2e/scan-flow.spec.ts` (project `scan-flow`).
 
 `npm run types` generates `src/generated/report.ts` from `../schema/report.schema.json`, and
 `src/generated/decisions.ts` from `../schema/decisions.schema.json` (json-schema-to-typescript). It runs before `dev`, `build` and `typecheck`, and the output is not
@@ -124,21 +202,26 @@ No score, no badge, no percentage, never "compliant" or "passes" (HANDOFF §10).
 ## Layout
 
 ```
-src/app/            pages: / (landing), /view/, /example/, /example/<name>/
-src/components/     ScanBox (the landing page's URL box), Dashboard (the overview's charts),
+src/app/            pages: / (landing), /view/, /example/, /example/<name>/, /scan/, /r/
+src/components/     ScanBox (the landing page's URL box), ScanPage (/scan/ and /r/: progress,
+                    report, failure), useScanSubmit (starting a scan, and its problems),
+                    Dashboard (the overview's charts),
                     Viewer (state), OpenPanel, ReportView (overview), Findings (tabs, filters),
                     FindingDetail, Coverage, Swatch, Crop, CopyButton, useAddress (the URL as state),
                     DecisionControl (one finding's decision), DecisionsPanel (counts, download)
 src/lib/            plain logic, unit tested: report (parse and version check), files (pairing
                     files into pages, zips), derive (counts, fix group display), crop, words,
                     finding-key, findings (list and filters), url-state, markdown, coverage, print,
-                    charts (the numbers behind the charts), scan-api, links,
+                    charts (the numbers behind the charts), scan-api (the hosted scanner's API
+                    client), scan-poll (polling an audit), links,
                     decisions (read, merge, write, apply), decision-store (shared state)
 src/generated/      types from the schema (generated, not committed)
 fixtures/           the engine's example reports (written by ReportSchemaTest)
 tests/unit/         Vitest
-tests/e2e/          Playwright, against the build in out/
+tests/e2e/          Playwright, against the builds in out/ and out-scan/
 scripts/serve.mjs   a small static server for out/ (Node only, no dependency)
+scripts/mock-api.mjs  the hosted scanner's API, faked (Node only); mock-api-presets.json its known audits
+scripts/build-scan.mjs  the build with NEXT_PUBLIC_PROBE_API set, into out-scan/
 ```
 
 ## Dependencies
@@ -151,9 +234,12 @@ Playwright.
 ## CI
 
 `.github/workflows/web.yml` runs on changes to `web/`, `schema/` or itself: install, lint, type
-check, unit tests, build, browser tests, then serves `out/` and runs the Probe Action from the
+check, unit tests, both builds (`out/`, and `out-scan/` with the mock API), browser tests, then
+serves `out/`, `out-scan/` and the mock API and runs the Probe Action from the
 same commit at `fail-on: AAA` on the landing page, the viewer's start page, every example page, each tab, filtered views,
-the coverage table one status at a time, and a finding detail of each kind.
+the coverage table one status at a time, a finding detail of each kind, and the scan flow's
+pages (the scan box switched on, a scan in progress, a finished scan opened from `/scan/` and
+from `/r/`, and a failed scan).
 
 Browser tests that install or use Playwright's Chromium locally: set `PLAYWRIGHT_BROWSERS_PATH`
 to a folder of your own first, so the Node Playwright doesn't replace the Chromium the Java

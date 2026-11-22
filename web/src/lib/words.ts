@@ -245,3 +245,36 @@ export const PRINCIPLE_NAMES: Record<"1" | "2" | "3" | "4", string> = {
   "3": "Understandable",
   "4": "Robust",
 };
+
+// --- The hosted scan (components/ScanBox.tsx, components/ScanPage.tsx) ---
+
+/** The progress list's steps, in order (lib/scan-api.ts progressStep gives the current one). */
+export const SCAN_STEPS = ["Queued", "Starting browser", "Loading page", "Measuring"] as const;
+
+/** What each failure code means, in one plain sentence (FRONTEND-PLAN §5, "Errors"). */
+export const SCAN_FAILURES: Record<"blocked-address" | "load-failed" | "timeout" | "internal", string> = {
+  "blocked-address":
+    "Probe didn't scan this page, because its address leads to a private network or to the scanner's own computer, which the scanner never visits.",
+  "load-failed": "The page couldn't be loaded. Check that the address is right and the site is up, then scan again.",
+  timeout:
+    "The page took more than two minutes to load and measure, so the scan was stopped. Very long or slow pages can do this.",
+  internal: "Something went wrong inside the scanner, not on your page. Try again in a few minutes.",
+};
+
+/** The scan box's answer to a 429, from its Retry-After. */
+export function rateLimitedText(seconds: number | null): string {
+  let wait = "in a few minutes";
+  if (seconds !== null) {
+    wait = seconds <= 90 ? `in ${plural(Math.max(1, seconds), "second", "seconds")}` : `in ${plural(Math.ceil(seconds / 60), "minute", "minutes")}`;
+  }
+  return `Too many scans have been started from your address. Try again ${wait}.`;
+}
+
+/** The scan box's answer to a 400 that came without a message of its own. */
+export function refusedText(code: "invalid-url" | "blocked-address"): string {
+  return code === "blocked-address"
+    ? "That address leads to a private network or to the scanner's own computer, which the scanner never visits."
+    : "That isn't an address Probe can scan. Enter the address of a web page, starting with https://.";
+}
+
+export const SCAN_UNREACHABLE = "Probe's scanner can't be reached right now.";

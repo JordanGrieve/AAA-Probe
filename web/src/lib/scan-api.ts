@@ -1,5 +1,10 @@
-// Where the hosted scanner's API is (FRONTEND-PLAN §5), from NEXT_PUBLIC_PROBE_API at build
-// time. Until it is set the landing page's scan box says the hosted scan is coming.
+// The hosted scanner's API (FRONTEND-PLAN §5, "The API contract"), as the Java service answers
+// it (service/src/main/java/dev/probe/api/AuditController.java and ApiErrors.java). Its address
+// comes from NEXT_PUBLIC_PROBE_API at build time; until that is set the scan box says the hosted
+// scan is coming. Every answer is turned into a plain result here, so the components never read
+// status codes or guess at JSON.
+import { checkReport } from "./report";
+import type { ViewPage } from "./view-page";
 
 /** The API's base address without a trailing slash, or null when it isn't set or isn't an http(s) URL. */
 export function scanApiBase(value: string | undefined): string | null {
@@ -13,4 +18,197 @@ export function scanApiBase(value: string | undefined): string | null {
   }
   if (url.protocol !== "https:" && url.protocol !== "http:") return null;
   return url.href.replace(/\/+$/, "");
+}
+
+export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
+
+export const STAGES = ["starting-browser", "loading-page", "measuring"] as const;
+export type Stage = (typeof STAGES)[number];
+export const FAILURE_CODES = ["blocked-address", "load-failed", "timeout", "internal"] as const;
+export type FailureCode = (typeof FAILURE_CODES)[number];
+export type AuditStatus = "queued" | "running" | "done" | "failed";
+
+/** GET /v1/audits/{id}: every field is always present; the ones that don't apply yet are null. */
+export interface Audit {
+  id: string;
+  url: string;
+  status: AuditStatus;
+  stage: Stage | null;
+  createdAt: string;
+  finishedAt: string | null;
+  /** The code is kept as sent: a newer service may add codes, which are shown as "internal". */
+  failure: { code: string; message: string } | null;
+  /** The report as JSON, not yet checked: lib/report.ts's checkReport does that. */
+  report: unknown;
+  /** The screenshot's path on the API, such as "/v1/audits/<id>/screenshot". */
+  screenshot: string | null;
+}
+
+export type SubmitResult =
+  | { kind: "started"; id: string }
+  | { kind: "refused"; code: "invalid-url" | "blocked-address"; message: string | null }
+  | { kind: "rate-limited"; retryAfterSeconds: number | null }
+  | { kind: "unreachable" }
+  | { kind: "unexpected"; status: number };
+
+export type AuditResult =
+  | { kind: "audit"; audit: Audit }
+  | { kind: "not-found" }
+  | { kind: "unreachable" }
+  | { kind: "unexpected"; status: number };
+
+/**
+ * What a person typed, as the address to send: trimmed, with https:// added when no scheme was
+ * typed ("example.com"). Null when nothing was typed. The service checks the rest.
+ */
+export function addressToScan(typed: string): string | null {
+  const trimmed = typed.trim();
+  if (trimmed === "") return null;
+  return /^[a-z][a-z0-9+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
+/** POST /v1/audits. Never throws: a network failure (or a CORS refusal, which looks the same) is "unreachable". */
+export async function submitScan(api: string, url: string, fetchFn: Fetch = fetch): Promise<SubmitResult> {
+  let response: Response;
+  try {
+    response = await fetchFn(`${api}/v1/audits`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url }),
+    });
+  } catch {
+    return { kind: "unreachable" };
+  }
+  const body = await jsonOrNull(response);
+  // 202 queued a new audit; 200 is the same address scanned in the last ten minutes.
+  if (response.status === 202 || response.status === 200) {
+    const id = field(body, "id");
+    return typeof id === "string" && id !== "" ? { kind: "started", id } : { kind: "unexpected", status: response.status };
+  }
+  if (response.status === 400) {
+    const message = field(body, "message");
+    return {
+      kind: "refused",
+      code: field(body, "error") === "blocked-address" ? "blocked-address" : "invalid-url",
+      message: typeof message === "string" && message.trim() !== "" ? message : null,
+    };
+  }
+  if (response.status === 429) {
+    return { kind: "rate-limited", retryAfterSeconds: retryAfterSeconds(response.headers.get("Retry-After"), Date.now()) };
+  }
+  return { kind: "unexpected", status: response.status };
+}
+
+/** GET /v1/audits/{id}. Never throws. */
+export async function getAudit(api: string, id: string, fetchFn: Fetch = fetch, signal?: AbortSignal): Promise<AuditResult> {
+  let response: Response;
+  try {
+    response = await fetchFn(`${api}/v1/audits/${encodeURIComponent(id)}`, { signal, headers: { Accept: "application/json" } });
+  } catch {
+    return { kind: "unreachable" };
+  }
+  if (response.status === 404) return { kind: "not-found" };
+  if (response.status !== 200) return { kind: "unexpected", status: response.status };
+  const audit = parseAudit(await jsonOrNull(response));
+  return audit === null ? { kind: "unexpected", status: response.status } : { kind: "audit", audit };
+}
+
+/** The GET body, checked field by field; null when it isn't the contract's shape. */
+export function parseAudit(value: unknown): Audit | null {
+  const id = field(value, "id");
+  const url = field(value, "url");
+  const status = field(value, "status");
+  const stage = field(value, "stage");
+  const createdAt = field(value, "createdAt");
+  const finishedAt = field(value, "finishedAt");
+  const failure = field(value, "failure");
+  const screenshot = field(value, "screenshot");
+  if (typeof id !== "string" || typeof url !== "string" || typeof createdAt !== "string") return null;
+  if (status !== "queued" && status !== "running" && status !== "done" && status !== "failed") return null;
+  // A stage this viewer doesn't know is shown as the last one it does rather than refused.
+  const knownStage = stage === null || stage === undefined ? null : STAGES.includes(stage as Stage) ? (stage as Stage) : "measuring";
+  let parsedFailure: Audit["failure"] = null;
+  if (failure !== null && failure !== undefined) {
+    const code = field(failure, "code");
+    const message = field(failure, "message");
+    parsedFailure = { code: typeof code === "string" ? code : "internal", message: typeof message === "string" ? message : "" };
+  }
+  if (status === "failed" && parsedFailure === null) parsedFailure = { code: "internal", message: "" };
+  return {
+    id,
+    url,
+    status,
+    stage: knownStage,
+    createdAt,
+    finishedAt: typeof finishedAt === "string" ? finishedAt : null,
+    failure: parsedFailure,
+    report: field(value, "report") ?? null,
+    screenshot: typeof screenshot === "string" ? screenshot : null,
+  };
+}
+
+/** The failure code, or "internal" for one this viewer doesn't know. */
+export function failureCode(audit: Audit): FailureCode {
+  const code = audit.failure?.code;
+  return FAILURE_CODES.includes(code as FailureCode) ? (code as FailureCode) : "internal";
+}
+
+/**
+ * The screenshot's full address. The API gives a path on itself ("/v1/audits/<id>/screenshot");
+ * anything else (another host, a scheme) is not followed.
+ */
+export function screenshotAddress(api: string, audit: Audit): string | null {
+  const path = audit.screenshot;
+  if (path === null || !path.startsWith("/") || path.startsWith("//")) return null;
+  return `${api}${path}`;
+}
+
+/**
+ * A finished audit as a page for ReportView: the same checks as a report opened from a file
+ * (lib/report.ts), with the screenshot fetched from the API instead of read from disk.
+ */
+export function auditViewPage(api: string, audit: Audit): ViewPage {
+  const parsed = checkReport(audit.report, "the scanner's report");
+  const imageUrl = screenshotAddress(api, audit);
+  return {
+    key: `scan/${audit.id}`,
+    report: parsed.ok ? parsed.report : null,
+    imageUrl,
+    screenshotProblem: parsed.ok && imageUrl === null ? "The scanner kept no screenshot of this page, so there are no crops." : null,
+    problem: parsed.ok ? null : parsed.message,
+    unscanned: null,
+  };
+}
+
+/**
+ * The step of the progress list an audit is at: 0 Queued, 1 Starting browser, 2 Loading page,
+ * 3 Measuring, 4 finished. A claimed audit has no stage yet; its browser is about to start.
+ */
+export function progressStep(audit: Audit): number {
+  if (audit.status === "done" || audit.status === "failed") return 4;
+  if (audit.status === "queued") return 0;
+  if (audit.stage === null) return 1;
+  return STAGES.indexOf(audit.stage) + 1;
+}
+
+/** Retry-After as whole seconds: either a number of seconds or an HTTP date. Null if missing or unreadable. */
+export function retryAfterSeconds(header: string | null, now: number): number | null {
+  if (header === null) return null;
+  const trimmed = header.trim();
+  if (/^\d+$/.test(trimmed)) return Number(trimmed);
+  const date = Date.parse(trimmed);
+  if (Number.isNaN(date)) return null;
+  return Math.max(0, Math.ceil((date - now) / 1000));
+}
+
+async function jsonOrNull(response: Response): Promise<unknown> {
+  try {
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
+
+function field(value: unknown, name: string): unknown {
+  return typeof value === "object" && value !== null ? (value as Record<string, unknown>)[name] : undefined;
 }

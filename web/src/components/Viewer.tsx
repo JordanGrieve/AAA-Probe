@@ -2,16 +2,15 @@
 
 // The whole viewer: opening files, the page list and the report. Everything happens in this
 // browser tab; files are read with the File API and never sent anywhere.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { openDecisions, showPages } from "@/lib/decision-store";
 import { EXAMPLE_NAMES, examplePages } from "@/lib/example";
 import { buildSet, type InputFile } from "@/lib/files";
 import { findByAnchor } from "@/lib/findings";
-import { fragmentOf, parseViewState, serializeViewState, type ViewState } from "@/lib/url-state";
 import { pageLabel, type ViewPage } from "@/lib/view-page";
 import { OpenPanel } from "./OpenPanel";
 import { ReportView } from "./ReportView";
-import { replaceAddress, useAddress } from "./useAddress";
+import { replaceAddress, useViewState } from "./useAddress";
 
 interface Props {
   /** Open the bundled example reports at first. */
@@ -105,12 +104,7 @@ export function Viewer({ example, examplePage }: Props) {
   }
 
   // The filters, tab and open finding come from the address (lib/url-state.ts).
-  const address = useAddress();
-  const view = useMemo(() => parseViewState(address.search), [address.search]);
-  const fragment = fragmentOf(address.hash);
-  function changeView(next: ViewState) {
-    replaceAddress(serializeViewState(next), window.location.hash);
-  }
+  const { view, fragment, changeView } = useViewState();
 
   // A link to a finding on another of the opened pages shows that page.
   const linkedPage = fragment === null || pages === null ? -1 : pages.findIndex((p) => p.report !== null && findByAnchor(p.report, fragment) !== null);

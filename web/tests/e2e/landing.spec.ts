@@ -21,6 +21,21 @@ test.describe("landing page", () => {
     await expect(form.getByRole("link", { name: "the Probe GitHub Action" })).toHaveAttribute("href", GITHUB_ACTION_URL);
   });
 
+  for (const path of ["/scan/?id=00000000-0000-4000-8000-000000000001", "/r/?id=00000000-0000-4000-8000-000000000001"]) {
+    test(`says the hosted scan isn't available at ${path.split("?")[0]}, and links to the example`, async ({ page }) => {
+      const requests: string[] = [];
+      page.on("request", (request) => requests.push(request.url()));
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hosted scan");
+      await expect(page.locator(".unavailable")).toContainText("The hosted scan isn’t available on this site yet");
+      await expect(page.getByRole("link", { name: "See an example report" })).toHaveAttribute("href", "/example/");
+      await expect(page.getByRole("link", { name: "the Probe GitHub Action" })).toHaveAttribute("href", GITHUB_ACTION_URL);
+      await expect(page.getByRole("link", { name: "open a report file" })).toHaveAttribute("href", "/view/");
+      // Nothing is asked of any scanner.
+      expect(requests.filter((url) => url.includes("/v1/audits"))).toEqual([]);
+    });
+  }
+
   test("says what Probe measures, what it can't tell you, and the ways to use it", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 2 })).toHaveText([

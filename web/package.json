@@ -13,12 +13,15 @@
     "dev": "next dev",
     "prebuild": "npm run types",
     "build": "next build",
+    "prebuild:scan": "npm run types",
+    "build:scan": "node scripts/build-scan.mjs",
     "lint": "eslint .",
     "pretypecheck": "npm run types",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "serve": "node scripts/serve.mjs out 3000"
+    "serve": "node scripts/serve.mjs out 3000",
+    "mock-api": "node scripts/mock-api.mjs 3199"
   },
   "dependencies": {
     "fflate": "0.8.3",
