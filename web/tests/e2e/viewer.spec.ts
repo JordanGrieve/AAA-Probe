@@ -94,7 +94,7 @@ test.describe("viewer start page", () => {
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Copy link" })).toBeFocused();
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("button", { name: "Print or save as PDF" })).toBeFocused();
+    await expect(page.getByRole("button", { name: "Save as PDF" })).toBeFocused();
     const nav = page.getByRole("navigation", { name: "In this report" });
     for (const name of ["Overview", "What to fix first 4", "Failed 15", "Needs a human 0", "Not tested 0", "Coverage"]) {
       await page.keyboard.press("Tab");

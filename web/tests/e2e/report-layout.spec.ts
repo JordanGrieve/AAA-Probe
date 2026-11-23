@@ -1,5 +1,5 @@
 // The report's frame (design D2): the header band, the tab bar and the address that holds the
-// tab, the band folding on inner tabs, the sticky tabs leaving focus in sight, the overview's
+// tab, the band the same on every tab, the sticky tabs leaving focus in sight, the overview's
 // sentence and its zero states, on the built viewer with the engine's real reports.
 import { expect, test, type Page } from "@playwright/test";
 import { findingAnchor, findingKey } from "../../src/lib/finding-key";
@@ -96,24 +96,63 @@ test.describe("header band", () => {
     await expect(band(page).getByRole("link", { name: /^Open/ })).toHaveCount(0);
   });
 
-  test("folds to one row on every tab but the overview, still with the notice", async ({ page }) => {
+  test("stays the same, whole, on every tab and with a finding open", async ({ page }) => {
     await page.goto("/example/audit/");
-    await expect(band(page)).toHaveClass(/report-band-full/);
-    await expect(band(page).locator(".band-pills")).toBeVisible();
-    const full = (await band(page).boundingBox())!.height;
+    const first = (await band(page).boundingBox())!;
 
-    for (const name of [/^What to fix first/, /^Failed/, /^Needs a human/, /^Not tested/, /^Coverage/]) {
+    const same = async (where: string) => {
+      await expect(band(page).locator(".band-pills"), where).toBeVisible();
+      await expect(band(page).locator(".band-source"), where).toBeVisible();
+      await expect(band(page).locator(".report-notice"), where).toBeVisible();
+      await expect(band(page).locator(".band-shot .shot-bar"), where).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 }), where).toHaveText("Audit fixture");
+      const box = (await band(page).boundingBox())!;
+      expect(box.height, where).toBe(first.height);
+      expect(box.y, where).toBe(first.y);
+    };
+    for (const name of [/^What to fix first/, /^Failed/, /^Needs a human/, /^Not tested/, /^Coverage/, /^Overview/]) {
       await nav(page).getByRole("link", { name }).click();
-      await expect(band(page), String(name)).toHaveClass(/report-band-compact/);
-      await expect(band(page).locator(".band-pills")).toBeHidden();
-      await expect(band(page).locator(".report-notice")).toBeVisible();
-      await expect(band(page).locator(".band-shot img")).toBeVisible();
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Audit fixture");
-      expect((await band(page).boundingBox())!.height, String(name)).toBeLessThan(full / 2);
+      await expect(nav(page).getByRole("link", { name })).toHaveAttribute("aria-current", "page");
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await same(String(name));
     }
-    // And with a finding open.
     await page.goto(`/example/audit/#${findingAnchor(audit.failed[0]!)}`);
-    await expect(band(page)).toHaveClass(/report-band-compact/);
+    await expect(page.locator("section.detail")).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await same("a finding open");
+  });
+
+  test("Copy link shows Copied with a tick on the button, says so to screen readers, then reads Copy link again", async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.clock.install();
+    await page.goto("/example/audit/?tab=failed");
+    const button = band(page).getByRole("button", { name: "Copy link" });
+    await button.click();
+
+    const copied = band(page).getByRole("button", { name: "Copied", exact: true });
+    await expect(copied).toBeVisible();
+    await expect(copied.locator("svg.copied-tick")).toBeVisible();
+    expect(await copied.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe("rgb(55, 48, 163)");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
+    // Nothing written beside the button; the news is in a hidden status.
+    await expect(band(page).locator(".copy-status")).toHaveCount(0);
+    await expect(band(page).getByRole("status")).toHaveText("Link copied.");
+    await expect(band(page).getByRole("status")).toHaveClass("visually-hidden");
+
+    await page.clock.runFor(3100);
+    await expect(button).toBeVisible();
+    await expect(band(page).getByRole("status")).toHaveText("");
+  });
+
+  test("draws the screenshot frame's buttons in the macOS colours", async ({ page }) => {
+    await page.goto("/example/audit/");
+    const colours = await band(page)
+      .locator(".shot-dot")
+      .evaluateAll((dots) => dots.map((d) => getComputedStyle(d).backgroundColor));
+    expect(colours).toEqual(["rgb(255, 95, 87)", "rgb(254, 188, 46)", "rgb(40, 200, 64)"]);
   });
 });
 

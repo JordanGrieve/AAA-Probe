@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type CopyState = "idle" | "copied" | "failed";
 
@@ -41,15 +41,53 @@ export function CopyButton({ text, label, context }: { text: string; label: stri
   );
 }
 
-/** Copies the address of this view (the tab, filters and open finding are in it), for sharing. */
+/** How long the button shows "Copied" before it reads "Copy link" again. */
+export const COPIED_FOR_MS = 3000;
+
+/**
+ * Copies the address of this view (the tab, filters and open finding are in it), for sharing.
+ * Once copied, the button itself says so (an accent outline, a tick and "Copied") for a few
+ * seconds, and a hidden status tells screen readers; only a failure is written out beside it.
+ */
 export function CopyLinkButton() {
   const [state, copy] = useCopy();
+  const [shown, setShown] = useState(0);
+  const copied = state === "copied" && shown > 0;
+  useEffect(() => {
+    if (shown === 0) return;
+    const timer = window.setTimeout(() => setShown(0), COPIED_FOR_MS);
+    return () => window.clearTimeout(timer);
+  }, [shown]);
   return (
     <span className="copy">
-      <button type="button" className="button" onClick={() => copy(window.location.href)}>
-        Copy link
+      <button
+        type="button"
+        className={copied ? "button button-copied" : "button"}
+        onClick={() => {
+          copy(window.location.href);
+          setShown((n) => n + 1);
+        }}
+      >
+        {copied ? (
+          <>
+            <TickIcon />
+            Copied
+          </>
+        ) : (
+          "Copy link"
+        )}
       </button>
-      <CopyStatus state={state} />
+      <span role="status" className={state === "failed" ? "copy-status" : "visually-hidden"}>
+        {state === "failed" ? "Couldn't copy: select the address bar and copy it by hand." : copied ? "Link copied." : ""}
+      </span>
     </span>
+  );
+}
+
+function TickIcon() {
+  return (
+    <svg className="copied-tick" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
