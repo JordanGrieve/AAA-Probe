@@ -166,13 +166,13 @@ For the chosen page:
   (cut with an ellipsis when long; the whole address is still its text and is written out in
   "How the page was scanned") with **Open ↗** only for `http` and `https` addresses, the scan's
   details as pills (date, browser, window, colour scheme, Probe version), the buttons (**Copy
-  link** for the examples and hosted scans, **Print or save as PDF**, **Scan again** for a hosted
+  link** for the examples and hosted scans, which shows **Copied** with a tick on the button for a
+  few seconds, **Save as PDF**, **Scan again** for a hosted
   scan), and under a thin rule the report's notice as a bold line after an indigo "i" (an SVG,
   so not part of the sentence). Beside them, the report's own screenshot in a plain browser
-  frame (three dots and the host), its top part (`object-fit: cover`); a report with no
-  screenshot has no frame and the text takes the width. On every tab but the overview, and with
-  a finding open, the band folds to one row: a small screenshot, the title, the address and the
-  buttons, with the notice still under them. Printing always gives the whole band.
+  frame (the three window buttons in macOS red, amber and green, and the host), its top part (`object-fit: cover`); a report with no
+  screenshot has no frame and the text takes the width. The band is the same on every tab and
+  with a finding open, so changing tab never moves the page under it.
 - **Tabs** (`components/ReportTabs.tsx`): Overview, What to fix first, Failed, Needs a human,
   Not tested and Coverage, with counts as small pills. Links in a navigation landmark ("In this
   report"), the one showing marked `aria-current="page"` (bolder, in the accent, with a bar
@@ -257,7 +257,7 @@ For the chosen page:
   N of M WCAG 2.2 criteria at least in part. The other K need a person.", every WCAG 2.2
   criterion at the audited levels from `report.coverage` in a table (each status with its fill
   as well as its name), and filters by status and level.
-- **Print or save as PDF:** a print stylesheet lays the report out as a document: the whole
+- **Save as PDF:** opens the browser's print dialog (choose "Save as PDF" there); a print stylesheet lays the report out as a document: the whole
   header band and the notice, then every tab's view in turn (the overview, what to fix first,
   each findings list with every finding's evidence and crop, the full coverage table) whatever
   is showing on screen, with no tabs, buttons or other controls, link addresses printed, each

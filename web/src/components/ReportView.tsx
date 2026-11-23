@@ -186,7 +186,6 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, hrefFor, f
         pageKey={page.key}
         imageUrl={page.imageUrl}
         headingRef={headingRef}
-        compact={tab !== "overview" || open !== null}
         actions={actions}
       />
       <ReportTabs current={tab} counts={counts} hrefFor={(name) => hrefFor({ ...view, tab: name })} onSelect={selectTab} />

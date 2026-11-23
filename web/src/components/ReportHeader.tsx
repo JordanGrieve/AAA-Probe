@@ -3,9 +3,8 @@
 // The band across the top of a report (design D2): where the report came from, the page's title
 // as the page's one h1, its address (with "Open" for a web address), the scan's details as
 // pills, the buttons, and the report's notice; beside them, the report's own screenshot in a
-// browser frame. On every tab but the overview, and with a finding open, it folds to one row
-// (`compact`): a small screenshot, the title, the address and the buttons, with the notice
-// still under them. Printing always gives the whole band, whatever the tab.
+// browser frame. It is the same on every tab and with a finding open, so changing tab never
+// moves the page under it.
 import type { ReactNode, RefObject } from "react";
 import { frameLabel, isWebAddress, reportSource } from "@/lib/overview";
 import type { Report } from "@/lib/report";
@@ -17,12 +16,11 @@ interface Props {
   pageKey: string;
   imageUrl: string | null;
   headingRef: RefObject<HTMLHeadingElement | null>;
-  compact: boolean;
-  /** More buttons after Copy link and Print (a hosted scan's Scan again). */
+  /** More buttons after Copy link and Save as PDF (a hosted scan's Scan again). */
   actions?: ReactNode;
 }
 
-export function ReportHeader({ report, pageKey, imageUrl, headingRef, compact, actions }: Props) {
+export function ReportHeader({ report, pageKey, imageUrl, headingRef, actions }: Props) {
   const target = report.target;
   const c = report.conditions;
   const title = target.title.trim() === "" ? target.finalUrl : target.title.trim();
@@ -30,7 +28,7 @@ export function ReportHeader({ report, pageKey, imageUrl, headingRef, compact, a
   // a report opened from a file lives in this tab alone.
   const shareable = pageKey.startsWith("example/") || pageKey.startsWith("scan/");
   const shot = report.evidence !== null && imageUrl !== null;
-  const classes = ["report-band", compact ? "report-band-compact" : "report-band-full", shot ? "has-shot" : "no-shot"];
+  const classes = ["report-band", "report-band-full", shot ? "has-shot" : "no-shot"];
   return (
     <header className={classes.join(" ")} data-testid="report-band">
       <div className="report-band-inner page">
@@ -74,8 +72,10 @@ export function ReportHeader({ report, pageKey, imageUrl, headingRef, compact, a
         </ul>
         <div className="band-actions screen-only button-row">
           {shareable && <CopyLinkButton />}
+          {/* The browser's print dialog, where "Save as PDF" is the destination; the print
+              stylesheet lays the report out as a document. */}
           <button type="button" className="button" onClick={() => window.print()}>
-            Print or save as PDF
+            Save as PDF
           </button>
           {actions}
         </div>
