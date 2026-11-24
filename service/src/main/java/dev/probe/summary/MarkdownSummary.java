@@ -32,7 +32,8 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * The job summary a GitHub Action run shows: totals for every page, then each page's
+ * What probe summary prints, as Markdown for a CI run's summary page or any Markdown viewer:
+ * totals for every page, then each page's
  * findings: what to fix first (the report's fix groups), contrast with its computed fixes, then
  * the other WCAG rules axe-core checked. Everything in it comes from the JSON reports, which stay
  * the full record; long lists are cut here and point there.
@@ -42,7 +43,7 @@ import java.util.TreeMap;
 public final class MarkdownSummary {
 
     static final String NOTICE = "An automated scan can't show a page is accessible. It shows what was measured.";
-    /** Rows per list per page. GitHub caps a step summary at 1 MiB. */
+    /** Rows per list per page: CI summary pages are capped in size (GitHub's at 1 MiB). */
     static final int MAX_ROWS = 50;
     /** axe-core's rule pages. */
     static final String DEQUE_RULES = "https://dequeuniversity.com/rules/axe/";
@@ -56,7 +57,7 @@ public final class MarkdownSummary {
         return render(pages, failOn, DecisionsFile.NONE);
     }
 
-    /** The whole summary when the decisions file can't be used: says why, so the job summary isn't blank. */
+    /** The whole summary when the decisions file can't be used: says why, so the summary isn't blank. */
     public static String decisionsProblem(String message) {
         return "## Probe\n\n**The decisions file could not be used, so nothing was summarised.** "
                 + Markdown.escape(message) + "\n";

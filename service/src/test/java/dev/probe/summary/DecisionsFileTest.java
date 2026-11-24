@@ -31,8 +31,8 @@ class DecisionsFileTest {
     private static final Path REPO = Path.of("..");
     private static final Path SCHEMA = REPO.resolve("schema").resolve("decisions.schema.json");
     private static final Path EXAMPLES = REPO.resolve("schema").resolve("decisions-examples.json");
-    /** The Action self-test's decisions file (.github/workflows/action-test.yml). */
-    private static final Path ACTION_TEST = REPO.resolve(".github").resolve("probe-test").resolve("decisions.json");
+    /** The decisions file SummaryCommandTest applies to a real report (src/test/resources/decisions/). */
+    private static final Path SUMMARY_TEST = Path.of("src", "test", "resources", "decisions", "decisions.json");
 
     private static Schema schema;
 
@@ -126,12 +126,12 @@ class DecisionsFileTest {
     }
 
     @Test
-    void theActionSelfTestFileIsValid() throws Exception {
-        JsonNode file = JSON.readTree(Files.readString(ACTION_TEST, StandardCharsets.UTF_8));
+    void theSummaryTestFileIsValid() throws Exception {
+        JsonNode file = JSON.readTree(Files.readString(SUMMARY_TEST, StandardCharsets.UTF_8));
         assertThat(schemaErrors(file)).isEmpty();
-        assertThat(DecisionsFile.read(ACTION_TEST, JSON).decisions()).isNotEmpty();
-        // And the one it expects the action to refuse, for the reason it gives.
-        Path invalid = ACTION_TEST.resolveSibling("decisions-invalid.json");
+        assertThat(DecisionsFile.read(SUMMARY_TEST, JSON).decisions()).isNotEmpty();
+        // And its invalid twin, refused for the reason it gives.
+        Path invalid = SUMMARY_TEST.resolveSibling("decisions-invalid.json");
         assertThatThrownBy(() -> DecisionsFile.read(invalid, JSON)).hasMessageContaining("decisions[0].note is empty");
     }
 }

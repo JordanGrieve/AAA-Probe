@@ -77,56 +77,20 @@ Before measuring, Probe settles the page:
 
 The report says what it did and where it fell short. Animations driven by JavaScript alone (`requestAnimationFrame`) can't be seen, so Probe can't wait for them.
 
-## GitHub Action
-
-```yaml
-jobs:
-  probe:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-      # Build and serve your site however you normally do, for example:
-      - run: npm ci && npm run build && (npx serve dist -l 3000 &) && sleep 2
-      - uses: JordanGrieve/AAA-Probe@v0.2.0
-        with:
-          urls: |
-            http://localhost:3000/
-            http://localhost:3000/pricing
-```
-
-The action runs on your runner itself, so it can scan a site you started on `localhost`.
-It needs a Linux runner.
-
-| Input | Default | Meaning |
-|---|---|---|
-| `urls` | (required) | One URL per line: `http`, `https` or `file`. Blank lines and `#` comments are skipped. |
-| `fail-on` | `AAA` | `AAA` fails the job on any failure: contrast that misses 1.4.6 or 1.4.3, and every axe-core rule. `AA` fails it only on contrast that misses 1.4.3 and axe-core rules at level A or AA. `never` only reports. |
-| `timeout` | `120s` | Per-page deadline. After it, that page's browser is killed and the page counts as not scanned. |
-| `artifact-name` | `probe-reports` | Artifact that holds each page's JSON report and screenshot. Set it to empty to skip the upload. |
-| `decisions` | `probe-decisions.json` | Path in your repository to the decisions file the report viewer writes (see [Decisions](#decisions)). If there is no file there, every finding counts as found. If the file is there but not valid, the job fails and says what is wrong. |
-
-**What fails the job:**
-- any failure at the `fail-on` level, unless your decisions file dismisses it;
-- any page that could not be scanned, even with `fail-on: never`, because a scan that didn't happen must not look like one that found nothing;
-- a decisions file that is there but not valid.
-
-"Needs a human" and "not tested" never fail the job.
-
-**Outputs:** `pages`, `unscanned`, `failed` (every failure, dismissed or not), `failing` (failures at the `fail-on` level that no decision dismisses), `dismissed`, `needs-human`, `needs-human-open` (needs-a-human items with no decision), `not-tested`, `results-dir`.
-
-### Decisions
+## Decisions
 
 Some findings need a person: Probe can't judge text over a photo, and a measurement can be wrong
 for an element. The [report viewer](#report-viewer) lets you record a decision on a finding, with
 a note saying why, and download them as `probe-decisions.json`. Commit that file to your
 repository: git then records who made each decision and when, with no accounts and no database.
+`probe summary --decisions probe-decisions.json` applies them (see [Several pages](#several-pages-probe-summary)).
 
-| Decision | On | Effect in the Action |
+| Decision | On | Effect in `probe summary` |
 |---|---|---|
 | `meets`, `does-not-meet`, `not-applicable` | needs-a-human items | Listed as decided; counted out of `needs-human-open`. These never fail the job anyway. |
 | `false-positive`, `not-applicable` | failed findings | Dismissed: the failure no longer fails the job. It is still counted in `failed`, still listed with the other failures, and listed again under "Dismissed by your decisions" with your note. |
 
-- **One page only.** A decision names the page exactly as it was scanned (the URL in `urls`) and
+- **One page only.** A decision names the page exactly as it was scanned (the URL given to Probe) and
   never applies to another page. To decide the same thing on several pages, record it on each.
 - **Only while the element is unchanged.** Each decision keeps a fingerprint of what the finding
   saw (the text and its colours, or the element's markup). If the element changes, the decision
@@ -158,20 +122,16 @@ The file's shape is [`schema/decisions.schema.json`](schema/decisions.schema.jso
 `key` is the finding's rule and selector; `fingerprint` is what the viewer saw. Let the viewer
 write both rather than typing them.
 
-**Results:**
-- **Job summary:** totals, then for each page:
-  - **What to fix first:** the failures grouped so that one change clears each group, one line
-    per group, for example "Change `#9397ab` to `#abb0c4` (verified, AAA): clears 15 failures"
-    or "Fix `image-alt` (1.1.1, A): 3 elements. Some images have no text alternative, …". Ranked
-    by level (A, then AA, then AAA), then by how many failures the change clears. There is no score.
-  - one line on coverage, for example "Automated checks cover 26 of 86 WCAG 2.2 criteria at least
-    in part; the other 60 need a person (see the report's coverage)."
-  - each failure: contrast failures with their fixes, other WCAG rules with axe-core's description.
-  - with a decisions file: what your decisions did on the page (dismissed, decided, needing a
-    fresh look, not used, no longer found), each with its note.
-- **Artifact:** the full JSON reports, each with its page's screenshot (`page-001.json` and `page-001.jpg`). The screenshots can contain personal data shown on the page; see [Screenshots](#screenshots).
-
-The first run builds the engine and downloads Chromium, which takes a few minutes. Later runs use the cache.
+**What `probe summary` prints** (Markdown): totals, then for each page:
+- **What to fix first:** the failures grouped so that one change clears each group, one line
+  per group, for example "Change `#9397ab` to `#abb0c4` (verified, AAA): clears 15 failures"
+  or "Fix `image-alt` (1.1.1, A): 3 elements. Some images have no text alternative, …". Ranked
+  by level (A, then AA, then AAA), then by how many failures the change clears. There is no score.
+- one line on coverage, for example "Automated checks cover 32 of 86 WCAG 2.2 criteria at least
+  in part; the other 54 need a person (see the report's coverage)."
+- each failure: contrast failures with their fixes, other WCAG rules with axe-core's description.
+- with a decisions file: what your decisions did on the page (dismissed, decided, needing a
+  fresh look, not used, no longer found), each with its note.
 
 ## Command line
 
@@ -197,6 +157,33 @@ report's `schemaVersion` says which version of that shape it follows. Exit codes
 | 3 | The page hit the deadline (`-Dprobe.timeout=60s`) |
 | 4 | `probe summary` found failures at the `--fail-on` level |
 
+### Several pages: `probe summary`
+
+Scan each page in its own process (a page that hangs is then stopped at its own deadline
+without losing the others) into one folder, numbered in scan order:
+
+```
+results/page-001.url    the URL
+results/page-001.exit   the CLI's exit code
+results/page-001.json   its stdout: the report (empty if the scan failed)
+results/page-001.err    its stderr: why it failed, if it did
+results/page-001.jpg    the screenshot (--screenshot)
+```
+
+`probe summary results/` then prints a Markdown summary of every page and exits with the code
+that should decide a CI job ([`.github/scripts/self-audit.sh`](.github/scripts/self-audit.sh)
+does all of this for Probe's own site). `--fail-on` says which failures count:
+
+| `--fail-on` | Fails on |
+|---|---|
+| `AAA` (default) | any failure: contrast that misses 1.4.6 or 1.4.3, and every axe-core, keyboard and voice rule |
+| `AA` | contrast that misses 1.4.3, and other rules at level A or AA |
+| `never` | nothing: report only |
+
+A page that could not be scanned fails the run even with `never`, because a scan that didn't
+happen must not look like one that found nothing; so does a `--decisions` file that is there but
+not valid. "Needs a human" and "not tested" never fail it.
+
 ### Screenshots
 
 `--screenshot <file>` also saves one full-page screenshot as JPEG, taken after everything is measured. The report still goes to stdout.
@@ -206,28 +193,29 @@ report's `schemaVersion` says which version of that shape it follows. Exit codes
 - **Boxes:** each contrast and axe-core finding gets a `box`: where its element sits on the image. It is `null` for an element inside an iframe or shadow root, an element with no size, or one below the cut.
 - **Without the option:** no screenshot is taken, and `evidence` and every `box` are `null`.
 
-**Privacy:** a screenshot shows whatever the page showed, which can include personal data (names, emails, account details). Probe writes it only to the file you name, and the Action only to its results folder and the artifact in your own repository, the same places as the JSON report. Treat both the same way.
+**Privacy:** a screenshot shows whatever the page showed, which can include personal data (names, emails, account details). Probe writes it only to the file you name, next to the JSON report. Treat both the same way.
 
 ## Report viewer
 
 `web/` is a static site: a landing page at `/`, and at `/view/` a viewer that opens Probe's
-reports in the browser: a report and its screenshot, a folder of them, or the `.zip` the
-Action uploads. Each report opens on five charts of what was measured, then the scan
+reports in the browser: a report and its screenshot, a folder of them (such as a
+`probe summary` results folder), or a `.zip` of them. Each report opens on five charts of what was measured, then the scan
 conditions, what to fix first (with before and after colour samples) and every finding,
 with the screenshot cropped around the element and outlined. There is also a bundled example
 (`/example/`). You can record a decision on each failed or needs-a-human finding and download
-them as `probe-decisions.json` for the Action (see [Decisions](#decisions)); open that file
+them as `probe-decisions.json` for `probe summary` (see [Decisions](#decisions)); open that file
 together with the reports to see and change the decisions already made.
 
 Reports are read in your browser and never uploaded: the site has no server code. CI runs
-Probe on the built viewer at `fail-on: AAA` (`.github/workflows/web.yml`). See
+Probe on the built viewer at `--fail-on AAA` (`.github/workflows/web.yml`, with
+`.github/scripts/self-audit.sh`). See
 [web/README.md](web/README.md) to run, test and build it.
 
-## Hosted scanner (in development)
+## Hosted scanner
 
 The same engine as an HTTP API with a Postgres queue and a worker: `POST /v1/audits` with a URL,
-then poll `GET /v1/audits/{id}` for the report and screenshot. It is not deployed and has no
-public URL yet: the defences HANDOFF §9 asks for are not all in place. See
+then poll `GET /v1/audits/{id}` for the report and screenshot. The viewer's scan box uses it. It
+runs on Google Cloud Run ([deploy/README.md](deploy/README.md)); see
 [service/README.md](service/README.md) to run it locally.
 
 ## Third-party code
@@ -247,5 +235,6 @@ deliberate change, because results can change between versions.
 - `AUDIT-REPORT.md` is the last code audit.
 - The hosted scanner's tests start Postgres in Docker (Testcontainers), so Docker must be
   running for `./mvnw verify`.
-- CI runs `./mvnw -B verify` and runs the action against fixture pages (`.github/workflows/action-test.yml`).
-  Both run only when the engine, the action or the schema change; changes to `web/` run `.github/workflows/web.yml`.
+- CI runs `./mvnw -B verify` (`.github/workflows/ci.yml`) when the engine or the schema
+  change; changes to `web/` run `.github/workflows/web.yml`, which also scans the built site
+  with Probe.

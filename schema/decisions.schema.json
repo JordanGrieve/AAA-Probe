@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Probe decisions",
-  "description": "probe-decisions.json: what people decided about findings in Probe's reports, kept in the repository of the site that was scanned, so git records who changed each decision and when. The report viewer (web/) writes it; the GitHub Action reads it (`probe summary --decisions`, dev.probe.summary.DecisionsFile). A decision applies to one finding on one page only, and only while the element still looks as it did when the decision was made (its fingerprint). Probe never decides anything itself: every entry is a person's call, with their note. Each page and key pair appears at most once (the readers check this; JSON Schema cannot).",
+  "description": "probe-decisions.json: what people decided about findings in Probe's reports, kept in the repository of the site that was scanned, so git records who changed each decision and when. The report viewer (web/) writes it; the command-line tool reads it (`probe summary --decisions`, dev.probe.summary.DecisionsFile). A decision applies to one finding on one page only, and only while the element still looks as it did when the decision was made (its fingerprint). Probe never decides anything itself: every entry is a person's call, with their note. Each page and key pair appears at most once (the readers check this; JSON Schema cannot).",
   "type": "object",
   "additionalProperties": false,
   "required": ["decisionsVersion", "decisions"],
@@ -24,7 +24,7 @@
       "required": ["page", "key", "fingerprint", "decision", "note", "date"],
       "properties": {
         "page": {
-          "description": "The page, exactly as Probe was asked to scan it: the report's target.requestedUrl (for the GitHub Action, the line in its urls input). Compared as text, with no patterns, so a decision never reaches a page nobody looked at. To make the same decision on several pages, add one entry per page.",
+          "description": "The page, exactly as Probe was asked to scan it: the report's target.requestedUrl (the URL given to `probe <url>`). Compared as text, with no patterns, so a decision never reaches a page nobody looked at. To make the same decision on several pages, add one entry per page.",
           "type": "string",
           "minLength": 1
         },

@@ -1,7 +1,7 @@
 // Decisions people record about findings, saved as probe-decisions.json and committed to the
-// scanned site's repository, so git records who decided and when (FRONTEND-PLAN D3). The GitHub
-// Action reads the same file (dev.probe.summary.DecisionsFile), so the rules here match the
-// engine's:
+// scanned site's repository, so git records who decided and when (FRONTEND-PLAN D3). `probe
+// summary --decisions` reads the same file (dev.probe.summary.DecisionsFile), so the rules here
+// match the engine's:
 //   - a decision belongs to one page (the report's target.requestedUrl) and one finding (its key);
 //   - it applies only while the finding's fingerprint is the one it was made against;
 //   - on a failed finding only false-positive and not-applicable dismiss it, and a dismissed
@@ -16,7 +16,7 @@ export type DecisionKind = Decision["decision"];
 /** Which list a finding is in, which decides the choices offered. */
 export type FindingState = "failed" | "needs-human";
 
-/** The name the Action looks for by default. */
+/** The file's usual name, which the viewer recognises among the files opened. */
 export const DECISIONS_FILE_NAME = "probe-decisions.json";
 /** The file shape this viewer reads and writes. Typed from the schema's const. */
 export const SUPPORTED_DECISIONS_VERSION: ProbeDecisions["decisionsVersion"] = 1;
@@ -66,7 +66,7 @@ export function isDecisionsFileName(path: string): boolean {
 
 export type DecisionsParse = { ok: true; decisions: Decision[] } | { ok: false; message: string };
 
-/** Reads a decisions file's text. A file with any problem is refused whole, as the Action refuses it. */
+/** Reads a decisions file's text. A file with any problem is refused whole, as `probe summary` refuses it. */
 export function parseDecisionsText(text: string, fileName: string): DecisionsParse {
   let value: unknown;
   try {
@@ -281,7 +281,7 @@ export interface PageDecisionCounts {
   noLongerFound: Decision[];
 }
 
-/** What the decisions do on one page: the same rules as the Action's summary (PageDecisions.java). */
+/** What the decisions do on one page: the same rules as `probe summary` (PageDecisions.java). */
 export function pageDecisions(report: Report, decisions: readonly Decision[]): PageDecisionCounts {
   const page = report.target.requestedUrl;
   const failed: AnyFinding[] = [...report.failed, ...(report.axe?.failed ?? []), ...(report.interaction?.failed ?? [])];

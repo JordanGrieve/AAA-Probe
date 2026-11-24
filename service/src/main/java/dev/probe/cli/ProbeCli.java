@@ -54,7 +54,7 @@ public class ProbeCli implements CommandLineRunner, ExitCodeGenerator {
     static final int EXIT_FINDINGS = 4;
 
     static final String USAGE = "Usage: probe <url> [--screenshot FILE]   (http, https or file; FILE is written as JPEG)\n"
-            + "       probe summary [--fail-on AAA|AA|never] [--github-output FILE] <folder>";
+            + "       probe summary [--fail-on AAA|AA|never] [--decisions FILE] <folder>";
 
     /** file: lets the CLI audit local builds. The hosted scanner will not accept it. */
     private static final Set<String> ALLOWED_SCHEMES = Set.of("http", "https", "file");

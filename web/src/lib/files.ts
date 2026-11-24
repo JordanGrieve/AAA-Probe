@@ -2,7 +2,8 @@
 // Pure: it takes bytes and returns data, so it runs the same in tests and in the browser.
 // Nothing here sends anything anywhere.
 //
-// The GitHub Action's results folder (see action/scan.sh and ResultsFolder.java) holds, per page:
+// A results folder (the layout `probe summary` reads, ResultsFolder.java, as a script running the
+// command-line tool once per page writes it) holds, per page:
 //   page-001.url  page-001.exit  page-001.json  page-001.err  page-001.jpg
 // A single scan run by hand is usually just a report and the screenshot it names.
 import { unzipSync } from "fflate";
@@ -25,7 +26,7 @@ export interface LoadedPage {
   screenshotProblem: string | null;
   /** Why the report couldn't be read. */
   problem: string | null;
-  /** For the Action's pages with no report: the URL and why it wasn't scanned. */
+  /** For a results folder's pages with no report: the URL and why it wasn't scanned. */
   unscanned: { url: string; exitCode: string; error: string } | null;
 }
 
@@ -91,7 +92,7 @@ export function expandZips(files: InputFile[]): { files: InputFile[]; notes: str
   return { files: out, notes };
 }
 
-/** Groups files into pages: each report with its screenshot, and the Action's unscanned pages. */
+/** Groups files into pages: each report with its screenshot, and a results folder's unscanned pages. */
 export function buildSet(input: InputFile[]): LoadedSet {
   const { files, notes } = expandZips(input);
   const filesByPath = new Map(files.map((f) => [f.path, f]));
@@ -128,7 +129,7 @@ export function buildSet(input: InputFile[]): LoadedSet {
     const text = decode(file.data);
     const urlFile = filesByPath.get(`${key}.url`);
 
-    // The Action writes an empty .json when a scan fails; its .url, .exit and .err say why.
+    // A results folder has an empty .json when a scan failed; its .url, .exit and .err say why.
     if (text.trim() === "" && urlFile !== undefined) {
       continue;
     }
@@ -153,7 +154,7 @@ export function buildSet(input: InputFile[]): LoadedSet {
     pages.push({ key, report, screenshot, screenshotProblem, problem: null, unscanned: null });
   }
 
-  // The Action's pages that have no readable report: a .url with an empty or missing .json.
+  // A results folder's pages that have no readable report: a .url with an empty or missing .json.
   for (const file of files.filter((f) => extension(f.path) === "url")) {
     const key = stripExtension(file.path);
     used.add(file.path);

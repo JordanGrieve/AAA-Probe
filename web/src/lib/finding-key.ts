@@ -1,6 +1,6 @@
 // One name for a finding, shared by everything that needs to point at it: the finding-detail
 // links (#finding-<key>) and the decisions people record about findings (probe-decisions.json,
-// which the GitHub Action also reads, so the engine computes the same key in Java).
+// which `probe summary` also reads, so the engine computes the same key in Java).
 //
 // key: the rule and the element, "<rule>|<selector>". The rule is the finding's about.rule
 // ("text-contrast" for Probe's contrast check, the axe-core rule id otherwise). One element

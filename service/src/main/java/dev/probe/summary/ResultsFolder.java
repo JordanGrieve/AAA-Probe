@@ -14,7 +14,8 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The folder the GitHub Action fills while it scans, one page at a time. Each page gets these
+ * A folder of scanned pages, filled one page at a time by a script that runs the CLI once per page
+ * (Probe's own CI does it in .github/scripts/self-audit.sh). Each page gets these
  * files with the same name and a running number, so they sort in scan order:
  * <pre>
  *   page-001.url    the URL, as the user gave it
@@ -25,7 +26,7 @@ import tools.jackson.databind.json.JsonMapper;
  * </pre>
  * Pages are found by their .url file, so the screenshots and any other file are passed over.
  * A separate process per page means a page that hangs is stopped without losing the others.
- * This class is the one place that layout is defined; action.yml only writes it.
+ * This class is the one place that layout is defined; the scripts only write it.
  */
 public final class ResultsFolder {
 
@@ -81,7 +82,7 @@ public final class ResultsFolder {
         return new PageOutcome(url, exitCode, Optional.empty(), error);
     }
 
-    /** A missing file reads as empty: the Action may have been stopped before writing it. */
+    /** A missing file reads as empty: the script may have been stopped before writing it. */
     private static String text(Path file) {
         if (!Files.exists(file)) {
             return "";

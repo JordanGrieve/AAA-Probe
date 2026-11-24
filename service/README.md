@@ -4,7 +4,7 @@ The Java engine. One jar, four ways to run it, chosen by Spring profile:
 
 | Profile | What runs | Exits |
 |---|---|---|
-| none | The CLI: `probe <url>`, `probe summary` (the GitHub Action uses this) | when done |
+| none | The CLI: `probe <url>`, `probe summary` (a folder of scanned pages; CI's self-audit uses it) | when done |
 | `api` | The HTTP API on port 8080 (or `$PORT`). Queues audits; never starts a browser | no |
 | `worker` | Drains the audit queue, one audit at a time, then exits. Never waits for new work | when the queue is empty |
 | `local` | `api` and `worker` in one process: each submit drains the queue on a background thread. For development | no |

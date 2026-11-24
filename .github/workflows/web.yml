@@ -10,11 +10,13 @@ on:
       - "web/**"
       - "schema/**"
       - ".github/workflows/web.yml"
+      - ".github/scripts/**"
   pull_request:
     paths:
       - "web/**"
       - "schema/**"
       - ".github/workflows/web.yml"
+      - ".github/scripts/**"
   workflow_dispatch:
 
 # Least privilege: the job only reads the repository.
@@ -110,49 +112,53 @@ jobs:
           echo "::error::The scan build or the mock API did not start"
           exit 1
 
-      # The Probe Action from this same commit. The landing page, the viewer's start page, each
-      # bundled example report open in the viewer (each opens on its overview tab, with its
-      # charts), What to fix first, each findings tab, filtered views (findings filters open the
-      # Failed tab), the coverage tab one status at a time (the whole table is longer
-      # than Probe's screenshot budget for one page), and a finding detail of each kind (failed
-      # contrast, contrast for a person, exempt, axe-core failed and needing a person). Then the
-      # scan build (port 8001) against the mock API, with audits it knows from the start
-      # (scripts/mock-api-presets.json): the landing page with the scan box on, a scan in
-      # progress, a finished scan opened from /scan/ (which becomes /r/), a permalink, and a
-      # failed scan. Together they show everything the site draws.
-      - name: Audit the viewer with Probe at AAA
-        uses: ./
+      # Probe's audit of its own site, with the command-line tool from this same commit: Java
+      # 25, the jar, and the Chromium its Playwright version wants (in a folder of its own, apart
+      # from the one the browser tests above use), each cached.
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
         with:
-          urls: |
-            http://127.0.0.1:8000/
-            http://127.0.0.1:8000/view/
-            http://127.0.0.1:8000/example/
-            http://127.0.0.1:8000/example/audit/
-            http://127.0.0.1:8000/example/axe/
-            http://127.0.0.1:8000/example/reveal/
-            http://127.0.0.1:8000/example/keyboard/?tab=keyboard
-            http://127.0.0.1:8000/example/keyboard/?tab=failed
-            http://127.0.0.1:8000/example/fix-groups/?cstatus=obsolete
-            http://127.0.0.1:8000/example/fix-groups/?tab=fix-first
-            http://127.0.0.1:8000/example/axe/?tab=fix-first
-            http://127.0.0.1:8000/example/audit/?tab=failed
-            http://127.0.0.1:8000/example/audit/?tab=needs-human
-            http://127.0.0.1:8000/example/audit/?tab=not-tested
-            http://127.0.0.1:8000/example/axe/?owner=content&level=A
-            http://127.0.0.1:8000/example/axe/?cstatus=obsolete
-            http://127.0.0.1:8000/example/audit/?cstatus=checked
-            http://127.0.0.1:8000/example/audit/?cstatus=partly-checked
-            http://127.0.0.1:8000/example/audit/?cstatus=not-checked&clevel=AA
-            http://127.0.0.1:8000/example/audit/#finding-text-contrast%7Chtml%20%3E%20body%20%3E%20p%3Anth-of-type(1)
-            http://127.0.0.1:8000/example/audit/#finding-text-contrast%7Chtml%20%3E%20body%20%3E%20div%3Anth-of-type(1)%20%3E%20p
-            http://127.0.0.1:8000/example/audit/#finding-text-contrast%7Chtml%20%3E%20body%20%3E%20p%3Anth-of-type(7)%20%3E%20span
-            http://127.0.0.1:8000/example/audit/#finding-text-contrast%7Chtml%20%3E%20body%20%3E%20button
-            http://127.0.0.1:8000/example/axe/#finding-button-name%7Cbutton
-            http://127.0.0.1:8000/example/axe/#finding-identical-links-same-purpose%7Ca%5Bdata-expect-rule%3D%22identical-links-same-purpose%22%5D
-            http://127.0.0.1:8001/
-            http://127.0.0.1:8001/scan/?id=00000000-0000-4000-8000-000000000010
-            http://127.0.0.1:8001/scan/?id=00000000-0000-4000-8000-000000000001
-            http://127.0.0.1:8001/r/?id=00000000-0000-4000-8000-000000000003
-            http://127.0.0.1:8001/r/?id=00000000-0000-4000-8000-000000000022
-          fail-on: AAA
-          artifact-name: probe-viewer-self-audit
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: service/pom.xml
+
+      - name: Build Probe
+        working-directory: service
+        run: ./mvnw -B -q package -DskipTests
+
+      # The Playwright version is pinned in pom.xml, so the pom's hash is a safe cache key.
+      - name: Cache Probe's Chromium
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.probe/ms-playwright
+          key: probe-chromium-${{ runner.os }}-${{ hashFiles('service/pom.xml') }}
+
+      # --with-deps also installs the system libraries Chromium needs. It runs even on a cache
+      # hit, because those libraries live outside the cached folder.
+      - name: Install Probe's Chromium
+        working-directory: service
+        run: >-
+          PLAYWRIGHT_BROWSERS_PATH="$HOME/.probe/ms-playwright"
+          ./mvnw -B -q compile exec:java
+          -Dexec.mainClass=com.microsoft.playwright.CLI
+          -Dexec.args="install --with-deps chromium"
+
+      # Every page in .github/scripts/self-audit-urls.txt, at AAA: any failure fails the job.
+      # The script writes the summary to the run's summary page.
+      - name: Audit the viewer with Probe at AAA
+        working-directory: .
+        env:
+          FAIL_ON: AAA
+        run: |
+          export PLAYWRIGHT_BROWSERS_PATH="$HOME/.probe/ms-playwright"
+          export JAVA="$JAVA_HOME/bin/java"
+          export JAR="$(ls service/target/probe-service-*.jar | grep -v -- '-plain' | head -n 1)"
+          bash .github/scripts/self-audit.sh .github/scripts/self-audit-urls.txt "$RUNNER_TEMP/probe-self-audit"
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: probe-viewer-self-audit
+          path: ${{ runner.temp }}/probe-self-audit
+          if-no-files-found: ignore

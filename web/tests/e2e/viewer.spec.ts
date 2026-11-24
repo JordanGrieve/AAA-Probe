@@ -368,7 +368,7 @@ test.describe("example report", () => {
 });
 
 test.describe("opening files", () => {
-  test("opens the GitHub Action's zip, with its pages and screenshots", async ({ page }) => {
+  test("opens a results folder's zip, with its pages and screenshots", async ({ page }) => {
     const audit = fixtureJson("audit");
     const reveal = fixtureJson("reveal");
     const zip = zipSync({

@@ -8,6 +8,11 @@ import static dev.probe.summary.Reports.writePage;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.probe.audit.AuditReport.ContrastFinding;
+import dev.probe.summary.Decision;
+import dev.probe.summary.DecisionsFile;
+import dev.probe.summary.FailOn;
+import dev.probe.summary.ResultsFolder;
+import dev.probe.summary.Totals;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
@@ -19,7 +24,7 @@ import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * {@code probe summary} over a results folder, as the GitHub Action calls it.
+ * {@code probe summary} over a results folder of scanned pages.
  *
  * <p>{@code @TempDir} gives each test a fresh empty folder and deletes it afterwards.
  */
@@ -112,18 +117,19 @@ class SummaryCommandTest {
         assertThat(stdout()).contains("The report could not be read");
     }
 
+    /** The counts the summary's exit code comes from, for the folder as it stands. */
+    private Totals totals(FailOn failOn, Path decisions) throws Exception {
+        List<Decision> list = decisions == null ? List.of() : DecisionsFile.read(decisions, JSON).decisions();
+        return Totals.of(ResultsFolder.read(folder, JSON), failOn, list);
+    }
+
     @Test
-    void writesCountsForGithubOutputs() throws Exception {
+    void failuresOnlyCountTowardsTheExitCodeAtTheFailOnLevel() throws Exception {
         writeReport(1, List.of(grey777(), grey5a()));
-        Path outputs = folder.resolveSibling(folder.getFileName() + "-outputs.txt");
-        Files.writeString(outputs, "earlier=kept\n");
 
-        run("--fail-on", "AA", "--github-output", outputs.toString(), folder.toString());
+        assertThat(run("--fail-on", "AA", folder.toString())).isEqualTo(ProbeCli.EXIT_FINDINGS);
 
-        assertThat(Files.readAllLines(outputs)).containsExactly(
-                "earlier=kept", "pages=1", "unscanned=0", "failed=2", "failing=1", "needs-human=0", "not-tested=0", "exempt=0",
-                "dismissed=0", "needs-human-open=0");
-        Files.delete(outputs);
+        assertThat(totals(FailOn.AA, null)).isEqualTo(new Totals(1, 0, 2, 1, 0, 0, 0, 0, 0));
     }
 
     private Path decisionsFile(String json) throws Exception {
@@ -140,14 +146,15 @@ class SummaryCommandTest {
                   {"page": "http://localhost:8000/1", "key": "text-contrast|main > p", "fingerprint": "Grey 777|#777777|#ffffff",
                    "decision": "false-positive", "note": "On a dark photo the scan missed.", "date": "2026-11-21"}
                 ]}""");
-        Path outputs = folder.resolveSibling(folder.getFileName() + "-outputs.txt");
 
-        assertThat(run("--decisions", decisions.toString(), "--github-output", outputs.toString(), folder.toString()))
-                .isEqualTo(ProbeCli.EXIT_OK);
+        assertThat(run("--decisions", decisions.toString(), folder.toString())).isEqualTo(ProbeCli.EXIT_OK);
 
-        assertThat(Files.readAllLines(outputs)).contains("failed=1", "failing=0", "dismissed=1", "needs-human-open=0");
+        Totals totals = totals(FailOn.AAA, decisions);
+        assertThat(totals.failed()).isEqualTo(1);
+        assertThat(totals.failing()).isZero();
+        assertThat(totals.dismissed()).isEqualTo(1);
+        assertThat(totals.needsHumanOpen()).isZero();
         assertThat(stdout()).contains("##### Dismissed by your decisions (1)").contains("On a dark photo the scan missed.");
-        Files.delete(outputs);
         Files.delete(decisions);
     }
 
@@ -178,30 +185,32 @@ class SummaryCommandTest {
     }
 
     /**
-     * The Action self-test's decisions file against the engine's real report of audit.html, as
-     * action-test.yml scans it: the counts that workflow expects, checked here first.
+     * A decisions file covering each kind of decision (src/test/resources/decisions/), against the
+     * engine's real report of audit.html: two dismissals, one stale, one no longer found, one for
+     * another page.
      */
     @Test
-    void theActionSelfTestDecisionsGiveTheCountsItExpects() throws Exception {
+    void eachKindOfDecisionIsAppliedToARealReport() throws Exception {
         String url = "http://127.0.0.1:8000/service/src/test/resources/pages/audit.html";
         ObjectNode report = (ObjectNode) JSON.readTree(
                 Files.readString(Path.of("..", "web", "fixtures", "audit.json"), StandardCharsets.UTF_8));
         ((ObjectNode) report.get("target")).put("requestedUrl", url);
         writePage(folder, 1, url, 0, JSON.writeValueAsString(report), "");
-        Path outputs = folder.resolveSibling(folder.getFileName() + "-outputs.txt");
-        Path decisions = Path.of("..", ".github", "probe-test", "decisions.json");
+        Path decisions = Path.of("src", "test", "resources", "decisions", "decisions.json");
 
-        assertThat(run("--decisions", decisions.toString(), "--github-output", outputs.toString(), folder.toString()))
-                .isEqualTo(ProbeCli.EXIT_FINDINGS);
+        assertThat(run("--decisions", decisions.toString(), folder.toString())).isEqualTo(ProbeCli.EXIT_FINDINGS);
 
-        assertThat(Files.readAllLines(outputs)).contains("failed=7", "failing=5", "dismissed=2", "needs-human=2",
-                "needs-human-open=1");
+        Totals totals = totals(FailOn.AAA, decisions);
+        assertThat(totals.failed()).isEqualTo(7);
+        assertThat(totals.failing()).isEqualTo(5);
+        assertThat(totals.dismissed()).isEqualTo(2);
+        assertThat(totals.needsHuman()).isEqualTo(2);
+        assertThat(totals.needsHumanOpen()).isEqualTo(1);
         assertThat(stdout())
                 .contains("##### Dismissed by your decisions (2)")
                 .contains("##### Decision needs a fresh look: the element changed (1)")
                 .contains("##### No longer found (1)")
                 .contains("1 decision is for pages this run didn't scan");
-        Files.delete(outputs);
     }
 
     @Test
@@ -215,17 +224,26 @@ class SummaryCommandTest {
         assertThat(stdout()).containsSubsequence("### 1. " + PAGE + "1", "### 2. " + PAGE + "2", "### 3. " + PAGE + "10");
     }
 
-    /** The Action writes each page's screenshot next to its report; the summary reads past it. */
+    /** Each page's screenshot sits next to its report; the summary reads past it. */
     @Test
     void screenshotsInTheFolderAreNotPages() throws Exception {
         writeReport(1, List.of(grey777()));
         Files.write(folder.resolve("page-001.jpg"), new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x00});
-        Path outputs = folder.resolveSibling(folder.getFileName() + "-outputs.txt");
 
-        assertThat(run("--github-output", outputs.toString(), folder.toString())).isEqualTo(ProbeCli.EXIT_FINDINGS);
+        assertThat(run(folder.toString())).isEqualTo(ProbeCli.EXIT_FINDINGS);
 
-        assertThat(Files.readAllLines(outputs)).contains("pages=1", "unscanned=0", "failed=1");
-        Files.delete(outputs);
+        Totals totals = totals(FailOn.AAA, null);
+        assertThat(totals.pages()).isEqualTo(1);
+        assertThat(totals.unscanned()).isZero();
+        assertThat(totals.failed()).isEqualTo(1);
+    }
+
+    @Test
+    void anOptionItDoesNotKnowIsRefused() throws Exception {
+        writeReport(1, List.of());
+
+        assertThat(run("--outputs", folder.resolve("out.txt").toString(), folder.toString())).isEqualTo(ProbeCli.EXIT_USAGE);
+        assertThat(err.toString(StandardCharsets.UTF_8)).contains("Unexpected argument: --outputs");
     }
 
     @Test

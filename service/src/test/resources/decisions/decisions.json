@@ -6,7 +6,7 @@
       "key": "text-contrast|html > body > p:nth-of-type(1)",
       "fingerprint": "Grey 777|#777777|#ffffff",
       "decision": "false-positive",
-      "note": "Action self-test: a dismissed failure stops failing the job and stays listed.",
+      "note": "Summary test: a dismissed failure stops failing the job and stays listed.",
       "by": "Probe self-test",
       "date": "2026-11-21"
     },
@@ -15,7 +15,7 @@
       "key": "text-contrast|html > body > p:nth-of-type(3)",
       "fingerprint": "Red text|#ff0000|#ffffff",
       "decision": "not-applicable",
-      "note": "Action self-test: not-applicable dismisses a failure too.",
+      "note": "Summary test: not-applicable dismisses a failure too.",
       "date": "2026-11-21"
     },
     {
@@ -23,7 +23,7 @@
       "key": "text-contrast|html > body > p:nth-of-type(4)",
       "fingerprint": "Filled grey|#888888|#ffffff",
       "decision": "false-positive",
-      "note": "Action self-test: recorded when the ink was #888888, so it must not apply to today's #999999.",
+      "note": "Summary test: recorded when the ink was #888888, so it must not apply to today's #999999.",
       "date": "2026-11-21"
     },
     {
@@ -31,7 +31,7 @@
       "key": "text-contrast|html > body > div:nth-of-type(1) > p",
       "fingerprint": "Faded card|#ffffff80|#7e7e7e",
       "decision": "meets",
-      "note": "Action self-test: a decided needs-a-human item is no longer open.",
+      "note": "Summary test: a decided needs-a-human item is no longer open.",
       "date": "2026-11-21"
     },
     {
@@ -39,7 +39,7 @@
       "key": "text-contrast|html > body > p:nth-of-type(99)",
       "fingerprint": "Gone|#777777|#ffffff",
       "decision": "false-positive",
-      "note": "Action self-test: matches nothing, so it is listed as no longer found.",
+      "note": "Summary test: matches nothing, so it is listed as no longer found.",
       "date": "2026-11-21"
     },
     {
@@ -47,7 +47,7 @@
       "key": "text-contrast|html > body > p:nth-of-type(5)",
       "fingerprint": "Ghost text|#00000033|#ffffff",
       "decision": "false-positive",
-      "note": "Action self-test: made for another page, so it must not dismiss audit.html's Ghost text.",
+      "note": "Summary test: made for another page, so it must not dismiss audit.html's Ghost text.",
       "date": "2026-11-21"
     }
   ]

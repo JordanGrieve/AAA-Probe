@@ -170,7 +170,7 @@ public final class Reports {
         return new PageOutcome(report.target().requestedUrl(), 0, Optional.of(report), "");
     }
 
-    /** Writes one page into a results folder the way action.yml does. */
+    /** Writes one page into a results folder the way a scanning script does (ResultsFolder). */
     public static void writePage(Path folder, int number, String url, int exitCode, String stdout, String stderr)
             throws IOException {
         String base = String.format("page-%03d", number);

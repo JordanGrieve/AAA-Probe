@@ -3,7 +3,7 @@
   Logging configuration. Spring Boot picks up logback-spring.xml automatically.
 
   The CLI prints its JSON report on stdout, so stdout must carry nothing else: one stray log
-  line would break every JSON parser reading it (jq, the GitHub Action). This is Spring Boot's
+  line would break every JSON parser reading it (jq, a script, probe summary). This is Spring Boot's
   own console appender with one change: it writes to stderr. Levels still come from
   application.properties (logging.level.*).
 -->
