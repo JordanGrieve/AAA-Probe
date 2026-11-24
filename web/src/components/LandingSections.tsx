@@ -297,7 +297,8 @@ export function WaysSection({ api, exampleHref }: { api: string | null; exampleH
               uploaded.
             </p>
             <p className="way-useful">
-              <strong>Useful for</strong> reading what your CI found, and recording your decisions about it.
+              <strong>Useful for</strong> reading reports from Probe&rsquo;s command-line tool, and recording your decisions
+              about them.
             </p>
             <Link className="button way-button" href={VIEWER_PATH}>
               Open a report

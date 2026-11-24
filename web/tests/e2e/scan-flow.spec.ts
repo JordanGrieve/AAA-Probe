@@ -238,7 +238,7 @@ test.describe("scan flow", () => {
     expect(new Set(tokens).size).toBe(2);
   });
 
-  test("says so when the scanner is down, and points to the Action and the viewer", async ({ page }) => {
+  test("says so when the scanner is down, and points to the viewer", async ({ page }) => {
     await page.route(`${API}/**`, (route) => route.abort("connectionrefused"));
     await scan(page, "https://example.com/down");
     const problem = page.locator("#scan-problem");
@@ -283,9 +283,9 @@ test.describe("scan flow", () => {
     await expect(page.getByTestId("failure-sentence")).toHaveText(SCAN_FAILURES["load-failed"]);
   });
 
-  test("every scan page in the self-audit (web.yml) shows what it is there for", async ({ page }) => {
-    const workflow = readFileSync(new URL("../../../.github/workflows/web.yml", import.meta.url), "utf-8");
-    const paths = workflow
+  test("every scan page in the self-audit (.github/scripts/self-audit-urls.txt) shows what it is there for", async ({ page }) => {
+    const urls = readFileSync(new URL("../../../.github/scripts/self-audit-urls.txt", import.meta.url), "utf-8");
+    const paths = urls
       .split("\n")
       .map((line) => line.trim())
       .filter((line) => line.startsWith("http://127.0.0.1:8001/"))

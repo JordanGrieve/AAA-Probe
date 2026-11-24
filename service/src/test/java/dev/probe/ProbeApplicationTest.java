@@ -104,8 +104,8 @@ class ProbeApplicationTest {
     }
 
     /**
-     * The GitHub Action's whole path without GitHub: scan a real page, store the result the way
-     * action.yml does, then summarise. Proves the summary reads the JSON the CLI really writes.
+     * The CLI's whole path: scan a real page, store the result in a results folder as a script
+     * does, then summarise. Proves the summary reads the JSON the CLI really writes.
      */
     @Test
     void summarisesARealReport(CapturedOutput output, @TempDir Path results) throws Exception {
@@ -169,7 +169,7 @@ class ProbeApplicationTest {
 
     /**
      * The first real-site scan rebuilt: its contrast failures come out as a few verified colour
-     * decisions in the JSON, and the job summary leads with them.
+     * decisions in the JSON, and the summary leads with them.
      */
     @Test
     void groupsTheRealSiteFailuresIntoVerifiedColours(CapturedOutput output, @TempDir Path results) throws Exception {

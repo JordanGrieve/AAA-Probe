@@ -48,7 +48,7 @@ function first<T>(items: readonly T[] | undefined, what: string): T {
 }
 
 // The same vectors the engine checks in FindingKeyTest: a decision recorded here must be
-// found by the GitHub Action.
+// found by `probe summary`.
 describe("key vectors shared with the engine", () => {
   const { vectors } = schemaFile<{
     vectors: { about: string; fixture: FixtureName; pointer: string; key: string; fingerprint: string }[];

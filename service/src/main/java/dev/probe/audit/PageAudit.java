@@ -88,7 +88,7 @@ public class PageAudit {
         }
         PageEvidence.Screenshot shot = capture.screenshot();
         // The file name only: the report and the image travel together, so a folder would be wrong
-        // as soon as they are moved (an Action artifact, a zip).
+        // as soon as they are moved (a CI artifact, a zip).
         String fileName = file.getFileName().toString();
         return report.withEvidence(new AuditReport.Evidence(fileName, shot.width(), shot.height(), shot.clipped()), boxes);
     }

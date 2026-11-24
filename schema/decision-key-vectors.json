@@ -1,5 +1,5 @@
 {
-  "description": "Test vectors for a finding's decision key and fingerprint (schema/decisions.schema.json). Each names a finding in one of the engine's example reports (web/fixtures/<fixture>.json, at a JSON pointer) and the key and fingerprint it must have. The viewer (web/tests/unit/decisions.test.ts, through web/src/lib/finding-key.ts) and the engine (FindingKeyTest, through dev.probe.summary.FindingKey) both check every vector, so the two can't drift apart: a decision recorded in the viewer must be found by the GitHub Action. After regenerating web/fixtures, check the pointers still name these findings.",
+  "description": "Test vectors for a finding's decision key and fingerprint (schema/decisions.schema.json). Each names a finding in one of the engine's example reports (web/fixtures/<fixture>.json, at a JSON pointer) and the key and fingerprint it must have. The viewer (web/tests/unit/decisions.test.ts, through web/src/lib/finding-key.ts) and the engine (FindingKeyTest, through dev.probe.summary.FindingKey) both check every vector, so the two can't drift apart: a decision recorded in the viewer must be found by `probe summary`. After regenerating web/fixtures, check the pointers still name these findings.",
   "vectors": [
     {
       "about": "a contrast failure: text, ink and ground",

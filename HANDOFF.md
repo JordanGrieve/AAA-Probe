@@ -45,6 +45,7 @@ An accessibility audit service (working title Probe, folder `AAA-Probe`).
 
 1. ~~**Fly.io or GCP** for the API and worker.~~ Decided 22 November 2026: GCP Cloud Run (§3).
 2. **Build order.** The research recommends shipping the engine first as a command-line tool and GitHub Action that run in the user's own CI runner (this removes the SSRF, abuse and data storage exposure), with the hosted paste-a-URL scanner second. The original brief has the hosted scanner first. Not yet decided.
+   24 November 2026: the GitHub Action was dropped; Probe ships as the hosted scanner and the command-line tool.
 3. ~~**Neon runs on AWS and Azure data centres, not GCP.**~~ Decided 22 November 2026: Neon (its AWS London region, next to Cloud Run's), reached over TLS with the certificate checked; its connection string lives in Secret Manager. No AWS account is involved.
 4. Feedback on the report page mockup (section 11).
 
@@ -211,6 +212,7 @@ From the brief:
 - **v1, thin slice:** service, Postgres queue, one worker, contrast probe only, Dockerfile, a single page that submits a URL and renders findings. **Acceptance:** paste a URL, see a real contrast failure with a computed fix, and the app degrades gracefully when the service is stopped.
 - **v2:** remaining probes, screenshot crops, suggestions, permalinks, self test endpoint.
 - **v3:** history and diffs, a GitHub Action that fails a pull request on a new violation, a badge.
+  (24 November 2026: the GitHub Action was dropped; Probe ships as the hosted scanner and the command-line tool.)
 
 **Proposed first step once the open decisions are settled:** repository layout, the Postgres schema as Flyway migrations, and the queue claim query, in Java with Spring Boot and Maven.
 

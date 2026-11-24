@@ -11,7 +11,7 @@ The mark (`components/BrandMark.tsx`: a lens with a measuring tip, white on the 
 
 The footer (`components/SiteFooter.tsx`) says what Probe is, lists its links in two groups (Use Probe; About, which goes to the landing page's sections), and ends with a bar holding the notice (with a CSS-drawn "i") and the privacy promise, plus a line about the hosted scan when it is on. It has no links into the GitHub repository while that is private (`tests/e2e/footer.spec.ts`).
 
-Nothing on the site mentions GitHub or links to github.com while the repository, and the Probe GitHub Action in it, is private: a visitor would only reach GitHub's 404 (`tests/e2e/no-github.spec.ts` checks the main pages). The viewer still opens the Action's results folder and `.zip`, described as "a `.zip` of them".
+Nothing on the site mentions GitHub or links to github.com while the repository is private: a visitor would only reach GitHub's 404 (`tests/e2e/no-github.spec.ts` checks the main pages).
 
 The site header (`components/SiteNav.tsx`) marks the link for the page you are on
 (`aria-current="page"`: bolder, in the accent, with a bar under it). It sticks to the top at
@@ -26,8 +26,8 @@ Below 48rem the links fold behind a "Menu" button (a disclosure with `aria-expan
 
 | Address | What |
 |---|---|
-| `/` | The landing page (milestone H1, `components/LandingSections.tsx`): the scan box beside a small dashboard of an example report (its donut, failures by level and top fix, from the example with the most kinds of result); what Probe measures, three rows each beside a real picture from that report (the crop of its narrowest contrast failure, the now and fix tiles of its first failure with an AA and an AAA fix, the donut); what it can't tell you (the notice, one bar of every criterion and the counts, the not-checked count largest); the ways to use it, each with a button and the Action's step to copy; questions; and a second scan box at the end (ids prefixed `scan-again`, form named "Scan your page"). |
-| `/view/` | The report viewer: open a report, a folder or the Action's `.zip`. |
+| `/` | The landing page (milestone H1, `components/LandingSections.tsx`): the scan box beside a small dashboard of an example report (its donut, failures by level and top fix, from the example with the most kinds of result); what Probe measures, three rows each beside a real picture from that report (the crop of its narrowest contrast failure, the now and fix tiles of its first failure with an AA and an AAA fix, the donut); what it can't tell you (the notice, one bar of every criterion and the counts, the not-checked count largest); the ways to use it (scan a page, or open a report file from the command-line tool), each with a button; questions; and a second scan box at the end (ids prefixed `scan-again`, form named "Scan your page"). |
+| `/view/` | The report viewer: open a report, a folder of them or a `.zip` of them. |
 | `/example/`, `/example/<name>/` | The viewer with the bundled example reports open. |
 | `/scan/?id=<id>` | A hosted scan's progress, then its report (milestone H2). |
 | `/r/?id=<id>` | A hosted scan's permalink: the finished report. One still running is sent to `/scan/`. |
@@ -162,10 +162,11 @@ committed, so a schema change the viewer doesn't follow fails the type check.
 
 - **Files:** a report (`.json`) and the screenshot it names in `evidence.file` (`.jpg`). Without
   the screenshot the report still opens; the crops say the image is missing.
-- **A folder:** the GitHub Action's results folder (`page-001.json`, `page-001.jpg`, `.url`,
-  `.exit`, `.err` per page). Pages whose scan failed are listed as "Not scanned" with the exit
-  code and the error.
-- **A `.zip`:** the Action's artifact as GitHub downloads it, with or without a folder inside.
+- **A folder:** any folder of reports and screenshots, including a `probe summary` results
+  folder (`page-001.json`, `page-001.jpg`, `.url`, `.exit`, `.err` per page, `../README.md`,
+  Several pages). Its pages whose scan failed are listed as "Not scanned" with the exit code and
+  the error.
+- **A `.zip`:** any of these zipped, with or without a folder inside.
 - **Drag and drop** any of these onto the drop area. The two file inputs do the same from the
   keyboard.
 - **The example:** "View an example report" loads the engine's fixtures from `fixtures/`, bundled
@@ -310,8 +311,8 @@ The tab, the filters and the open finding live in the address
   `probe-decisions (1).json` is recognised too. Beside the counts: how many needs-a-human items
   are decided and open, and how many failures your decisions dismissed (still counted in Failed
   and still listed). A decision whose element changed is flagged "Re-check", and decisions
-  matching nothing on the page are listed as "No longer found". The rules match the GitHub
-  Action's (`../README.md`, Decisions).
+  matching nothing on the page are listed as "No longer found". The rules match `probe
+  summary --decisions` (`../README.md`, Decisions).
 
 The colour samples are drawn on a canvas, so they are pictures, not page text: the "now" sample
 is low contrast on purpose. Their colours and ratios are always written beside them.
@@ -352,7 +353,7 @@ scripts/build-scan.mjs  the build with NEXT_PUBLIC_PROBE_API set, into out-scan/
 
 ## Dependencies
 
-Runtime: `next`, `react`, `react-dom`, and `fflate` (unzipping the Action's artifact in the
+Runtime: `next`, `react`, `react-dom`, and `fflate` (unzipping a `.zip` of reports in the
 browser; small, no dependencies). Development: TypeScript (6, as typescript-eslint doesn't
 support 7 yet), ESLint with `eslint-config-next`, `json-schema-to-typescript`, Vitest and
 Playwright.
@@ -361,8 +362,9 @@ Playwright.
 
 `.github/workflows/web.yml` runs on changes to `web/`, `schema/` or itself: install, lint, type
 check, unit tests, both builds (`out/`, and `out-scan/` with the mock API), browser tests, then
-serves `out/`, `out-scan/` and the mock API and runs the Probe Action from the
-same commit at `fail-on: AAA` on the landing page, the viewer's start page, every example page, each tab, filtered views,
+serves `out/`, `out-scan/` and the mock API and scans them with Probe's command-line tool from
+the same commit at `--fail-on AAA` (`.github/scripts/self-audit.sh`, with the URLs in
+`.github/scripts/self-audit-urls.txt`) on the landing page, the viewer's start page, every example page, each tab, filtered views,
 the coverage table one status at a time, a finding detail of each kind, and the scan flow's
 pages (the scan box switched on, a scan in progress, a finished scan opened from `/scan/` and
 from `/r/`, and a failed scan).

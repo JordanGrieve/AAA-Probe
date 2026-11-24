@@ -21,7 +21,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import tools.jackson.databind.JsonNode;
 
 /**
- * The engine computes a finding's key and fingerprint exactly as the viewer does, or the Action
+ * The engine computes a finding's key and fingerprint exactly as the viewer does, or probe summary
  * would never find the decisions people record there. Both sides check the same vectors,
  * {@code schema/decision-key-vectors.json}, against the same real reports in
  * {@code web/fixtures/} (the viewer in {@code web/tests/unit/decisions.test.ts}).

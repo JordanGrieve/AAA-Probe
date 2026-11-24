@@ -1,5 +1,7 @@
 # Plan: making Probe's results usable (report viewer first)
 
+> 24 November 2026: the GitHub Action was dropped; Probe ships as the hosted scanner and the command-line tool. Mentions of the Action below are the plan as it was.
+
 Drafted 21 November 2026 from [the frontend research](research_notes/frontend_report_ux.md) and
 Probe's first real-site scan. HANDOFF.md still wins where they disagree.
 
@@ -342,20 +344,18 @@ AAA-Probe/
   schema/report.schema.json   the report contract: Java tests validate against it, web/ generates types from it
   service/                    the Java engine (unchanged)
   probes/                     JavaScript that runs in the scanned page (unchanged)
-  action.yml, action/         the GitHub Action (unchanged)
   web/                        the Next.js report viewer (static export)
     fixtures/                 example reports written by the engine's tests, read by the viewer's tests
 ```
 
 - **CI is path-filtered:**
-  - the Java workflow runs when `service/`, `probes/`, `schema/`, `action*` or its own file change;
-  - a new `web.yml` runs when `web/` or `schema/` change. It lints, type-checks, tests and builds, then runs the
-    Probe Action from the same commit (`uses: ./`) against the built viewer at `fail-on: AAA`.
+  - the Java workflow runs when `service/`, `probes/`, `schema/` or its own file change;
+  - a new `web.yml` runs when `web/` or `schema/` change. It lints, type-checks, tests and builds, then runs
+    Probe's command-line tool from the same commit against the built viewer at `--fail-on AAA`
+    (`.github/scripts/self-audit.sh`; it ran the GitHub Action until that was dropped).
 - **Vercel:** the project's Root Directory is `web/`, and Vercel's built-in "skip build when nothing in this folder
   changed" is on.
 - **Dependabot** gains an npm entry for `/web`.
-- **The Action download:** GitHub downloads the whole repo for Action users, so `web/` adds its source (a few
-  hundred KB, with `node_modules` ignored). Accepted.
 - **When to split it out:** a separate team, licence or release schedule for the frontend. None applies now.
 
 ## 8. Decisions

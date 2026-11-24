@@ -12,16 +12,12 @@ on:
       - "service/**"
       - "probes/**"
       - "schema/**"
-      - "action.yml"
-      - "action/**"
       - ".github/workflows/ci.yml"
   pull_request:
     paths:
       - "service/**"
       - "probes/**"
       - "schema/**"
-      - "action.yml"
-      - "action/**"
       - ".github/workflows/ci.yml"
   workflow_dispatch:
 

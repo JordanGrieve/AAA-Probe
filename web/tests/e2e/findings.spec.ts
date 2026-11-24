@@ -231,9 +231,9 @@ test.describe("finding detail", () => {
     await expect(page.locator("section.detail")).toHaveAttribute("data-key", findingKey(finding));
   });
 
-  test("every finding link in the self-audit (web.yml) still opens a finding", async ({ page }) => {
-    const workflow = readFileSync(fileURLToPath(new URL("../../../.github/workflows/web.yml", import.meta.url)), "utf-8");
-    const links = workflow
+  test("every finding link in the self-audit (.github/scripts/self-audit-urls.txt) still opens a finding", async ({ page }) => {
+    const urls = readFileSync(fileURLToPath(new URL("../../../.github/scripts/self-audit-urls.txt", import.meta.url)), "utf-8");
+    const links = urls
       .split("\n")
       .map((line) => line.trim())
       .filter((line) => line.startsWith("http://127.0.0.1:8000/") && line.includes("#finding-"));

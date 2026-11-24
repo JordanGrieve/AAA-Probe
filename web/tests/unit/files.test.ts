@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { buildSet, expandZips, type InputFile } from "@/lib/files";
 import { fixtureBytes, fixtureJson, fixtureText } from "../fixtures";
 
-/** A fixture report renamed the way the Action names it, with its screenshot renamed to match. */
-function actionPage(fixture: "audit" | "axe" | "reveal" | "fix-groups", base: string): Record<string, Uint8Array> {
+/** A fixture report renamed the way a results folder names it, with its screenshot renamed to match. */
+function resultsPage(fixture: "audit" | "axe" | "reveal" | "fix-groups", base: string): Record<string, Uint8Array> {
   const report = fixtureJson(fixture);
   const renamed = { ...report, evidence: report.evidence === null ? null : { ...report.evidence, file: `${base}.jpg` } };
   return {
@@ -45,7 +45,7 @@ describe("buildSet", () => {
 
   it("prefers the screenshot in the report's own folder", () => {
     const set = buildSet([
-      { path: "run-a/page-001.json", data: entry(actionPage("audit", "page-001"), "page-001.json") },
+      { path: "run-a/page-001.json", data: entry(resultsPage("audit", "page-001"), "page-001.json") },
       { path: "run-b/page-001.jpg", data: fixtureBytes("axe.jpg") },
       { path: "run-a/page-001.jpg", data: fixtureBytes("audit.jpg") },
     ]);
@@ -70,14 +70,14 @@ describe("buildSet", () => {
   });
 });
 
-describe("the GitHub Action's zip", () => {
+describe("a results folder's zip", () => {
   const unscanned = {
     "page-002.url": strToU8("http://127.0.0.1:59999/\n"),
     "page-002.exit": strToU8("3\n"),
     "page-002.json": strToU8(""),
     "page-002.err": strToU8("Could not load http://127.0.0.1:59999/: net::ERR_CONNECTION_REFUSED\n"),
   };
-  const zip = zipSync({ ...actionPage("audit", "page-001"), ...unscanned, ...actionPage("axe", "page-010") });
+  const zip = zipSync({ ...resultsPage("audit", "page-001"), ...unscanned, ...resultsPage("axe", "page-010") });
 
   it("opens every page, in scan order, with unscanned pages and why", () => {
     const set = buildSet([{ path: "probe-reports.zip", data: zip }]);
@@ -100,7 +100,7 @@ describe("the GitHub Action's zip", () => {
   it("finds pages inside a folder in the zip, and skips macOS's extra files", () => {
     const nested = zipSync({
       "probe-reports/": {},
-      "probe-reports/page-001.json": entry(actionPage("reveal", "page-001"), "page-001.json"),
+      "probe-reports/page-001.json": entry(resultsPage("reveal", "page-001"), "page-001.json"),
       "probe-reports/page-001.jpg": fixtureBytes("reveal.jpg"),
       "__MACOSX/probe-reports/._page-001.json": strToU8("junk"),
     });

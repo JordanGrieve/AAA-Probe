@@ -4,10 +4,10 @@ import java.math.BigDecimal;
 import java.util.Locale;
 
 /**
- * Turns values into safe GitHub Markdown table cells.
+ * Turns values into safe Markdown table cells.
  *
  * <p>Text and selectors come from the scanned page, which anyone could have written. Without
- * escaping, a page could put a link, an image or a broken table into the job summary. Every
+ * escaping, a page could put a link, an image or a broken table into the summary. Every
  * character Markdown or HTML gives a meaning to is escaped, and line breaks become spaces
  * because a table row must stay on one line.
  */
