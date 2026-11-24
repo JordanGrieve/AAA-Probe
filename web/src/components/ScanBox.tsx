@@ -5,10 +5,12 @@
 // With it set, submitting starts a scan and goes to its progress page (/scan/?id=). A refused
 // address, too many scans or the scanner being down is said next to the box: the message is
 // the box's description (aria-describedby) and an alert, and focus goes back to the box when
-// the address is what needs changing.
+// the address is what needs changing. Each scan carries a token from Cloudflare's bot check
+// (useBotCheck.tsx), whose widget sits under the box and shows only when it needs a box ticked.
 import Link from "next/link";
 import { useRef } from "react";
 import { EXAMPLE_PATH } from "@/lib/links";
+import { useBotCheck } from "./useBotCheck";
 import { ScanProblemText, isAddressProblem, useScanSubmit } from "./useScanSubmit";
 
 /**
@@ -51,7 +53,8 @@ export function ScanBox({ api, id = "scan", name = "Scan a page" }: { api: strin
 }
 
 function LiveScanBox({ api, id, name }: { api: string; id: string; name: string }) {
-  const { start, problem, busy, answers } = useScanSubmit(api);
+  const [botSlot, botCheck] = useBotCheck();
+  const { start, problem, busy, answers } = useScanSubmit(api, botCheck);
   const input = useRef<HTMLInputElement>(null);
   const addressProblem = isAddressProblem(problem);
 
@@ -88,6 +91,8 @@ function LiveScanBox({ api, id, name }: { api: string; id: string; name: string 
           {busy ? "Starting the scan…" : "Scan"}
         </button>
       </div>
+      {/* Cloudflare's bot check: empty unless Cloudflare needs a box ticked (lib/turnstile.ts). */}
+      <div ref={botSlot} className="bot-check" />
       <div role="alert" id={`${id}-problem`} className={problem === null ? undefined : "scan-problem"}>
         {problem !== null && (
           <p key={answers}>

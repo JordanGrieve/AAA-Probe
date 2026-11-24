@@ -1143,6 +1143,12 @@ a.footer-link:visited {
   margin: 0;
 }
 
+/* Cloudflare's bot check (useBotCheck.tsx): takes no room until it shows a box to tick. */
+.bot-check:not(:empty) {
+  margin-top: var(--space-3);
+  max-width: 100%;
+}
+
 .ticks {
   list-style: none;
   padding: 0;

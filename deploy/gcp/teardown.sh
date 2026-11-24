@@ -1,7 +1,7 @@
 #!/bin/bash
 # Removes what the deploy scripts created, so nothing more can be charged. Asks first.
 #
-#   deploy/gcp/teardown.sh             delete the service, the job, the images, the secret and
+#   deploy/gcp/teardown.sh             delete the service, the job, the images, the secrets and
 #                                      the service accounts; keep the (empty) project
 #   deploy/gcp/teardown.sh --project   delete the whole project instead (everything in it,
 #                                      including billing for it). Google keeps a deleted project
@@ -20,7 +20,7 @@ if [ "${1:-}" = "--project" ]; then
   exit 0
 fi
 
-read -r -p "Delete Probe's service, job, images, secret and accounts in $PROJECT_ID? Type yes: " answer
+read -r -p "Delete Probe's service, job, images, secrets and accounts in $PROJECT_ID? Type yes: " answer
 [ "$answer" = yes ] || { echo "Nothing deleted."; exit 1; }
 
 # Each step goes on if the thing is already gone, so this can be run again after a failure.
@@ -28,6 +28,7 @@ gc run services delete "$SERVICE" --region="$REGION" --quiet || true
 gc run jobs delete "$JOB" --region="$REGION" --quiet || true
 gc artifacts repositories delete "$REPOSITORY" --location="$REGION" --quiet || true
 gc secrets delete "$DB_SECRET" --quiet || true
+gc secrets delete "$BOT_CHECK_SECRET" --quiet || true
 gc iam service-accounts delete "$API_ACCOUNT" --quiet || true
 gc iam service-accounts delete "$WORKER_ACCOUNT" --quiet || true
 rm -f "$LAST_IMAGE_FILE"

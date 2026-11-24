@@ -23,6 +23,7 @@ import type { ViewPage } from "@/lib/view-page";
 import { SCAN_FAILURES, SCAN_STEPS, SCAN_UNREACHABLE } from "@/lib/words";
 import { ReportView } from "./ReportView";
 import { useViewState } from "./useAddress";
+import { useBotCheck } from "./useBotCheck";
 import { ScanProblemText, useScanSubmit } from "./useScanSubmit";
 
 type Mode = "scan" | "permalink";
@@ -311,7 +312,8 @@ function Failed({ audit, api }: { audit: Audit; api: string }) {
 
 /** "Scan again": sends the same address again, saying next to the button if the scanner refuses. */
 function ScanAgain({ api, url, children }: { api: string; url: string; children?: React.ReactNode }) {
-  const { start, problem, busy, answers } = useScanSubmit(api);
+  const [botSlot, botCheck] = useBotCheck();
+  const { start, problem, busy, answers } = useScanSubmit(api, botCheck);
   return (
     <div className="scan-again">
       <p className="scan-actions">
@@ -326,6 +328,8 @@ function ScanAgain({ api, url, children }: { api: string; url: string; children?
         </button>
         {children}
       </p>
+      {/* Cloudflare's bot check: empty unless Cloudflare needs a box ticked (lib/turnstile.ts). */}
+      <div ref={botSlot} className="bot-check" />
       <div role="alert" id="scan-again-problem" className={problem === null ? undefined : "scan-problem"}>
         {problem !== null && (
           <p key={answers}>

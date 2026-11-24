@@ -42,11 +42,20 @@ The scan box needs the hosted scanner's API (`service/`, profile `api`), set at 
 box is shown switched off, with a note that the hosted scan is coming and a link to the example
 report, and `/scan/` and `/r/` say the hosted scan isn't available.
 
+The bot check (`lib/turnstile.ts`, `components/useBotCheck.tsx`): with
+`NEXT_PUBLIC_TURNSTILE_SITE_KEY` set (Cloudflare Turnstile's site key, public by design), both
+scan buttons load Cloudflare's script and run its widget, "interaction-only": most people see
+nothing; when Cloudflare is unsure it shows one checkbox under the button. Each scan sends a
+token, used once; the widget fetches a fresh one after every answer. Unset: no widget and no
+token, which matches an API with its check off. `NEXT_PUBLIC_TURNSTILE_SCRIPT` replaces
+Cloudflare's script, for the tests only.
+
 With it set (FRONTEND-PLAN §5, "The scan flow in the frontend"):
 
 - **Submit:** the box sends `POST /v1/audits` and goes to `/scan/?id=<id>`. An address typed
   without `https://` gets it added. A refused address (400, with the service's own sentence),
-  too many scans (429, with how long to wait from `Retry-After`) or the scanner being down is
+  too many scans (429: from this address, of this site, or by everyone today, with how long
+  to wait from `Retry-After`), the bot check refusing (403) or the scanner being down is
   shown under the box, as an alert and as the box's description; focus goes back to the box
   when the address is what needs changing.
 - **Progress:** `/scan/` polls `GET /v1/audits/{id}` (`lib/scan-poll.ts`): at once, then every
@@ -89,15 +98,21 @@ what happens:
 | `fail-blocked-address.test`, `fail-load-failed.test`, `fail-timeout.test`, `fail-internal.test` | runs, then fails with that code and the service's message |
 | `invalid-url.test` (or not http/https, or a port) | 400 `invalid-url` |
 | `blocked-address.test` (or `localhost`, a private IPv4 address) | 400 `blocked-address` |
-| `rate-limited.test` | 429 `rate-limited`, `Retry-After: 30` |
+| `rate-limited.test` | 429 `rate-limited`, limit `address`, `Retry-After: 30` |
+| `site-limited.test` | 429 `rate-limited`, limit `site`, `Retry-After: 7200` |
+| `daily-limited.test` | 429 `rate-limited`, limit `daily`, `Retry-After: 36000` |
+| `bot-check.test` | 403 `bot-check-failed` |
 
-The same address again within ten minutes gets the earlier audit (200), unless it failed, as the
-service does. A GET of an unknown or non-UUID id is 404. The service being down is the mock not
+The same address again within an hour gets the earlier audit (200), unless it failed, as the
+service does. The mock also stands in for Turnstile: it serves a fake of Cloudflare's script at
+`/turnstile/v0/api.js` (the scan build loads it instead of Cloudflare's), whose widget hands out
+tokens, and any scan that starts something needs one it hasn't seen before (403 otherwise).
+`PROBE_MOCK_BOT_CHECK=off` drops that, for a dev server without the site key. A GET of an unknown or non-UUID id is 404. The service being down is the mock not
 running (the e2e tests abort its requests instead). Audits it knows from the start, for
 permalinks: `scripts/mock-api-presets.json` (one done per fixture, one running, one failed per
 code, one missing).
 
-To try the flow by hand: `npm run mock-api` in one terminal, and
+To try the flow by hand: `PROBE_MOCK_BOT_CHECK=off npm run mock-api` in one terminal, and
 `NEXT_PUBLIC_PROBE_API=http://127.0.0.1:3199 npm run dev` in another, then scan
 `https://example.com/` at http://localhost:3000.
 
@@ -111,6 +126,11 @@ Everything happens in the visitor's browser. Files are read with the File API, a
 opened in JavaScript, and screenshots are shown from object URLs. The site is built with
 `output: 'export'`: plain files, no server code, no API routes, no analytics, no external fonts
 and no third-party requests. Nothing that is opened leaves the computer. The page says so.
+
+The one exception is the hosted scan's bot check: with `NEXT_PUBLIC_TURNSTILE_SITE_KEY` set, the
+scan buttons (the landing page, and Scan again) load Cloudflare Turnstile's script from
+Cloudflare. The footer then says so instead of promising no third-party requests
+(`privacyText` in `lib/words.ts`). The viewer's own pages load nothing from elsewhere.
 
 ## Run it
 

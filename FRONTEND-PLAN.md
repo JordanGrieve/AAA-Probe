@@ -226,12 +226,15 @@ All charts are drawn from the report alone, so they work for a dropped-in report
 ### The API contract (both sides build to this)
 
 ```
-POST /v1/audits          {"url": "https://example.com/"}
+POST /v1/audits          {"url": "https://example.com/", "turnstileToken": "..."}
   202 {"id": "<uuid>", "status": "queued"}
-  200 the same body, when the same URL was scanned in the last 10 minutes (cache)
+  200 the same body, when the same URL was scanned in the last hour (cache)
   400 {"error": "invalid-url" | "blocked-address", "message": "..."}
-  429 {"error": "rate-limited", "message": "..."}, with Retry-After
-      (also when the scanner's queue is full: the message then says Probe is busy)
+  403 {"error": "bot-check-failed", "message": "..."}
+      (the bot check is on and the token is missing, refused, or Cloudflare can't be asked)
+  413 / 411 {"error": "invalid-url", "message": "..."}  (a body over 8 KB, or of unknown length)
+  429 {"error": "rate-limited", "message": "...", "limit": "address" | "site" | "daily" | "busy"},
+      with Retry-After ("busy": the scanner's queue is full)
 GET /v1/audits/{id}
   200 {"id", "url", "status": "queued" | "running" | "done" | "failed",
        "stage": null | "starting-browser" | "loading-page" | "measuring",
@@ -244,6 +247,9 @@ GET /v1/audits/{id}/screenshot    image/jpeg
 ```
 
 - CORS allows the viewer's origins only.
+- `turnstileToken` is Cloudflare Turnstile's token from the scan form (`web/src/lib/turnstile.ts`).
+  It is needed only while the API's bot check is on (`probe.api.turnstile.secret` set), and
+  works once. A cached answer (200) needs none.
 - A mock of this API (`web/scripts/mock-api.mjs`) lets the frontend be built and tested without
   the Java service.
 
@@ -274,7 +280,9 @@ GET /v1/audits/{id}/screenshot    image/jpeg
   - WebSockets are checked, service workers blocked, WebRTC may send no UDP, downloads refused,
     dialogs dismissed, popups closed, at most 10 redirects, and size limits;
   - the rate limit is per client in Postgres (10 per 10 minutes, cached answers free), with
-    `X-Forwarded-For` read by a configured number of trusted proxies (default: not at all);
+    `X-Forwarded-For` read by a configured number of trusted proxies (default: not at all).
+    Tightened 24 November 2026: per address 3 an hour and 10 a day, per site 5 a day, everyone together 75 a day, a cache of an
+    hour, a bot check (Cloudflare Turnstile) and a cap on the request's size;
   - at most `probe.worker.max-running` audits run across all workers, `max-browsers` per worker,
     and with `probe.api.max-queued` audits waiting new ones get the contract's 429 (no new code).
 - **Known gaps, closed by the egress proxy (S3):**
@@ -285,7 +293,8 @@ GET /v1/audits/{id}/screenshot    image/jpeg
     WebTransport.
   **No public URL until the proxy is in place.**
 - **No shared secret between the viewer and the API.** The viewer is a static site, so any
-  secret in it would be public. Protection comes from the rate limit, the concurrency cap and
+  secret in it would be public. Protection comes from the limits, the concurrency cap, the bot
+  check (Turnstile: its site key is public by design, its secret key stays on the API) and
   CORS. Confirmed 22 November 2026 (HANDOFF §9 records the decision).
 - History and scheduled scans come later. No user accounts in v1 (HANDOFF §14).
 

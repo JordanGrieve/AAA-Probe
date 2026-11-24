@@ -97,6 +97,12 @@ describe("submitScan", () => {
     expect(calls[0]?.init?.body).toBe(JSON.stringify({ url: "https://example.com/" }));
   });
 
+  it("sends the bot check's token with the address when there is one", async () => {
+    const { fetchFn, calls } = answering(202, { id: ID, status: "queued" });
+    await submitScan(API, "https://example.com/", fetchFn, "token-1");
+    expect(calls[0]?.init?.body).toBe(JSON.stringify({ url: "https://example.com/", turnstileToken: "token-1" }));
+  });
+
   it("is started with the id on 202 (queued) and on 200 (the same address, scanned recently)", async () => {
     expect(await submitScan(API, "https://example.com/", answering(202, { id: ID, status: "queued" }).fetchFn)).toEqual({
       kind: "started",
@@ -138,16 +144,46 @@ describe("submitScan", () => {
     });
   });
 
-  it("is rate-limited on 429, with Retry-After in seconds", async () => {
-    const limited = answering(429, { error: "rate-limited", message: "Too many scans." }, { "Retry-After": "30" });
+  it("is rate-limited on 429, with which limit and Retry-After in seconds", async () => {
+    const limited = answering(429, { error: "rate-limited", message: "Too many scans.", limit: "address" }, { "Retry-After": "30" });
     expect(await submitScan(API, "https://example.com/", limited.fetchFn)).toEqual({
       kind: "rate-limited",
+      limit: "address",
       retryAfterSeconds: 30,
     });
+    for (const limit of ["site", "daily", "busy"] as const) {
+      const other = answering(429, { error: "rate-limited", message: "x", limit }, { "Retry-After": "7200" });
+      expect(await submitScan(API, "https://example.com/", other.fetchFn)).toEqual({
+        kind: "rate-limited",
+        limit,
+        retryAfterSeconds: 7200,
+      });
+    }
+    // A service from before "limit", or a limit this viewer doesn't know: the address's.
     const noHeader = answering(429, { error: "rate-limited", message: "Too many scans." });
     expect(await submitScan(API, "https://example.com/", noHeader.fetchFn)).toEqual({
       kind: "rate-limited",
+      limit: "address",
       retryAfterSeconds: null,
+    });
+    const unknown = answering(429, { error: "rate-limited", message: "x", limit: "weekly" });
+    expect(await submitScan(API, "https://example.com/", unknown.fetchFn)).toMatchObject({ limit: "address" });
+  });
+
+  it("is a bot check refusal on 403 bot-check-failed, with the service's message", async () => {
+    const refused = answering(403, { error: "bot-check-failed", message: "Probe couldn't confirm that a person started this scan." });
+    expect(await submitScan(API, "https://example.com/", refused.fetchFn)).toEqual({
+      kind: "bot-check",
+      message: "Probe couldn't confirm that a person started this scan.",
+    });
+    expect(await submitScan(API, "https://example.com/", answering(403, { error: "bot-check-failed" }).fetchFn)).toEqual({
+      kind: "bot-check",
+      message: null,
+    });
+    // Any other 403 (CORS refusing a preflight answers 403 too) isn't the bot check.
+    expect(await submitScan(API, "https://example.com/", answering(403, "Invalid CORS request").fetchFn)).toEqual({
+      kind: "unexpected",
+      status: 403,
     });
   });
 
