@@ -250,9 +250,10 @@
     }
     let rect = element.getBoundingClientRect();
     const nudge = (start, end, size) => {
-      // Too big to fit: show its start edge (top, left) with the margin, so at least that edge's
-      // indicator is photographed; the far edge is cut off, and partsOf says so.
-      if (end - start + 2 * margin > size) return start - margin;
+      // Too big to fit: left where the browser put it. Scrolling its start edge to the window's
+      // edge would put that edge under a sticky header, hiding its indicator. The edges the
+      // window cuts off are not asked for (partsOf says which).
+      if (end - start + 2 * margin > size) return 0;
       if (start - margin < 0) return start - margin;
       if (end + margin > size) return end + margin - size;
       return 0;
