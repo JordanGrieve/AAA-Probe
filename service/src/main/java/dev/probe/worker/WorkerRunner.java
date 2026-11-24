@@ -66,6 +66,8 @@ class WorkerRunner implements CommandLineRunner {
             }
         }
         int removed = jobs.deleteFinishedBefore(retention);
-        log.info("Queue empty after {} audit(s); deleted {} finished more than {} ago; exiting", count, removed, retention);
+        log.info("Deleted {} audit(s) that finished more than {} ago", removed, retention);
+        // The last line, word for word: deploy/local/prove.sh checks for it.
+        log.info("Queue empty after {} audit(s); exiting", count);
     }
 }
