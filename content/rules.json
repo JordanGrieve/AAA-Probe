@@ -1,5 +1,5 @@
 {
-  "description": "What each rule Probe reports means, in Probe's own words: one entry per rule Probe can report (its own contrast probe, and every axe-core rule it runs). The engine copies an entry into each finding as `about`. An explanation, never a fix. Criteria must match axe-core's own tags for the rule (RuleContentTest checks this). UK English, plain words, no WCAG jargon in `summary`.",
+  "description": "What each rule Probe reports means, in Probe's own words: one entry per rule Probe can report (its own contrast probe, its keyboard and voice checks, and every axe-core rule it runs). The engine copies an entry into each finding as `about`. An explanation, never a fix. An axe-core rule's criteria must match axe-core's own tags for it (RuleContentTest checks this). UK English, plain words, no WCAG jargon in `summary`.",
   "rules": [
     {
       "id": "text-contrast",
@@ -8,6 +8,86 @@
       "summary": "Some text is too close in colour to what is behind it, so it is hard to read.",
       "affects": "people with low vision or colour blindness, many older people, and anyone reading a screen in bright light",
       "owners": ["design"]
+    },
+    {
+      "id": "focus-visible",
+      "probe": "keyboard",
+      "criteria": ["2.4.7"],
+      "summary": "When some controls have keyboard focus, nothing on screen shows it, so people can't tell where they are.",
+      "affects": "people who use a keyboard, switch or other device instead of a mouse",
+      "owners": ["design", "development"]
+    },
+    {
+      "id": "focus-appearance",
+      "probe": "keyboard",
+      "criteria": ["2.4.13"],
+      "summary": "The sign that shows which control has keyboard focus is too small or too faint to spot easily.",
+      "affects": "people who use a keyboard instead of a mouse, especially those with low vision",
+      "owners": ["design"]
+    },
+    {
+      "id": "focus-not-obscured",
+      "probe": "keyboard",
+      "criteria": ["2.4.11", "2.4.12"],
+      "summary": "Some controls are completely hidden behind other content, such as a sticky header or a banner, when they have keyboard focus.",
+      "affects": "people who use a keyboard instead of a mouse, and people who zoom in",
+      "owners": ["design", "development"]
+    },
+    {
+      "id": "focus-partly-obscured",
+      "probe": "keyboard",
+      "criteria": ["2.4.12"],
+      "summary": "Some controls are partly hidden behind other content, such as a sticky header or a banner, when they have keyboard focus.",
+      "affects": "people who use a keyboard instead of a mouse, and people who zoom in",
+      "owners": ["design", "development"]
+    },
+    {
+      "id": "keyboard-trap",
+      "probe": "keyboard",
+      "criteria": ["2.1.2"],
+      "summary": "Keyboard focus gets stuck going round a few controls, so the rest of the page can't be reached without a mouse.",
+      "affects": "people who use a keyboard, switch or voice control instead of a mouse",
+      "owners": ["development"]
+    },
+    {
+      "id": "pointer-only",
+      "probe": "keyboard",
+      "criteria": ["2.1.1"],
+      "summary": "Some things look clickable but the keyboard never reaches them, so anything they do may only work with a mouse.",
+      "affects": "people who use a keyboard, switch or voice control instead of a mouse",
+      "owners": ["development"]
+    },
+    {
+      "id": "tabindex-positive",
+      "probe": "keyboard",
+      "criteria": ["2.4.3"],
+      "summary": "Some elements are given an early place in the keyboard order, which can make focus jump around the page.",
+      "affects": "people who use a keyboard instead of a mouse, and people using screen readers",
+      "owners": ["development"]
+    },
+    {
+      "id": "focus-order-jump",
+      "probe": "keyboard",
+      "criteria": ["2.4.3"],
+      "summary": "Keyboard focus jumps a long way back up the page between two controls, which may not be the order people expect.",
+      "affects": "people who use a keyboard instead of a mouse, and people using screen readers",
+      "owners": ["design", "development"]
+    },
+    {
+      "id": "skip-link-target",
+      "probe": "keyboard",
+      "criteria": ["2.4.1"],
+      "summary": "A link for skipping to the main content goes nowhere, or to something that isn't shown.",
+      "affects": "people who use a keyboard or a screen reader and want to get past repeated content",
+      "owners": ["development"]
+    },
+    {
+      "id": "field-label-in-name",
+      "probe": "voice",
+      "criteria": ["2.5.3"],
+      "summary": "Some form fields have a hidden name that leaves out the label shown next to them, so saying the label in voice control doesn't reach them.",
+      "affects": "people using voice control, and screen reader users who can also see the screen",
+      "owners": ["content", "development"]
     },
     {
       "id": "area-alt",

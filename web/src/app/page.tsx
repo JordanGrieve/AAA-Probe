@@ -5,7 +5,7 @@ import { FaqSection, FinalBand, LimitsSection, MeasuresSection, WaysSection, typ
 import { ScanBox } from "@/components/ScanBox";
 import { Swatch } from "@/components/Swatch";
 import { failuresByLevel, measuredBars, topFixes } from "@/lib/charts";
-import { examplePages } from "@/lib/example";
+import { KEYBOARD_EXAMPLE, examplePages } from "@/lib/example";
 import type { Report } from "@/lib/report";
 import { scanApiBase } from "@/lib/scan-api";
 import { formatScanDate } from "@/lib/words";
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 // so the preview shows each part of the ring.
 function exampleToShow(): Example {
   const ranked = examplePages()
-    .filter((page) => page.report !== null)
+    .filter((page) => page.report !== null && page.key !== `example/${KEYBOARD_EXAMPLE}`)
     .map((page) => {
       const values = measuredBars(page.report!).map((b) => b.value);
       return { page, kinds: values.filter((v) => v > 0).length, total: values.reduce((a, b) => a + b, 0) };

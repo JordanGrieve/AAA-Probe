@@ -17,14 +17,15 @@
     "notTested",
     "limitations",
     "axe",
+    "interaction",
     "fixGroups",
     "evidence",
     "coverage"
   ],
   "properties": {
     "schemaVersion": {
-      "description": "The version of the report's shape. A change that would break a reader raises it, so a reader built for an older shape can say so instead of showing something wrong.",
-      "const": 1
+      "description": "The version of the report's shape. A change that would break a reader raises it, so a reader built for an older shape can say so instead of showing something wrong. 2 added interaction and the interaction-rule fix group, and renamed a fix group's axeRule to rule.",
+      "const": 2
     },
     "notice": {
       "description": "What an automated scan can and cannot show, to be displayed with the results.",
@@ -93,8 +94,19 @@
         }
       ]
     },
+    "interaction": {
+      "description": "Probe's keyboard walk and voice control checks; null when they did not run.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/interaction"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "fixGroups": {
-      "description": "What to fix first: the failures in failed and axe.failed, grouped so that one change clears each group, and ranked: level A before AA before AAA, then most failures cleared, then contrast before axe rules, then list order. Adds no findings. There is no score.",
+      "description": "What to fix first: the failures in failed, axe.failed and interaction.failed, grouped so that one change clears each group, and ranked: level A before AA before AAA, then most failures cleared, then contrast before axe rules before keyboard and voice rules, then list order. Adds no findings. There is no score.",
       "type": "array",
       "items": {
         "$ref": "#/$defs/fixGroup"
@@ -640,8 +652,108 @@
         }
       }
     },
+    "interaction": {
+      "description": "Probe's keyboard walk and voice control checks: Tab pressed through the page from the top, each stop photographed with focus and without, and form fields' labels read against their accessible names. Not a screen reader or voice control run: what they rely on, measured.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rulesRun", "keyboard", "failed", "needsHuman"],
+      "properties": {
+        "rulesRun": {
+          "description": "The keyboard and voice rules that ran, in a fixed order.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "keyboard": {
+          "description": "The order Tab took, and how the walk ended.",
+          "$ref": "#/$defs/keyboard"
+        },
+        "failed": {
+          "description": "Elements that fail a keyboard or voice rule.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ruleFinding"
+          }
+        },
+        "needsHuman": {
+          "description": "Elements a person must judge.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ruleFinding"
+          }
+        }
+      }
+    },
+    "keyboard": {
+      "description": "The order Tab took, and how the walk ended.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ended", "stopLimit", "framesEntered", "tabOrder"],
+      "properties": {
+        "ended": {
+          "description": "end-of-page: Tab went past the last stop, so every stop was reached. no-stops: Tab reached nothing. stop-limit and time-limit: the walk was stopped there and the rest of the page was not walked. trapped: focus was trapped (see the keyboard-trap finding).",
+          "enum": ["end-of-page", "no-stops", "stop-limit", "time-limit", "trapped"]
+        },
+        "stopLimit": {
+          "description": "The most stops one walk checks.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "framesEntered": {
+          "description": "Frames Tab went into; what is inside them was not checked.",
+          "$ref": "#/$defs/count"
+        },
+        "tabOrder": {
+          "description": "Every element Tab reached, in order, each once.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tabStop"
+          }
+        }
+      }
+    },
+    "tabStop": {
+      "description": "One element Tab reached.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index", "selector", "html", "name", "role", "frame", "box"],
+      "properties": {
+        "index": {
+          "description": "Its place in tab order, from 1.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "selector": {
+          "description": "Where the element is; shadow roots are joined with >>>.",
+          "type": "string",
+          "minLength": 1
+        },
+        "html": {
+          "description": "The start of the element's markup, for reading only.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Its accessible name, from Chromium's accessibility tree; empty when it has none.",
+          "type": "string"
+        },
+        "role": {
+          "description": "Its role, from Chromium's accessibility tree; empty when it has none.",
+          "type": "string"
+        },
+        "frame": {
+          "description": "Whether it is a frame Tab went into; the stops inside it are not listed.",
+          "type": "boolean"
+        },
+        "box": {
+          "description": "The element's place on the evidence screenshot, or null.",
+          "$ref": "#/$defs/box"
+        }
+      }
+    },
     "ruleFinding": {
-      "description": "One element and one axe rule. There is no computed fix: axe describes the problem.",
+      "description": "One element and one rule: an axe-core rule, or one of Probe's keyboard and voice rules. There is no computed fix: the rule describes the problem.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -660,11 +772,11 @@
       ],
       "properties": {
         "probe": {
-          "description": "The probe that checked it.",
-          "const": "axe"
+          "description": "The probe that checked it: axe (axe-core), or keyboard or voice (Probe's own).",
+          "enum": ["axe", "keyboard", "voice"]
         },
         "rule": {
-          "description": "axe's rule id, such as image-alt.",
+          "description": "The rule id: axe-core's, such as image-alt, or Probe's, such as focus-visible.",
           "type": "string",
           "minLength": 1
         },
@@ -681,16 +793,16 @@
           "enum": ["A", "AA", "AAA"]
         },
         "impact": {
-          "description": "axe's own severity; null when axe gives none.",
+          "description": "axe's own severity; null when axe gives none, and always for Probe's rules.",
           "enum": ["minor", "moderate", "serious", "critical", null]
         },
         "description": {
-          "description": "axe's one-line description of the rule.",
+          "description": "The rule's one-line description: axe-core's own for its rules.",
           "type": "string",
           "minLength": 1
         },
         "helpUrl": {
-          "description": "axe's page about the rule.",
+          "description": "A page about the rule: axe-core's, or W3C's Understanding page for Probe's rules.",
           "type": "string",
           "format": "uri"
         },
@@ -733,18 +845,18 @@
         "selectors",
         "findings",
         "contrast",
-        "axeRule",
+        "rule",
         "about"
       ],
       "properties": {
         "id": {
-          "description": "Stable within a report and across scans of the same page: kind, then the ink (contrast) or rule (axe), then the level, such as contrast-9397ab-aaa or axe-rule-image-alt.",
+          "description": "Stable within a report and across scans of the same page: kind, then the ink (contrast) or rule (axe, keyboard and voice), then the level, such as contrast-9397ab-aaa, axe-rule-image-alt or interaction-rule-focus-visible.",
           "type": "string",
           "minLength": 1
         },
         "kind": {
-          "description": "contrast: failing text with the same ink that misses the same lowest level. axe-rule: every element failing one axe-core rule.",
-          "enum": ["contrast", "axe-rule"]
+          "description": "contrast: failing text with the same ink that misses the same lowest level. axe-rule: every element failing one axe-core rule. interaction-rule: every element failing one of Probe's keyboard or voice rules.",
+          "enum": ["contrast", "axe-rule", "interaction-rule"]
         },
         "level": {
           "description": "The lowest WCAG level every member misses. Null only for an axe rule that carries no level tag.",
@@ -771,7 +883,7 @@
           }
         },
         "findings": {
-          "description": "Each member's index in failed (contrast) or axe.failed (axe-rule).",
+          "description": "Each member's index in failed (contrast), axe.failed (axe-rule) or interaction.failed (interaction-rule).",
           "type": "array",
           "items": {
             "type": "integer",
@@ -779,7 +891,7 @@
           }
         },
         "contrast": {
-          "description": "The shared colour and the grounds it was checked on. Null for axe-rule groups.",
+          "description": "The shared colour and the grounds it was checked on. Null for rule groups.",
           "anyOf": [
             {
               "$ref": "#/$defs/contrastGroup"
@@ -789,11 +901,11 @@
             }
           ]
         },
-        "axeRule": {
-          "description": "The rule, as axe-core describes it. Null for contrast groups.",
+        "rule": {
+          "description": "The rule, as axe-core or Probe describes it. Null for contrast groups.",
           "anyOf": [
             {
-              "$ref": "#/$defs/axeRuleGroup"
+              "$ref": "#/$defs/ruleGroup"
             },
             {
               "type": "null"
@@ -880,23 +992,23 @@
         }
       }
     },
-    "axeRuleGroup": {
-      "description": "One axe-core rule. No fix is computed: axe's description is guidance, not a computed fix.",
+    "ruleGroup": {
+      "description": "One rule: axe-core's or one of Probe's keyboard and voice rules. No fix is computed: the description is guidance, not a computed fix.",
       "type": "object",
       "additionalProperties": false,
       "required": ["rule", "description", "helpUrl"],
       "properties": {
         "rule": {
-          "description": "The axe-core rule id, such as image-alt.",
+          "description": "The rule id, such as image-alt or focus-visible.",
           "type": "string",
           "minLength": 1
         },
         "description": {
-          "description": "axe-core's one-line description of the rule.",
+          "description": "The rule's one-line description: axe-core's own for its rules.",
           "type": "string"
         },
         "helpUrl": {
-          "description": "axe-core's page about the rule, or null.",
+          "description": "A page about the rule (axe-core's, or W3C's Understanding page), or null.",
           "type": ["string", "null"]
         }
       }
@@ -969,7 +1081,7 @@
       "required": ["rule", "summary", "affects", "owners", "criteria"],
       "properties": {
         "rule": {
-          "description": "The rule's id: text-contrast for Probe's contrast probe, otherwise axe-core's rule id.",
+          "description": "The rule's id: text-contrast for Probe's contrast probe, Probe's own id for its keyboard and voice rules, otherwise axe-core's rule id.",
           "type": "string",
           "minLength": 1
         },
@@ -1081,8 +1193,8 @@
       "required": ["probe", "rule"],
       "properties": {
         "probe": {
-          "description": "contrast (Probe's own probe) or axe (axe-core).",
-          "enum": ["contrast", "axe"]
+          "description": "contrast, keyboard or voice (Probe's own) or axe (axe-core).",
+          "enum": ["contrast", "axe", "keyboard", "voice"]
         },
         "rule": {
           "description": "The rule's id, as in about.rule.",

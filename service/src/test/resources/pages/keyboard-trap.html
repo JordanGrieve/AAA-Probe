@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Keyboard trap</title>
+</head>
+<body>
+  <!--
+    Tab from "Loop two" goes back to "Loop one", whatever the key: a keyboard trap. With
+    ?escape in the address, Escape lets focus go: then it is not a trap, and Tab carries on to "After".
+  -->
+  <button>Before</button>
+  <button id="first-in-loop">Loop one</button>
+  <button id="last-in-loop">Loop two</button>
+  <button>After</button>
+  <script>
+    const letGo = location.search.includes('escape');
+    let released = false;
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && letGo) {
+        released = true;
+      }
+    });
+    document.getElementById('last-in-loop').addEventListener('keydown', (event) => {
+      if (event.key === 'Tab' && !event.shiftKey && !released) {
+        event.preventDefault();
+        document.getElementById('first-in-loop').focus();
+      }
+    });
+  </script>
+</body>
+</html>

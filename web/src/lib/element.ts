@@ -7,8 +7,10 @@ import { truncate } from "./words";
 
 export interface ElementFacts {
   selector: string;
-  /** axe-core's HTML of the element ("" or undefined when there is none). */
+  /** The element's HTML from axe-core or Probe's keyboard and voice checks ("" or undefined when there is none). */
   html?: string;
+  /** Which check gave the HTML (rule findings): axe-core, or Probe's keyboard or voice check. */
+  probe?: string;
   /** The text Probe measured (contrast findings). */
   text?: string;
 }

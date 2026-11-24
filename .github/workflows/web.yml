@@ -130,6 +130,8 @@ jobs:
             http://127.0.0.1:8000/example/audit/
             http://127.0.0.1:8000/example/axe/
             http://127.0.0.1:8000/example/reveal/
+            http://127.0.0.1:8000/example/keyboard/?tab=keyboard
+            http://127.0.0.1:8000/example/keyboard/?tab=failed
             http://127.0.0.1:8000/example/fix-groups/?cstatus=obsolete
             http://127.0.0.1:8000/example/fix-groups/?tab=fix-first
             http://127.0.0.1:8000/example/axe/?tab=fix-first

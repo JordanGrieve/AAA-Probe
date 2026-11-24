@@ -20,7 +20,7 @@ import {
 } from "@/lib/charts";
 import { countsFor, type Counts, type GroupView } from "@/lib/derive";
 import type { Report } from "@/lib/report";
-import { levelsWords, plural } from "@/lib/words";
+import { levelsWords, plural, probeLabel } from "@/lib/words";
 import { Swatch } from "./Swatch";
 
 export function Dashboard({ report }: { report: Report }) {
@@ -132,7 +132,8 @@ export function Donut({ bars, id = "donut" }: { bars: Bar[]; id?: string }) {
   );
 }
 
-// What each result is made of: text the contrast check measured, and elements axe-core checked.
+// What each result is made of: text the contrast check measured, elements axe-core checked, and
+// what the keyboard walk and voice control check found.
 function MeasuredDetail({ counts }: { counts: Counts }) {
   return (
     <details className="measured-more">
@@ -140,12 +141,14 @@ function MeasuredDetail({ counts }: { counts: Counts }) {
       <ul className="measured-detail chart-note">
         <li>
           <strong>Failed:</strong> {plural(counts.failed.contrast, "piece of text", "pieces of text")} below the
-          contrast required, and {plural(counts.failed.axe, "element", "elements")} failing an axe-core rule.
+          contrast required, {plural(counts.failed.axe, "element", "elements")} failing an axe-core rule, and{" "}
+          {plural(counts.failed.interaction, "element", "elements")} failing a keyboard or voice control check.
         </li>
         <li>
           <strong>Needs a human:</strong> {plural(counts.needsHuman.contrast, "piece of text", "pieces of text")} whose
-          contrast a person must judge, and {plural(counts.needsHuman.axe, "element", "elements")} axe-core
-          couldn&rsquo;t decide.
+          contrast a person must judge, {plural(counts.needsHuman.axe, "element", "elements")} axe-core
+          couldn&rsquo;t decide, and {plural(counts.needsHuman.interaction, "element", "elements")} the keyboard and voice
+          control checks leave to a person.
         </li>
         <li>
           <strong>Not tested:</strong> {plural(counts.notTested.contrast, "piece of text", "pieces of text")} the
@@ -153,6 +156,11 @@ function MeasuredDetail({ counts }: { counts: Counts }) {
         </li>
       </ul>
       {counts.axeRan ? null : <p className="chart-note">axe-core didn&rsquo;t run, so its rules weren&rsquo;t checked at all.</p>}
+      {counts.interactionRan ? null : (
+        <p className="chart-note">
+          The keyboard walk and voice control check didn&rsquo;t run: this report is from before Probe had them.
+        </p>
+      )}
       {counts.exempt > 0 ? (
         <p className="chart-note">
           {plural(counts.exempt, "more piece of text was", "more pieces of text were")} measured below the contrast
@@ -288,7 +296,7 @@ function FixCard({ bar, largest }: { bar: TopFixes["bars"][number]; largest: num
         <p className="fix-card-title bar-label">{bar.label}</p>
         <p className="fix-card-why">
           {group.affected}
-          {group.kind === "contrast" ? " · verified in the page" : ` · axe-core rule ${group.rule}`} · level {bar.level}
+          {group.kind === "contrast" ? " · verified in the page" : ` · ${probeLabel(group.probe)} rule ${group.rule}`} · level {bar.level}
         </p>
       </div>
       <p className="fix-card-count">

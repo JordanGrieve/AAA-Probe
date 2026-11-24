@@ -10,6 +10,7 @@ import dev.probe.browser.PageLoader;
 import dev.probe.browser.PageSettler;
 import dev.probe.probes.axe.AxeProbe;
 import dev.probe.probes.contrast.ContrastProbe;
+import dev.probe.probes.interaction.InteractionProbe;
 import dev.probe.probes.contrast.FixtureCases;
 import java.awt.image.BufferedImage;
 import java.net.URI;
@@ -33,7 +34,8 @@ class PageAuditEvidenceTest {
 
     private static PageAudit audit() {
         return new PageAudit(new PageSettler(), new AxeAudit(new AxeProbe(FixtureCases.JSON)),
-                new ContrastAudit(new ContrastProbe(FixtureCases.JSON)), new PageEvidence());
+                new ContrastAudit(new ContrastProbe(FixtureCases.JSON)),
+                new InteractionAudit(new InteractionProbe(FixtureCases.JSON)), new PageEvidence());
     }
 
     private static URI page() throws Exception {

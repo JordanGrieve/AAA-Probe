@@ -13,8 +13,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Everything Probe checks on one loaded page: settles it (scrolls through it and waits for
- * animations), then runs axe-core's WCAG rules, then Probe's contrast probe, and last, when
- * asked, takes the evidence screenshot.
+ * animations), then runs axe-core's WCAG rules, then Probe's contrast probe, then its keyboard
+ * walk and voice control checks, and last, when asked, takes the evidence screenshot.
  */
 @Component
 public class PageAudit {
@@ -22,12 +22,15 @@ public class PageAudit {
     private final PageSettler settler;
     private final AxeAudit axe;
     private final ContrastAudit contrast;
+    private final InteractionAudit interaction;
     private final PageEvidence evidence;
 
-    public PageAudit(PageSettler settler, AxeAudit axe, ContrastAudit contrast, PageEvidence evidence) {
+    public PageAudit(PageSettler settler, AxeAudit axe, ContrastAudit contrast, InteractionAudit interaction,
+            PageEvidence evidence) {
         this.settler = settler;
         this.axe = axe;
         this.contrast = contrast;
+        this.interaction = interaction;
         this.evidence = evidence;
     }
 
@@ -44,8 +47,14 @@ public class PageAudit {
         // (it restores them, but nothing is gained by running axe after it).
         AxeAudit.Run axeRun = axe.run(page);
         AuditReport report = contrast.run(page, requestedUrl).withAxe(axeRun.axe()).withSettled(settled);
-        // "What to fix first": the contrast groups and one group per failing axe rule, ranked together.
-        report = report.withFixGroups(FixGroups.ranked(report.fixGroups(), FixGroups.ofAxe(axeRun.axe().failed())));
+        // The keyboard walk after contrast, which leaves the page at the top with its own styles
+        // back: Tab moves focus and the scroll, so it goes last but for the screenshot, and puts
+        // the page back at the top with nothing focused.
+        report = report.withInteraction(interaction.run(page));
+        // "What to fix first": the contrast groups and one group per failing axe, keyboard or
+        // voice rule, ranked together.
+        report = report.withFixGroups(FixGroups.ranked(report.fixGroups(), FixGroups.ofAxe(axeRun.axe().failed()),
+                FixGroups.ofInteraction(report.interaction().failed())));
         // Every WCAG 2.2 criterion, with the rules that ran for it and what they found.
         report = report.withCoverage(CoverageMap.of(report, axeRun.rulesRun()));
         // The screenshot comes last: the contrast probe has shown the text again, taken its fix
@@ -61,6 +70,11 @@ public class PageAudit {
         if (report.axe() != null) {
             report.axe().failed().forEach(f -> selectors.add(f.selector()));
             report.axe().needsHuman().forEach(f -> selectors.add(f.selector()));
+        }
+        if (report.interaction() != null) {
+            report.interaction().failed().forEach(f -> selectors.add(f.selector()));
+            report.interaction().needsHuman().forEach(f -> selectors.add(f.selector()));
+            report.interaction().keyboard().tabOrder().forEach(s -> selectors.add(s.selector()));
         }
         List<String> distinct = selectors.stream().distinct().toList();
 

@@ -128,6 +128,7 @@ public class ContrastAudit {
                 notTested,
                 report.limitations(),
                 null, // PageAudit adds axe-core's results
+                null, // PageAudit adds the keyboard and voice checks
                 fixGroups, // and ranks axe's rule groups in with these
                 null, // and the evidence screenshot, when asked for
                 null); // and the coverage, once axe's rules are known

@@ -8,20 +8,20 @@ import type { ContrastFinding, HumanReview, NotTested, Report, RuleFinding } fro
 
 export type Owner = "design" | "development" | "content";
 export type Level = "A" | "AA" | "AAA";
-export type Probe = "contrast" | "axe";
+export type Probe = "contrast" | "axe" | "keyboard" | "voice";
 
 /** The three tabs, of equal weight. Exempt text is shown under them, outside the tabs. */
 export type Tab = "failed" | "needs-human" | "not-tested";
 export const TABS: readonly Tab[] = ["failed", "needs-human", "not-tested"];
 
 export const OWNERS: readonly Owner[] = ["design", "development", "content"];
-export const PROBES: readonly Probe[] = ["contrast", "axe"];
+export const PROBES: readonly Probe[] = ["contrast", "axe", "keyboard", "voice"];
 
 /** One finding, whichever list of the report it came from. */
 export type DetailFinding =
   | { kind: "contrast"; state: "failed" | "exempt"; finding: ContrastFinding }
   | { kind: "contrast-review"; state: "needs-human"; finding: HumanReview }
-  | { kind: "axe"; state: "failed" | "needs-human"; finding: RuleFinding };
+  | { kind: "rule"; state: "failed" | "needs-human"; finding: RuleFinding };
 
 export interface Entry {
   /** findingKey: the rule and the selector. */
@@ -41,7 +41,7 @@ export interface Entry {
  * The lowest WCAG level a finding is about, which is the level at which it first matters:
  * - contrast failures: AA when 1.4.3 is missed, otherwise AAA (only 1.4.6 is missed);
  * - contrast needing a human: AA when the worst pixel is below the AA ratio, otherwise AAA;
- * - axe-core: the rule's own level.
+ * - a rule (axe-core's, or Probe's keyboard and voice rules): the rule's own level.
  */
 export function findingLevel(item: DetailFinding): Level {
   switch (item.kind) {
@@ -49,7 +49,7 @@ export function findingLevel(item: DetailFinding): Level {
       return item.finding.criteria.includes("1.4.3") ? "AA" : "AAA";
     case "contrast-review":
       return item.finding.worstRatio < item.finding.requiredAa ? "AA" : "AAA";
-    case "axe":
+    case "rule":
       return item.finding.level;
   }
 }
@@ -67,13 +67,18 @@ function entry(item: DetailFinding): Entry {
   };
 }
 
-/** Every finding in report order: failed (contrast, then axe), needs a human (the same), exempt. */
+/**
+ * Every finding in report order: failed (contrast, then axe-core, then keyboard and voice), needs a
+ * human (the same), exempt.
+ */
 export function entriesFor(report: Report): Entry[] {
   return [
     ...report.failed.map((finding) => entry({ kind: "contrast", state: "failed", finding })),
-    ...(report.axe?.failed ?? []).map((finding) => entry({ kind: "axe", state: "failed", finding })),
+    ...(report.axe?.failed ?? []).map((finding) => entry({ kind: "rule", state: "failed", finding })),
+    ...(report.interaction?.failed ?? []).map((finding) => entry({ kind: "rule", state: "failed", finding })),
     ...report.needsHuman.map((finding) => entry({ kind: "contrast-review", state: "needs-human", finding })),
-    ...(report.axe?.needsHuman ?? []).map((finding) => entry({ kind: "axe", state: "needs-human", finding })),
+    ...(report.axe?.needsHuman ?? []).map((finding) => entry({ kind: "rule", state: "needs-human", finding })),
+    ...(report.interaction?.needsHuman ?? []).map((finding) => entry({ kind: "rule", state: "needs-human", finding })),
     ...report.exempt.map((finding) => entry({ kind: "contrast", state: "exempt", finding })),
   ];
 }

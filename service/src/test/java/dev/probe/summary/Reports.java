@@ -3,7 +3,7 @@ package dev.probe.summary;
 import dev.probe.audit.AuditReport;
 import dev.probe.audit.AuditReport.About;
 import dev.probe.audit.AuditReport.Axe;
-import dev.probe.audit.AuditReport.AxeRuleGroup;
+import dev.probe.audit.AuditReport.RuleGroup;
 import dev.probe.audit.AuditReport.Conditions;
 import dev.probe.audit.AuditReport.ContrastFinding;
 import dev.probe.audit.AuditReport.ContrastGroup;
@@ -109,7 +109,7 @@ public final class Reports {
 
     public static FixGroup axeGroup(String rule, String criterion, String level, int count) {
         return new FixGroup("axe-rule-" + rule, FixGroupKind.AXE_RULE, level, List.of(criterion), count,
-                List.of("img"), List.of(0), null, new AxeRuleGroup(rule, "Rule " + rule, null),
+                List.of("img"), List.of(0), null, new RuleGroup(rule, "Rule " + rule, null),
                 aboutOf(rule));
     }
 
@@ -131,7 +131,7 @@ public final class Reports {
                 new Target(url, url, "Test page", Instant.parse("2026-11-21T12:00:00Z")),
                 new Conditions("Chromium 140.0", 1280, 720, "light", true, "load event", 1, null),
                 new Summary(failed.size(), needsHuman.size(), 0, notTested.size(), 3),
-                failed, needsHuman, List.of(), notTested, List.of(), null, List.of(), null, null);
+                failed, needsHuman, List.of(), notTested, List.of(), null, null, List.of(), null, null);
         return report.withCoverage(CoverageMap.of(report, Map.of()));
     }
 

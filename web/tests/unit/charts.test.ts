@@ -19,7 +19,7 @@ import { bannedWordsIn } from "../wording";
 
 /** Every failure in a fixture, counted straight from the JSON rather than through the viewer's lists. */
 function failureCount(report: Report): number {
-  return report.failed.length + (report.axe?.failed.length ?? 0);
+  return report.failed.length + (report.axe?.failed.length ?? 0) + (report.interaction?.failed.length ?? 0);
 }
 
 const values = (bars: { key: string; value: number }[]) => Object.fromEntries(bars.map((b) => [b.key, b.value]));
@@ -176,7 +176,7 @@ describe("coverageBars", () => {
       { key: "partly-checked", label: "Partly checked", value: byStatus("partly-checked") },
       { key: "not-checked", label: "Not checked: needs a person", value: byStatus("not-checked") },
     ]);
-    expect(values(result.bars)).toEqual({ checked: 2, "partly-checked": 24, "not-checked": 60 });
+    expect(values(result.bars)).toEqual({ checked: 2, "partly-checked": 30, "not-checked": 54 });
     expect(result.obsolete).toBe(1);
     expect(result.levels).toEqual(["A", "AA", "AAA"]);
     expect(barTotal(result.bars) + result.obsolete).toBe(coverage.criteria.length);

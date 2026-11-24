@@ -7,6 +7,8 @@ import axeJson from "../../fixtures/axe.json";
 import axeJpg from "../../fixtures/axe.jpg";
 import fixGroupsJson from "../../fixtures/fix-groups.json";
 import fixGroupsJpg from "../../fixtures/fix-groups.jpg";
+import interactionJson from "../../fixtures/interaction.json";
+import interactionJpg from "../../fixtures/interaction.jpg";
 import revealJson from "../../fixtures/reveal.json";
 import revealJpg from "../../fixtures/reveal.jpg";
 import { checkReport } from "./report";
@@ -17,7 +19,14 @@ const EXAMPLES: { name: string; json: unknown; image: { src: string } }[] = [
   { name: "audit", json: auditJson, image: auditJpg },
   { name: "axe", json: axeJson, image: axeJpg },
   { name: "reveal", json: revealJson, image: revealJpg },
+  { name: "keyboard", json: interactionJson, image: interactionJpg },
 ];
+
+/**
+ * The keyboard example is the engine's keyboard self-test page: built to trip every keyboard and
+ * voice rule, not a page like the ones people scan, so the landing page doesn't draw from it.
+ */
+export const KEYBOARD_EXAMPLE = "keyboard";
 
 /** The examples' names, in list order. Each has its own page at /example/<name>/. */
 export const EXAMPLE_NAMES = EXAMPLES.map((e) => e.name);

@@ -93,7 +93,7 @@ describe("githubIssue", () => {
 
   it("gives axe-core's messages, the HTML in a code block and the rule's page", () => {
     const report = fixtureJson("axe");
-    const item = itemOf(report, (i) => i.kind === "axe" && i.finding.rule === "button-name", "button-name");
+    const item = itemOf(report, (i) => i.kind === "rule" && i.finding.rule === "button-name", "button-name");
     const md = githubIssue(item, contextOf(report));
     expect(md).toContain("- **axe-core rule:** `button-name` (Buttons must have discernible text), impact critical");
     expect(md).toContain("- Element does not have inner text that is visible to screen readers");
@@ -104,8 +104,8 @@ describe("githubIssue", () => {
 
   it("can't be broken out of by the page's own text, selector or markup", () => {
     const report = fixtureJson("axe");
-    const base = itemOf(report, (i) => i.kind === "axe", "an axe finding");
-    if (base.kind !== "axe") throw new Error("expected an axe finding");
+    const base = itemOf(report, (i) => i.kind === "rule", "an axe finding");
+    if (base.kind !== "rule") throw new Error("expected an axe finding");
     const hostile: DetailFinding = {
       ...base,
       finding: {

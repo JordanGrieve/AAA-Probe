@@ -46,6 +46,9 @@ import {
   ownersWords,
   plural,
   probeLabel,
+  ruleFoundHeading,
+  type RuleProbe,
+  ruleUndecided,
 } from "@/lib/words";
 import { ColourValue, ElementCode, quoted } from "./Bits";
 import { CopyButton } from "./CopyButton";
@@ -218,7 +221,7 @@ function FilterForm({ report, filters, onChange }: { report: Report; filters: Fi
               onChange({ ...filters, probe: event.currentTarget.value === "" ? null : (event.currentTarget.value as Filters["probe"]) })
             }
           >
-            <option value="">Either check</option>
+            <option value="">Any check</option>
             {PROBES.map((probe) => (
               <option key={probe} value={probe}>
                 {probeLabel(probe)}
@@ -278,11 +281,16 @@ function measured(entry: Entry): { value: string; against: string } {
         value: `${formatRatio(item.finding.worstRatio)} to ${formatRatio(item.finding.bestRatio)}`,
         against: "a person decides",
       };
-    case "axe":
+    case "rule": {
+      const f = item.finding;
+      if (f.probe !== "axe") {
+        return { value: f.probe === "keyboard" ? "keyboard walk" : "voice control", against: entry.state === "needs-human" ? "a person decides" : "measured" };
+      }
       return {
         value: "axe-core",
-        against: entry.state === "needs-human" ? "couldn't decide" : item.finding.impact === null ? "rule failed" : `${item.finding.impact} impact`,
+        against: entry.state === "needs-human" ? "couldn't decide" : f.impact === null ? "rule failed" : `${f.impact} impact`,
       };
+    }
   }
 }
 
@@ -293,10 +301,10 @@ function capitalised(text: string): string {
 function Row({ entry, hidden, evidence, imageUrl, pageUrl }: { entry: Entry; hidden: boolean } & EvidenceProps) {
   const item = entry.item;
   const about = item.finding.about;
-  const subject = item.kind === "axe" ? `${item.finding.rule} on ${describeElement(item.finding)}` : quoted(item.finding.text);
-  const name = item.kind === "axe" ? item.finding.description : quoted(item.finding.text);
+  const subject = item.kind === "rule" ? `${item.finding.rule} on ${describeElement(item.finding)}` : quoted(item.finding.text);
+  const name = item.kind === "rule" ? item.finding.description : quoted(item.finding.text);
   const kind =
-    item.kind === "axe"
+    item.kind === "rule"
       ? `${capitalised(describeElement(item.finding))} · ${item.finding.rule}`
       : `${capitalised(elementNoun(item.finding))} · ${item.kind === "contrast" ? "text contrast" : "contrast for a person"}`;
   const measure = measured(entry);
@@ -337,7 +345,10 @@ function Row({ entry, hidden, evidence, imageUrl, pageUrl }: { entry: Entry; hid
   );
 }
 
-/** The row's small sample: the text's colours on its background (a picture), or a tile for an axe-core rule. */
+/**
+ * The row's small sample: the text's colours on its background (a picture), or a tile for a rule:
+ * code for axe-core's, the Tab key for the keyboard walk, quotation marks for voice control.
+ */
 function RowTile({ entry }: { entry: Entry }) {
   const item = entry.item;
   switch (item.kind) {
@@ -345,10 +356,12 @@ function RowTile({ entry }: { entry: Entry }) {
       return <Swatch ink={item.finding.ink} ground={item.finding.ground} title="Now" ratio={null} text={item.finding.text} size="small" />;
     case "contrast-review":
       return <Swatch ink={item.finding.ink} ground={item.finding.worstGround} title="Now" ratio={null} text={item.finding.text} size="small" />;
-    case "axe":
-      return <span className="rule-tile">{"</>"}</span>;
+    case "rule":
+      return <span className="rule-tile">{RULE_TILES[item.finding.probe]}</span>;
   }
 }
+
+const RULE_TILES: Record<RuleProbe, string> = { axe: "</>", keyboard: "⇥", voice: "“ ”" };
 
 function RowEvidence({ entry }: { entry: Entry }) {
   const item = entry.item;
@@ -392,17 +405,17 @@ function RowEvidence({ entry }: { entry: Entry }) {
         </>
       );
     }
-    case "axe": {
+    case "rule": {
       const f = item.finding;
       return (
         <>
           <p>
-            Found by axe-core rule <code>{f.rule}</code>.
-            {item.state === "needs-human" ? " axe-core couldn't decide this one, so a person needs to check it." : ""}
+            Found by {probeLabel(f.probe)} rule <code>{f.rule}</code>.
+            {item.state === "needs-human" ? ` ${ruleUndecided(f.probe)}` : ""}
           </p>
           {f.messages.length > 0 && (
             <>
-              <p>What axe-core found:</p>
+              <p>{ruleFoundHeading(f.probe)}:</p>
               <ul>
                 {f.messages.map((m, i) => (
                   <li key={i}>{m}</li>

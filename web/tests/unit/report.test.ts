@@ -19,12 +19,29 @@ describe("parseReportText", () => {
   });
 
   it("rejects a report from a newer Probe, saying so", () => {
-    const newer = { ...fixtureJson("reveal"), schemaVersion: 2 };
+    const newer = { ...fixtureJson("reveal"), schemaVersion: 3 };
     const result = checkReport(newer, "page-001.json");
     expect(result).toEqual({
       ok: false,
-      message: expect.stringContaining("This report was made by a newer Probe (report format 2)"),
+      message: expect.stringContaining("This report was made by a newer Probe (report format 3)"),
     });
+  });
+
+  it("opens a format 1 report, from before the keyboard and voice checks, as format 2", () => {
+    const current = fixtureJson("axe");
+    const { interaction: _gone, ...rest } = current;
+    expect(_gone).not.toBeNull();
+    const format1 = {
+      ...rest,
+      schemaVersion: 1,
+      fixGroups: current.fixGroups.map(({ rule, ...group }) => ({ ...group, axeRule: rule })),
+    };
+    const result = checkReport(JSON.parse(JSON.stringify(format1)), "old.json");
+    if (!result.ok) throw new Error(result.message);
+    expect(result.report.schemaVersion).toBe(2);
+    expect(result.report.interaction).toBeNull();
+    expect(result.report.fixGroups.map((g) => g.rule)).toEqual(current.fixGroups.map((g) => g.rule));
+    expect(result.report.fixGroups.every((g) => !("axeRule" in g))).toBe(true);
   });
 
   it("rejects a report from an older Probe, saying so", () => {
@@ -37,7 +54,7 @@ describe("parseReportText", () => {
 
   it("rejects a Probe report from before versions, as older", () => {
     const { schemaVersion: _dropped, ...unversioned } = fixtureJson("reveal");
-    expect(_dropped).toBe(1);
+    expect(_dropped).toBe(2);
     expect(checkReport(unversioned, "old.json")).toEqual({
       ok: false,
       message: expect.stringContaining("was made by an older Probe, from before reports carried a format version"),

@@ -2,7 +2,7 @@ package dev.probe.audit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.probe.audit.AuditReport.AxeRuleGroup;
+import dev.probe.audit.AuditReport.RuleGroup;
 import dev.probe.audit.AuditReport.ContrastGroup;
 import dev.probe.audit.AuditReport.FixGroup;
 import dev.probe.audit.AuditReport.FixGroupKind;
@@ -38,14 +38,14 @@ class FixGroupsTest {
         assertThat(images.selectors()).containsExactly("img.a", "img.b");
         assertThat(images.findings()).containsExactly(0, 2);
         assertThat(images.contrast()).as("no computed fix for an axe rule").isNull();
-        assertThat(images.axeRule()).isEqualTo(new AxeRuleGroup("image-alt", "Rule image-alt",
+        assertThat(images.rule()).isEqualTo(new RuleGroup("image-alt", "Rule image-alt",
                 "https://dequeuniversity.com/rules/axe/4.14/image-alt"));
     }
 
     private static FixGroup group(String id, FixGroupKind kind, String level, int count, int firstFinding) {
         List<Integer> findings = IntStream.range(firstFinding, firstFinding + count).boxed().toList();
         ContrastGroup contrast = kind == FixGroupKind.CONTRAST ? new ContrastGroup("#777777", List.of(), List.of(), List.of()) : null;
-        AxeRuleGroup rule = kind == FixGroupKind.AXE_RULE ? new AxeRuleGroup(id, "", "") : null;
+        RuleGroup rule = kind == FixGroupKind.AXE_RULE ? new RuleGroup(id, "", "") : null;
         return new FixGroup(id, kind, level, List.of(), count, List.of(), findings, contrast, rule, null);
     }
 
