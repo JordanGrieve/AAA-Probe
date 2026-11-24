@@ -226,7 +226,7 @@ function Body({ state, api, id, onTryAgain }: { state: State; api: string; id: s
     case "not-found":
       return (
         <p className="unavailable">
-          The scanner has no scan with this id. The link may be mistyped or cut short, or the scan may have been removed.{" "}
+          The scanner has no scan with this id. The link may be mistyped or cut short, or the scan may be more than 30 days old: the scanner keeps each scan for 30 days.{" "}
           <Link href="/">Start a new scan</Link>.
         </p>
       );

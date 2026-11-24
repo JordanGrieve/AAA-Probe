@@ -349,8 +349,6 @@ service's answer as its report).
   Workload Identity Federation (no keys), building with Cloud Build or on the runner.
 - A database role for the scanner with only the rights it needs (Flyway's migrations then run
   as the owner, separately), so a leaked connection string can do less.
-- Retention: deleting old audits and their screenshots (the API already clears old rate-limit
-  rows).
 - Logs as structured JSON for Cloud Logging, and an alert when the worker exits with 71 or the
   launcher logs "Could not start a worker".
 - The network lock-down described under "Not enforced by the network", if the sandbox has to

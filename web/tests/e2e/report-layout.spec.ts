@@ -157,6 +157,20 @@ test.describe("header band", () => {
 });
 
 test.describe("tabs", () => {
+  test("choosing a tab moves no other tab, though the chosen one's label is heavier (no layout shift)", async ({ page }) => {
+    await page.goto("/example/audit/");
+    const boxes = () =>
+      nav(page)
+        .getByRole("link")
+        .evaluateAll((links) => links.map((link) => link.getBoundingClientRect()).map((r) => ({ x: r.x, width: r.width })));
+    const before = await boxes();
+    for (const name of [/^Failed/, /^Needs a human/, "Keyboard", "Coverage"]) {
+      await nav(page).getByRole("link", { name }).click();
+      await expect(nav(page).getByRole("link", { name })).toHaveAttribute("aria-current", "page");
+      expect(await boxes()).toEqual(before);
+    }
+  });
+
   test("show one view each, and keep it in the address, for Back and a reload", async ({ page }) => {
     await page.goto("/example/audit/");
     const views = ["#overview", "#fix-first", "#findings", "#coverage"];
