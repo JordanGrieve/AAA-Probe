@@ -22,8 +22,9 @@ import tools.jackson.databind.json.JsonMapper;
  * {@link Coverage} section built from it for one page.
  *
  * <p>The file holds each criterion's status and what a person still has to check. Which rules
- * check a criterion is not written there: Probe's contrast rule's criteria come from
- * {@code content/rules.json}, and axe-core's from the tags of the rules that actually ran.
+ * check a criterion is not written there: Probe's own rules' criteria (contrast, keyboard,
+ * voice) come from {@code content/rules.json}, and axe-core's from the tags of the rules that
+ * actually ran.
  */
 public final class CoverageMap {
 
@@ -49,7 +50,8 @@ public final class CoverageMap {
     /**
      * The coverage section for one audited page.
      *
-     * @param report the page's report, with its findings
+     * @param report the page's report, with its findings and, when they ran, the keyboard and
+     *     voice rules ({@code interaction.rulesRun})
      * @param axeRulesRun every axe rule that ran on the page, mapped to the criteria its tags
      *     name; empty when axe did not run
      */
@@ -71,6 +73,13 @@ public final class CoverageMap {
                     rules.add(new CheckedBy("axe", rule));
                 }
             });
+            if (report.interaction() != null) {
+                for (String rule : report.interaction().rulesRun()) {
+                    if (RuleContent.about(rule).criteria().contains(c.criterion())) {
+                        rules.add(new CheckedBy(RuleContent.probe(rule), rule));
+                    }
+                }
+            }
             entries.add(new CriterionCoverage(c.criterion(), c.name(), c.level(), status(c, rules), c.note(),
                     List.copyOf(rules), failed(report, c.criterion()), needsHuman(report, c.criterion())));
         }
@@ -93,6 +102,9 @@ public final class CoverageMap {
         if (report.axe() != null) {
             count += (int) report.axe().failed().stream().filter(f -> f.criteria().contains(criterion)).count();
         }
+        if (report.interaction() != null) {
+            count += (int) report.interaction().failed().stream().filter(f -> f.criteria().contains(criterion)).count();
+        }
         return count;
     }
 
@@ -100,6 +112,9 @@ public final class CoverageMap {
         int count = (int) report.needsHuman().stream().filter(h -> criteriaAtStake(h).contains(criterion)).count();
         if (report.axe() != null) {
             count += (int) report.axe().needsHuman().stream().filter(f -> f.criteria().contains(criterion)).count();
+        }
+        if (report.interaction() != null) {
+            count += (int) report.interaction().needsHuman().stream().filter(f -> f.criteria().contains(criterion)).count();
         }
         return count;
     }

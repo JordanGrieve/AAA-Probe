@@ -74,7 +74,7 @@ describe("findingLevel", () => {
 
   it("is the rule's own level for axe-core", () => {
     const report = fixtureJson("axe");
-    expect(findingLevel({ kind: "axe", state: "needs-human", finding: report.axe!.needsHuman[0]! })).toBe("AAA");
+    expect(findingLevel({ kind: "rule", state: "needs-human", finding: report.axe!.needsHuman[0]! })).toBe("AAA");
   });
 });
 

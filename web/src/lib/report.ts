@@ -12,13 +12,22 @@ export type {
   Evidence,
   FixGroup,
   HumanReview,
+  Interaction,
+  Keyboard,
   NotTested,
   ProbeReport as Report,
   RuleFinding,
+  TabStop,
 } from "@/generated/report";
 
 /** The report shape this viewer reads. Typed from the schema's const, so a bump there fails the type check here. */
-export const SUPPORTED_SCHEMA_VERSION: ProbeReport["schemaVersion"] = 1;
+export const SUPPORTED_SCHEMA_VERSION: ProbeReport["schemaVersion"] = 2;
+
+/**
+ * The oldest format this viewer still opens. Format 1 had no keyboard and voice checks and called a
+ * fix group's rule axeRule; it is brought up to format 2 as it is read (fromFormat1).
+ */
+export const OLDEST_SCHEMA_VERSION = 1;
 
 /** Every top-level field the schema requires. The type below fails to compile if the schema gains one that is missing here. */
 const TOP_LEVEL_FIELDS = [
@@ -34,6 +43,7 @@ const TOP_LEVEL_FIELDS = [
   "notTested",
   "limitations",
   "axe",
+  "interaction",
   "fixGroups",
   "evidence",
   "coverage",
@@ -90,13 +100,16 @@ export function checkReport(value: unknown, fileName: string): ParseResult {
         `${SUPPORTED_SCHEMA_VERSION}, so it won't guess at what changed. Open ${fileName} with a newer version of the viewer.`,
     };
   }
-  if (version < SUPPORTED_SCHEMA_VERSION) {
+  if (version < OLDEST_SCHEMA_VERSION) {
     return {
       ok: false,
       message:
-        `This report was made by an older Probe (report format ${version}). This viewer reads format ` +
-        `${SUPPORTED_SCHEMA_VERSION}. Scan the page again with a newer Probe to open ${fileName} here.`,
+        `This report was made by an older Probe (report format ${version}). This viewer reads formats ` +
+        `${OLDEST_SCHEMA_VERSION} to ${SUPPORTED_SCHEMA_VERSION}. Scan the page again with a newer Probe to open ${fileName} here.`,
     };
+  }
+  if (version === 1) {
+    fromFormat1(value);
   }
 
   const missing = TOP_LEVEL_FIELDS.filter((field) => !(field in value));
@@ -116,6 +129,26 @@ export function checkReport(value: unknown, fileName: string): ParseResult {
   // The engine's own tests validate its output against the full schema; this viewer trusts a
   // file that has the right version and the right top-level shape.
   return { ok: true, report: value as unknown as ProbeReport };
+}
+
+/**
+ * Brings a format 1 report up to format 2, in place: it ran no keyboard or voice checks
+ * (interaction is null), and a fix group's rule was called axeRule. Everything else is the same.
+ */
+function fromFormat1(value: Record<string, unknown>): void {
+  if (!("interaction" in value)) {
+    value.interaction = null;
+  }
+  if (Array.isArray(value.fixGroups)) {
+    value.fixGroups = value.fixGroups.map((group: unknown) => {
+      if (!isObject(group) || !("axeRule" in group)) {
+        return group;
+      }
+      const { axeRule, ...rest } = group;
+      return { ...rest, rule: axeRule };
+    });
+  }
+  value.schemaVersion = SUPPORTED_SCHEMA_VERSION;
 }
 
 function notAReport(fileName: string): string {

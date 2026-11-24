@@ -1,6 +1,6 @@
 package dev.probe.audit;
 
-import dev.probe.audit.AuditReport.AxeRuleGroup;
+import dev.probe.audit.AuditReport.RuleGroup;
 import dev.probe.audit.AuditReport.FixGroup;
 import dev.probe.audit.AuditReport.FixGroupKind;
 import dev.probe.audit.AuditReport.RuleFinding;
@@ -13,8 +13,8 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 /**
- * "What to fix first": the parts of fix grouping that need no browser. Groups axe failures by
- * rule, builds group ids, and ranks groups. Contrast groups are built and verified in
+ * "What to fix first": the parts of fix grouping that need no browser. Groups axe failures, and
+ * the keyboard and voice failures, by rule, builds group ids, and ranks groups. Contrast groups are built and verified in
  * {@link ContrastAudit}, because their shared colour has to be measured in the page.
  */
 final class FixGroups {
@@ -23,8 +23,8 @@ final class FixGroups {
 
     /**
      * Level A before AA before AAA (a group with no level last), then the most failures
-     * cleared, then contrast before axe rules, then where the first member sits in its list,
-     * which for contrast is document order.
+     * cleared, then contrast before axe rules before the keyboard and voice rules, then where the
+     * first member sits in its list, which for contrast is document order.
      */
     static final Comparator<FixGroup> RANKING = Comparator
             .comparingInt((FixGroup g) -> levelRank(g.level()))
@@ -36,6 +36,15 @@ final class FixGroups {
 
     /** One group per axe rule, holding every element that fails it. */
     static List<FixGroup> ofAxe(List<RuleFinding> failed) {
+        return ofRules(failed, FixGroupKind.AXE_RULE, "axe-rule-");
+    }
+
+    /** One group per keyboard or voice rule, holding every element that fails it. */
+    static List<FixGroup> ofInteraction(List<RuleFinding> failed) {
+        return ofRules(failed, FixGroupKind.INTERACTION_RULE, "interaction-rule-");
+    }
+
+    private static List<FixGroup> ofRules(List<RuleFinding> failed, FixGroupKind kind, String idPrefix) {
         Map<String, List<Integer>> byRule = new LinkedHashMap<>();
         for (int i = 0; i < failed.size(); i++) {
             byRule.computeIfAbsent(failed.get(i).rule(), rule -> new ArrayList<>()).add(i);
@@ -44,15 +53,15 @@ final class FixGroups {
         byRule.forEach((rule, members) -> {
             RuleFinding first = failed.get(members.getFirst());
             groups.add(new FixGroup(
-                    "axe-rule-" + rule,
-                    FixGroupKind.AXE_RULE,
+                    idPrefix + rule,
+                    kind,
                     first.level(),
                     first.criteria(),
                     members.size(),
                     members.stream().map(i -> failed.get(i).selector()).toList(),
                     List.copyOf(members),
                     null,
-                    new AxeRuleGroup(rule, first.description(), first.helpUrl()),
+                    new RuleGroup(rule, first.description(), first.helpUrl()),
                     first.about()));
         });
         return groups;
@@ -65,7 +74,12 @@ final class FixGroups {
 
     /** Both lists merged into one, in ranked order. */
     static List<FixGroup> ranked(List<FixGroup> contrast, List<FixGroup> axe) {
-        return Stream.concat(contrast.stream(), axe.stream()).sorted(RANKING).toList();
+        return ranked(contrast, axe, List.of());
+    }
+
+    /** The three lists merged into one, in ranked order. */
+    static List<FixGroup> ranked(List<FixGroup> contrast, List<FixGroup> axe, List<FixGroup> interaction) {
+        return Stream.of(contrast, axe, interaction).flatMap(List::stream).sorted(RANKING).toList();
     }
 
     private static int levelRank(String level) {

@@ -179,10 +179,19 @@ public class PageLoader {
         return browsing.proxy() != null;
     }
 
+    /**
+     * Switched on in every browser: element.computedName and element.computedRole, so the
+     * interaction probe reads names and roles from Chromium's own accessibility tree, the ones
+     * screen readers and voice control get. It changes nothing the page itself sees.
+     */
+    public static final String ACCESSIBILITY_INFO = "--enable-blink-features=ComputedAccessibilityInfo";
+
     /** Launch options for every browser: the proxy and the sandbox, plus {@code args}. */
     private BrowserType.LaunchOptions launchOptions(List<String> args) {
+        List<String> all = new ArrayList<>(args);
+        all.add(ACCESSIBILITY_INFO);
         BrowserType.LaunchOptions options = new BrowserType.LaunchOptions()
-                .setArgs(args)
+                .setArgs(all)
                 .setChromiumSandbox(browsing.sandbox());
         if (browsing.proxy() != null) {
             // No bypass: see Browsing.

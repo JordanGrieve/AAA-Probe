@@ -1,27 +1,34 @@
 import { describe, expect, it } from "vitest";
-import { countsFor, groupView, groupViews, type AxeGroupView, type ContrastGroupView } from "@/lib/derive";
+import { countsFor, groupView, groupViews, type ContrastGroupView, type RuleGroupView } from "@/lib/derive";
 import { fixtureJson } from "../fixtures";
 
 describe("countsFor", () => {
-  it("adds contrast and axe-core together, per state", () => {
+  it("adds contrast, axe-core and the keyboard and voice checks together, per state", () => {
     expect(countsFor(fixtureJson("audit"))).toEqual({
-      failed: { total: 7, contrast: 7, axe: 0 },
-      needsHuman: { total: 2, contrast: 2, axe: 0 },
+      failed: { total: 7, contrast: 7, axe: 0, interaction: 0 },
+      needsHuman: { total: 2, contrast: 2, axe: 0, interaction: 0 },
       notTested: { total: 1, contrast: 1 },
       exempt: 1,
       axeRan: true,
+      interactionRan: true,
     });
     expect(countsFor(fixtureJson("axe"))).toEqual({
-      failed: { total: 5, contrast: 1, axe: 4 },
-      needsHuman: { total: 1, contrast: 0, axe: 1 },
+      failed: { total: 5, contrast: 1, axe: 4, interaction: 0 },
+      needsHuman: { total: 1, contrast: 0, axe: 1, interaction: 0 },
       notTested: { total: 0, contrast: 0 },
       exempt: 0,
       axeRan: true,
+      interactionRan: true,
+    });
+    expect(countsFor(fixtureJson("interaction"))).toMatchObject({
+      failed: { total: 8, contrast: 1, axe: 0, interaction: 7 },
+      needsHuman: { total: 5, contrast: 0, axe: 0, interaction: 5 },
     });
   });
 
-  it("says when axe-core didn't run", () => {
+  it("says when axe-core, or the keyboard and voice checks, didn't run", () => {
     expect(countsFor({ ...fixtureJson("reveal"), axe: null }).axeRan).toBe(false);
+    expect(countsFor({ ...fixtureJson("reveal"), interaction: null }).interactionRan).toBe(false);
   });
 });
 
@@ -93,9 +100,10 @@ describe("groupViews", () => {
 
   it("shows axe-core's rule, description and link for axe groups", () => {
     const report = fixtureJson("axe");
-    const view = groupViews(report)[0] as AxeGroupView;
+    const view = groupViews(report)[0] as RuleGroupView;
     expect(view).toMatchObject({
-      kind: "axe-rule",
+      kind: "rule",
+      probe: "axe",
       rule: "image-alt",
       level: "A",
       criteria: ["1.1.1"],

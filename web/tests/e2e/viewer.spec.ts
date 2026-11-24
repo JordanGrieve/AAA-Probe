@@ -96,7 +96,7 @@ test.describe("viewer start page", () => {
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Save as PDF" })).toBeFocused();
     const nav = page.getByRole("navigation", { name: "In this report" });
-    for (const name of ["Overview", "What to fix first 4", "Failed 15", "Needs a human 0", "Not tested 0", "Coverage"]) {
+    for (const name of ["Overview", "What to fix first 4", "Failed 15", "Needs a human 0", "Not tested 0", "Keyboard", "Coverage"]) {
       await page.keyboard.press("Tab");
       await expect(nav.getByRole("link", { name, exact: true })).toBeFocused();
     }
@@ -140,6 +140,7 @@ test.describe("example report", () => {
       "Audit fixture",
       "axe fixture",
       "Reveal on scroll",
+      "Interaction fixture",
     ]);
     await expect(list.getByRole("button", { name: "Fix groups fixture" })).toHaveAttribute("aria-current", "true");
     const report = fixtureJson("fix-groups");
@@ -147,8 +148,8 @@ test.describe("example report", () => {
     // The counts live in the "What was measured" chart, once; no second set of count cards.
     await expect(page.locator(".count-card")).toHaveCount(0);
     await expect(page.getByTestId("chart-measured").locator(".measured-detail li")).toHaveText([
-      /^Failed: 15 pieces of text below the contrast required, and 0 elements failing an axe-core rule\.$/,
-      /^Needs a human: 0 pieces of text whose contrast a person must judge, and 0 elements axe-core couldn.t decide\.$/,
+      /^Failed: 15 pieces of text below the contrast required, 0 elements failing an axe-core rule, and 0 elements failing a keyboard or voice control check\.$/,
+      /^Needs a human: 0 pieces of text whose contrast a person must judge, 0 elements axe-core couldn.t decide, and 0 elements the keyboard and voice control checks leave to a person\.$/,
       /^Not tested: 0 pieces of text the contrast check skipped, each with a reason\.$/,
     ]);
   });
@@ -296,6 +297,7 @@ test.describe("example report", () => {
       `Failed${audit.failed.length}`,
       `Needs a human${audit.needsHuman.length}`,
       `Not tested${audit.notTested.length}`,
+      "Keyboard",
       "Coverage",
     ]);
     // The overview shows first, and only it is marked.
@@ -334,7 +336,7 @@ test.describe("example report", () => {
     // The links wrap as tiles in two even columns, every one inside the window and 44px tall.
     const links = page.getByRole("navigation", { name: "In this report" }).getByRole("link");
     const boxes = await links.evaluateAll((all) => all.map((a) => a.getBoundingClientRect().toJSON() as DOMRect));
-    expect(boxes).toHaveLength(6);
+    expect(boxes).toHaveLength(7);
     for (const [i, box] of boxes.entries()) {
       expect(box.height, `link ${i}`).toBeGreaterThanOrEqual(44);
       expect(box.left, `link ${i}`).toBeGreaterThanOrEqual(0);
@@ -419,14 +421,14 @@ test.describe("opening files", () => {
 
   test("refuses a report from a newer Probe with a clear message", async ({ page }) => {
     await page.goto("/view/");
-    const newer = { ...fixtureJson("reveal"), schemaVersion: 2 };
+    const newer = { ...fixtureJson("reveal"), schemaVersion: 3 };
     await page.getByLabel("Choose report files or a .zip").setInputFiles({
       name: "page-001.json",
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify(newer)),
     });
     await expect(page.locator(".report .problem")).toContainText(
-      "This report was made by a newer Probe (report format 2). This viewer reads format 1",
+      "This report was made by a newer Probe (report format 3). This viewer reads format 2",
     );
   });
 });

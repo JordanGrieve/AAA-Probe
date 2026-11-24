@@ -1,5 +1,5 @@
 {
-  "schemaVersion" : 1,
+  "schemaVersion" : 2,
   "notice" : "An automated scan can't show a page is accessible. It shows what was measured.",
   "tool" : {
     "name" : "probe",
@@ -9,7 +9,7 @@
     "requestedUrl" : "file:///probe/test-pages/pages/audit.html",
     "finalUrl" : "file:///probe/test-pages/pages/audit.html",
     "title" : "Audit fixture",
-    "scannedAt" : "2026-11-21T21:54:11.873648300Z"
+    "scannedAt" : "2026-11-24T20:09:16.110226900Z"
   },
   "conditions" : {
     "browser" : "Chromium 156.0.8078.4",
@@ -396,6 +396,17 @@
     "failed" : [ ],
     "needsHuman" : [ ]
   },
+  "interaction" : {
+    "rulesRun" : [ "focus-visible", "focus-appearance", "focus-not-obscured", "focus-partly-obscured", "keyboard-trap", "pointer-only", "tabindex-positive", "focus-order-jump", "skip-link-target", "field-label-in-name" ],
+    "keyboard" : {
+      "ended" : "no-stops",
+      "stopLimit" : 150,
+      "framesEntered" : 0,
+      "tabOrder" : [ ]
+    },
+    "failed" : [ ],
+    "needsHuman" : [ ]
+  },
   "fixGroups" : [ {
     "id" : "contrast-777777-aa",
     "kind" : "contrast",
@@ -417,7 +428,7 @@
         "reason" : "failed-verification"
       } ]
     },
-    "axeRule" : null,
+    "rule" : null,
     "about" : {
       "rule" : "text-contrast",
       "summary" : "Some text is too close in colour to what is behind it, so it is hard to read.",
@@ -447,7 +458,7 @@
       } ],
       "unavailableFixes" : [ ]
     },
-    "axeRule" : null,
+    "rule" : null,
     "about" : {
       "rule" : "text-contrast",
       "summary" : "Some text is too close in colour to what is behind it, so it is hard to read.",
@@ -477,7 +488,7 @@
       } ],
       "unavailableFixes" : [ ]
     },
-    "axeRule" : null,
+    "rule" : null,
     "about" : {
       "rule" : "text-contrast",
       "summary" : "Some text is too close in colour to what is behind it, so it is hard to read.",
@@ -505,7 +516,7 @@
         "reason" : "unreachable-by-colour"
       } ]
     },
-    "axeRule" : null,
+    "rule" : null,
     "about" : {
       "rule" : "text-contrast",
       "summary" : "Some text is too close in colour to what is behind it, so it is hard to read.",
@@ -531,7 +542,7 @@
       } ],
       "unavailableFixes" : [ ]
     },
-    "axeRule" : null,
+    "rule" : null,
     "about" : {
       "rule" : "text-contrast",
       "summary" : "Some text is too close in colour to what is behind it, so it is hard to read.",
@@ -886,7 +897,7 @@
       "name" : "Keyboard",
       "level" : "A",
       "status" : "partly-checked",
-      "note" : "Automation finds some areas a keyboard cannot reach; a person must use every control and feature with a keyboard alone.",
+      "note" : "Automation finds some areas a keyboard cannot reach, and lists things that look clickable that Tab never reached; a person must use every control and feature with a keyboard alone.",
       "rules" : [ {
         "probe" : "axe",
         "rule" : "frame-focusable-content"
@@ -896,6 +907,9 @@
       }, {
         "probe" : "axe",
         "rule" : "server-side-image-map"
+      }, {
+        "probe" : "keyboard",
+        "rule" : "pointer-only"
       } ],
       "failed" : 0,
       "needsHuman" : 0
@@ -903,9 +917,12 @@
       "criterion" : "2.1.2",
       "name" : "No Keyboard Trap",
       "level" : "A",
-      "status" : "not-checked",
-      "note" : "A person must check with a keyboard that focus can always move away from every part of the page.",
-      "rules" : [ ],
+      "status" : "partly-checked",
+      "note" : "Automation presses Tab through the page and finds focus going round a few controls with no way out by Tab or Escape; a person must check focus can always move away from every part, including inside frames and things that open.",
+      "rules" : [ {
+        "probe" : "keyboard",
+        "rule" : "keyboard-trap"
+      } ],
       "failed" : 0,
       "needsHuman" : 0
     }, {
@@ -1027,10 +1044,13 @@
       "name" : "Bypass Blocks",
       "level" : "A",
       "status" : "partly-checked",
-      "note" : "Automation checks for a skip link, headings or landmarks; a person must check the skip link works and the structure lets people jump past repeated content.",
+      "note" : "Automation checks for a skip link, headings or landmarks, and that a skip link's target is on the page; a person must check the skip link works and the structure lets people jump past repeated content.",
       "rules" : [ {
         "probe" : "axe",
         "rule" : "bypass"
+      }, {
+        "probe" : "keyboard",
+        "rule" : "skip-link-target"
       } ],
       "failed" : 0,
       "needsHuman" : 0
@@ -1050,9 +1070,15 @@
       "criterion" : "2.4.3",
       "name" : "Focus Order",
       "level" : "A",
-      "status" : "not-checked",
-      "note" : "A person must tab through the page and check focus moves in an order that makes sense.",
-      "rules" : [ ],
+      "status" : "partly-checked",
+      "note" : "Automation lists positive tabindex values and big jumps back up the page as Tab moves through it, and shows the order Tab takes; a person must check the order makes sense.",
+      "rules" : [ {
+        "probe" : "keyboard",
+        "rule" : "tabindex-positive"
+      }, {
+        "probe" : "keyboard",
+        "rule" : "focus-order-jump"
+      } ],
       "failed" : 0,
       "needsHuman" : 0
     }, {
@@ -1092,9 +1118,12 @@
       "criterion" : "2.4.7",
       "name" : "Focus Visible",
       "level" : "AA",
-      "status" : "not-checked",
-      "note" : "A person must tab through the page and check focus can always be seen.",
-      "rules" : [ ],
+      "status" : "partly-checked",
+      "note" : "Automation presses Tab through the page and finds controls where nothing on screen changes when they take focus; a person must check focus can be seen everywhere, including inside frames and things that open.",
+      "rules" : [ {
+        "probe" : "keyboard",
+        "rule" : "focus-visible"
+      } ],
       "failed" : 0,
       "needsHuman" : 0
     }, {
@@ -1131,27 +1160,39 @@
       "criterion" : "2.4.11",
       "name" : "Focus Not Obscured (Minimum)",
       "level" : "AA",
-      "status" : "not-checked",
-      "note" : "A person must tab through the page and check that sticky headers, banners and pop-ups never fully cover the focused element.",
-      "rules" : [ ],
+      "status" : "partly-checked",
+      "note" : "Automation presses Tab through the page and finds controls completely covered, such as by a sticky header, while they have focus; a person must check things that open later, such as cookie banners and pop-ups.",
+      "rules" : [ {
+        "probe" : "keyboard",
+        "rule" : "focus-not-obscured"
+      } ],
       "failed" : 0,
       "needsHuman" : 0
     }, {
       "criterion" : "2.4.12",
       "name" : "Focus Not Obscured (Enhanced)",
       "level" : "AAA",
-      "status" : "not-checked",
-      "note" : "A person must tab through the page and check that nothing covers any part of the focused element.",
-      "rules" : [ ],
+      "status" : "partly-checked",
+      "note" : "Automation presses Tab through the page and finds controls any part of which is covered while they have focus; a person must check things that open later, such as cookie banners and pop-ups.",
+      "rules" : [ {
+        "probe" : "keyboard",
+        "rule" : "focus-not-obscured"
+      }, {
+        "probe" : "keyboard",
+        "rule" : "focus-partly-obscured"
+      } ],
       "failed" : 0,
       "needsHuman" : 0
     }, {
       "criterion" : "2.4.13",
       "name" : "Focus Appearance",
       "level" : "AAA",
-      "status" : "not-checked",
-      "note" : "A person must check the focus indicator is large enough and stands out enough from its unfocused state.",
-      "rules" : [ ],
+      "status" : "partly-checked",
+      "note" : "Automation compares each control with and without focus, and finds indicators smaller than a 2px outline or changing less than 3:1, leaving out the ring the browser draws itself, which this criterion exempts; a person must check indicators it could not photograph, such as inside frames.",
+      "rules" : [ {
+        "probe" : "keyboard",
+        "rule" : "focus-appearance"
+      } ],
       "failed" : 0,
       "needsHuman" : 0
     }, {
@@ -1177,10 +1218,13 @@
       "name" : "Label in Name",
       "level" : "A",
       "status" : "partly-checked",
-      "note" : "Automation finds some controls whose hidden name leaves out their visible text; a person must check the rest, such as icon buttons with a visible label nearby.",
+      "note" : "Automation finds some controls and form fields whose hidden name leaves out their visible text or label; a person must check the rest, such as icon buttons with a visible label nearby.",
       "rules" : [ {
         "probe" : "axe",
         "rule" : "label-content-name-mismatch"
+      }, {
+        "probe" : "voice",
+        "rule" : "field-label-in-name"
       } ],
       "failed" : 0,
       "needsHuman" : 0

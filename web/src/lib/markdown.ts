@@ -15,6 +15,9 @@ import {
   humanLookAt,
   humanReviewReason,
   ownersWords,
+  probeLabel,
+  ruleFoundHeading,
+  ruleUndecided,
   unavailableFixReason,
 } from "./words";
 
@@ -91,7 +94,7 @@ export function findingTitle(item: DetailFinding): string {
       const text = f.text.trim() === "" ? "(no text)" : `“${flat(f.text.trim())}”`;
       return `Check text contrast by eye: ${text}`;
     }
-    case "axe":
+    case "rule":
       return `${item.finding.description}: ${flat(item.finding.selector)}`;
   }
 }
@@ -101,7 +104,7 @@ function flat(text: string): string {
 }
 
 function criteriaWords(item: DetailFinding): string {
-  const criteria = item.kind === "axe" ? item.finding.criteria : item.kind === "contrast" ? item.finding.criteria : item.finding.about.criteria;
+  const criteria = item.kind === "rule" ? item.finding.criteria : item.kind === "contrast" ? item.finding.criteria : item.finding.about.criteria;
   const list = criteria.length === 0 ? "none given" : criteria.map(criterionLabel).join(" and ");
   return `${list}; level ${findingLevel(item)}`;
 }
@@ -130,13 +133,13 @@ function evidenceLines(item: DetailFinding): string[] {
         `- **Contrast:** ${formatRatio(f.worstRatio)} at the worst pixel, ${formatRatio(f.bestRatio)} at the best; required ${formatRequired(f.requiredAa)} (AA), ${formatRequired(f.requiredAaa)} (AAA)`,
       ];
     }
-    case "axe": {
+    case "rule": {
       const f = item.finding;
       const lines = [
-        `- **axe-core rule:** ${codeSpan(f.rule)} (${escapeInline(f.description)})${f.impact === null ? "" : `, impact ${f.impact}`}`,
+        `- **${probeLabel(f.probe)} rule:** ${codeSpan(f.rule)} (${escapeInline(f.description)})${f.impact === null ? "" : `, impact ${f.impact}`}`,
       ];
       if (f.messages.length > 0) {
-        lines.push("", "What axe-core found:", "", ...f.messages.map((m) => `- ${escapeInline(m)}`));
+        lines.push("", `${ruleFoundHeading(f.probe)}:`, "", ...f.messages.map((m) => `- ${escapeInline(m)}`));
       }
       if (f.html !== "") {
         lines.push("", "The element's HTML:", "", codeBlock(f.html, "html"));
@@ -172,14 +175,12 @@ function fixLines(item: DetailFinding): string[] {
         "",
         `**What a person should look at:** ${humanLookAt(item.finding)}`,
       ];
-    case "axe": {
+    case "rule": {
       const f = item.finding;
-      const lines = [
-        "Probe doesn't compute a fix for this rule. axe-core's page describes the rule (guidance, not a computed fix): " +
-          urlText(f.helpUrl),
-      ];
+      const source = f.probe === "axe" ? "axe-core's page describes the rule" : "W3C's page explains the criterion";
+      const lines = [`Probe doesn't compute a fix for this rule. ${source} (guidance, not a computed fix): ${urlText(f.helpUrl)}`];
       if (item.state === "needs-human") {
-        lines.unshift("axe-core couldn't decide this one, so a person needs to check it.", "");
+        lines.unshift(ruleUndecided(f.probe).replace(/’/g, "'"), "");
       }
       return lines;
     }

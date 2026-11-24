@@ -22,14 +22,15 @@ import java.util.Map;
  *
  * <p>The top-level lists are Probe's contrast probe. {@code axe} holds the other WCAG rules,
  * checked by axe-core, in the same two states (failed, needs a human); it is null when axe did
- * not run.
+ * not run. {@code interaction} holds Probe's keyboard walk and voice control checks, in the same
+ * two states, with the order Tab took; it is null when they did not run.
  *
  * <p>{@code schema/report.schema.json} at the repository root describes this JSON exactly, and
  * {@code ReportSchemaTest} checks real reports against it. Change both together.
  *
  * <p>{@code fixGroups} is "what to fix first": the failures above, grouped so that one change
- * clears each group, ranked. It adds no findings; every member is also in {@code failed} or
- * {@code axe.failed}.
+ * clears each group, ranked. It adds no findings; every member is also in {@code failed},
+ * {@code axe.failed} or {@code interaction.failed}.
  *
  * <p>{@code evidence} names the screenshot written next to the report ({@code --screenshot}),
  * and each contrast and axe finding then carries its element's {@code box} on that image. Both
@@ -60,23 +61,34 @@ public record AuditReport(
         List<NotTested> notTested,
         List<Limitation> limitations,
         Axe axe,
+        Interaction interaction,
         List<FixGroup> fixGroups,
         Evidence evidence,
         Coverage coverage) {
 
-    /** The report shape this engine writes. Must equal {@code schemaVersion} in the schema file. */
-    public static final int SCHEMA_VERSION = 1;
+    /**
+     * The report shape this engine writes. Must equal {@code schemaVersion} in the schema file.
+     * 2 added {@code interaction} and the {@code interaction-rule} fix group, and renamed a fix
+     * group's {@code axeRule} to {@code rule}.
+     */
+    public static final int SCHEMA_VERSION = 2;
+
+    /** The same report with the keyboard walk's and voice control checks' results added. */
+    public AuditReport withInteraction(Interaction results) {
+        return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
+                limitations, axe, results, fixGroups, evidence, coverage);
+    }
 
     /** The same report with axe-core's results added. */
     public AuditReport withAxe(Axe axeResults) {
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
-                limitations, axeResults, fixGroups, evidence, coverage);
+                limitations, axeResults, interaction, fixGroups, evidence, coverage);
     }
 
     /** The same report with this coverage in place of its own. */
     public AuditReport withCoverage(Coverage newCoverage) {
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
-                limitations, axe, fixGroups, evidence, newCoverage);
+                limitations, axe, interaction, fixGroups, evidence, newCoverage);
     }
 
     /**
@@ -117,14 +129,15 @@ public record AuditReport(
      *     run (axe failed to run, say) is not-checked whatever the map says
      * @param note what a person still needs to check
      * @param rules the rules that ran for it on this page; empty when none did
-     * @param failed findings in {@code failed} and {@code axe.failed} against it
-     * @param needsHuman findings in {@code needsHuman} and {@code axe.needsHuman} against it
+     * @param failed findings in {@code failed}, {@code axe.failed} and {@code interaction.failed} against it
+     * @param needsHuman findings in {@code needsHuman}, {@code axe.needsHuman} and
+     *     {@code interaction.needsHuman} against it
      */
     public record CriterionCoverage(String criterion, String name, String level, CoverageStatus status, String note,
             List<CheckedBy> rules, int failed, int needsHuman) {}
 
     /**
-     * @param probe "contrast" (Probe's own) or "axe"
+     * @param probe "contrast", "keyboard" or "voice" (Probe's own) or "axe"
      * @param rule the rule id, as in {@link About#rule()}
      */
     public record CheckedBy(String probe, String rule) {}
@@ -143,7 +156,7 @@ public record AuditReport(
     /** The same report with these fix groups in place of its own. */
     public AuditReport withFixGroups(List<FixGroup> groups) {
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
-                limitations, axe, groups, evidence, coverage);
+                limitations, axe, interaction, groups, evidence, coverage);
     }
 
     /**
@@ -155,11 +168,12 @@ public record AuditReport(
         Axe boxedAxe = axe == null ? null : new Axe(axe.version(), axe.rulesRun(), axe.framesNotChecked(),
                 axe.failed().stream().map(f -> f.withBox(boxes.get(f.selector()))).toList(),
                 axe.needsHuman().stream().map(f -> f.withBox(boxes.get(f.selector()))).toList());
+        Interaction boxedInteraction = interaction == null ? null : interaction.withBoxes(boxes);
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary,
                 failed.stream().map(f -> f.withBox(boxes.get(f.selector()))).toList(),
                 needsHuman.stream().map(h -> h.withBox(boxes.get(h.selector()))).toList(),
                 exempt.stream().map(f -> f.withBox(boxes.get(f.selector()))).toList(),
-                notTested, limitations, boxedAxe, fixGroups, screenshot, coverage);
+                notTested, limitations, boxedAxe, boxedInteraction, fixGroups, screenshot, coverage);
     }
 
     /**
@@ -191,13 +205,14 @@ public record AuditReport(
                 new Settled(settled.scrollSteps(), settled.reachedBottom(), settled.animationsStillRunning(),
                         settled.endlessAnimationsPaused()));
         return new AuditReport(schemaVersion, notice, tool, target, settledConditions, summary, failed, needsHuman, exempt,
-                notTested, limitations, axe, fixGroups, evidence, coverage);
+                notTested, limitations, axe, interaction, fixGroups, evidence, coverage);
     }
 
     /**
      * Failures that one change clears together. Ranked: level A before AA before AAA, then by
-     * how many failures the change clears (most first), then contrast before axe rules, then
-     * the order the first member appears in its list. There is no score.
+     * how many failures the change clears (most first), then contrast before axe rules before
+     * Probe's keyboard and voice rules, then the order the first member appears in its list.
+     * There is no score.
      *
      * <p>Contrast groups are failing text with the same ink (exact colour and alpha) that misses
      * the same lowest level. Text that misses AA is in an AA group, whose colours meet AA and
@@ -205,24 +220,27 @@ public record AuditReport(
      * Needs-a-human and exempt text is never grouped.
      *
      * @param id stable within a report and across scans of the same page: kind, then the ink
-     *     (contrast) or rule (axe), then the level, e.g. {@code contrast-9397ab-aaa},
-     *     {@code axe-rule-image-alt}
+     *     (contrast) or rule (axe, keyboard and voice), then the level, e.g.
+     *     {@code contrast-9397ab-aaa}, {@code axe-rule-image-alt}, {@code interaction-rule-focus-visible}
      * @param level the lowest WCAG level every member misses: "A", "AA" or "AAA" (null only for
      *     an axe rule that carries no level tag)
      * @param criteria the WCAG success criteria the members miss
      * @param count how many failures the group holds (and a working shared change clears)
      * @param selectors each member's selector, in list order
-     * @param findings each member's index in {@code failed} (contrast) or {@code axe.failed} (axe-rule)
-     * @param contrast the shared colour and the grounds it was checked on; null for axe-rule groups
-     * @param axeRule the rule, as axe describes it; null for contrast groups
+     * @param findings each member's index in {@code failed} (contrast), {@code axe.failed}
+     *     (axe-rule) or {@code interaction.failed} (interaction-rule)
+     * @param contrast the shared colour and the grounds it was checked on; null for rule groups
+     * @param rule the rule, as axe-core or Probe describes it; null for contrast groups
      * @param about what the group's rule means, who it affects and who usually fixes it
      */
     public record FixGroup(String id, FixGroupKind kind, String level, List<String> criteria, int count,
-            List<String> selectors, List<Integer> findings, ContrastGroup contrast, AxeRuleGroup axeRule, About about) {}
+            List<String> selectors, List<Integer> findings, ContrastGroup contrast, RuleGroup rule, About about) {}
 
     public enum FixGroupKind {
         @JsonProperty("contrast") CONTRAST,
-        @JsonProperty("axe-rule") AXE_RULE
+        @JsonProperty("axe-rule") AXE_RULE,
+        /** One of Probe's keyboard or voice control rules. */
+        @JsonProperty("interaction-rule") INTERACTION_RULE
     }
 
     /**
@@ -260,13 +278,14 @@ public record AuditReport(
     }
 
     /**
-     * One axe rule. No fix is computed: axe describes the problem, and its description is
-     * guidance, not a computed fix.
+     * One rule: an axe-core rule, or one of Probe's keyboard and voice rules. No fix is
+     * computed: the description says what the rule asks, and is guidance, not a computed fix.
      *
-     * @param description axe's one-line description of the rule
-     * @param helpUrl axe's page about the rule
+     * @param description the rule's one-line description (axe-core's own, for its rules)
+     * @param helpUrl a page about the rule: axe-core's, or W3C's Understanding page for the
+     *     criterion Probe's rule checks
      */
-    public record AxeRuleGroup(String rule, String description, String helpUrl) {}
+    public record RuleGroup(String rule, String description, String helpUrl) {}
 
     /**
      * What axe-core found, one entry per element per rule.
@@ -282,16 +301,79 @@ public record AuditReport(
             List<RuleFinding> needsHuman) {}
 
     /**
-     * One element and one axe rule. There is no computed fix: axe describes the problem, and
-     * Probe does not yet compute fixes for these rules.
+     * Probe's keyboard walk and voice control checks: Tab pressed through the page from the top,
+     * each stop photographed with focus and without, and form fields' labels read against their
+     * accessible names. Not a screen reader or voice control run: what they rely on, measured.
      *
+     * @param rulesRun the rules that ran, in a fixed order: each one's findings are below
+     * @param keyboard the order Tab took and how the walk ended
+     * @param failed elements that fail a rule
+     * @param needsHuman elements a person must judge
+     */
+    public record Interaction(List<String> rulesRun, Keyboard keyboard, List<RuleFinding> failed,
+            List<RuleFinding> needsHuman) {
+
+        Interaction withBoxes(Map<String, Box> boxes) {
+            return new Interaction(rulesRun,
+                    new Keyboard(keyboard.ended(), keyboard.stopLimit(), keyboard.framesEntered(),
+                            keyboard.tabOrder().stream().map(s -> s.withBox(boxes.get(s.selector()))).toList()),
+                    failed.stream().map(f -> f.withBox(boxes.get(f.selector()))).toList(),
+                    needsHuman.stream().map(f -> f.withBox(boxes.get(f.selector()))).toList());
+        }
+    }
+
+    /**
+     * @param ended why the walk stopped
+     * @param stopLimit the most stops one walk checks
+     * @param framesEntered frames Tab went into; what is inside them was not checked
+     * @param tabOrder every element Tab reached, in order, each once
+     */
+    public record Keyboard(WalkEnded ended, int stopLimit, int framesEntered, List<TabStop> tabOrder) {}
+
+    public enum WalkEnded {
+        /** Tab went past the last stop, so every stop was reached. */
+        @JsonProperty("end-of-page") END_OF_PAGE,
+        /** Tab reached nothing. */
+        @JsonProperty("no-stops") NO_STOPS,
+        /** The stop limit was reached; the rest of the page was not walked. */
+        @JsonProperty("stop-limit") STOP_LIMIT,
+        /** The walk ran out of time; the rest of the page was not walked. */
+        @JsonProperty("time-limit") TIME_LIMIT,
+        /** Focus was trapped (see the keyboard-trap finding); the rest of the page was not reached. */
+        @JsonProperty("trapped") TRAPPED
+    }
+
+    /**
+     * One element Tab reached.
+     *
+     * @param index its place in tab order, from 1
+     * @param name its accessible name, from Chromium's accessibility tree ("" when it has none)
+     * @param role its role, from the same tree ("" when it has none)
+     * @param frame whether it is a frame Tab went into; the stops inside it are not listed
+     * @param box where it sits on the evidence screenshot; null without one
+     */
+    public record TabStop(int index, String selector, String html, String name, String role, boolean frame, Box box) {
+
+        public TabStop withBox(Box newBox) {
+            return new TabStop(index, selector, html, name, role, frame, newBox);
+        }
+    }
+
+    /**
+     * One element and one rule: an axe-core rule, or one of Probe's keyboard and voice rules.
+     * There is no computed fix: the rule describes the problem, and Probe does not compute fixes
+     * for these rules.
+     *
+     * @param probe "axe", "keyboard" or "voice"
+     * @param rule axe-core's rule id, or Probe's, such as focus-visible
      * @param criteria WCAG success criteria the rule checks, such as 1.1.1
      * @param level the WCAG level of the rule: A, AA or AAA
-     * @param impact axe's own severity: minor, moderate, serious or critical (may be null)
-     * @param description axe's one-line description of the rule
-     * @param helpUrl axe's page about the rule
+     * @param impact axe's own severity: minor, moderate, serious or critical (may be null; always
+     *     null for Probe's rules)
+     * @param description the rule's one-line description (axe-core's own, for its rules)
+     * @param helpUrl a page about the rule: axe-core's, or W3C's Understanding page
      * @param html the start of the element's markup, for reading only
-     * @param messages what axe found, in its own words, one line per check
+     * @param messages what was found, one line per check: axe-core's words, or what Probe measured
      * @param box where the element sits on the evidence screenshot; null without one, or for an
      *     element inside a frame or shadow root
      * @param about what the rule means in Probe's words, who it affects and who usually fixes it

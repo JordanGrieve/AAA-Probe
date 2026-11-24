@@ -149,7 +149,7 @@ class ProbeApplicationTest {
         assertThat(groups.subList(3, groups.size())).containsExactly("contrast-aaaaaa-aa AA 1");
         assertThat(report.at("/fixGroups/0/kind").asString()).isEqualTo("axe-rule");
         assertThat(report.at("/fixGroups/0/criteria/0").asString()).isEqualTo("1.1.1");
-        assertThat(report.at("/fixGroups/0/axeRule/rule").asString()).isEqualTo("image-alt");
+        assertThat(report.at("/fixGroups/0/rule/rule").asString()).isEqualTo("image-alt");
         assertThat(report.at("/fixGroups/0/contrast").isNull()).as("no computed fix for an axe rule").isTrue();
 
         Reports.writePage(results, 1, page.toString(), 0, json, "");
@@ -157,11 +157,14 @@ class ProbeApplicationTest {
         assertThat(output.getOut().substring(json.length()))
                 .contains("#### What to fix first (4)\n\n1. Fix `image-alt` (1.1.1, A): 2 elements. Some images have no text"
                         + " alternative, so what they show or do is lost to anyone who cannot see them.\n")
-                .contains("Automated checks cover 26 of 86 WCAG 2.2 criteria at least in part; the other 60 need a person"
+                .contains("Automated checks cover 32 of 86 WCAG 2.2 criteria at least in part; the other 54 need a person"
                         + " (see the report's coverage).")
                 .contains("4. Change `#aaaaaa` to `#767676` (verified, AA) or `#595959` (verified, AAA): clears 1 failure\n")
                 .contains("#### Other WCAG rules: failed (4)")
-                .contains("#### Other WCAG rules: needs a human (1)");
+                .contains("#### Other WCAG rules: needs a human (1)")
+                .contains("#### Keyboard and voice control: failed (0)\n\nTab reached 5 stops and the end of the page.");
+        assertThat(report.at("/interaction/keyboard/ended").asString()).isEqualTo("end-of-page");
+        assertThat(report.at("/interaction/keyboard/tabOrder/0/index").asInt()).isEqualTo(1);
     }
 
     /**

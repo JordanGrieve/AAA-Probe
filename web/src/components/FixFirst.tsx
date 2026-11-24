@@ -5,7 +5,7 @@
 // the findings it holds. The full samples, with their colours and ratios written out, open
 // under "Colours and ratios". A group with no single fix says so, and why.
 import { groupClears, groupViews, type GroupView } from "@/lib/derive";
-import { criterionLabel, plural } from "@/lib/words";
+import { criterionLabel, plural, ruleHelpLinkText } from "@/lib/words";
 import { CopyButton } from "./CopyButton";
 import { Swatch } from "./Swatch";
 
@@ -68,7 +68,7 @@ function GroupCard({ group }: { group: GroupView }) {
           {group.affected} · {groupClears(group) ? "clears" : "holds"} {plural(group.count, "failure", "failures")} · WCAG{" "}
           {group.criteria.map(criterionLabel).join(" and ")}
         </p>
-        {group.kind === "contrast" ? <ContrastGroup group={group} /> : <AxeGroup group={group} />}
+        {group.kind === "contrast" ? <ContrastGroup group={group} /> : <RuleGroup group={group} />}
         <Members group={group} />
       </div>
     </>
@@ -145,14 +145,16 @@ function ContrastGroup({ group }: { group: Extract<GroupView, { kind: "contrast"
   );
 }
 
-function AxeGroup({ group }: { group: Extract<GroupView, { kind: "axe-rule" }> }) {
+function RuleGroup({ group }: { group: Extract<GroupView, { kind: "rule" }> }) {
   return (
     <p>
-      This is axe-core&rsquo;s description of the rule: guidance, not a fix Probe computed.
+      {group.probe === "axe"
+        ? "This is axe-core’s description of the rule: guidance, not a fix Probe computed."
+        : "This is what Probe measured, not a fix it computed: the page linked explains what the criterion asks."}
       {group.helpUrl !== null && (
         <>
           {" "}
-          <a href={group.helpUrl}>axe-core&rsquo;s page about {group.rule} (on Deque&rsquo;s site)</a>
+          <a href={group.helpUrl}>{ruleHelpLinkText(group.probe, group.rule)}</a>
         </>
       )}
     </p>

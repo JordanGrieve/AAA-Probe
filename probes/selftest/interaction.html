@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Interaction fixture</title>
+  <style>
+    body { margin: 0; font: 16px/1.5 sans-serif; background: #fff; color: #111; }
+    /* No focus style at all, anywhere, unless a case gives one: each case decides its own. */
+    :focus { outline: none; }
+    .strong:focus { outline: 3px solid #000; outline-offset: 2px; }
+    .faint:focus { outline: 1px solid #e4e4e4; }
+    .browser:focus { outline: auto; }
+    .bar { position: fixed; top: 0; left: 0; right: 0; height: 100px; background: #222; color: #fff; }
+    .bar p { margin: 0; padding: 8px 16px; }
+    .stage { position: relative; height: 3400px; }
+    .stage > * { position: absolute; left: 16px; }
+    button, a { font: inherit; }
+  </style>
+</head>
+<body>
+  <!--
+    Each data-case element is one case for InteractionAuditTest. data-expect-rule is the rule
+    that must report it and data-expect-state is where: failed or needs-human. data-expect-none
+    lists rules that must NOT report it. The page has a fixed dark bar over its top 100px.
+  -->
+  <div class="stage">
+    <a class="strong" href="#nowhere" style="top: 120px"
+       data-case="a skip link to a target that isn't there needs a human (2.4.1, A)"
+       data-expect-rule="skip-link-target" data-expect-state="needs-human">Skip to content</a>
+
+    <a class="strong" href="#under" style="top: 30px"
+       data-case="a link wholly under the fixed bar fails focus-not-obscured (2.4.11, AA)"
+       data-expect-rule="focus-not-obscured" data-expect-state="failed"
+       data-expect-none="focus-visible focus-partly-obscured">Under the bar</a>
+
+    <a class="strong" href="#edge" style="top: 86px"
+       data-case="a link partly under the fixed bar fails focus-partly-obscured (2.4.12, AAA)"
+       data-expect-rule="focus-partly-obscured" data-expect-state="failed"
+       data-expect-none="focus-not-obscured">At the bar's edge</a>
+
+    <span class="strong" tabindex="2" style="top: 170px"
+          data-case="a positive tabindex needs a human (2.4.3, A)"
+          data-expect-rule="tabindex-positive" data-expect-state="needs-human">Early stop</span>
+
+    <button style="top: 220px"
+            data-case="a button whose focus changes nothing on screen fails focus-visible (2.4.7, AA)"
+            data-expect-rule="focus-visible" data-expect-state="failed">No focus style</button>
+
+    <button class="faint" style="top: 280px"
+            data-case="a 1px pale outline fails focus-appearance (2.4.13, AAA), not focus-visible"
+            data-expect-rule="focus-appearance" data-expect-state="failed"
+            data-expect-none="focus-visible">Faint focus</button>
+
+    <button class="strong" style="top: 340px"
+            data-case="a 3px black outline is reported by no focus rule"
+            data-expect-none="focus-visible focus-appearance focus-not-obscured focus-partly-obscured">Strong focus</button>
+
+    <button class="browser" style="top: 370px; padding: 0; border: 0; background: none"
+            data-case="the ring the browser draws itself is 2.4.13's exception, and is seen"
+            data-expect-none="focus-visible focus-appearance">Browser's ring</button>
+
+    <button class="strong" style="top: 705px; left: 700px; width: 500px"
+            data-case="a wide button half past the window's bottom edge, which Tab scrolls only just into view, is photographed whole, outline and all"
+            data-expect-none="focus-appearance focus-visible">Wide button below the fold</button>
+
+    <!-- 19 x's and a space fill 20 of the 23 monospace columns, so "ab" ends line one and "cd"
+         starts line two: two small pieces far apart, whose enclosing rectangle is the whole
+         paragraph's width. -->
+    <p style="top: 940px; width: 23ch; margin: 0; font: 16px/1.5 monospace">xxxxxxxxxxxxxxxxxxx <a class="strong" href="#w"
+       data-case="a link that wraps onto two lines is measured piece by piece, not as the rectangle round both"
+       data-expect-none="focus-appearance focus-visible focus-not-obscured focus-partly-obscured">ab cd</a></p>
+
+    <a class="strong" href="#a" style="top: 3000px"
+       data-case="a link far down the page, from which focus jumps back up"
+       data-expect-none="focus-order-jump">Far down</a>
+
+    <a class="strong" href="#b" style="top: 400px"
+       data-case="focus jumping back up more than a window's height needs a human (2.4.3, A)"
+       data-expect-rule="focus-order-jump" data-expect-state="needs-human">Back up</a>
+
+    <div style="top: 460px; cursor: pointer" onclick="this.textContent = 'Clicked'"
+         data-case="something with its own pointer cursor that Tab never reaches needs a human (2.1.1, A)"
+         data-expect-rule="pointer-only" data-expect-state="needs-human">Clickable box</div>
+
+    <a href="#c" style="top: 520px; cursor: pointer"
+       class="strong"
+       data-case="a link with a pointer cursor is reached by Tab, so it is not pointer-only"
+       data-expect-none="pointer-only">Ordinary link</a>
+
+    <p style="top: 580px">
+      <label for="email">Email</label>
+      <input id="email" class="strong" aria-label="Your address"
+             data-case="a field whose name leaves out its visible label fails field-label-in-name (2.5.3, A)"
+             data-expect-rule="field-label-in-name" data-expect-state="failed">
+    </p>
+
+    <p style="top: 640px">
+      <label for="surname">Surname (required) *</label>
+      <input id="surname" class="strong" aria-label="Surname"
+             data-case="a name may leave out required and an asterisk"
+             data-expect-none="field-label-in-name">
+    </p>
+
+    <p style="top: 700px">
+      <label for="story">Tell us in a few words what you were trying to do when it went wrong</label>
+      <textarea id="story" class="strong" aria-label="Problem"
+                data-case="a long label left out of the name needs a human (2.5.3, A)"
+                data-expect-rule="field-label-in-name" data-expect-state="needs-human"></textarea>
+    </p>
+
+    <p style="top: 780px">
+      <label for="city">City <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">where you live now</span></label>
+      <input id="city" class="strong"
+             data-case="a label's visually hidden words are not part of what people see"
+             data-expect-none="field-label-in-name">
+    </p>
+
+    <details style="top: 880px">
+      <summary class="strong">More options</summary>
+      <label for="tucked">Nickname</label>
+      <input id="tucked" aria-label="Something else"
+             data-case="a field inside a closed details isn't shown, so its label isn't checked"
+             data-expect-none="field-label-in-name">
+    </details>
+  </div>
+
+  <div class="bar">
+    <p>A fixed bar across the top of the window.</p>
+    <a class="strong" href="#d" style="position: absolute; top: 40px; left: 16px"
+       data-case="a link in the fixed bar is drawn on top, so nothing covers it"
+       data-expect-none="focus-not-obscured focus-partly-obscured">In the bar</a>
+  </div>
+</body>
+</html>

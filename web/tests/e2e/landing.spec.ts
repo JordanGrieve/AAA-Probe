@@ -141,7 +141,7 @@ test.describe("landing page", () => {
     await expect(questions).toHaveCount(5);
     await expect(questions.first()).toHaveAttribute("open", "");
     await expect(questions.first().locator("p")).toHaveText(
-      "No. It means nothing Probe measured failed. 60 of the 86 WCAG 2.2 criteria need a person, and every report lists each one with what to look at.",
+      "No. It means nothing Probe measured failed. 54 of the 86 WCAG 2.2 criteria need a person, and every report lists each one with what to look at.",
     );
     const second = questions.nth(1);
     await expect(second.locator("p")).toBeHidden();

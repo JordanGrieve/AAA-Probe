@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import dev.probe.audit.AuditReport;
 import dev.probe.audit.AuditReport.Axe;
 import dev.probe.audit.AuditReport.Conditions;
+import dev.probe.audit.AuditReport.Interaction;
+import dev.probe.audit.AuditReport.Keyboard;
 import dev.probe.audit.AuditReport.ContrastFinding;
 import dev.probe.audit.AuditReport.ContrastGroup;
 import dev.probe.audit.AuditReport.Coverage;
@@ -44,6 +46,9 @@ public final class MarkdownSummary {
     static final int MAX_ROWS = 50;
     /** axe-core's rule pages. */
     static final String DEQUE_RULES = "https://dequeuniversity.com/rules/axe/";
+
+    /** W3C's Understanding pages, which Probe's keyboard and voice rules link to. */
+    static final String W3C_UNDERSTANDING = "https://www.w3.org/WAI/WCAG22/Understanding/";
 
     private MarkdownSummary() {}
 
@@ -169,6 +174,7 @@ public final class MarkdownSummary {
         needsHuman(lines, report.needsHuman());
         notTested(lines, report.notTested());
         axe(lines, report.axe());
+        interaction(lines, report.interaction());
         if (decisions.given()) {
             yourDecisions(lines, PageDecisions.of(report, decisions.decisions()));
         }
@@ -355,7 +361,7 @@ public final class MarkdownSummary {
         if (group.level() != null) {
             where.add(group.level());
         }
-        String line = "Fix " + Markdown.code(group.axeRule().rule()) + " (" + Markdown.text(String.join(", ", where))
+        String line = "Fix " + Markdown.code(group.rule().rule()) + " (" + Markdown.text(String.join(", ", where))
                 + "): " + plural(group.count(), "element");
         // A report written before rule content existed has no about.
         return group.about() == null ? line : line + ". " + Markdown.escape(group.about().summary());
@@ -475,20 +481,51 @@ public final class MarkdownSummary {
                 : " " + plural(axe.framesNotChecked(), "frame") + " could not be checked.";
         lines.add("Checked by axe-core " + Markdown.escape(axe.version()) + " (" + plural(axe.rulesRun(), "rule")
                 + " run). axe describes each problem; Probe does not compute fixes for these rules yet." + frames);
-        ruleTable(lines, axe.failed());
+        ruleTable(lines, axe.failed(), "What axe found");
         if (!axe.needsHuman().isEmpty()) {
             lines.add("");
             lines.add("#### Other WCAG rules: needs a human (" + axe.needsHuman().size() + ")");
-            ruleTable(lines, axe.needsHuman());
+            ruleTable(lines, axe.needsHuman(), "What axe found");
         }
     }
 
-    private static void ruleTable(List<String> lines, List<RuleFinding> findings) {
+    /** Probe's keyboard walk and voice control checks, and how far Tab got. */
+    private static void interaction(List<String> lines, Interaction interaction) {
+        if (interaction == null) {
+            return;
+        }
+        lines.add("");
+        lines.add("#### Keyboard and voice control: failed (" + interaction.failed().size() + ")");
+        lines.add("");
+        lines.add(walked(interaction.keyboard()) + " Probe measured these; no fixes are computed for them.");
+        ruleTable(lines, interaction.failed(), "What Probe found");
+        if (!interaction.needsHuman().isEmpty()) {
+            lines.add("");
+            lines.add("#### Keyboard and voice control: needs a human (" + interaction.needsHuman().size() + ")");
+            ruleTable(lines, interaction.needsHuman(), "What Probe found");
+        }
+    }
+
+    /** How the keyboard walk went, in one sentence. */
+    static String walked(Keyboard keyboard) {
+        int stops = keyboard.tabOrder().size();
+        String frames = keyboard.framesEntered() == 0 ? ""
+                : " " + plural(keyboard.framesEntered(), "frame") + " Tab went into could not be checked inside.";
+        return switch (keyboard.ended()) {
+            case END_OF_PAGE -> "Tab reached " + plural(stops, "stop") + " and the end of the page." + frames;
+            case NO_STOPS -> "Tab reached nothing on the page.";
+            case STOP_LIMIT -> "Tab was stopped after " + plural(stops, "stop") + ", the most Probe checks; the rest of the page was not walked." + frames;
+            case TIME_LIMIT -> "Tab was stopped after " + plural(stops, "stop") + ", when the walk ran out of time; the rest of the page was not walked." + frames;
+            case TRAPPED -> "Tab got stuck after " + plural(stops, "stop") + "; the rest of the page could not be reached." + frames;
+        };
+    }
+
+    private static void ruleTable(List<String> lines, List<RuleFinding> findings, String foundHeading) {
         if (findings.isEmpty()) {
             return;
         }
         lines.add("");
-        lines.add("| Rule | WCAG | Element | What axe found |");
+        lines.add("| Rule | WCAG | Element | " + foundHeading + " |");
         lines.add("|---|---|---|---|");
         for (RuleFinding f : capped(findings)) {
             lines.add("| " + rule(f) + " | " + Markdown.text(String.join(", ", f.criteria()) + " (" + f.level() + ")")
@@ -498,22 +535,29 @@ public final class MarkdownSummary {
     }
 
     /**
-     * The rule name, linked to axe's page about it. The link comes from axe-core itself, never
-     * from the scanned page, and is only made for Deque's own site.
+     * The rule name, linked to the page about it. The link comes from axe-core or Probe itself,
+     * never from the scanned page, and is only made for Deque's site and W3C's Understanding pages.
      */
     private static String rule(RuleFinding f) {
         String name = Markdown.text(f.rule());
         String url = f.helpUrl();
-        if (url != null && url.startsWith(DEQUE_RULES) && !url.contains(")") && !url.contains(" ")) {
+        if (url != null && (url.startsWith(DEQUE_RULES) || url.startsWith(W3C_UNDERSTANDING)) && !url.contains(")")
+                && !url.contains(" ")) {
             return "[" + name + "](" + url + ")";
         }
         return name;
     }
 
-    /** axe's first message for the element; for "any of" rules the rest are the alternatives it also tried. */
+    /**
+     * axe's first message for the element; for "any of" rules the rest are the alternatives it
+     * also tried. Probe's own messages are one account, so all of them.
+     */
     private static String found(RuleFinding f) {
         if (f.messages().isEmpty()) {
             return Markdown.text(f.description());
+        }
+        if (!f.probe().equals("axe")) {
+            return Markdown.text(String.join(" ", f.messages()));
         }
         String first = Markdown.text(f.messages().getFirst());
         int others = f.messages().size() - 1;

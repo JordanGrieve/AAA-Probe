@@ -126,7 +126,7 @@ class ContrastFixGroupsTest {
             assertThat(g.count()).isEqualTo(g.findings().size());
             assertThat(members(g)).extracting(ContrastFinding::selector).isEqualTo(g.selectors());
             assertThat(members(g)).allSatisfy(f -> assertThat(f.ink()).isEqualTo(g.contrast().ink()));
-            assertThat(g.axeRule()).isNull();
+            assertThat(g.rule()).isNull();
         });
     }
 

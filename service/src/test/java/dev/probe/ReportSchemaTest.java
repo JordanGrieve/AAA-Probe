@@ -86,11 +86,14 @@ class ReportSchemaTest {
                 Arguments.of("reveal", "/pages/reveal.html", List.of("/failed/0/box/y",
                         "/conditions/settled/scrollSteps", "/fixGroups/0", "/coverage/criteria/0/rules/0/rule")),
                 Arguments.of("axe", "/probes/selftest/axe.html", List.of("/axe/failed/3/box",
-                        "/axe/needsHuman/0", "/fixGroups/0/axeRule/rule", "/axe/failed/0/about/summary",
+                        "/axe/needsHuman/0", "/fixGroups/0/rule/rule", "/axe/failed/0/about/summary",
                         "/axe/needsHuman/0/about/criteria/0", "/fixGroups/0/about/owners/0")),
                 Arguments.of("fix-groups", "/pages/fix-groups.html", List.of("/fixGroups/1/contrast/grounds/2",
                         "/fixGroups/1/contrast/fixes/0/measuredWorstRatio", "/fixGroups/0/contrast/unavailableFixes/1",
-                        "/fixGroups/3/contrast/unavailableFixes/0/reason")));
+                        "/fixGroups/3/contrast/unavailableFixes/0/reason")),
+                Arguments.of("interaction", "/probes/selftest/interaction.html", List.of("/interaction/failed/0/box",
+                        "/interaction/needsHuman/0/about/summary", "/interaction/keyboard/tabOrder/0/box/x",
+                        "/interaction/rulesRun/0", "/fixGroups/0/rule/helpUrl", "/coverage/criteria/0")));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -188,7 +191,7 @@ class ReportSchemaTest {
         group.putArray("selectors");
         group.putArray("findings");
         group.putNull("contrast");
-        group.putNull("axeRule");
+        group.putNull("rule");
         assertThat(messages(unknownKind)).anyMatch(m -> m.contains("/fixGroups/0/kind"));
     }
 
@@ -255,7 +258,7 @@ class ReportSchemaTest {
             report.at(list).forEach(f -> checkAbout(f, f.path("rule").asString(), list, problems));
         }
         report.at("/fixGroups").forEach(g -> checkAbout(g,
-                g.path("kind").asString().equals("contrast") ? "text-contrast" : g.at("/axeRule/rule").asString(),
+                g.path("kind").asString().equals("contrast") ? "text-contrast" : g.at("/rule/rule").asString(),
                 "/fixGroups", problems));
         assertThat(problems).isEmpty();
     }

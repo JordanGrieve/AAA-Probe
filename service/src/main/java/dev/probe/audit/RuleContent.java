@@ -13,8 +13,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * What each rule Probe reports means, from {@code content/rules.json} at the repository root
- * (packaged into the jar under {@code content/}). One entry per rule: Probe's contrast probe
- * and every axe-core rule Probe runs; {@code RuleContentTest} fails if axe runs a rule with no
+ * (packaged into the jar under {@code content/}). One entry per rule: Probe's contrast probe,
+ * its keyboard and voice rules, and every axe-core rule Probe runs; {@code RuleContentTest} fails if axe runs a rule with no
  * entry. The engine copies an entry into each finding as {@link About}, so a report explains
  * itself without this file.
  */
@@ -28,7 +28,7 @@ public final class RuleContent {
     /**
      * One rule as written in the file.
      *
-     * @param probe which probe reports it: "contrast" or "axe"
+     * @param probe which probe reports it: "contrast", "axe", "keyboard" or "voice"
      */
     record Entry(String id, String probe, List<String> criteria, String summary, String affects, List<Owner> owners) {
 
@@ -57,6 +57,15 @@ public final class RuleContent {
             throw new IllegalArgumentException("No entry in " + FILE + " for rule " + rule);
         }
         return entry.about();
+    }
+
+    /** Which probe reports this rule: "contrast", "axe", "keyboard" or "voice". */
+    static String probe(String rule) {
+        Entry entry = BY_ID.get(rule);
+        if (entry == null) {
+            throw new IllegalArgumentException("No entry in " + FILE + " for rule " + rule);
+        }
+        return entry.probe();
     }
 
     /** Every entry, in file order. */

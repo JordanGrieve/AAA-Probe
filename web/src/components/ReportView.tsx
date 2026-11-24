@@ -20,6 +20,7 @@ import { DecisionControl } from "./DecisionControl";
 import { FindingDetail } from "./FindingDetail";
 import { Findings, rowLinkId } from "./Findings";
 import { FixFirstView, fixGroupsOf } from "./FixFirst";
+import { KeyboardView } from "./KeyboardView";
 import { Overview } from "./Overview";
 import { ReportHeader } from "./ReportHeader";
 import { ReportTabs, TAB_LABELS } from "./ReportTabs";
@@ -226,6 +227,20 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, hrefFor, f
             <FixFirstView groups={fixGroups.groups} problem={fixGroups.problem} />
           </section>
           <Findings report={report} page={page} view={view} tab={isFindingsTab(tab) ? tab : null} onViewChange={onViewChange} />
+          <section id="keyboard" className={shownOnScreen("keyboard")} aria-labelledby="keyboard-heading">
+            <KeyboardView
+              report={report}
+              imageUrl={page.imageUrl}
+              failedHref={{
+                keyboard: hrefFor({ ...view, tab: "failed", filters: { ...NO_FILTERS, probe: "keyboard" } }),
+                voice: hrefFor({ ...view, tab: "failed", filters: { ...NO_FILTERS, probe: "voice" } }),
+              }}
+              humanHref={{
+                keyboard: hrefFor({ ...view, tab: "needs-human", filters: { ...NO_FILTERS, probe: "keyboard" } }),
+                voice: hrefFor({ ...view, tab: "needs-human", filters: { ...NO_FILTERS, probe: "voice" } }),
+              }}
+            />
+          </section>
           <section id="coverage" className={`coverage ${shownOnScreen("coverage")}`} aria-labelledby="coverage-heading">
             <Coverage coverage={report.coverage} filters={view.coverage} onChange={(coverage) => onViewChange({ ...view, coverage })} />
           </section>

@@ -170,9 +170,12 @@ committed, so a schema change the viewer doesn't follow fails the type check.
   keyboard.
 - **The example:** "View an example report" loads the engine's fixtures from `fixtures/`, bundled
   at build time. Each also has its own page: `/example/` (fix groups), `/example/audit/`,
-  `/example/axe/`, `/example/reveal/`.
+  `/example/axe/`, `/example/reveal/`, `/example/keyboard/` (the engine's keyboard self-test
+  page, built to trip every keyboard and voice rule, so the landing page doesn't draw from it).
 
-The viewer reads report format (`schemaVersion`) 1. A report from a newer or older Probe is
+The viewer reads report format (`schemaVersion`) 2, and still opens format 1 (from before the
+keyboard and voice checks): `lib/report.ts` brings it up to format 2 as it reads it (no
+`interaction`, a fix group's `axeRule` renamed `rule`). A report from a newer or older Probe is
 refused with a message saying which, rather than shown wrong.
 
 ## What it shows
@@ -194,7 +197,7 @@ For the chosen page:
   screenshot has no frame and the text takes the width. The band is the same on every tab and
   with a finding open, so changing tab never moves the page under it.
 - **Tabs** (`components/ReportTabs.tsx`): Overview, What to fix first, Failed, Needs a human,
-  Not tested and Coverage, with counts as small pills. Links in a navigation landmark ("In this
+  Not tested, Keyboard and Coverage, with counts as small pills. Links in a navigation landmark ("In this
   report"), the one showing marked `aria-current="page"` (bolder, in the accent, with a bar
   under it); each is a tab stop, works as any link (a new tab too), and a plain click shows the
   view in place, keeping focus on the link. The tab is in the address (`?tab=`). Old links still
@@ -238,9 +241,18 @@ For the chosen page:
   findings (**See it**, or **See the N** listing each). The full samples, with their colours and
   ratios written out, and the verification open under **Colours and ratios**. axe-core groups
   give the rule's description and link; groups with no shared colour say why.
+- **Keyboard** (`components/KeyboardView.tsx`, `lib/keyboard.ts`): how the keyboard walk went in
+  one sentence (reached the end of the page, stopped at the limit or the time, or got stuck),
+  links to the keyboard and voice findings in Failed and Needs a human (filtered by check), the
+  page's screenshot with each stop outlined and numbered in tab order (a failure's outline
+  dashed; decoration, hidden from assistive technology), and the same order as a list: each
+  stop's name and role from Chromium's accessibility tree, its selector, and links to its
+  keyboard and voice findings. A format 1 report says it is from before the walk.
 - **Findings:** three tabs of equal weight, Failed, Needs a human and Not tested, with exempt
   text listed under Failed. Filters: WCAG level (up to A, up to AA, or all), who usually fixes
-  it (`about.owners`), rule and check (contrast or axe-core), and how many show. Each finding is
+  it (`about.owners`), rule and check (contrast, keyboard, voice control or axe-core), and how
+  many show. Keyboard and voice findings show what Probe measured and link to W3C's
+  Understanding page for the criterion; axe-core's show axe's words and link to Deque's page. Each finding is
   one row and one link to its detail: a sample of its colours (a canvas picture, never page text
   in a failing colour), its text and element kind ("Paragraph · text contrast"), what was
   measured against what is required ("4.47:1", "needs 4.5:1 (1.4.3)"), its level, and an arrow.
@@ -315,6 +327,7 @@ src/components/     ScanBox (the landing page's URL box), ScanPage (/scan/ and /
                     report, failure), useScanSubmit (starting a scan, and its problems),
                     ReportView (a report: band, tabs, views), ReportHeader (the band),
                     ReportTabs (the tab bar), Overview (sentence, counts, conditions),
+                    KeyboardView (the Keyboard tab: tab order on the screenshot and listed),
                     Dashboard (the overview's charts), FixFirst (what to fix first),
                     Ui (Card, Pill, PageHeader),
                     Viewer (state), OpenPanel, Findings (the three lists, filters),

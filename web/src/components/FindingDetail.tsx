@@ -18,6 +18,10 @@ import {
   humanLookAt,
   humanReviewReason,
   ownersWords,
+  probeLabel,
+  ruleFoundHeading,
+  ruleHelpLinkText,
+  ruleUndecided,
   unavailableFixReason,
 } from "@/lib/words";
 import { ColourValue, ElementCode, quoted } from "./Bits";
@@ -59,7 +63,7 @@ export function FindingDetail({ entry, report, imageUrl, headingRef, actions, ba
     scannedAt: report.target.scannedAt,
     notice: report.notice,
   };
-  const subject = item.kind === "axe" ? `${item.finding.rule} on ${describeElement(item.finding)}` : quoted(item.finding.text);
+  const subject = item.kind === "rule" ? `${item.finding.rule} on ${describeElement(item.finding)}` : quoted(item.finding.text);
   const criteria = item.kind === "contrast-review" ? about.criteria : item.finding.criteria;
 
   return (
@@ -89,7 +93,7 @@ export function FindingDetail({ entry, report, imageUrl, headingRef, actions, ba
             </div>
             {item.kind === "contrast" && <ContrastEvidence entry={entry} />}
             {item.kind === "contrast-review" && <ReviewEvidence entry={entry} />}
-            {item.kind === "axe" && <AxeEvidence entry={entry} />}
+            {item.kind === "rule" && <RuleEvidence entry={entry} />}
             <h3>About this finding</h3>
             <ElementCode facts={f} context={`for ${subject}`} />
             <dl className="facts">
@@ -110,7 +114,7 @@ export function FindingDetail({ entry, report, imageUrl, headingRef, actions, ba
               <div>
                 <dt>Rule</dt>
                 <dd>
-                  <code>{about.rule}</code>, {item.kind === "axe" ? "checked by axe-core" : "Probe's contrast check"}
+                  <code>{about.rule}</code>, {item.kind === "rule" ? `checked by ${probeLabel(item.finding.probe)}` : "Probe's contrast check"}
                 </dd>
               </div>
             </dl>
@@ -301,19 +305,21 @@ function ReviewEvidence({ entry }: { entry: Entry }) {
   );
 }
 
-function AxeEvidence({ entry }: { entry: Entry }) {
-  if (entry.item.kind !== "axe") return null;
+/** A rule's finding: axe-core's, or one of Probe's keyboard and voice rules, with what it found. */
+function RuleEvidence({ entry }: { entry: Entry }) {
+  if (entry.item.kind !== "rule") return null;
   const f = entry.item.finding;
+  const axe = f.probe === "axe";
   return (
     <>
       <p className="evidence-lead">
-        axe-core rule <code>{f.rule}</code>: {f.description}.
+        {probeLabel(f.probe)} rule <code>{f.rule}</code>: {f.description}.
         {f.impact !== null ? ` axe-core rates its impact ${f.impact}.` : ""}
-        {entry.state === "needs-human" ? " axe-core couldn't decide this one, so a person needs to check it." : ""}
+        {entry.state === "needs-human" ? ` ${ruleUndecided(f.probe)}` : ""}
       </p>
       {f.messages.length > 0 && (
         <>
-          <h3>What axe-core found</h3>
+          <h3>{ruleFoundHeading(f.probe)}</h3>
           <ul>
             {f.messages.map((m, i) => (
               <li key={i}>{m}</li>
@@ -321,10 +327,11 @@ function AxeEvidence({ entry }: { entry: Entry }) {
           </ul>
         </>
       )}
-      {f.html === "" && <p>axe-core gave no HTML for this element.</p>}
+      {f.html === "" && <p>{axe ? "axe-core" : "Probe"} gave no HTML for this element.</p>}
       <p>
-        Probe doesn&rsquo;t compute a fix for this rule. axe-core&rsquo;s page describes the rule: guidance, not a computed
-        fix. <a href={f.helpUrl}>axe-core&rsquo;s page about {f.rule} (on Deque&rsquo;s site)</a>
+        Probe doesn&rsquo;t compute a fix for this rule.{" "}
+        {axe ? "axe-core’s page describes the rule" : "W3C’s page explains the criterion"}: guidance, not a computed fix.{" "}
+        <a href={f.helpUrl}>{ruleHelpLinkText(f.probe, f.rule)}</a>
       </p>
     </>
   );

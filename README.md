@@ -8,6 +8,21 @@ Probe checks web pages against WCAG 2.2, at A, AA and AAA, in a real Chromium.
 - **The other WCAG rules axe-core can check** (alt text, names, labels and so on), with axe's
   description of each problem. Probe does not compute fixes for these yet. axe's own contrast
   rules are off: contrast comes from Probe's measurement only.
+- **Keyboard**, by pressing Tab through the page from the top, as a keyboard user does. At each
+  stop Probe photographs the element with focus and without and compares them: nothing changed
+  fails 2.4.7, an indicator smaller than a 2px outline or changing less than 3:1 fails 2.4.13
+  (the ring the browser draws itself is exempt, as WCAG says). It checks nothing covers the
+  focused element (2.4.11 wholly, 2.4.12 in part) and that focus never gets stuck going round
+  a few controls when Tab and Escape are tried (2.1.2). It leaves to a person, as needs a
+  human: things with a pointer cursor Tab never reaches (2.1.1), positive tabindex values and
+  big jumps back up the page (2.4.3), and a skip link whose target is missing (2.4.1). The
+  report keeps the order Tab took, with each stop's name and role.
+- **Voice control**: form fields whose visible label isn't part of the name assistive
+  technology and voice control get (2.5.3), so saying the label doesn't reach them. axe-core
+  checks the same for buttons and links.
+
+Names and roles come from Chromium's own accessibility tree. These checks measure what screen
+readers and voice control rely on; they are not a screen reader or voice control run.
 
 An automated scan can't show a page is accessible. It shows what was measured.
 
@@ -23,8 +38,8 @@ The report also groups the failures into **fix groups** ("what to fix first"):
   one for AAA; text that misses only AAA gets an AAA colour. When no one colour works (for
   example the same grey on a dark ground and a light one), the group says so and each element
   keeps its own fix.
-- **Other WCAG rules:** one group per axe-core rule, with every element that fails it. These
-  have no computed fix.
+- **Other WCAG rules:** one group per axe-core rule, and one per keyboard or voice rule, with
+  every element that fails it. These have no computed fix.
 
 Every finding and fix group carries **`about`**: what its rule means in plain words, who it
 affects and who usually makes the change (design, development and/or content), with the WCAG
@@ -33,8 +48,8 @@ or do is lost to anyone who cannot see them", affecting "people who are blind or
 readers, and people browsing with images turned off". It is copied into the report, so a report
 explains itself. It explains the problem; it is never a fix. The text is Probe's own, kept in
 [`content/rules.json`](content/rules.json): one entry for Probe's contrast check
-(`text-contrast`) and one for each of the 65 axe-core rules Probe runs. A test runs axe-core and
-fails if it runs a rule with no entry.
+(`text-contrast`), one for each keyboard and voice rule, and one for each of the 65 axe-core rules
+Probe runs. A test runs axe-core and fails if it runs a rule with no entry.
 
 The report also has a **`coverage`** section: every WCAG 2.2 success criterion at A, AA and
 AAA, with:
@@ -42,9 +57,9 @@ AAA, with:
   - `checked`: automation covers most of what it asks. Only text contrast (1.4.3 and 1.4.6),
     which Probe measures on all visible text, is marked this way, and even there the `note` lists
     what a person still checks (text in images, hover and focus states);
-  - `partly-checked`: automation finds some failures, but a person must still test it (24
-    criteria, from the axe-core rules tagged with them);
-  - `not-checked`: only a person can test it. This is most of WCAG (60 criteria). A criterion
+  - `partly-checked`: automation finds some failures, but a person must still test it (30
+    criteria, from the axe-core rules tagged with them and Probe's keyboard and voice rules);
+  - `not-checked`: only a person can test it. This is most of WCAG (54 criteria). A criterion
     whose rules did not run on the page is also `not-checked`;
   - `obsolete`: 4.1.1 Parsing, which WCAG 2.2 removed;
 - `note`: what a person still needs to check;

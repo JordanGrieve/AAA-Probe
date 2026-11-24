@@ -24,7 +24,7 @@ export function measuredBars(report: Report): Bar[] {
   ];
 }
 
-/** Every failure (contrast and axe-core), in report order. Exempt text isn't a failure. */
+/** Every failure (contrast, axe-core, keyboard and voice), in report order. Exempt text isn't a failure. */
 function failures(report: Report): Entry[] {
   return entriesFor(report).filter((e) => e.state === "failed");
 }

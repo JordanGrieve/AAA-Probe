@@ -6,12 +6,14 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.PlaywrightException;
 import dev.probe.audit.AxeAudit;
 import dev.probe.audit.ContrastAudit;
+import dev.probe.audit.InteractionAudit;
 import dev.probe.audit.PageAudit;
 import dev.probe.browser.PageEvidence;
 import dev.probe.browser.PageLoader;
 import dev.probe.browser.PageSettler;
 import dev.probe.probes.axe.AxeProbe;
 import dev.probe.probes.contrast.ContrastProbe;
+import dev.probe.probes.interaction.InteractionProbe;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.net.URI;
@@ -34,7 +36,7 @@ class ProbeCliTest {
     private final ByteArrayOutputStream err = new ByteArrayOutputStream();
     private final JsonMapper json = JsonMapper.builder().build();
     private final PageAudit audit = new PageAudit(new PageSettler(), new AxeAudit(new AxeProbe(json)),
-            new ContrastAudit(new ContrastProbe(json)), new PageEvidence());
+            new ContrastAudit(new ContrastProbe(json)), new InteractionAudit(new InteractionProbe(json)), new PageEvidence());
     private final ProbeCli cli = new ProbeCli(new PageLoader(), audit, json, Duration.ofSeconds(120));
 
     private int run(String... args) {

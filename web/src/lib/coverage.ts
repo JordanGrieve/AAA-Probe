@@ -4,6 +4,7 @@
 import { withinLevel } from "./findings";
 import type { Report } from "./report";
 import type { CoverageFilters, CoverageStatus } from "./url-state";
+import { probeLabel } from "./words";
 
 export type CriterionCoverage = Report["coverage"]["criteria"][number];
 
@@ -68,12 +69,12 @@ export function coverageMatches(criterion: CriterionCoverage, filters: CoverageF
   return (filters.status === null || criterion.status === filters.status) && withinLevel(criterion.level, filters.level);
 }
 
-/** "axe-core: image-alt, label" and "Probe's contrast check: text-contrast", one line per tool. */
+/** "axe-core: image-alt, label" and "Probe's contrast check: text-contrast", one line per check. */
 export function rulesRanWords(criterion: CriterionCoverage): string[] {
   const lines: string[] = [];
-  const contrast = criterion.rules.filter((r) => r.probe === "contrast").map((r) => r.rule);
-  const axe = criterion.rules.filter((r) => r.probe === "axe").map((r) => r.rule);
-  if (contrast.length > 0) lines.push(`Probe's contrast check: ${contrast.join(", ")}`);
-  if (axe.length > 0) lines.push(`axe-core: ${axe.join(", ")}`);
+  for (const probe of ["contrast", "keyboard", "voice", "axe"] as const) {
+    const rules = criterion.rules.filter((r) => r.probe === probe).map((r) => r.rule);
+    if (rules.length > 0) lines.push(`${probeLabel(probe)}: ${rules.join(", ")}`);
+  }
   return lines;
 }

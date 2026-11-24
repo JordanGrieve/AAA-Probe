@@ -207,11 +207,12 @@ code {
   outline-offset: 4px;
 }
 
+/* Above the sticky header and the menu (z-index 40 at most), so nothing covers it once focused (2.4.11). */
 .skip-link {
   position: absolute;
   left: var(--space-4);
   top: -100rem;
-  z-index: 10;
+  z-index: 50;
   background: var(--color-surface);
   color: var(--color-link);
   padding: var(--space-2) var(--space-4);
@@ -3574,6 +3575,151 @@ a.finding-row:visited {
 .coverage-table ul {
   margin: 0;
   padding-left: 1.1rem;
+}
+
+/* ---------- 9a. Keyboard: the order Tab takes ---------- */
+.keyboard-lead {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+}
+
+.keyboard-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  padding: 0;
+  list-style: none;
+}
+
+.keyboard-counts a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+}
+
+/* The page's screenshot with each stop outlined and numbered. The picture is drawn at the
+   column's width; the outlines sit in percentages of it, so they stay on their elements. */
+.tab-map {
+  margin: var(--space-5) 0;
+}
+
+.tab-map-frame {
+  position: relative;
+  width: 100%;
+  max-width: 44rem;
+  outline: 1px solid var(--color-control);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.tab-map-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+/* Like the finding's crop outline: accent with a white ring, so it shows on light and dark pages. */
+.tab-marker {
+  position: absolute;
+  outline: 2px solid var(--color-mark);
+  box-shadow: 0 0 0 1px #ffffff, inset 0 0 0 1px #ffffff;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.tab-marker-failed {
+  outline-style: dashed;
+}
+
+.tab-marker-number {
+  position: absolute;
+  top: -0.7rem;
+  left: -0.7rem;
+  min-width: 1.4rem;
+  height: 1.4rem;
+  padding: 0 0.25rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  box-shadow: 0 0 0 2px #ffffff;
+  font-size: 0.75rem;
+  font-weight: var(--weight-bold);
+  line-height: 1.4rem;
+  text-align: center;
+}
+
+.tab-order {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tab-stop {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.tab-stop:last-child {
+  border-bottom: 0;
+}
+
+.tab-stop-number {
+  flex: none;
+  min-width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-weight: var(--weight-bold);
+  line-height: 2rem;
+  text-align: center;
+}
+
+.tab-stop-body {
+  min-width: 0;
+}
+
+.tab-stop-body p {
+  margin: 0;
+}
+
+.tab-stop-name {
+  font-weight: var(--weight-bold);
+}
+
+.tab-stop-role {
+  font-weight: var(--weight-normal);
+  color: var(--color-muted);
+}
+
+.tab-stop-selector {
+  margin-top: var(--space-1) !important;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.tab-stop-findings {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tab-stop-findings li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tab-stop-findings a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
 }
 
 /* ---------- 10. Decisions ---------- */

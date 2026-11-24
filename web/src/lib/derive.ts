@@ -4,30 +4,50 @@
 import { describeElement, elementCounts } from "./element";
 import { findingAnchor } from "./finding-key";
 import type { ContrastFinding, FixGroup, Report, RuleFinding } from "./report";
-import { colourCode, colourName, formatRatio, lighter, truncate, unavailableGroupFixReason } from "./words";
+import {
+  colourCode,
+  colourName,
+  formatRatio,
+  lighter,
+  probeLabel,
+  type RuleProbe,
+  truncate,
+  unavailableGroupFixReason,
+} from "./words";
 
 export interface Counts {
-  failed: { total: number; contrast: number; axe: number };
-  needsHuman: { total: number; contrast: number; axe: number };
+  failed: { total: number; contrast: number; axe: number; interaction: number };
+  needsHuman: { total: number; contrast: number; axe: number; interaction: number };
   notTested: { total: number; contrast: number };
   exempt: number;
   /** False when axe-core didn't run, so its rules weren't checked at all. */
   axeRan: boolean;
+  /** False when the keyboard walk and voice control check didn't run (a report from before they existed). */
+  interactionRan: boolean;
 }
 
 export function countsFor(report: Report): Counts {
   const axeFailed = report.axe?.failed.length ?? 0;
   const axeHuman = report.axe?.needsHuman.length ?? 0;
+  const interactionFailed = report.interaction?.failed.length ?? 0;
+  const interactionHuman = report.interaction?.needsHuman.length ?? 0;
   return {
-    failed: { total: report.failed.length + axeFailed, contrast: report.failed.length, axe: axeFailed },
+    failed: {
+      total: report.failed.length + axeFailed + interactionFailed,
+      contrast: report.failed.length,
+      axe: axeFailed,
+      interaction: interactionFailed,
+    },
     needsHuman: {
-      total: report.needsHuman.length + axeHuman,
+      total: report.needsHuman.length + axeHuman + interactionHuman,
       contrast: report.needsHuman.length,
       axe: axeHuman,
+      interaction: interactionHuman,
     },
     notTested: { total: report.notTested.length, contrast: report.notTested.length },
     exempt: report.exempt.length,
     axeRan: report.axe !== null,
+    interactionRan: report.interaction !== null,
   };
 }
 
@@ -65,8 +85,11 @@ export interface ContrastGroupView {
   affected: string;
 }
 
-export interface AxeGroupView {
-  kind: "axe-rule";
+/** A rule group: axe-core's rule, or one of Probe's keyboard and voice rules. */
+export interface RuleGroupView {
+  kind: "rule";
+  /** Whose rule it is: axe-core's, or Probe's keyboard or voice control check. */
+  probe: RuleProbe;
   id: string;
   level: FixGroup["level"];
   criteria: string[];
@@ -80,9 +103,9 @@ export interface AxeGroupView {
   affected: string;
 }
 
-export type GroupView = ContrastGroupView | AxeGroupView;
+export type GroupView = ContrastGroupView | RuleGroupView;
 
-/** A failure in a group: its text (contrast) or element (axe), the element in words, and its selector. */
+/** A failure in a group: its text (contrast) or element (a rule), the element in words, and its selector. */
 export interface Member {
   label: string;
   /** The element in plain words (lib/element.ts): 'paragraph “Work”'. */
@@ -107,11 +130,11 @@ export function quotedTexts(texts: readonly string[]): string {
 }
 
 /**
- * Whether one change clears the whole group: an axe-core rule, or a contrast group with a shared
- * colour. A contrast group with no shared colour only holds its failures together.
+ * Whether one change clears the whole group: a rule, or a contrast group with a shared colour. A
+ * contrast group with no shared colour only holds its failures together.
  */
 export function groupClears(group: GroupView): boolean {
-  return group.kind === "axe-rule" || group.fixes.length > 0;
+  return group.kind === "rule" || group.fixes.length > 0;
 }
 
 export function groupViews(report: Report): GroupView[] {
@@ -119,8 +142,8 @@ export function groupViews(report: Report): GroupView[] {
 }
 
 export function groupView(report: Report, group: FixGroup): GroupView {
-  if (group.kind === "axe-rule") {
-    return axeGroupView(report, group);
+  if (group.kind === "axe-rule" || group.kind === "interaction-rule") {
+    return ruleGroupView(report, group);
   }
   return contrastGroupView(report, group);
 }
@@ -205,12 +228,12 @@ export function contrastHeadline(ink: string, fixes: { level: string; colour: st
   return `${verb} ${name} text ${from} to ${to}`;
 }
 
-function axeGroupView(report: Report, group: FixGroup): AxeGroupView {
-  const rule = group.axeRule;
+function ruleGroupView(report: Report, group: FixGroup): RuleGroupView {
+  const rule = group.rule;
   if (rule === null) {
-    throw new Error(`Fix group ${group.id} is an axe-core group with no rule details.`);
+    throw new Error(`Fix group ${group.id} is a rule group with no rule details.`);
   }
-  const failed = report.axe?.failed ?? [];
+  const failed = (group.kind === "axe-rule" ? report.axe?.failed : report.interaction?.failed) ?? [];
   const findings = group.findings.map((index): RuleFinding => memberFinding(failed, index, group.id));
   const members = findings.map((finding) => ({
     label: finding.html === "" ? finding.selector : finding.html,
@@ -218,8 +241,10 @@ function axeGroupView(report: Report, group: FixGroup): AxeGroupView {
     selector: finding.selector,
     anchor: findingAnchor(finding),
   }));
+  const probe: RuleProbe = findings[0]?.probe ?? (group.kind === "axe-rule" ? "axe" : "keyboard");
   return {
-    kind: "axe-rule",
+    kind: "rule",
+    probe,
     id: group.id,
     level: group.level,
     criteria: group.criteria,
@@ -227,7 +252,7 @@ function axeGroupView(report: Report, group: FixGroup): AxeGroupView {
     rule: rule.rule,
     description: rule.description,
     helpUrl: rule.helpUrl,
-    headline: `${rule.description} (axe-core rule ${rule.rule})`,
+    headline: `${rule.description} (${probeLabel(probe)} rule ${rule.rule})`,
     members,
     affected: elementCounts(findings),
   };

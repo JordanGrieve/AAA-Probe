@@ -333,8 +333,44 @@ export function levelLimitLabel(limit: "A" | "AA" | null): string {
   }
 }
 
-export function probeLabel(probe: "contrast" | "axe"): string {
-  return probe === "contrast" ? "Probe's contrast check" : "axe-core";
+/** The checks behind a rule finding: axe-core, or Probe's own keyboard walk and voice control check. */
+export type RuleProbe = "axe" | "keyboard" | "voice";
+
+export function probeLabel(probe: "contrast" | RuleProbe): string {
+  switch (probe) {
+    case "contrast":
+      return "Probe's contrast check";
+    case "axe":
+      return "axe-core";
+    case "keyboard":
+      return "Probe's keyboard check";
+    case "voice":
+      return "Probe's voice control check";
+  }
+}
+
+/** The link to a rule's page: axe-core's own, or W3C's explanation of the criterion for Probe's rules. */
+export function ruleHelpLinkText(probe: RuleProbe, rule: string): string {
+  return probe === "axe"
+    ? `axe-core’s page about ${rule} (on Deque’s site)`
+    : "W3C’s explanation of the criterion (Understanding WCAG 2.2)";
+}
+
+/** Why a rule finding needs a person, in a sentence. */
+export function ruleUndecided(probe: RuleProbe): string {
+  return probe === "axe"
+    ? "axe-core couldn’t decide this one, so a person needs to check it."
+    : "Probe measured this, but whether it is a problem depends on what the page means, so a person needs to check it.";
+}
+
+/** The heading over what a rule finding found: axe-core's words, or what Probe measured. */
+export function ruleFoundHeading(probe: RuleProbe): string {
+  return probe === "axe" ? "What axe-core found" : "What Probe measured";
+}
+
+/** Where the element's HTML in a rule finding came from. */
+export function ruleHtmlSource(probe: RuleProbe): string {
+  return probe === "axe" ? "as axe-core gave it" : "as Probe read it from the page";
 }
 
 /** Why a contrast finding has no fix at a level. */
