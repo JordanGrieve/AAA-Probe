@@ -33,7 +33,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The abuse limits on POST /v1/audits, over real HTTP: the per-client rate limit (here 3 per
- * window), the queue-length cap (here 5) and who counts as the client. Profile api only, so no
+ * window), the queue-length cap (here 5), who counts as the client, and the request shield. The
+ * daily, per-site and everyone limits are in DailyLimitsTest. Profile api only, so no
  * worker runs and what is queued stays queued. The API is told it sits behind one proxy, as on
  * Cloud Run, so each test picks its client with X-Forwarded-For.
  */
@@ -84,6 +85,7 @@ class RateLimitTest {
         JsonNode body = JSON.readTree(refused.body());
         assertThat(body.get("error").asString()).isEqualTo("rate-limited");
         assertThat(body.get("message").asString()).startsWith("Too many scans from your address. Try again in ");
+        assertThat(body.get("limit").asString()).isEqualTo("address");
         long retryAfter = Long.parseLong(refused.headers().firstValue("Retry-After").orElseThrow());
         assertThat(retryAfter).isBetween(1L, 600L);
         assertThat(jobs.queued()).as("nothing queued for the refused one").isEqualTo(3);
@@ -169,6 +171,7 @@ class RateLimitTest {
         assertThat(refused.statusCode()).isEqualTo(429);
         assertThat(JSON.readTree(refused.body()).get("message").asString())
                 .isEqualTo("Probe is busy with other scans. Try again in 60 seconds.");
+        assertThat(JSON.readTree(refused.body()).get("limit").asString()).isEqualTo("busy");
         assertThat(refused.headers().firstValue("Retry-After")).hasValue("60");
         assertThat(jobs.queued()).isEqualTo(5);
     }
@@ -200,6 +203,46 @@ class RateLimitTest {
         instances.shutdown();
 
         assertThat(allowed).isEqualTo(5);
+    }
+
+    /**
+     * A body far bigger than a URL and a token is refused before anything reads it, and so is
+     * one sent without a length, whose size can't be known until it has been read.
+     */
+    @Test
+    void aBodyBiggerThanAScanNeedsIsRefusedUnread() throws Exception {
+        String huge = JSON.writeValueAsString(java.util.Map.of("url", newPage(), "turnstileToken", "x".repeat(9000)));
+        HttpResponse<String> tooBig = post(HttpRequest.BodyPublishers.ofString(huge));
+        assertThat(tooBig.statusCode()).isEqualTo(413);
+        assertThat(JSON.readTree(tooBig.body()).get("message").asString()).isEqualTo("That request is bigger than a scan needs.");
+
+        String small = JSON.writeValueAsString(java.util.Map.of("url", newPage()));
+        HttpResponse<String> unknownLength = post(HttpRequest.BodyPublishers.fromPublisher(HttpRequest.BodyPublishers.ofString(small)));
+        assertThat(unknownLength.statusCode()).isEqualTo(411);
+
+        assertThat(jobs.queued()).isZero();
+        assertThat(db.sql("SELECT count(*) FROM rate_limits").query(Long.class).single()).as("nothing counted").isZero();
+    }
+
+    /** Every answer tells the browser not to guess its type, and to send no referrer from it. */
+    @Test
+    void answersCarryTheShieldHeaders() throws Exception {
+        HttpResponse<String> answer = http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/v1/audits/nothing")).build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        assertThat(answer.statusCode()).isEqualTo(404);
+        assertThat(answer.headers().firstValue("X-Content-Type-Options")).hasValue("nosniff");
+        assertThat(answer.headers().firstValue("Referrer-Policy")).hasValue("no-referrer");
+    }
+
+    private HttpResponse<String> post(HttpRequest.BodyPublisher body) throws Exception {
+        return http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/v1/audits"))
+                        .timeout(Duration.ofSeconds(30))
+                        .header("Content-Type", "application/json")
+                        .header("X-Forwarded-For", "203.0.113.14")
+                        .POST(body)
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
     }
 
     /** A page the test guard lets through, different each time so it is never a cached answer. */

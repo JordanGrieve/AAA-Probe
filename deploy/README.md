@@ -21,8 +21,9 @@ Neon Postgres (the queue, reports, rate limits) ◄─────────�
   `api` or `worker`. The worker starts the egress proxy first and sends every browser
   connection through it.
 - **The API is public with no shared secret** (decided 22 November 2026; HANDOFF §9). The
-  viewer is a static site, so a secret in it would be public. The rate limit, the queue cap, the
-  browser cap and CORS protect the API.
+  viewer is a static site, so a secret in it would be public. The limits (per address 3 an
+  hour and 10 a day, per site 5 a day, everyone 75 a day), the queue cap, the browser cap, the
+  bot check (step 13) and CORS protect the API.
 - **Nothing runs while nobody scans.** The API scales to zero; a worker exists only while there
   are audits to scan; Neon pauses after 5 minutes without queries.
 
@@ -40,7 +41,9 @@ What makes up the idle cost: Artifact Registry stores the images (the first 0.5 
 about $0.10 per GB a month; the repository keeps the newest 5 images, at most about 2 GB as they
 share most of their layers, so at most about $0.15), and Secret Manager (a few versions of one secret: free). Cloud Run charges only
 while a request or a worker runs, and has a monthly free allowance. Neon's free plan costs
-nothing. Step 10 sets a budget alert at £10 a month: **an alert, not a limit**. To stop all
+nothing. Step 10 sets a budget alert at £10 a month: **an alert, not a limit**. The limit is
+the API's: at most 75 scans a day for everyone together (`probe.api.daily-limit`), about 2,300
+a month at most. To stop all
 charges at once, run `deploy/gcp/teardown.sh --project`.
 
 ## Before you start
@@ -121,6 +124,7 @@ Set by steps 8 and 9; listed so you know what each is.
 | `PROBE_ENVIRONMENT` | both | `prod`: the Spring profile added to `api` or `worker` (`application-prod.properties`) |
 | `PROBE_GCP_PROJECT`, `PROBE_GCP_REGION`, `PROBE_WORKER_JOB` | API | which job the API starts |
 | `PROBE_API_ALLOWED_ORIGINS` | API | the viewer's address(es), for CORS |
+| `PROBE_TURNSTILE_SECRET` | API, from Secret Manager | Cloudflare Turnstile's secret key (step 13). Unset: the bot check is off. |
 | `PROBE_BROWSER_SANDBOX` | worker | unset (on). See "Chromium's sandbox". |
 | `PROBE_DB_SSLMODE` | either | unset (`verify-full`). `require` only if the certificate check ever fails; it still encrypts. |
 
@@ -146,6 +150,29 @@ The order, because each side needs the other's address: deploy the viewer once w
 variable (the scan box shows "coming soon") to learn its address; run step 9 with
 `ALLOWED_ORIGINS` set to it; then set `NEXT_PUBLIC_PROBE_API` in Vercel and redeploy. If you
 later add a custom domain, add it to `ALLOWED_ORIGINS` (comma-separated) and run step 9 again.
+
+## Step 13: the bot check (Cloudflare Turnstile)
+
+Scans then need a token from Cloudflare Turnstile's widget on the scan form; scripts without one
+are refused. Most people see nothing; when Cloudflare is unsure, it shows one checkbox.
+
+1. In Cloudflare (a free account): **Turnstile, Add widget**. Hostnames: the viewer's (for
+   example `probe-viewer.vercel.app`, and any custom domain). Widget mode: **Managed**. It gives
+   a **site key** (public) and a **secret key** (secret).
+2. In Vercel: `NEXT_PUBLIC_TURNSTILE_SITE_KEY` = the site key, for Production. It is read at
+   build time: redeploy.
+3. `deploy/gcp/13-bot-check.sh`: paste the secret key when asked. It goes to Secret Manager
+   (`probe-turnstile-secret`) through a pipe, only the API's account may read it, and the API
+   gets it as `PROBE_TURNSTILE_SECRET`. Step 9 keeps it on every redeploy.
+4. `deploy/gcp/11-check.sh` should now say the bot check is on (its scan has no token). Scan a
+   page from the viewer to see a whole scan through.
+
+Do 2 before 3: once the API's check is on, a viewer without the site key can't scan. To switch
+it off, remove the secret from the service (`gcloud run services update probe-api
+--remove-secrets=PROBE_TURNSTILE_SECRET`) and delete the secret, or step 9 adds it back.
+
+The viewer also sends security headers with every page (`web/vercel.json`): no framing by other
+sites, no type guessing, a strict referrer policy, and no camera, microphone or location.
 
 ## After the first deploy: two checks
 
@@ -203,7 +230,7 @@ this; a community report shows `"<sent>, <observed>"`. Check it once:
 gcloud --project="$PROJECT_ID" run services update probe-api --region=europe-west2 \
   --update-env-vars=LOGGING_LEVEL_DEV_PROBE_API=DEBUG
 deploy/gcp/11-check.sh        # sends a made-up X-Forwarded-For: 198.51.100.77 (use a URL
-                              # not scanned in the last 10 minutes: a cache hit isn't counted)
+                              # not scanned in the last hour: a cache hit isn't counted)
 gcloud --project="$PROJECT_ID" logging read \
   'resource.type=cloud_run_revision AND textPayload:"X-Forwarded-For"' --limit=3 --freshness=15m \
   --format='value(textPayload)'

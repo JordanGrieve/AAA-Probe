@@ -1,6 +1,7 @@
 "use client";
 
-// Starting a hosted scan: POST the address (lib/scan-api.ts), then go to its progress page. Used
+// Starting a hosted scan: POST the address with the bot check's token (lib/scan-api.ts,
+// useBotCheck.tsx), then go to its progress page. Used
 // by the landing page's scan box and by "Scan again" after a scan fails. A refusal stays on the
 // page, as a problem the caller shows next to its control.
 import Link from "next/link";
@@ -8,12 +9,14 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { VIEWER_PATH, scanHref } from "@/lib/links";
 import { addressToScan, submitScan } from "@/lib/scan-api";
-import { SCAN_UNREACHABLE, rateLimitedText, refusedText } from "@/lib/words";
+import { BOT_CHECK_FAILED, SCAN_UNREACHABLE, rateLimitedText, refusedText } from "@/lib/words";
+import type { BotCheck } from "./useBotCheck";
 
 export type ScanProblem =
   | { kind: "empty" }
   | { kind: "refused"; text: string }
   | { kind: "rate-limited"; text: string }
+  | { kind: "bot-check"; text: string }
   | { kind: "unreachable" }
   | { kind: "unexpected"; status: number };
 
@@ -22,7 +25,8 @@ export function isAddressProblem(problem: ScanProblem | null): boolean {
   return problem?.kind === "empty" || problem?.kind === "refused";
 }
 
-export function useScanSubmit(api: string) {
+/** `botCheck` gives each scan its Turnstile token, and is reset after every answer (tokens work once). */
+export function useScanSubmit(api: string, botCheck: BotCheck) {
   const router = useRouter();
   const [problem, setProblem] = useState<ScanProblem | null>(null);
   const [busy, setBusy] = useState(false);
@@ -40,7 +44,9 @@ export function useScanSubmit(api: string) {
       sending.current = true;
       setBusy(true);
       setProblem(null);
-      const result = await submitScan(api, url);
+      const token = await botCheck.token();
+      const result = await submitScan(api, url, fetch, token);
+      botCheck.reset();
       sending.current = false;
       setBusy(false);
       if (result.kind === "started") {
@@ -48,7 +54,9 @@ export function useScanSubmit(api: string) {
         return null;
       }
       if (result.kind === "refused") next = { kind: "refused", text: result.message ?? refusedText(result.code) };
-      else if (result.kind === "rate-limited") next = { kind: "rate-limited", text: rateLimitedText(result.retryAfterSeconds) };
+      else if (result.kind === "rate-limited") {
+        next = { kind: "rate-limited", text: rateLimitedText(result.retryAfterSeconds, result.limit) };
+      } else if (result.kind === "bot-check") next = { kind: "bot-check", text: result.message ?? BOT_CHECK_FAILED };
       else next = result;
     }
     setProblem(next);
@@ -66,6 +74,7 @@ export function ScanProblemText({ problem }: { problem: ScanProblem }) {
       return <>Enter the address of the page to scan.</>;
     case "refused":
     case "rate-limited":
+    case "bot-check":
       return <>{problem.text}</>;
     case "unreachable":
       return (

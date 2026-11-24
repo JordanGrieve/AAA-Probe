@@ -6,8 +6,8 @@
 #   deploy/gcp/09-api-service.sh
 #
 # It is public on purpose, with no shared secret (decided 22 November 2026, HANDOFF §9): the
-# viewer is a static site, so any secret in it would be public. The rate limit, the queue cap,
-# the browser cap and CORS protect it.
+# viewer is a static site, so any secret in it would be public. The limits per address, per site
+# and per day, the queue cap, the browser cap, the bot check (13-bot-check.sh) and CORS protect it.
 source "$(dirname "$0")/config.sh"
 
 if [ -z "$ALLOWED_ORIGINS" ]; then
@@ -16,6 +16,12 @@ if [ -z "$ALLOWED_ORIGINS" ]; then
   exit 64
 fi
 image=$(last_image)
+
+# The bot check's secret, once 13-bot-check.sh has stored it, so a redeploy keeps the check on.
+secrets="PROBE_DB_URL=$DB_SECRET:latest"
+if gc secrets describe "$BOT_CHECK_SECRET" > /dev/null 2>&1; then
+  secrets="$secrets,PROBE_TURNSTILE_SECRET=$BOT_CHECK_SECRET:latest"
+fi
 
 # --min-instances 0: scales to zero when idle (a request then waits for a cold start, a few
 #   seconds). --max-instances 3: a ceiling on cost; each instance handles --concurrency 40.
@@ -34,7 +40,7 @@ gc run deploy "$SERVICE" \
   --cpu=1 --memory=1Gi --cpu-boost \
   --timeout=30s \
   --startup-probe="httpGet.path=/readyz,httpGet.port=8080,periodSeconds=2,timeoutSeconds=2,failureThreshold=30" \
-  --set-secrets="PROBE_DB_URL=$DB_SECRET:latest" \
+  --set-secrets="$secrets" \
   --set-env-vars="^@^PROBE_ENVIRONMENT=prod@PROBE_GCP_PROJECT=$PROJECT_ID@PROBE_GCP_REGION=$REGION@PROBE_WORKER_JOB=$JOB@PROBE_API_ALLOWED_ORIGINS=$ALLOWED_ORIGINS" \
   --labels=app=probe
 

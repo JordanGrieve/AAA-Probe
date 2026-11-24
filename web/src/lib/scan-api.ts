@@ -44,10 +44,18 @@ export interface Audit {
   screenshot: string | null;
 }
 
+/**
+ * Which limit refused a scan (the 429's "limit"): the visitor's address, the site, everyone's
+ * scans for the day, or a full queue. A service from before the field is "address".
+ */
+export const RATE_LIMITS = ["address", "site", "daily", "busy"] as const;
+export type RateLimit = (typeof RATE_LIMITS)[number];
+
 export type SubmitResult =
   | { kind: "started"; id: string }
   | { kind: "refused"; code: "invalid-url" | "blocked-address"; message: string | null }
-  | { kind: "rate-limited"; retryAfterSeconds: number | null }
+  | { kind: "rate-limited"; limit: RateLimit; retryAfterSeconds: number | null }
+  | { kind: "bot-check"; message: string | null }
   | { kind: "unreachable" }
   | { kind: "unexpected"; status: number };
 
@@ -67,20 +75,28 @@ export function addressToScan(typed: string): string | null {
   return /^[a-z][a-z0-9+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`;
 }
 
-/** POST /v1/audits. Never throws: a network failure (or a CORS refusal, which looks the same) is "unreachable". */
-export async function submitScan(api: string, url: string, fetchFn: Fetch = fetch): Promise<SubmitResult> {
+/**
+ * POST /v1/audits, with the bot check's token when there is one (lib/turnstile.ts). Never
+ * throws: a network failure (or a CORS refusal, which looks the same) is "unreachable".
+ */
+export async function submitScan(
+  api: string,
+  url: string,
+  fetchFn: Fetch = fetch,
+  turnstileToken: string | null = null,
+): Promise<SubmitResult> {
   let response: Response;
   try {
     response = await fetchFn(`${api}/v1/audits`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url }),
+      body: JSON.stringify(turnstileToken === null ? { url } : { url, turnstileToken }),
     });
   } catch {
     return { kind: "unreachable" };
   }
   const body = await jsonOrNull(response);
-  // 202 queued a new audit; 200 is the same address scanned in the last ten minutes.
+  // 202 queued a new audit; 200 is the same address scanned in the last hour.
   if (response.status === 202 || response.status === 200) {
     const id = field(body, "id");
     return typeof id === "string" && id !== "" ? { kind: "started", id } : { kind: "unexpected", status: response.status };
@@ -94,7 +110,16 @@ export async function submitScan(api: string, url: string, fetchFn: Fetch = fetc
     };
   }
   if (response.status === 429) {
-    return { kind: "rate-limited", retryAfterSeconds: retryAfterSeconds(response.headers.get("Retry-After"), Date.now()) };
+    const limit = field(body, "limit");
+    return {
+      kind: "rate-limited",
+      limit: RATE_LIMITS.includes(limit as RateLimit) ? (limit as RateLimit) : "address",
+      retryAfterSeconds: retryAfterSeconds(response.headers.get("Retry-After"), Date.now()),
+    };
+  }
+  if (response.status === 403 && field(body, "error") === "bot-check-failed") {
+    const message = field(body, "message");
+    return { kind: "bot-check", message: typeof message === "string" && message.trim() !== "" ? message : null };
   }
   return { kind: "unexpected", status: response.status };
 }

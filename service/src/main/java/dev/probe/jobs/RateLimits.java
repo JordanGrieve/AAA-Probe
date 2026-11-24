@@ -7,11 +7,13 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
- * The SQL behind the API's per-client rate limit: a fixed-window counter in the
- * {@code rate_limits} table, shared by every API instance.
+ * The SQL behind the API's limits: a fixed-window counter in the {@code rate_limits} table,
+ * shared by every API instance. The "client" is any key: a visitor's address, a site, or one key
+ * for everyone (api.RateLimiter), each with its own window.
  *
- * <p>Fixed window: time is cut into windows of equal length (10:00 to 10:10, 10:10 to 10:20 and
- * so on) and each client may make {@code limit} counted requests in each. Simple and exact, at
+ * <p>Fixed window: time is cut into windows of equal length (10:00 to 11:00, 11:00 to 12:00 and
+ * so on; a day's window runs from midnight to midnight UTC) and each key may make {@code limit}
+ * counted requests in each. Simple and exact, at
  * the price that a client can make up to twice the limit in a short time across a boundary (the
  * end of one window and the start of the next). For a limit of a few scans per ten minutes that
  * is acceptable.
@@ -19,6 +21,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 @Profile("api")
 public class RateLimits {
+
+    /** The longest window any limit uses (the daily ones), which the clean-up keeps clear of. */
+    public static final Duration LONGEST_WINDOW = Duration.ofDays(1);
 
     private final JdbcClient db;
 
@@ -50,9 +55,11 @@ public class RateLimits {
                 .single();
         if (counted.count() == 1) {
             // The client's first request in this window: a good moment to forget old windows.
-            // It runs at most once per client per window, so it costs little.
+            // It runs at most once per client per window, so it costs little. The table holds
+            // limits with different windows (an hour, a day), so only rows older than twice the
+            // longest window go: a short window's clean-up must not delete a day's count.
             db.sql("DELETE FROM rate_limits WHERE window_start < now() - :seconds * interval '1 second'")
-                    .param("seconds", 2 * seconds)
+                    .param("seconds", 2 * Math.max(seconds, LONGEST_WINDOW.toSeconds()))
                     .update();
         }
         if (counted.count() <= limit) {

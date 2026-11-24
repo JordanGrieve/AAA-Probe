@@ -156,6 +156,13 @@ protect nothing. The API is public and is protected by S2's per-client rate limi
 cap, the global cap on running browsers and CORS (the viewer's origins only). No user auth, as
 before.
 
+**Decided 24 November 2026: tighter limits and a bot check**, so scanning stays within what
+Probe can pay for. Per address 3 scans an hour and 10 a day; per site 5 a day; everyone
+together 75 a day (a day is midnight to midnight UTC); the same page within an hour gets the
+earlier scan. Cloudflare Turnstile on the scan form (managed: most people see nothing, some get
+one checkbox), checked by the API, failing closed. Turnstile's site key is public by design,
+unlike a shared secret; its secret key stays on the API.
+
 From the research:
 
 - A DNS check before connecting does not stop DNS rebinding. Validate at connect time.

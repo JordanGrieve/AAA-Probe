@@ -18,6 +18,14 @@ echo "Submitting https://example.com/ ..."
 answer=$(curl -sS --max-time 30 -X POST "$url/v1/audits" -H 'Content-Type: application/json' \
   -H 'X-Forwarded-For: 198.51.100.77' -d '{"url": "https://example.com/"}')
 echo "$answer"
+# Once the bot check is on (13-bot-check.sh), a scan without a Turnstile token is refused: that
+# refusal is the check passing. Scan from the viewer to see a whole scan through.
+case "$answer" in
+  *'"error":"bot-check-failed"'*)
+    echo "The bot check is on: a scan without a token was refused, as it should be."
+    echo "Scan a page from the viewer to check the rest."
+    exit 0 ;;
+esac
 id=$(sed -E 's/.*"id":"([^"]*)".*/\1/' <<< "$answer")
 case "$id" in
   *-*-*-*-*) ;;
