@@ -337,9 +337,10 @@ export function FaqSection({ report }: { report: Report }) {
       q: "Is the page I scan stored?",
       a: (
         <>
-          The report and a screenshot of the page are kept, so the report&rsquo;s link keeps working, and anyone with
-          the link can open it: scan only public pages. Nothing about you is kept with it. Your IP address is counted
-          for a short time to limit how many scans one address can start, then deleted.
+          The report and a screenshot of the page are kept for 30 days, so the report&rsquo;s link keeps working until
+          then, and anyone with the link can open it: scan only public pages. After 30 days both are deleted. Nothing
+          about you is kept with it. Your IP address is counted for a day or two to limit how many scans one address can
+          start, then deleted.
         </>
       ),
     },

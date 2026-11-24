@@ -72,7 +72,9 @@ export function ReportTabs({ current, counts, hrefFor, onSelect }: Props) {
                 data-tab={tab}
                 onClick={(event) => follow(event, tab)}
               >
-                <span className="report-tab-label">{TAB_LABELS[tab]}</span>
+                <span className="report-tab-label" data-text={TAB_LABELS[tab]}>
+                  {TAB_LABELS[tab]}
+                </span>
                 {count !== undefined && <Pill tone={count > 0 ? "accent" : "neutral"}>{count}</Pill>}
               </a>
             </li>
