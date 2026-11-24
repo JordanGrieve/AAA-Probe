@@ -271,6 +271,23 @@ public class AuditJobs {
                 .update() == 1;
     }
 
+    /**
+     * Retention: deletes audits that finished (done or failed) more than {@code keep} ago, with
+     * their reports and screenshots. Queued and running ones are never deleted, however old.
+     * Their permalinks then answer 404, which the viewer explains.
+     *
+     * @return how many were deleted
+     */
+    public int deleteFinishedBefore(Duration keep) {
+        return db.sql("""
+                DELETE FROM audits
+                WHERE status IN ('done', 'failed')
+                  AND finished_at < now() - :keepMillis * interval '1 millisecond'
+                """)
+                .param("keepMillis", keep.toMillis())
+                .update();
+    }
+
     private static Instant instant(ResultSet rs, String column) throws SQLException {
         OffsetDateTime time = rs.getObject(column, OffsetDateTime.class);
         return time == null ? null : time.toInstant();

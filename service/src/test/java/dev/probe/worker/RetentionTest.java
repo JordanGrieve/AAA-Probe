@@ -1,0 +1,114 @@
+package dev.probe.worker;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.probe.ScannerTestSupport;
+import dev.probe.jobs.AuditJobs;
+import dev.probe.jobs.WorkerLaunches;
+import java.time.Duration;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+/**
+ * Retention: finished audits older than {@code probe.retention} are deleted, with their reports
+ * and screenshots, once the worker has drained the queue. Profiles api and worker, as
+ * AuditQueueTest, so no worker drains on its own: the test builds the runner and runs it.
+ */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@ActiveProfiles({"api", "worker"})
+class RetentionTest {
+
+    private static final Duration KEEP = Duration.ofDays(30);
+
+    @DynamicPropertySource
+    static void database(DynamicPropertyRegistry registry) {
+        ScannerTestSupport.database(registry);
+    }
+
+    @Autowired
+    JdbcClient db;
+
+    @Autowired
+    AuditJobs jobs;
+
+    @Autowired
+    AuditWorker worker;
+
+    @Autowired
+    WorkerLaunches launches;
+
+    @BeforeEach
+    void emptyTheQueue() {
+        db.sql("DELETE FROM audits").update();
+    }
+
+    @Test
+    void deletesOnlyFinishedAuditsOlderThanTheRetention() {
+        UUID oldDone = done(31);
+        UUID oldFailed = failed(40);
+        UUID recentDone = done(29);
+        UUID recentFailed = failed(1);
+        // However old, an audit not finished is never deleted.
+        UUID oldQueued = insert("queued", 60, null, null);
+        UUID oldRunning = insert("running", 60, null, UUID.randomUUID());
+
+        assertThat(jobs.deleteFinishedBefore(KEEP)).isEqualTo(2);
+
+        assertThat(ids()).containsExactlyInAnyOrder(recentDone, recentFailed, oldQueued, oldRunning)
+                .doesNotContain(oldDone, oldFailed);
+    }
+
+    @Test
+    void theWorkerClearsOldAuditsOnceTheQueueIsEmpty() throws Exception {
+        UUID old = done(31);
+        UUID recent = done(2);
+
+        new WorkerRunner(worker, launches, jobs, KEEP).run();
+
+        assertThat(ids()).containsExactly(recent).doesNotContain(old);
+    }
+
+    private UUID done(int daysAgo) {
+        return insert("done", daysAgo, null, null);
+    }
+
+    private UUID failed(int daysAgo) {
+        return insert("failed", daysAgo, "timeout", null);
+    }
+
+    /** An audit created and (unless queued or running) finished {@code daysAgo} days ago. */
+    private UUID insert(String status, int daysAgo, String failureCode, UUID leaseToken) {
+        UUID id = UUID.randomUUID();
+        boolean finished = status.equals("done") || status.equals("failed");
+        db.sql("""
+                INSERT INTO audits (id, url, status, report, screenshot, failure_code, failure_message,
+                                    lease_token, lease_until, created_at, finished_at)
+                VALUES (:id, 'https://example.com/', CAST(:status AS text),
+                        CASE WHEN CAST(:status AS text) = 'done' THEN '{}'::jsonb END,
+                        CASE WHEN CAST(:status AS text) = 'done' THEN '\\xff'::bytea END,
+                        CAST(:failureCode AS text), CASE WHEN CAST(:failureCode AS text) IS NOT NULL THEN 'too slow' END,
+                        CAST(:leaseToken AS uuid), CASE WHEN CAST(:leaseToken AS uuid) IS NOT NULL THEN now() + interval '5 minutes' END,
+                        now() - :days * interval '1 day',
+                        CASE WHEN CAST(:finished AS boolean) THEN now() - :days * interval '1 day' END)
+                """)
+                .param("id", id)
+                .param("status", status)
+                .param("failureCode", failureCode)
+                .param("leaseToken", leaseToken)
+                .param("days", daysAgo)
+                .param("finished", finished)
+                .update();
+        return id;
+    }
+
+    private java.util.List<UUID> ids() {
+        return db.sql("SELECT id FROM audits").query(UUID.class).list();
+    }
+}

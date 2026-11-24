@@ -1,6 +1,8 @@
 package dev.probe.worker;
 
+import dev.probe.jobs.AuditJobs;
 import dev.probe.jobs.WorkerLaunches;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -8,6 +10,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -28,15 +31,22 @@ class WorkerRunner implements CommandLineRunner {
 
     private final AuditWorker worker;
     private final WorkerLaunches launches;
+    private final AuditJobs jobs;
+    private final Duration retention;
 
-    WorkerRunner(AuditWorker worker, WorkerLaunches launches) {
+    WorkerRunner(AuditWorker worker, WorkerLaunches launches, AuditJobs jobs,
+            @Value("${probe.retention}") Duration retention) {
         this.worker = worker;
         this.launches = launches;
+        this.jobs = jobs;
+        this.retention = retention;
     }
 
     /**
      * Drains with as many threads as the process may run browsers ({@code probe.worker.max-browsers}),
-     * and returns when every one of them has found nothing more to claim.
+     * and returns when every one of them has found nothing more to claim. Then deletes audits
+     * that finished more than {@code probe.retention} ago: a worker only runs when someone has
+     * scanned, so old audits are cleared about as often as new ones arrive.
      */
     @Override
     public void run(String... args) throws Exception {
@@ -55,6 +65,7 @@ class WorkerRunner implements CommandLineRunner {
                 count += drain.get();
             }
         }
-        log.info("Queue empty after {} audit(s); exiting", count);
+        int removed = jobs.deleteFinishedBefore(retention);
+        log.info("Queue empty after {} audit(s); deleted {} finished more than {} ago; exiting", count, removed, retention);
     }
 }
