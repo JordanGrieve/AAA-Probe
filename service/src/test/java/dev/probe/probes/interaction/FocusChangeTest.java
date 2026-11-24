@@ -44,6 +44,40 @@ class FocusChangeTest {
     }
 
     @Test
+    void aWholeElementInsideTheWindowNeedsItsFullBand() {
+        assertThat(FocusChange.requiredArea(java.util.List.of(part(10, 10, 100, 40, false, false, false, false))))
+                .isEqualTo(FocusChange.perimeterArea(100, 40));
+    }
+
+    /** A wrapped link: two 20 x 19 pieces far apart need a band round each, not round the 300 x 38 enclosing both. */
+    @Test
+    void aWrappedElementNeedsABandRoundEachPiece() {
+        java.util.List<FocusChange.Part> pieces = java.util.List.of(
+                part(280, 0, 20, 19, false, false, false, false), part(0, 19, 20, 19, false, false, false, false));
+
+        assertThat(FocusChange.requiredArea(pieces)).isEqualTo(2 * (20 * 19 - 16 * 15));
+        assertThat(FocusChange.requiredArea(pieces)).isLessThan(FocusChange.perimeterArea(300, 38));
+    }
+
+    /** No indicator can be photographed along an edge outside the window, so none is asked for there. */
+    @Test
+    void edgesTheWindowCutsOffNeedNoBand() {
+        // Taller than the window: top edge in view, bottom cut off. Sides and top only.
+        assertThat(FocusChange.requiredArea(java.util.List.of(part(36, 8, 1200, 700, false, false, true, false))))
+                .isEqualTo(1200 * 700 - 1196 * 698);
+        // Cut off at the top and the bottom: the two sides only.
+        assertThat(FocusChange.requiredArea(java.util.List.of(part(36, 0, 1200, 720, true, false, true, false))))
+                .isEqualTo(2 * 2 * 720);
+        // Bigger than the window every way: nothing can be asked.
+        assertThat(FocusChange.requiredArea(java.util.List.of(part(0, 0, 1280, 720, true, true, true, true)))).isZero();
+    }
+
+    private static FocusChange.Part part(double x, double y, double w, double h,
+            boolean top, boolean right, boolean bottom, boolean left) {
+        return new FocusChange.Part(x, y, w, h, top, right, bottom, left);
+    }
+
+    @Test
     void nothingChangedIsNotVisible() {
         FocusChange change = FocusChange.between(filled(50, 20, WHITE), filled(50, 20, WHITE), 50, 20);
         assertThat(change.visible()).isFalse();

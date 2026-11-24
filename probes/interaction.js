@@ -246,11 +246,13 @@
     const element = deepActive();
     const viewport = { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight };
     if (!element || element === document.body) {
-      return { visible: null, viewport };
+      return { visible: null, viewport, parts: [] };
     }
     let rect = element.getBoundingClientRect();
     const nudge = (start, end, size) => {
-      if (end - start + 2 * margin > size) return 0;
+      // Too big to fit: show its start edge (top, left) with the margin, so at least that edge's
+      // indicator is photographed; the far edge is cut off, and partsOf says so.
+      if (end - start + 2 * margin > size) return start - margin;
       if (start - margin < 0) return start - margin;
       if (end + margin > size) return end + margin - size;
       return 0;
@@ -261,7 +263,34 @@
       window.scrollBy(dx, dy);
       rect = element.getBoundingClientRect();
     }
-    return { visible: insideWindow(rect, viewport), viewport };
+    return { visible: insideWindow(rect, viewport), viewport, parts: partsOf(element, viewport) };
+  }
+
+  /**
+   * The boxes 2.4.13 measures an indicator against, inside the window. An element is one box,
+   * except a link or other inline element that wraps: then each line's piece is its own box (its
+   * outline goes round each piece), not the one rectangle round them all. Each says which of its
+   * edges the window cuts off: no indicator can be seen along those, so none is asked for.
+   */
+  function partsOf(element, viewport) {
+    const parts = [];
+    for (const rect of element.getClientRects()) {
+      if (rect.width <= 0 || rect.height <= 0) {
+        continue;
+      }
+      const inside = insideWindow(rect, viewport);
+      if (inside === null) {
+        continue;
+      }
+      parts.push({
+        ...inside,
+        cutTop: rect.top < 0,
+        cutRight: rect.right > viewport.width,
+        cutBottom: rect.bottom > viewport.height,
+        cutLeft: rect.left < 0,
+      });
+    }
+    return parts;
   }
 
   function start() {

@@ -9,7 +9,7 @@
     "requestedUrl" : "file:///probe/test-pages/pages/reveal.html",
     "finalUrl" : "file:///probe/test-pages/pages/reveal.html",
     "title" : "Reveal on scroll",
-    "scannedAt" : "2026-11-23T21:12:30.961444400Z"
+    "scannedAt" : "2026-11-24T20:09:20.083751700Z"
   },
   "conditions" : {
     "browser" : "Chromium 156.0.8078.4",

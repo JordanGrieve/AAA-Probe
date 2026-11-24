@@ -193,7 +193,7 @@ public class InteractionProbe {
     }
 
     /** Where the element is after {@code reveal}: its part inside the window, and the window. */
-    record Revealed(Rect visible, KeyboardWalk.Size viewport) {}
+    record Revealed(Rect visible, KeyboardWalk.Size viewport, List<FocusChange.Part> parts) {}
 
     /**
      * Photographs the element with focus, then without, and compares the two. First it scrolls
@@ -220,7 +220,7 @@ public class InteractionProbe {
         page.evaluate(BLUR);
         BufferedImage withoutFocus = photograph(page, x, y, right - x, bottom - y);
         page.evaluate(REFOCUS);
-        return FocusChange.between(withFocus, withoutFocus, visible.width(), visible.height());
+        return FocusChange.between(withFocus, withoutFocus, FocusChange.requiredArea(revealed.parts()));
     }
 
     /** Part of the window: the clip is in CSS pixels from the window's top-left. */

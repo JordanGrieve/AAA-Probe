@@ -9,7 +9,7 @@
     "requestedUrl" : "file:///probe/test-pages/probes/selftest/interaction.html",
     "finalUrl" : "file:///probe/test-pages/probes/selftest/interaction.html",
     "title" : "Interaction fixture",
-    "scannedAt" : "2026-11-23T21:12:37.577788300Z"
+    "scannedAt" : "2026-11-24T20:09:28.817505600Z"
   },
   "conditions" : {
     "browser" : "Chromium 156.0.8078.4",
@@ -30,8 +30,8 @@
     "failed" : 1,
     "needsHuman" : 0,
     "exempt" : 0,
-    "notTested" : 3,
-    "measuredWithoutFailure" : 15
+    "notTested" : 4,
+    "measuredWithoutFailure" : 19
   },
   "failed" : [ {
     "probe" : "contrast",
@@ -79,9 +79,14 @@
   "exempt" : [ ],
   "notTested" : [ {
     "probe" : "contrast",
-    "selector" : "html > body > div:nth-of-type(1) > p:nth-of-type(4) > label > span",
+    "selector" : "html > body > div:nth-of-type(1) > p:nth-of-type(5) > label > span",
     "text" : "where you live now",
     "reason" : "visually-hidden"
+  }, {
+    "probe" : "contrast",
+    "selector" : "html > body > div:nth-of-type(1) > details > label",
+    "text" : "Nickname",
+    "reason" : "hidden"
   }, {
     "probe" : "contrast",
     "selector" : "html > body > div:nth-of-type(1) > a:nth-of-type(2)",
@@ -213,6 +218,32 @@
         }
       }, {
         "index" : 9,
+        "selector" : "html > body > div:nth-of-type(1) > button:nth-of-type(5)",
+        "html" : "<button class=\"strong\" style=\"top: 705px; left: 700px; width: 500px\" data-case=\"a wide button half past the window's bottom edge, which Tab scrolls only just into view, is photographed whole, outline and all\" data-expect-none=\"focus-appearance focus-visible\">Wide button below the fold</button>",
+        "name" : "Wide button below the fold",
+        "role" : "button",
+        "frame" : false,
+        "box" : {
+          "x" : 700.0,
+          "y" : 705.0,
+          "width" : 500.0,
+          "height" : 30.0
+        }
+      }, {
+        "index" : 10,
+        "selector" : "html > body > div:nth-of-type(1) > p:nth-of-type(1) > a",
+        "html" : "<a class=\"strong\" href=\"#w\" data-case=\"a link that wraps onto two lines is measured piece by piece, not as the rectangle round both\" data-expect-none=\"focus-appearance focus-visible focus-not-obscured focus-partly-obscured\">ab cd</a>",
+        "name" : "ab cd",
+        "role" : "link",
+        "frame" : false,
+        "box" : {
+          "x" : 16.0,
+          "y" : 942.0,
+          "width" : 193.53125,
+          "height" : 43.0
+        }
+      }, {
+        "index" : 11,
         "selector" : "html > body > div:nth-of-type(1) > a:nth-of-type(4)",
         "html" : "<a class=\"strong\" href=\"#a\" style=\"top: 3000px\" data-case=\"a link far down the page, from which focus jumps back up\" data-expect-none=\"focus-order-jump\">Far down</a>",
         "name" : "Far down",
@@ -225,7 +256,7 @@
           "height" : 24.0
         }
       }, {
-        "index" : 10,
+        "index" : 12,
         "selector" : "html > body > div:nth-of-type(1) > a:nth-of-type(5)",
         "html" : "<a class=\"strong\" href=\"#b\" style=\"top: 400px\" data-case=\"focus jumping back up more than a window's height needs a human (2.4.3, A)\" data-expect-rule=\"focus-order-jump\" data-expect-state=\"needs-human\">Back up</a>",
         "name" : "Back up",
@@ -238,7 +269,7 @@
           "height" : 24.0
         }
       }, {
-        "index" : 11,
+        "index" : 13,
         "selector" : "html > body > div:nth-of-type(1) > a:nth-of-type(6)",
         "html" : "<a href=\"#c\" style=\"top: 520px; cursor: pointer\" class=\"strong\" data-case=\"a link with a pointer cursor is reached by Tab, so it is not pointer-only\" data-expect-none=\"pointer-only\">Ordinary link</a>",
         "name" : "Ordinary link",
@@ -251,7 +282,7 @@
           "height" : 24.0
         }
       }, {
-        "index" : 12,
+        "index" : 14,
         "selector" : "#email",
         "html" : "<input id=\"email\" class=\"strong\" aria-label=\"Your address\" data-case=\"a field whose name leaves out its visible label fails field-label-in-name (2.5.3, A)\" data-expect-rule=\"field-label-in-name\" data-expect-state=\"failed\" style=\"\">",
         "name" : "Your address",
@@ -264,7 +295,7 @@
           "height" : 21.0
         }
       }, {
-        "index" : 13,
+        "index" : 15,
         "selector" : "#surname",
         "html" : "<input id=\"surname\" class=\"strong\" aria-label=\"Surname\" data-case=\"a name may leave out required and an asterisk\" data-expect-none=\"field-label-in-name\" style=\"\">",
         "name" : "Surname",
@@ -277,7 +308,7 @@
           "height" : 21.0
         }
       }, {
-        "index" : 14,
+        "index" : 16,
         "selector" : "#story",
         "html" : "<textarea id=\"story\" class=\"strong\" aria-label=\"Problem\" data-case=\"a long label left out of the name needs a human (2.5.3, A)\" data-expect-rule=\"field-label-in-name\" data-expect-state=\"needs-human\" style=\"\"></textarea>",
         "name" : "Problem",
@@ -290,7 +321,7 @@
           "height" : 36.0
         }
       }, {
-        "index" : 15,
+        "index" : 17,
         "selector" : "#city",
         "html" : "<input id=\"city\" class=\"strong\" data-case=\"a label's visually hidden words are not part of what people see\" data-expect-none=\"field-label-in-name\" style=\"\">",
         "name" : "City where you live now",
@@ -303,7 +334,20 @@
           "height" : 21.0
         }
       }, {
-        "index" : 16,
+        "index" : 18,
+        "selector" : "html > body > div:nth-of-type(1) > details > summary",
+        "html" : "<summary class=\"strong\">More options</summary>",
+        "name" : "More options",
+        "role" : "",
+        "frame" : false,
+        "box" : {
+          "x" : 16.0,
+          "y" : 880.0,
+          "width" : 109.4375,
+          "height" : 24.0
+        }
+      }, {
+        "index" : 19,
         "selector" : "html > body > div:nth-of-type(2) > a",
         "html" : "<a class=\"strong\" href=\"#d\" style=\"position: absolute; top: 40px; left: 16px;\" data-case=\"a link in the fixed bar is drawn on top, so nothing covers it\" data-expect-none=\"focus-not-obscured focus-partly-obscured\">In the bar</a>",
         "name" : "In the bar",

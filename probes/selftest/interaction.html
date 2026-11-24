@@ -63,6 +63,13 @@
             data-case="a wide button half past the window's bottom edge, which Tab scrolls only just into view, is photographed whole, outline and all"
             data-expect-none="focus-appearance focus-visible">Wide button below the fold</button>
 
+    <!-- 19 x's and a space fill 20 of the 23 monospace columns, so "ab" ends line one and "cd"
+         starts line two: two small pieces far apart, whose enclosing rectangle is the whole
+         paragraph's width. -->
+    <p style="top: 940px; width: 23ch; margin: 0; font: 16px/1.5 monospace">xxxxxxxxxxxxxxxxxxx <a class="strong" href="#w"
+       data-case="a link that wraps onto two lines is measured piece by piece, not as the rectangle round both"
+       data-expect-none="focus-appearance focus-visible focus-not-obscured focus-partly-obscured">ab cd</a></p>
+
     <a class="strong" href="#a" style="top: 3000px"
        data-case="a link far down the page, from which focus jumps back up"
        data-expect-none="focus-order-jump">Far down</a>

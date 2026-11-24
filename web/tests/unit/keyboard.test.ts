@@ -41,10 +41,10 @@ describe("stopLabel", () => {
 
 describe("walkSentence", () => {
   it("says how the walk ended, in counts", () => {
-    expect(walkSentence(interaction)).toBe("Probe pressed Tab from the top of the page and reached 16 stops, then the end of the page.");
-    expect(walkSentence(ended("stop-limit"))).toContain("stopped after 16 stops, the most it checks on one page");
+    expect(walkSentence(interaction)).toBe("Probe pressed Tab from the top of the page and reached 19 stops, then the end of the page.");
+    expect(walkSentence(ended("stop-limit"))).toContain("stopped after 19 stops, the most it checks on one page");
     expect(walkSentence(ended("time-limit"))).toContain("ran out of time");
-    expect(walkSentence(ended("trapped"))).toContain("got stuck after 16 stops");
+    expect(walkSentence(ended("trapped"))).toContain("got stuck after 19 stops");
     expect(walkSentence(ended("no-stops"))).toContain("reached nothing");
     expect(walkSentence(null)).toContain("from before Probe walked pages with the keyboard");
   });

@@ -9,7 +9,7 @@
     "requestedUrl" : "file:///probe/test-pages/probes/selftest/axe.html",
     "finalUrl" : "file:///probe/test-pages/probes/selftest/axe.html",
     "title" : "axe fixture",
-    "scannedAt" : "2026-11-23T21:12:32.842866500Z"
+    "scannedAt" : "2026-11-24T20:09:22.556130500Z"
   },
   "conditions" : {
     "browser" : "Chromium 156.0.8078.4",

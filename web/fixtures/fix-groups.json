@@ -9,7 +9,7 @@
     "requestedUrl" : "file:///probe/test-pages/pages/fix-groups.html",
     "finalUrl" : "file:///probe/test-pages/pages/fix-groups.html",
     "title" : "Fix groups fixture",
-    "scannedAt" : "2026-11-23T21:12:34.915136800Z"
+    "scannedAt" : "2026-11-24T20:09:25.426615800Z"
   },
   "conditions" : {
     "browser" : "Chromium 156.0.8078.4",

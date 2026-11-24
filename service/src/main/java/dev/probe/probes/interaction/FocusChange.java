@@ -2,6 +2,7 @@ package dev.probe.probes.interaction;
 
 import dev.probe.colour.Contrast;
 import java.awt.image.BufferedImage;
+import java.util.List;
 
 /**
  * What changes on screen when an element takes focus: the same area photographed with focus
@@ -15,8 +16,8 @@ import java.awt.image.BufferedImage;
  *
  * @param changedPixels pixels whose colour changed at all (beyond {@link #CHANNEL_TOLERANCE})
  * @param contrastingPixels pixels whose focused and unfocused colours differ by at least 3:1
- * @param requiredPixels the area of a 2px perimeter of the element's part inside the window:
- *     what 2.4.13 asks {@code contrastingPixels} to reach
+ * @param requiredPixels the area of a 2px perimeter of the element's parts inside the window
+ *     ({@link #requiredArea}): what 2.4.13 asks {@code contrastingPixels} to reach
  */
 public record FocusChange(int changedPixels, int contrastingPixels, int requiredPixels) {
 
@@ -37,12 +38,46 @@ public record FocusChange(int changedPixels, int contrastingPixels, int required
     }
 
     /**
+     * One box of the element inside the window, in CSS pixels: the element itself, or one line's
+     * piece of an inline element that wraps. {@code cut*} says the window cuts off that edge.
+     */
+    public record Part(double x, double y, double width, double height,
+            boolean cutTop, boolean cutRight, boolean cutBottom, boolean cutLeft) {}
+
+    /**
+     * The area 2.4.13 measures an indicator against: a 2px band just inside each part, along the
+     * edges the window doesn't cut off. A wrapped link's outline goes round each line's piece, so
+     * the band is each piece's, not one round the rectangle enclosing them all; and no indicator
+     * can be photographed along an edge outside the window.
+     */
+    public static int requiredArea(List<Part> parts) {
+        double area = 0;
+        for (Part part : parts) {
+            double w = Math.max(0, part.width());
+            double h = Math.max(0, part.height());
+            double innerW = Math.max(0, w - (part.cutLeft() ? 0 : 2) - (part.cutRight() ? 0 : 2));
+            double innerH = Math.max(0, h - (part.cutTop() ? 0 : 2) - (part.cutBottom() ? 0 : 2));
+            area += w * h - innerW * innerH;
+        }
+        return (int) Math.ceil(area);
+    }
+
+    /**
      * Compares two photographs of the same area.
      *
      * @param width the element's width inside the window, in CSS pixels
      * @param height the element's height inside the window, in CSS pixels
      */
     public static FocusChange between(BufferedImage focused, BufferedImage unfocused, double width, double height) {
+        return between(focused, unfocused, perimeterArea(width, height));
+    }
+
+    /**
+     * Compares two photographs of the same area.
+     *
+     * @param required the area the indicator must reach ({@link #requiredArea})
+     */
+    public static FocusChange between(BufferedImage focused, BufferedImage unfocused, int required) {
         if (focused.getWidth() != unfocused.getWidth() || focused.getHeight() != unfocused.getHeight()) {
             throw new IllegalArgumentException("The two photographs differ in size: " + focused.getWidth() + "x"
                     + focused.getHeight() + " and " + unfocused.getWidth() + "x" + unfocused.getHeight());
@@ -62,7 +97,7 @@ public record FocusChange(int changedPixels, int contrastingPixels, int required
                 }
             }
         }
-        return new FocusChange(changed, contrasting, perimeterArea(width, height));
+        return new FocusChange(changed, contrasting, required);
     }
 
     /**
