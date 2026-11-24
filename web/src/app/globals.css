@@ -2318,6 +2318,23 @@ a.report-tab[aria-current="page"] {
   border-bottom-color: var(--color-accent);
 }
 
+/* The current tab's label is heavier, so wider. Each label reserves its heavy width up front with
+   a hidden, zero-height copy in the same grid column, so choosing a tab moves no other tab (no
+   layout shift). Generated content that is visibility: hidden isn't read out. */
+.report-tab-label {
+  display: inline-grid;
+}
+
+.report-tab-label::after {
+  content: attr(data-text);
+  font-weight: var(--weight-heavy);
+  visibility: hidden;
+  height: 0;
+  overflow: hidden;
+  user-select: none;
+  pointer-events: none;
+}
+
 @media (min-width: 48rem) {
   .report-tabs-list {
     display: flex;
