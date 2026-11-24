@@ -41,39 +41,51 @@ class AuditController {
     private final AuditJobs jobs;
     private final WorkerLauncher launcher;
     private final RateLimiter rateLimiter;
+    private final BotCheck botCheck;
     private final ClientAddress clientAddress;
     private final JsonMapper json;
     private final int maxQueued;
 
     AuditController(UrlGuard guard, AuditJobs jobs, WorkerLauncher launcher, RateLimiter rateLimiter,
-            ClientAddress clientAddress, JsonMapper json, @Value("${probe.api.max-queued}") int maxQueued) {
+            BotCheck botCheck, ClientAddress clientAddress, JsonMapper json,
+            @Value("${probe.api.max-queued}") int maxQueued) {
         this.guard = guard;
         this.jobs = jobs;
         this.launcher = launcher;
         this.rateLimiter = rateLimiter;
+        this.botCheck = botCheck;
         this.clientAddress = clientAddress;
         this.json = json;
         this.maxQueued = maxQueued;
     }
 
-    /** The POST body. A record is a small immutable class; Jackson fills it from {"url": "..."}. */
-    record SubmitRequest(String url) {}
+    /**
+     * The POST body. A record is a small immutable class; Jackson fills it from
+     * {"url": "...", "turnstileToken": "..."}. The token is the bot check's (BotCheck), and only
+     * needed while that is on.
+     */
+    record SubmitRequest(String url, String turnstileToken) {}
 
     /**
-     * Queues an audit (202), or answers with the audit of the same URL from the last ten
-     * minutes (200), so a refresh or a second click never starts another browser.
-     * {@code required = false} lets a missing body reach the check below and get the
-     * contract's invalid-url answer instead of Spring's own error.
+     * Queues an audit (202), or answers with the audit of the same URL from the last hour
+     * (200), so a refresh, a second click or the same page asked for again never starts
+     * another browser. {@code required = false} lets a missing body reach the check below and
+     * get the contract's invalid-url answer instead of Spring's own error.
      *
      * <p>The steps are ordered by cost, cheapest first, and each is paid for before the next:
      * <ol>
      *   <li>the URL's shape (no DNS, no database): a malformed URL is refused for free;</li>
      *   <li>the cache (one indexed read): a cached audit is answered without counting it
-     *       against the rate limit, since it starts nothing;</li>
-     *   <li>the rate limit: from here on every submission counts, refused or not, because the
-     *       next step makes a DNS lookup on the client's behalf;</li>
+     *       against any limit or asking for the bot check, since it starts nothing;</li>
+     *   <li>the client's limits, per hour and per day: from here on every submission counts,
+     *       refused or not, because the next steps call Cloudflare and make a DNS lookup on the
+     *       client's behalf;</li>
+     *   <li>the bot check (a call to Cloudflare), when it is on;</li>
      *   <li>the queue length: when the queue is full everyone is told to come back later;</li>
-     *   <li>the full check, with DNS, then the insert.</li>
+     *   <li>the full check, with DNS;</li>
+     *   <li>the site's daily limit, then everyone's: counted only for an address that will
+     *       really be scanned, so refused addresses never use up a site's or the day's scans;</li>
+     *   <li>the insert.</li>
      * </ol>
      */
     @PostMapping(path = "/v1/audits", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -84,17 +96,24 @@ class AuditController {
         if (cached.isPresent()) {
             return ResponseEntity.ok(cached.get());
         }
-        Optional<Duration> retryAfter = rateLimiter.take(clientAddress.of(request));
-        if (retryAfter.isPresent()) {
-            throw new ApiErrors.RateLimited(retryAfter.get(), "Too many scans from your address.");
-        }
+        refuseIf(rateLimiter.forClient(clientAddress.of(request)), "Too many scans from your address.");
+        botCheck.check(body == null ? null : body.turnstileToken());
         if (jobs.queued() >= maxQueued) {
-            throw new ApiErrors.RateLimited(BUSY_RETRY, "Probe is busy with other scans.");
+            throw new ApiErrors.RateLimited(new RateLimiter.Refusal(RateLimiter.Limit.BUSY, BUSY_RETRY),
+                    "Probe is busy with other scans.");
         }
         URI url = guard.check(raw);
+        refuseIf(rateLimiter.forSite(url), "Probe has scanned this site as many times as it allows in a day.");
+        refuseIf(rateLimiter.forEveryone(), "Probe has run as many scans as it can today.");
         UUID id = jobs.insert(url.toString());
         launcher.launch();
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(new AuditJobs.Submitted(id, "queued"));
+    }
+
+    private static void refuseIf(Optional<RateLimiter.Refusal> refusal, String why) {
+        if (refusal.isPresent()) {
+            throw new ApiErrors.RateLimited(refusal.get(), why);
+        }
     }
 
     /**

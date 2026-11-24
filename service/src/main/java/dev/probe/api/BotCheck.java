@@ -1,0 +1,106 @@
+package dev.probe.api;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Checks that a person, not a script, started a scan, with Cloudflare Turnstile. The viewer's
+ * scan form runs Turnstile's widget, which hands the browser a token; the API sends the token
+ * and its secret key to Cloudflare's siteverify endpoint, which says whether the token is real,
+ * unused and less than five minutes old. Each token works once.
+ *
+ * <p>On when {@code probe.api.turnstile.secret} is set (PROBE_TURNSTILE_SECRET, from Secret
+ * Manager in production), off when it's empty. The site key in the viewer is public by design;
+ * this secret key never leaves the API.
+ *
+ * <p>Fails closed: if Cloudflare can't be reached or answers anything but success, the scan is
+ * refused, since a check that lets everything through when it breaks isn't a check.
+ */
+@Component
+@Profile("api")
+class BotCheck {
+
+    /** Turnstile's tokens are at most 2048 characters; anything longer isn't one. */
+    static final int MAX_TOKEN_LENGTH = 2048;
+
+    private static final Duration TIMEOUT = Duration.ofSeconds(5);
+    private static final Logger log = LoggerFactory.getLogger(BotCheck.class);
+
+    static final String FAILED = "Probe couldn't confirm that a person started this scan. Reload the page and try again.";
+    static final String UNAVAILABLE = "Probe couldn't check that a person started this scan just now. Try again in a minute.";
+
+    private final String secret;
+    private final URI verifyUrl;
+    private final JsonMapper json;
+    private final HttpClient http = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
+
+    BotCheck(@Value("${probe.api.turnstile.secret}") String secret,
+            @Value("${probe.api.turnstile.verify-url}") URI verifyUrl, JsonMapper json) {
+        this.secret = secret == null ? "" : secret.strip();
+        this.verifyUrl = verifyUrl;
+        this.json = json;
+    }
+
+    boolean on() {
+        return !secret.isEmpty();
+    }
+
+    /** Does nothing when the check is off or the token is good; otherwise throws {@link ApiErrors.BotCheckFailed}. */
+    void check(String token) {
+        if (!on()) {
+            return;
+        }
+        if (token == null || token.isBlank() || token.length() > MAX_TOKEN_LENGTH) {
+            throw new ApiErrors.BotCheckFailed(FAILED);
+        }
+        String form = "secret=" + URLEncoder.encode(secret, StandardCharsets.UTF_8)
+                + "&response=" + URLEncoder.encode(token, StandardCharsets.UTF_8);
+        HttpRequest request = HttpRequest.newBuilder(verifyUrl)
+                .timeout(TIMEOUT)
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString(form))
+                .build();
+        JsonNode answer;
+        try {
+            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) {
+                log.warn("Turnstile's siteverify answered HTTP {}", response.statusCode());
+                throw new ApiErrors.BotCheckFailed(UNAVAILABLE);
+            }
+            answer = json.readTree(response.body());
+        } catch (IOException | RuntimeException e) {
+            if (e instanceof ApiErrors.BotCheckFailed failed) {
+                throw failed;
+            }
+            log.warn("Couldn't reach Turnstile's siteverify: {}", e.toString());
+            throw new ApiErrors.BotCheckFailed(UNAVAILABLE);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ApiErrors.BotCheckFailed(UNAVAILABLE);
+        }
+        if (!answer.path("success").asBoolean(false)) {
+            // The error codes say why (a reused token, an expired one, a bad secret); never the
+            // token. A bad secret refuses every scan, so that one is a warning.
+            String codes = answer.path("error-codes").toString();
+            if (codes.contains("secret")) {
+                log.warn("Turnstile refused Probe's secret key: {}", codes);
+            } else {
+                log.info("Turnstile refused a token: {}", codes);
+            }
+            throw new ApiErrors.BotCheckFailed(FAILED);
+        }
+    }
+}

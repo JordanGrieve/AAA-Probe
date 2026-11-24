@@ -1,6 +1,7 @@
 // Formatting and plain-language wording, kept apart from the components so it can be tested.
 // HANDOFF §10: no verdict words (tests/wording.ts lists them). tests/unit/wording.test.ts scans
 // this folder for them.
+import type { RateLimit } from "./scan-api";
 import type { ContrastFinding, HumanReview, NotTested } from "./report";
 
 /**
@@ -397,20 +398,47 @@ export const SCAN_FAILURES: Record<"blocked-address" | "load-failed" | "timeout"
   internal: "Something went wrong inside the scanner, not on your page. Try again in a few minutes.",
 };
 
-/** The scan box's answer to a 429, from its Retry-After. */
-export function rateLimitedText(seconds: number | null): string {
-  let wait = "in a few minutes";
+/** Why a 429 refused a scan, one sentence per limit (lib/scan-api.ts RATE_LIMITS). */
+const RATE_LIMITED: Record<RateLimit, string> = {
+  address: "Too many scans have been started from your address.",
+  site: "This site has been scanned as many times as Probe allows in a day.",
+  daily: "Probe has run as many scans as it can today.",
+  busy: "Probe is busy with other scans.",
+};
+
+/** The scan box's answer to a 429: which limit, and how long to wait from its Retry-After. */
+export function rateLimitedText(seconds: number | null, limit: RateLimit = "address"): string {
+  // With no Retry-After, a daily limit lasts until tomorrow; the others a few minutes.
+  let wait = limit === "site" || limit === "daily" ? "tomorrow" : "in a few minutes";
   if (seconds !== null) {
-    wait = seconds <= 90 ? `in ${plural(Math.max(1, seconds), "second", "seconds")}` : `in ${plural(Math.ceil(seconds / 60), "minute", "minutes")}`;
+    if (seconds <= 90) wait = `in ${plural(Math.max(1, seconds), "second", "seconds")}`;
+    else if (seconds <= 90 * 60) wait = `in ${plural(Math.ceil(seconds / 60), "minute", "minutes")}`;
+    else wait = `in ${plural(Math.ceil(seconds / 3600), "hour", "hours")}`;
   }
-  return `Too many scans have been started from your address. Try again ${wait}.`;
+  return `${RATE_LIMITED[limit]} Try again ${wait}.`;
 }
+
+/** The scan box's answer when the bot check (lib/turnstile.ts) refused a scan with no message. */
+export const BOT_CHECK_FAILED = "Probe couldn't confirm that a person started this scan. Reload the page and try again.";
 
 /** The scan box's answer to a 400 that came without a message of its own. */
 export function refusedText(code: "invalid-url" | "blocked-address"): string {
   return code === "blocked-address"
     ? "That address leads to a private network or to the scanner's own computer, which the scanner never visits."
     : "That isn't an address Probe can scan. Enter the address of a web page, starting with https://.";
+}
+
+/**
+ * The footer's privacy line (components/SiteFooter.tsx): what the site sends where. With the bot
+ * check on (lib/turnstile.ts), the scan buttons load Cloudflare's script, so "no third-party
+ * requests" would no longer be true there.
+ */
+export function privacyText(scanOn: boolean, botCheckOn: boolean): string {
+  const stays = "nothing you open is uploaded: reports stay in your browser.";
+  if (!scanOn) return `No analytics or third-party requests, and ${stays}`;
+  const scan = "A hosted scan sends Probe's scanner only the address you type.";
+  if (!botCheckOn) return `No analytics or third-party requests, and ${stays} ${scan}`;
+  return `No analytics, and ${stays} ${scan} Where you can start a scan, Cloudflare Turnstile checks that a person is scanning.`;
 }
 
 export const SCAN_UNREACHABLE = "Probe's scanner can't be reached right now.";

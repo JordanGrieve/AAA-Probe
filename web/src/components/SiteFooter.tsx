@@ -3,6 +3,8 @@
 // visitor would get GitHub's 404.
 import Link from "next/link";
 import { EXAMPLE_PATH, VIEWER_PATH } from "@/lib/links";
+import { TURNSTILE_SITE_KEY } from "@/lib/turnstile";
+import { privacyText } from "@/lib/words";
 import { BrandMark } from "./BrandMark";
 
 interface FooterLink {
@@ -63,10 +65,7 @@ export function SiteFooter({ scanOn }: { scanOn: boolean }) {
           {/* Straight apostrophe: the wording check allows exactly the report's own notice. The
               "i" is drawn by CSS, so it isn't read out. */}
           <p className="footer-notice">{"An automated scan can't show a page is accessible. It shows what was measured."}</p>
-          <p className="footer-privacy">
-            No analytics or third-party requests, and nothing you open is uploaded: reports stay in your browser.
-            {scanOn && " A hosted scan sends Probe's scanner only the address you type."}
-          </p>
+          <p className="footer-privacy">{privacyText(scanOn, TURNSTILE_SITE_KEY !== null)}</p>
         </div>
       </div>
     </footer>

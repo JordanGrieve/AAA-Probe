@@ -38,6 +38,8 @@ WORKER_ACCOUNT="probe-worker@$PROJECT_ID.iam.gserviceaccount.com"
 
 # The Secret Manager secret that holds Neon's connection string.
 DB_SECRET="probe-db-url"
+# The Secret Manager secret that holds Cloudflare Turnstile's secret key (13-bot-check.sh).
+BOT_CHECK_SECRET="probe-turnstile-secret"
 
 # Web pages allowed to call the API from a browser (CORS): the viewer's address on Vercel,
 # comma-separated if more than one. 09-api-service.sh needs it, for example:

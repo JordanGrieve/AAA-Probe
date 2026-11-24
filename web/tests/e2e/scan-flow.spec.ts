@@ -207,6 +207,37 @@ test.describe("scan flow", () => {
     await expect(heroBox(page).getByRole("button", { name: "Scan" })).toBeFocused();
   });
 
+  test("says which limit refused a scan: the site's, or everyone's for the day", async ({ page }) => {
+    await scan(page, "https://site-limited.test/");
+    await expect(page.locator("#scan-problem")).toHaveText(
+      "This site has been scanned as many times as Probe allows in a day. Try again in 2 hours.",
+    );
+    await heroBox(page).getByLabel("Address of the page to scan").fill("https://daily-limited.test/");
+    await heroBox(page).getByRole("button", { name: "Scan" }).click();
+    await expect(page.locator("#scan-problem")).toHaveText("Probe has run as many scans as it can today. Try again in 10 hours.");
+  });
+
+  test("sends a fresh bot check token with every scan, and says so when the check refused one", async ({ page }) => {
+    const sent: unknown[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "POST" && request.url() === `${API}/v1/audits`) sent.push(request.postDataJSON());
+    });
+    await scan(page, "https://bot-check.test/");
+    await expect(page.locator("#scan-problem")).toHaveText(
+      "Probe couldn't confirm that a person started this scan. Reload the page and try again.",
+    );
+    await expect(heroBox(page).getByRole("button", { name: "Scan" })).toBeFocused();
+
+    // The refused token was spent; the next scan carries a new one, which the mock accepts.
+    await heroBox(page).getByLabel("Address of the page to scan").fill("https://example.com/bot-check-then-fine");
+    await heroBox(page).getByRole("button", { name: "Scan" }).click();
+    await expect(page).toHaveURL(new RegExp(`/scan/\\?id=${UUID}$`));
+    const tokens = sent.map((body) => (body as { turnstileToken?: string }).turnstileToken);
+    expect(tokens).toHaveLength(2);
+    expect(tokens.every((token) => typeof token === "string" && /^mock-token-\d+$/.test(token))).toBe(true);
+    expect(new Set(tokens).size).toBe(2);
+  });
+
   test("says so when the scanner is down, and points to the Action and the viewer", async ({ page }) => {
     await page.route(`${API}/**`, (route) => route.abort("connectionrefused"));
     await scan(page, "https://example.com/down");

@@ -56,10 +56,12 @@ on your own machine. Use the CLI for that.
 
 ## How it works
 
-- `api` (`dev.probe.api`): checks the URL's shape, answers from the 10-minute cache
-  (`probe.api.cache-window`), counts the submission against the client's rate limit, refuses it
-  if the queue is full, checks the URL fully with `guard.UrlGuard` (DNS) and inserts a queued
-  row, then calls a `jobs.WorkerLauncher`. It never imports Playwright or the engine.
+- `api` (`dev.probe.api`): refuses a body over 8 KB (`RequestShield`), checks the URL's shape,
+  answers from the hour's cache (`probe.api.cache-window`), counts the submission against the
+  client's limits, asks Cloudflare about the bot check's token (`BotCheck`, when on), refuses
+  it if the queue is full, checks the URL fully with `guard.UrlGuard` (DNS), counts it against
+  the site's and everyone's daily limits, and inserts a queued row, then calls a
+  `jobs.WorkerLauncher`. It never imports Playwright or the engine.
 - `jobs.AuditJobs`: all the SQL on `audits`. The queue claims with `SELECT … FOR UPDATE SKIP
   LOCKED`, so workers never share an audit, and leases it for `probe.worker.lease` (5 minutes).
   A worker that dies loses its audit when the lease runs out; another worker retries it. After
@@ -110,11 +112,30 @@ The tests run on 127.0.0.1, which the real guard refuses. Their seam is `PageSer
 subclass in the test sources that lets exactly the test page server through. It is not in the
 jar and nothing reads a setting to choose it; the production guard has no allow-list.
 
-**Rate limit** (`api.RateLimiter`, `jobs.RateLimits`, `RateLimitTest`). Per client, 10 counted
-submissions per 10-minute window (`probe.api.rate-limit.max`, `.window`), in Postgres so it holds
-across API instances, then 429 with `Retry-After`. A cached answer is not counted; nor is a URL
-refused before any DNS lookup (a typo). Fixed windows: a client can fit up to twice the limit
-across a window boundary.
+**Limits** (`api.RateLimiter`, `jobs.RateLimits`, `RateLimitTest`, `DailyLimitsTest`). In
+Postgres so they hold across API instances; over one, 429 with `Retry-After` and which limit
+(`"limit"`). A day is midnight to midnight UTC.
+
+| Limit | Default | Property |
+|---|---|---|
+| per client (address) | 3 an hour, 10 a day | `probe.api.rate-limit.max`, `.window`, `.daily-max` |
+| per site (host without `www.`) | 5 a day | `probe.api.site-limit.daily-max` |
+| everyone together | 75 a day | `probe.api.daily-limit` |
+
+A cached answer is not counted; nor is a URL refused before any DNS lookup (a typo). The site's
+and everyone's counts are taken only for a URL that will really be scanned. Fixed windows: a
+client can fit up to twice a limit across a window boundary. The tests raise the limits
+(`src/test/resources/config/application.properties`), as every test scans one local site.
+
+**Bot check** (`api.BotCheck`, `BotCheckTest`). With `probe.api.turnstile.secret` set
+(`PROBE_TURNSTILE_SECRET`), a scan needs a Cloudflare Turnstile token, which the API sends with
+the secret to Cloudflare's siteverify (`probe.api.turnstile.verify-url`). No token, a refused
+one, or Cloudflare not answering in 5 seconds: 403 `bot-check-failed`. Empty (the default): off.
+A cached answer needs no token. The test runs a stand-in for siteverify on a local port.
+
+**Request shield** (`api.RequestShield`). A POST body over `probe.api.max-body` (8 KB) is
+refused with 413 before it is read, and one of unknown length (chunked) with 411. Every answer
+carries `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`.
 
 **Who the client is** (`api.ClientAddress`). `probe.api.trusted-proxy-hops` says how many
 entries at the end of `X-Forwarded-For` our own proxies added; the client is the leftmost of

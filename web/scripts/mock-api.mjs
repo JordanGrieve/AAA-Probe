@@ -16,10 +16,20 @@
 //                             runs, then fails with that failure code
 //   invalid-url.test          400 invalid-url (so does an address that isn't http or https)
 //   blocked-address.test      400 blocked-address (so do localhost and private IPv4 addresses)
-//   rate-limited.test         429 rate-limited, Retry-After: 30
+//   rate-limited.test         429 rate-limited (limit "address"), Retry-After: 30
+//   site-limited.test         429 rate-limited (limit "site"), Retry-After: 7200
+//   daily-limited.test        429 rate-limited (limit "daily"), Retry-After: 36000
+//   bot-check.test            403 bot-check-failed, as if Cloudflare refused the token
 // Each GET of an audit moves it one step on, so a test sees every stage however fast it polls.
-// Submitting the same address again within 10 minutes answers 200 with the earlier audit
+// Submitting the same address again within an hour answers 200 with the earlier audit
 // unless it failed, as the real service does. The service being down is the mock not running.
+//
+// The bot check (service: api/BotCheck.java): the mock also serves a stand-in for Cloudflare
+// Turnstile's script at /turnstile/v0/api.js, which the scan build loads instead of Cloudflare's
+// (scripts/build-scan.mjs). Its widget shows nothing and hands out tokens "mock-token-<n>". A
+// scan that starts something needs one the mock issued and hasn't seen before (each works once,
+// as Cloudflare's do); without, 403 bot-check-failed. PROBE_MOCK_BOT_CHECK=off turns this off,
+// for a build without NEXT_PUBLIC_TURNSTILE_SITE_KEY.
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -79,7 +89,33 @@ function stepsFor(host) {
 }
 
 const audits = new Map();
-const CACHE_WINDOW_MS = 10 * 60 * 1000;
+const CACHE_WINDOW_MS = 60 * 60 * 1000;
+const BOT_CHECK = process.env.PROBE_MOCK_BOT_CHECK !== "off";
+const BOT_CHECK_FAILED = "Probe couldn't confirm that a person started this scan. Reload the page and try again.";
+const spentTokens = new Set();
+
+// The stand-in for Turnstile's script: the same three calls Probe uses (lib/turnstile.ts). Like
+// Cloudflare's, its widget hands out a token soon after it renders and a new one after reset.
+const FAKE_TURNSTILE = `(() => {
+  let issued = 0;
+  const widgets = new Map();
+  const issue = (id) => setTimeout(() => {
+    const options = widgets.get(id);
+    // Unique across pages, not only within one: tests run in parallel against one mock.
+    if (options) options.callback("mock-token-" + Date.now() + String(++issued) + String(Math.random()).slice(2, 10));
+  }, 20);
+  window.turnstile = {
+    render(container, options) {
+      const id = "w" + (widgets.size + 1) + "-" + Math.random().toString(36).slice(2);
+      widgets.set(id, options);
+      issue(id);
+      return id;
+    },
+    reset(id) { issue(id); },
+    remove(id) { widgets.delete(id); },
+  };
+})();
+`;
 
 function addAudit(id, url, steps, step = 0) {
   const audit = { id, url, steps, step, createdAt: new Date().toISOString(), finishedAt: null };
@@ -176,17 +212,28 @@ async function submit(request, response) {
   }
   const checked = checkUrl(body?.url);
   if (checked.refused !== undefined) return error(response, 400, ...checked.refused);
-  if (checked.host === "rate-limited.test") {
-    return error(response, 429, "rate-limited", "Too many scans from your address. Try again in 30 seconds.", {
-      "Retry-After": "30",
-    });
-  }
   // The cache: the same address within the window gets the earlier audit, unless it failed.
+  // It comes before the limits and the bot check, as in the service: it starts nothing.
   for (const audit of audits.values()) {
     const fresh = Date.now() - Date.parse(audit.createdAt) < CACHE_WINDOW_MS;
     if (audit.url === checked.url && fresh && current(audit).status !== "failed") {
       return send(response, 200, { id: audit.id, status: current(audit).status });
     }
+  }
+  const limited = {
+    "rate-limited.test": ["address", 30, "Too many scans from your address. Try again in 30 seconds."],
+    "site-limited.test": ["site", 7200, "Probe has scanned this site as many times as it allows in a day. Try again in 2 hours."],
+    "daily-limited.test": ["daily", 36000, "Probe has run as many scans as it can today. Try again in 10 hours."],
+  }[checked.host];
+  if (limited !== undefined) {
+    const [limit, seconds, message] = limited;
+    return send(response, 429, { error: "rate-limited", message, limit }, { "Retry-After": String(seconds) });
+  }
+  if (BOT_CHECK) {
+    const token = body?.turnstileToken;
+    const good = typeof token === "string" && /^mock-token-\d+$/.test(token) && !spentTokens.has(token);
+    if (typeof token === "string") spentTokens.add(token);
+    if (!good || checked.host === "bot-check.test") return error(response, 403, "bot-check-failed", BOT_CHECK_FAILED);
   }
   const audit = addAudit(randomUUID(), checked.url, stepsFor(checked.host));
   send(response, 202, { id: audit.id, status: "queued" });
@@ -220,6 +267,10 @@ createServer(async (request, response) => {
   if (!cors(request, response)) return;
   const path = (request.url ?? "/").split("?")[0];
   const parts = path.split("/").filter((p) => p !== "");
+  if (path === "/turnstile/v0/api.js" && request.method === "GET") {
+    response.writeHead(200, { "Content-Type": "text/javascript", "Cache-Control": "no-store" });
+    return response.end(FAKE_TURNSTILE);
+  }
   // /v1/audits
   if (parts.length === 2 && parts[0] === "v1" && parts[1] === "audits" && request.method === "POST") {
     return submit(request, response);
