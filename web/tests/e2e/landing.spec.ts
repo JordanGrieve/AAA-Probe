@@ -121,9 +121,9 @@ test.describe("landing page", () => {
     [checked, partly, notChecked].forEach((n, i) => {
       expect(parts[i], `part ${i}`).toBeCloseTo((bar * n) / summary.total, 0);
     });
-    // Solid colours: checked green, partly checked sky blue, only a person navy (neither good
-    // nor bad). Each at least 3:1 on white; the counts below name them in words.
-    const solid = ["rgb(21, 128, 61)", "rgb(3, 105, 161)", "rgb(30, 58, 138)"];
+    // The results' own colours: checked green, partly checked orange, only a person red (the
+    // donut's red and orange). Each at least 3:1 on white; the counts below name them in words.
+    const solid = ["rgb(21, 128, 61)", "rgb(163, 84, 10)", "rgb(185, 28, 28)"];
     for (const selector of [".coverage-bar .coverage-seg", ".coverage-key"]) {
       const inks = await limits.locator(selector).evaluateAll((all) =>
         all.map((el) => ({ colour: getComputedStyle(el).backgroundColor, image: getComputedStyle(el).backgroundImage })),

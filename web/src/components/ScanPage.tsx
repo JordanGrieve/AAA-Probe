@@ -21,6 +21,7 @@ import { auditViewPage, failureCode, getAudit, progressStep, type Audit } from "
 import { pollAudit } from "@/lib/scan-poll";
 import type { ViewPage } from "@/lib/view-page";
 import { SCAN_FAILURES, SCAN_STEPS, SCAN_UNREACHABLE } from "@/lib/words";
+import { DownloadReport } from "./DownloadReport";
 import { ReportView } from "./ReportView";
 import { useViewState } from "./useAddress";
 import { useBotCheck } from "./useBotCheck";
@@ -369,7 +370,12 @@ function ScanReport({
       onViewChange={changeView}
       hrefFor={hrefFor}
       fragment={fragment}
-      actions={<ScanAgain api={api} url={audit.url} />}
+      actions={
+        <>
+          <DownloadReport page={page} />
+          <ScanAgain api={api} url={audit.url} />
+        </>
+      }
     />
   );
 }

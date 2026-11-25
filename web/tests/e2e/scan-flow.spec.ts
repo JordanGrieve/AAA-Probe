@@ -270,6 +270,23 @@ test.describe("scan flow", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Audit fixture" })).not.toBeFocused();
   });
 
+  test("downloads a finished scan's report as a .zip that the viewer opens again, screenshot and all", async ({ page }) => {
+    await page.goto(`/r/?id=${presets.done.audit}`);
+    const band = page.getByTestId("report-band");
+    const [download] = await Promise.all([page.waitForEvent("download"), band.getByRole("button", { name: "Download report" }).click()]);
+    expect(download.suggestedFilename()).toMatch(/^wcag-checker-[\w.-]+-\d{4}-\d{2}-\d{2}\.zip$/);
+    await expect(band.locator(".download-report [role=status]")).toHaveText("Saved as a .zip. Open it later in Open a report.");
+    // Playwright keeps the download under a name of its own: open it under the name it was saved as.
+    const saved = { name: download.suggestedFilename(), mimeType: "application/zip", buffer: readFileSync(await download.path()) };
+
+    await page.goto("/view/");
+    await page.getByLabel("Choose report files or a .zip").setInputFiles(saved);
+    await expect(page.locator("#report-heading")).toHaveText("Audit fixture");
+    // The screenshot came with it: the header shows it, and no note says it's missing.
+    await expect(page.getByTestId("report-band").locator(".shot-image")).toBeVisible();
+    await expect(page.locator(".notes")).toHaveCount(0);
+  });
+
   test("sends a permalink of a scan still running to its progress page", async ({ page }) => {
     await page.goto(`/r/?id=${presets.running}`);
     await expect(page).toHaveURL(`/scan/?id=${presets.running}`);

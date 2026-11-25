@@ -298,8 +298,8 @@ export function WaysSection({ api, exampleHref }: { api: string | null; exampleH
               uploaded.
             </p>
             <p className="way-useful">
-              <strong>Useful for</strong> reading reports from WCAG Checker&rsquo;s command-line tool, and recording your decisions
-              about them.
+              <strong>Useful for</strong> reopening a report you downloaded from a scan, and recording your decisions about
+              it.
             </p>
             <Link className="button way-button" href={VIEWER_PATH}>
               Open a report
