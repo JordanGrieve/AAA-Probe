@@ -121,9 +121,9 @@ test.describe("landing page", () => {
     [checked, partly, notChecked].forEach((n, i) => {
       expect(parts[i], `part ${i}`).toBeCloseTo((bar * n) / summary.total, 0);
     });
-    // Status colours, solid: checked green, partly checked orange, only a person grey (not a
-    // failing). Each at least 3:1 on white; the counts below name them in words.
-    const solid = ["rgb(21, 128, 61)", "rgb(163, 84, 10)", "rgb(107, 114, 128)"];
+    // Solid colours: checked green, partly checked sky blue, only a person navy (neither good
+    // nor bad). Each at least 3:1 on white; the counts below name them in words.
+    const solid = ["rgb(21, 128, 61)", "rgb(3, 105, 161)", "rgb(30, 58, 138)"];
     for (const selector of [".coverage-bar .coverage-seg", ".coverage-key"]) {
       const inks = await limits.locator(selector).evaluateAll((all) =>
         all.map((el) => ({ colour: getComputedStyle(el).backgroundColor, image: getComputedStyle(el).backgroundImage })),
@@ -133,6 +133,11 @@ test.describe("landing page", () => {
     for (const ink of solid) {
       expect(contrast(ink, "rgb(255, 255, 255)"), ink).toBeGreaterThanOrEqual(3);
     }
+    // A white line between neighbouring parts, so they never rely on telling two colours apart.
+    const edges = await limits.locator(".coverage-bar .coverage-seg").evaluateAll((all) =>
+      all.slice(1).map((el) => `${getComputedStyle(el).borderLeftWidth} ${getComputedStyle(el).borderLeftColor}`),
+    );
+    expect(edges).toEqual(["2px rgb(255, 255, 255)", "2px rgb(255, 255, 255)"]);
   });
 
   test("links to each way of using WCAG Checker, and they open", async ({ page }) => {
