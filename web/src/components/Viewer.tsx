@@ -123,7 +123,7 @@ export function Viewer({ example, examplePage: exampleName }: Props) {
   // controls above it have no headings of their own: the h1 comes first in the heading order.
   return (
     <div className="viewer">
-      {intro && page?.report != null && <ExampleIntro page={page} />}
+      {intro && <ExampleIntro />}
       <div className={`page page-wide viewer-top print-hidden${intro ? " viewer-top-example" : ""}`}>
       {page === null && <h1 className="viewer-title">{example ? "Example report" : "WCAG Checker report viewer"}</h1>}
       {/* The example page shows only the examples; opening your own reports is /view/'s job. */}

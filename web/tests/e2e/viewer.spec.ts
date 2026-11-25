@@ -150,7 +150,13 @@ test.describe("example report", () => {
     const intro = page.getByRole("region", { name: "See what a scan shows" });
     await expect(intro.getByRole("link", { name: "Scan your own page" })).toHaveAttribute("href", "/#scan-url");
     await expect(intro.getByRole("link", { name: "Open a report file" })).toHaveAttribute("href", "/view/");
-    await expect(intro.getByRole("img")).toHaveAttribute("alt", /^Screenshot of the demo page/);
+    // The picture is an illustration of a site design, and says so: it isn't the scanned page.
+    await expect(intro.getByRole("img")).toHaveAttribute("alt", /^The home page of Steller, a web design studio/);
+    await expect(intro.locator("figcaption")).toHaveText(
+      "Illustration only: the report below is a scan of WCAG Checker’s demo page, not of this design.",
+    );
+    await expect(intro.getByRole("img")).toHaveJSProperty("complete", true);
+    expect(await intro.getByRole("img").evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
     // The example with every kind of result: the audit report, under its own title.
     const report = fixtureJson("audit");
     await expect(page.locator(".report-notice")).toHaveText(report.notice);

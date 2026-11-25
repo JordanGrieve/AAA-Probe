@@ -117,8 +117,9 @@ export function OpenPanel({ onFiles, onExample, onError, compact = false }: Prop
       ) : (
         <>
           <p>
-            Open a WCAG Checker report (<code>.json</code>) together with the screenshot it names (<code>.jpg</code>), a folder
-            of them, or a <code>.zip</code> of them. Add your <code>probe-decisions.json</code>, with
+            Open a report you downloaded from a scan (the <code>.zip</code> its Download report button saves), or a WCAG
+            Checker report (<code>.json</code>) together with the screenshot it names (<code>.jpg</code>), a folder of them,
+            or a <code>.zip</code> of them. Add your <code>probe-decisions.json</code>, with
             the reports or on its own, to see the decisions already made. Everything is read here in your browser:
             nothing is uploaded.
           </p>
