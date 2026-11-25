@@ -68,6 +68,21 @@ class ClientAddressTest {
     }
 
     /**
+     * The bot check tells Cloudflare the visitor's own address, picked the same way, in full (an
+     * IPv6 one too, not its /64), or nothing when it isn't an address.
+     */
+    @Test
+    void theVisitorsAddressIsTheFullOneOrNone() {
+        ClientAddress clients = new ClientAddress(1);
+
+        assertThat(clients.visitor(request("10.1.2.3", "1.1.1.1, 203.0.113.5"))).isEqualTo("203.0.113.5");
+        assertThat(clients.visitor(request("10.1.2.3", "2001:db8:1:2:aaaa:bbbb:cccc:dddd"))).isEqualTo("2001:db8:1:2:aaaa:bbbb:cccc:dddd");
+        assertThat(clients.visitor(request("10.1.2.3", "[2001:db8::1]"))).isEqualTo("2001:db8:0:0:0:0:0:1");
+        assertThat(clients.visitor(request("10.1.2.3", "not-an-address"))).isNull();
+        assertThat(new ClientAddress(0).visitor(request("10.1.2.3", "203.0.113.5"))).isEqualTo("10.1.2.3");
+    }
+
+    /**
      * The production setting (application-prod.properties), on a request as Cloud Run delivers
      * it: Google's front end appends the address it saw to whatever X-Forwarded-For the visitor
      * sent, and the API's peer is Google's own. A visitor who writes their own entries must

@@ -8,6 +8,9 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,6 +29,12 @@ import tools.jackson.databind.json.JsonMapper;
  * Manager in production), off when it's empty. The site key in the viewer is public by design;
  * this secret key never leaves the API.
  *
+ * <p>A token must also be one the scan form asked for: Cloudflare says which action the widget
+ * named ({@link #ACTION}, as in the viewer's useBotCheck) and which site it ran on, which must be
+ * one of the viewer's: the hosts of {@code probe.api.allowed-origins}. So a real token from
+ * another of the account's widgets, or from a copy of the page on another site, starts nothing.
+ * Cloudflare also hears the visitor's address ({@link ClientAddress#visitor}).
+ *
  * <p>Fails closed: if Cloudflare can't be reached or answers anything but success, the scan is
  * refused, since a check that lets everything through when it breaks isn't a check.
  */
@@ -36,6 +45,9 @@ class BotCheck {
     /** Turnstile's tokens are at most 2048 characters; anything longer isn't one. */
     static final int MAX_TOKEN_LENGTH = 2048;
 
+    /** The action the viewer's widget names (web/src/components/useBotCheck.tsx). */
+    static final String ACTION = "scan";
+
     private static final Duration TIMEOUT = Duration.ofSeconds(5);
     private static final Logger log = LoggerFactory.getLogger(BotCheck.class);
 
@@ -44,13 +56,16 @@ class BotCheck {
 
     private final String secret;
     private final URI verifyUrl;
+    private final Set<String> hostnames;
     private final JsonMapper json;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
 
     BotCheck(@Value("${probe.api.turnstile.secret}") String secret,
-            @Value("${probe.api.turnstile.verify-url}") URI verifyUrl, JsonMapper json) {
+            @Value("${probe.api.turnstile.verify-url}") URI verifyUrl,
+            @Value("${probe.api.allowed-origins}") String[] allowedOrigins, JsonMapper json) {
         this.secret = secret == null ? "" : secret.strip();
         this.verifyUrl = verifyUrl;
+        this.hostnames = hostnames(allowedOrigins);
         this.json = json;
     }
 
@@ -58,8 +73,23 @@ class BotCheck {
         return !secret.isEmpty();
     }
 
-    /** Does nothing when the check is off or the token is good; otherwise throws {@link ApiErrors.BotCheckFailed}. */
-    void check(String token) {
+    /** The sites the viewer runs on: each allowed origin's host ("https://a.example" gives "a.example"). */
+    static Set<String> hostnames(String[] origins) {
+        Set<String> hosts = new HashSet<>();
+        for (String origin : origins) {
+            String host = URI.create(origin.strip()).getHost();
+            if (host != null) {
+                hosts.add(host.toLowerCase(Locale.ROOT));
+            }
+        }
+        return Set.copyOf(hosts);
+    }
+
+    /**
+     * Does nothing when the check is off or the token is good; otherwise throws
+     * {@link ApiErrors.BotCheckFailed}. {@code visitor} is the visitor's address, or null.
+     */
+    void check(String token, String visitor) {
         if (!on()) {
             return;
         }
@@ -67,7 +97,8 @@ class BotCheck {
             throw new ApiErrors.BotCheckFailed(FAILED);
         }
         String form = "secret=" + URLEncoder.encode(secret, StandardCharsets.UTF_8)
-                + "&response=" + URLEncoder.encode(token, StandardCharsets.UTF_8);
+                + "&response=" + URLEncoder.encode(token, StandardCharsets.UTF_8)
+                + (visitor == null ? "" : "&remoteip=" + URLEncoder.encode(visitor, StandardCharsets.UTF_8));
         HttpRequest request = HttpRequest.newBuilder(verifyUrl)
                 .timeout(TIMEOUT)
                 .header("Content-Type", "application/x-www-form-urlencoded")
@@ -100,6 +131,12 @@ class BotCheck {
             } else {
                 log.info("Turnstile refused a token: {}", codes);
             }
+            throw new ApiErrors.BotCheckFailed(FAILED);
+        }
+        String action = answer.path("action").asString("");
+        String hostname = answer.path("hostname").asString("").toLowerCase(Locale.ROOT);
+        if (!ACTION.equals(action) || !hostnames.contains(hostname)) {
+            log.info("Turnstile token from action \"{}\" on \"{}\", not Probe's scan form", action, hostname);
             throw new ApiErrors.BotCheckFailed(FAILED);
         }
     }

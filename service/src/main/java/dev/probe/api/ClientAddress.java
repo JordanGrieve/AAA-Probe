@@ -53,9 +53,23 @@ class ClientAddress {
 
     /** The key the rate limit counts this request against. */
     String of(HttpServletRequest request) {
+        return key(client(request));
+    }
+
+    /**
+     * The visitor's own address, written out in full (an IPv6 one too), or null when what the
+     * trust model picks isn't an address. For the bot check, which passes it to Cloudflare.
+     */
+    String visitor(HttpServletRequest request) {
+        InetAddress parsed = parse(client(request));
+        return parsed == null ? null : parsed.getHostAddress();
+    }
+
+    /** What the trust model picks as the client: an entry of X-Forwarded-For, or the peer. */
+    private String client(HttpServletRequest request) {
         String peer = request.getRemoteAddr();
         if (trustedProxyHops == 0) {
-            return key(peer);
+            return peer;
         }
         // The header may be sent more than once; together they form one list, in order.
         List<String> entries = new ArrayList<>();
@@ -70,7 +84,7 @@ class ClientAddress {
         // Off unless the log level of this class is DEBUG: for checking the real deploy once
         // (deploy/README.md, "Checking X-Forwarded-For"). Visitors' addresses are not logged otherwise.
         log.debug("X-Forwarded-For {} from peer {}: counted as {}", entries, peer, client);
-        return key(client);
+        return client;
     }
 
     private static final Logger log = LoggerFactory.getLogger(ClientAddress.class);
@@ -81,11 +95,8 @@ class ClientAddress {
      * invented string getting its own).
      */
     static String key(String address) {
-        InetAddress parsed;
-        try {
-            // ofLiteral only parses an address written out; it never looks a name up.
-            parsed = InetAddress.ofLiteral(address.startsWith("[") ? address.substring(1, address.length() - 1) : address);
-        } catch (IllegalArgumentException e) {
+        InetAddress parsed = parse(address);
+        if (parsed == null) {
             return "unknown";
         }
         if (parsed instanceof Inet6Address) {
@@ -93,6 +104,20 @@ class ClientAddress {
             return String.format("%x:%x:%x:%x::/64", word(bytes, 0), word(bytes, 2), word(bytes, 4), word(bytes, 6));
         }
         return parsed.getHostAddress();
+    }
+
+    /** An address written out (IPv6 with or without brackets), or null for anything else. */
+    private static InetAddress parse(String address) {
+        if (address == null) {
+            return null;
+        }
+        try {
+            // ofLiteral only parses an address written out; it never looks a name up.
+            return InetAddress.ofLiteral(address.startsWith("[") && address.endsWith("]")
+                    ? address.substring(1, address.length() - 1) : address);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     private static int word(byte[] bytes, int at) {
