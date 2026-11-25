@@ -45,10 +45,10 @@
   --chart-2: #a3540a;             /* Needs a human, orange: 5.4:1 on white */
   --chart-3: #4b5563;             /* Not tested, grey: 7.6:1 on white */
   --chart-good: #15803d;          /* Checked, green: 5.0:1 on white */
-  /* Coverage, how far automation reached each criterion: green checked, then calm blues that
-     read as neither good nor bad (design D). */
-  --chart-partly: #0369a1;        /* Partly checked, sky blue: 5.9:1 on white */
-  --chart-person: #1e3a8a;        /* Only a person can check, navy: 10.4:1 on white */
+  /* Coverage, how far automation reached each criterion, in the results' own colours: green
+     checked, orange partly checked, red only a person (the same red and orange as the donut). */
+  --chart-partly: var(--chart-2);
+  --chart-person: var(--chart-1);
 
   /* Type */
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -1607,7 +1607,7 @@ a.footer-link:visited {
   height: 100%;
 }
 
-/* Solid colours: green checked, sky blue partly, navy only a person. The counts beside the bar
+/* Solid colours: green checked, orange partly, red only a person. The counts beside the bar
    name each. */
 .coverage-seg-checked {
   background: var(--chart-good);
