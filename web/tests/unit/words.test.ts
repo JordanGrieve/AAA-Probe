@@ -44,11 +44,11 @@ describe("the hosted scan's wording", () => {
   });
 
   it("says which limit refused a scan, and that a day's limit lasts until tomorrow", () => {
-    expect(rateLimitedText(7200, "site")).toBe("This site has been scanned as many times as Probe allows in a day. Try again in 2 hours.");
-    expect(rateLimitedText(36000, "daily")).toBe("Probe has run as many scans as it can today. Try again in 10 hours.");
-    expect(rateLimitedText(60, "busy")).toBe("Probe is busy with other scans. Try again in 60 seconds.");
-    expect(rateLimitedText(null, "site")).toBe("This site has been scanned as many times as Probe allows in a day. Try again tomorrow.");
-    expect(rateLimitedText(null, "daily")).toBe("Probe has run as many scans as it can today. Try again tomorrow.");
+    expect(rateLimitedText(7200, "site")).toBe("This site has been scanned as many times as WCAG Checker allows in a day. Try again in 2 hours.");
+    expect(rateLimitedText(36000, "daily")).toBe("WCAG Checker has run as many scans as it can today. Try again in 10 hours.");
+    expect(rateLimitedText(60, "busy")).toBe("WCAG Checker is busy with other scans. Try again in 60 seconds.");
+    expect(rateLimitedText(null, "site")).toBe("This site has been scanned as many times as WCAG Checker allows in a day. Try again tomorrow.");
+    expect(rateLimitedText(null, "daily")).toBe("WCAG Checker has run as many scans as it can today. Try again tomorrow.");
     for (const limit of RATE_LIMITS) expect(bannedWordsIn(rateLimitedText(3600, limit), true)).toEqual([]);
     expect(bannedWordsIn(BOT_CHECK_FAILED, true)).toEqual([]);
   });
@@ -63,7 +63,7 @@ describe("the hosted scan's wording", () => {
   });
 
   it("explains a refused address when the service sent no message", () => {
-    expect(refusedText("invalid-url")).toMatch(/^That isn't an address Probe can scan\./);
+    expect(refusedText("invalid-url")).toMatch(/^That isn't an address WCAG Checker can scan\./);
     expect(refusedText("blocked-address")).toMatch(/private network/);
   });
 });

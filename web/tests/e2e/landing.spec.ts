@@ -9,7 +9,7 @@ import { fixtureJson } from "../fixtures";
 import { contrast } from "../contrast";
 import { bannedWordsIn } from "../wording";
 
-const LANDING_HEADING = "Measure a page against WCAG 2.2, and see how to fix what fails.";
+const LANDING_HEADING = "Check a web page against WCAG 2.2, and see how to fix what fails.";
 
 test.describe("landing page", () => {
   test("leads with the scan box, switched off until the hosted scan is live", async ({ page }) => {
@@ -38,16 +38,16 @@ test.describe("landing page", () => {
     });
   }
 
-  test("says what Probe measures, what it can't tell you, the ways to use it, and answers questions", async ({ page }) => {
+  test("says what WCAG Checker measures, what it can't tell you, the ways to use it, and answers questions", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("main").getByRole("heading", { level: 2 })).toHaveText([
-      "What Probe measures",
+      "What WCAG Checker measures",
       "What it can’t tell you",
       "Ways to use it",
       "Before you scan",
       "See what a scan measures on your page",
     ]);
-    const measures = page.getByRole("region", { name: "What Probe measures" });
+    const measures = page.getByRole("region", { name: "What WCAG Checker measures" });
     await expect(measures.getByRole("heading", { level: 3 })).toHaveText([
       "Colours measured from pixels",
       "Every fix checked in the page",
@@ -135,13 +135,13 @@ test.describe("landing page", () => {
     }
   });
 
-  test("links to each way of using Probe, and they open", async ({ page }) => {
+  test("links to each way of using WCAG Checker, and they open", async ({ page }) => {
     await page.goto("/");
     const ways = page.getByRole("region", { name: "Ways to use it" });
     await expect(ways.getByRole("heading", { level: 3 })).toHaveText(["Scan a page here", "Open a report file"]);
     await ways.getByRole("link", { name: "Open a report", exact: true }).click();
     await expect(page).toHaveURL(/\/view\/$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Probe report viewer");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("WCAG Checker report viewer");
     await expect(page.getByLabel("Choose report files or a .zip")).toBeVisible();
 
     await page.goto("/");
@@ -154,10 +154,10 @@ test.describe("landing page", () => {
     await page.goto("/");
     const faq = page.getByRole("region", { name: "Before you scan" });
     const questions = faq.locator("details");
-    await expect(questions).toHaveCount(5);
+    await expect(questions).toHaveCount(6);
     await expect(questions.first()).toHaveAttribute("open", "");
     await expect(questions.first().locator("p")).toHaveText(
-      "No. It means nothing Probe measured failed. 54 of the 86 WCAG 2.2 criteria need a person, and every report lists each one with what to look at.",
+      "No. It means nothing WCAG Checker measured failed. 54 of the 86 WCAG 2.2 criteria need a person, and every report lists each one with what to look at.",
     );
     const second = questions.nth(1);
     await expect(second.locator("p")).toBeHidden();
@@ -169,6 +169,7 @@ test.describe("landing page", () => {
       "What does a person still need to check?",
       "Is the page I scan stored?",
       "Is it free?",
+      "Will an accessibility overlay or widget fix these for me?",
       "Why is a finding in Needs a human?",
     ]);
   });
@@ -182,7 +183,7 @@ test.describe("landing page", () => {
     }
     expect(reached).toEqual([
       "Skip to main content",
-      "Probe",
+      "WCAG Checker",
       "Open a report",
       "Example report",
       "see an example report",
@@ -196,7 +197,7 @@ test.describe("landing page", () => {
     const report = fixtureJson("audit");
     const top = topFixes(report).bars[0]!;
     await page.goto("/");
-    await expect(page.locator(".hero .eyebrow")).toHaveText("Web accessibility checker");
+    await expect(page.locator(".hero .eyebrow")).toHaveText("Free WCAG 2.2 accessibility checker");
     const preview = page.getByRole("complementary", { name: report.target.title });
     await expect(preview.getByTestId("donut")).toBeVisible();
     await expect(preview.locator(".donut-total")).toHaveText(String(measuredBars(report).reduce((n, b) => n + b.value, 0)));

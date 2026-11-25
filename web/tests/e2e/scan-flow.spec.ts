@@ -115,7 +115,7 @@ test.describe("scan flow", () => {
     await page.reload();
     await expect(report).toBeVisible();
     await expect(page.getByRole("navigation", { name: "In this report" }).getByRole("link", { name: /^Not tested/ })).toHaveAttribute("aria-current", "page");
-    await expect(page.getByTestId("report-band").locator(".band-source")).toHaveText("Report · scanned by Probe's hosted scanner");
+    await expect(page.getByTestId("report-band").locator(".band-source")).toHaveText("Report · scanned by WCAG Checker's hosted scanner");
     expect(bannedWordsIn(await page.locator("body").innerText(), true)).toEqual([]);
   });
 
@@ -165,7 +165,7 @@ test.describe("scan flow", () => {
 
     await box.fill("https://blocked-address.test/");
     await box.press("Enter");
-    await expect(problem).toHaveText("blocked-address.test points to a private address, which Probe doesn't scan.");
+    await expect(problem).toHaveText("blocked-address.test points to a private address, which WCAG Checker doesn't scan.");
     await expect(box).toBeFocused();
 
     await box.fill("   ");
@@ -210,11 +210,11 @@ test.describe("scan flow", () => {
   test("says which limit refused a scan: the site's, or everyone's for the day", async ({ page }) => {
     await scan(page, "https://site-limited.test/");
     await expect(page.locator("#scan-problem")).toHaveText(
-      "This site has been scanned as many times as Probe allows in a day. Try again in 2 hours.",
+      "This site has been scanned as many times as WCAG Checker allows in a day. Try again in 2 hours.",
     );
     await heroBox(page).getByLabel("Address of the page to scan").fill("https://daily-limited.test/");
     await heroBox(page).getByRole("button", { name: "Scan" }).click();
-    await expect(page.locator("#scan-problem")).toHaveText("Probe has run as many scans as it can today. Try again in 10 hours.");
+    await expect(page.locator("#scan-problem")).toHaveText("WCAG Checker has run as many scans as it can today. Try again in 10 hours.");
   });
 
   test("sends a fresh bot check token with every scan, and says so when the check refused one", async ({ page }) => {
@@ -224,7 +224,7 @@ test.describe("scan flow", () => {
     });
     await scan(page, "https://bot-check.test/");
     await expect(page.locator("#scan-problem")).toHaveText(
-      "Probe couldn't confirm that a person started this scan. Reload the page and try again.",
+      "WCAG Checker couldn't confirm that a person started this scan. Reload the page and try again.",
     );
     await expect(heroBox(page).getByRole("button", { name: "Scan" })).toBeFocused();
 
@@ -242,7 +242,7 @@ test.describe("scan flow", () => {
     await page.route(`${API}/**`, (route) => route.abort("connectionrefused"));
     await scan(page, "https://example.com/down");
     const problem = page.locator("#scan-problem");
-    await expect(problem).toContainText("Probe's scanner can't be reached right now. The scan didn’t start.");
+    await expect(problem).toContainText("WCAG Checker's scanner can't be reached right now. The scan didn’t start.");
     await expect(problem.getByRole("link", { name: "open a report file" })).toHaveAttribute("href", "/view/");
 
     // A progress page whose scanner goes away says the same once it has retried.
@@ -298,7 +298,7 @@ test.describe("scan flow", () => {
       `/r/?id=${presets.failed["load-failed"]}`,
     ]);
     const expected = [
-      "Measure a page against WCAG 2.2, and see how to fix what fails.",
+      "Check a web page against WCAG 2.2, and see how to fix what fails.",
       "Scanning a page",
       "Fix groups fixture",
       "axe fixture",

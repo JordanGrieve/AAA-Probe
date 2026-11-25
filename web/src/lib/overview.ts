@@ -20,7 +20,7 @@ export interface OverviewCounts {
  */
 export function overviewSentence({ failed, needsHuman, notTested }: OverviewCounts): string {
   const first =
-    failed === 0 ? "Nothing Probe measured failed." : `Probe found ${plural(failed, "failure", "failures")} in what it measured.`;
+    failed === 0 ? "Nothing WCAG Checker measured failed." : `WCAG Checker found ${plural(failed, "failure", "failures")} in what it measured.`;
   const human =
     needsHuman === 0
       ? "nothing needs a person to judge"
@@ -47,7 +47,7 @@ export function criteriaLine(summary: CoverageSummary): string {
 /** Where a report came from, from its page key: the small line above its title. */
 export function reportSource(pageKey: string): string {
   if (pageKey.startsWith("example/")) return "Report · example";
-  if (pageKey.startsWith("scan/")) return "Report · scanned by Probe's hosted scanner";
+  if (pageKey.startsWith("scan/")) return "Report · scanned by WCAG Checker's hosted scanner";
   return "Report · opened from a file, in this browser";
 }
 

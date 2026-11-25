@@ -122,7 +122,7 @@ export function Viewer({ example, examplePage }: Props) {
   return (
     <div className="viewer">
       <div className="page page-wide viewer-top print-hidden">
-      {page === null && <h1 className="viewer-title">{example ? "Example report" : "Probe report viewer"}</h1>}
+      {page === null && <h1 className="viewer-title">{example ? "Example report" : "WCAG Checker report viewer"}</h1>}
       {/* The example page shows only the examples; opening your own reports is /view/'s job. */}
       {!example && (
         <OpenPanel

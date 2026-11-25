@@ -51,8 +51,8 @@ export function ReportView(props: Props) {
         <PageHeader headingId="report-heading" headingRef={headingRef} level={1} kicker="Not scanned: " title={page.unscanned.url} />
         <Card className="card-problem">
           <p>
-            Probe couldn&rsquo;t scan this page (exit code {page.unscanned.exitCode}), so there is no report
-            for it. What Probe said:
+            WCAG Checker couldn&rsquo;t scan this page (exit code {page.unscanned.exitCode}), so there is no report
+            for it. What WCAG Checker said:
           </p>
           <pre className="code-block">{page.unscanned.error}</pre>
         </Card>

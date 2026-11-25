@@ -9,6 +9,7 @@ import { afterAll, describe, expect, it } from "vitest";
 const config = JSON.parse(readFileSync(new URL("../../vercel.json", import.meta.url), "utf-8")) as {
   headers: { source: string; headers: { key: string; value: string }[] }[];
   ignoreCommand?: string;
+  redirects?: { source: string; has?: { type: string; value: string }[]; destination: string; permanent: boolean }[];
 };
 
 describe("vercel.json's ignored build step", () => {
@@ -50,6 +51,19 @@ describe("vercel.json's ignored build step", () => {
   it("never builds previews, even of site changes", () => {
     commit("web/page.txt", "three");
     expect(builds("preview")).toBe(false);
+  });
+});
+
+describe("vercel.json's redirects", () => {
+  it("sends every page of the old vercel.app address to the same page on www.wcagchecker.dev, for good", () => {
+    expect(config.redirects).toEqual([
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "probe-viewer.vercel.app" }],
+        destination: "https://www.wcagchecker.dev/:path*",
+        permanent: true,
+      },
+    ]);
   });
 });
 

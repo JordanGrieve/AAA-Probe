@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 test.describe("brand", () => {
   test("shows the mark beside the name, which stays the link's whole name", async ({ page }) => {
     await page.goto("/");
-    const home = page.getByRole("banner").getByRole("link", { name: "Probe", exact: true });
+    const home = page.getByRole("banner").getByRole("link", { name: "WCAG Checker", exact: true });
     await expect(home).toHaveAttribute("href", "/");
     const mark = home.locator("svg.brand-mark");
     await expect(mark).toBeVisible();

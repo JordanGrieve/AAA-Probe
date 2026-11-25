@@ -251,11 +251,11 @@ export const NOT_TESTED_REASONS: Record<NotTested["reason"], { title: string; ex
   "background-clipped-text": {
     title: "Letters painted with an image or gradient",
     explanation:
-      "The letters are painted with a background image or gradient (background-clip: text). Probe can't sample those colours yet, so a person needs to check this text by eye.",
+      "The letters are painted with a background image or gradient (background-clip: text). WCAG Checker can't sample those colours yet, so a person needs to check this text by eye.",
   },
   "unresolvable-colour": {
     title: "Colour couldn't be read",
-    explanation: "Probe couldn't work out the text colour, so a person needs to check this text by eye.",
+    explanation: "WCAG Checker couldn't work out the text colour, so a person needs to check this text by eye.",
   },
   transparent: {
     title: "Transparent text",
@@ -265,11 +265,11 @@ export const NOT_TESTED_REASONS: Record<NotTested["reason"], { title: string; ex
   "obscured-or-offscreen": {
     title: "Covered or off screen",
     explanation:
-      "It was never fully on screen and uncovered, even after Probe scrolled to it (for example under a sticky header or outside the window). A person needs to check it where it is shown.",
+      "It was never fully on screen and uncovered, even after WCAG Checker scrolled to it (for example under a sticky header or outside the window). A person needs to check it where it is shown.",
   },
   "scan-limit-reached": {
     title: "Scan limit reached",
-    explanation: "Probe's screenshot budget for this page ran out before it got here. Scanning the page again in parts would reach it.",
+    explanation: "WCAG Checker's screenshot budget for this page ran out before it got here. Scanning the page again in parts would reach it.",
   },
   "no-ground-pixels": {
     title: "Too small to sample",
@@ -339,13 +339,13 @@ export type RuleProbe = "axe" | "keyboard" | "voice";
 export function probeLabel(probe: "contrast" | RuleProbe): string {
   switch (probe) {
     case "contrast":
-      return "Probe's contrast check";
+      return "WCAG Checker's contrast check";
     case "axe":
       return "axe-core";
     case "keyboard":
-      return "Probe's keyboard check";
+      return "WCAG Checker's keyboard check";
     case "voice":
-      return "Probe's voice control check";
+      return "WCAG Checker's voice control check";
   }
 }
 
@@ -360,17 +360,17 @@ export function ruleHelpLinkText(probe: RuleProbe, rule: string): string {
 export function ruleUndecided(probe: RuleProbe): string {
   return probe === "axe"
     ? "axe-core couldn’t decide this one, so a person needs to check it."
-    : "Probe measured this, but whether it is a problem depends on what the page means, so a person needs to check it.";
+    : "WCAG Checker measured this, but whether it is a problem depends on what the page means, so a person needs to check it.";
 }
 
 /** The heading over what a rule finding found: axe-core's words, or what Probe measured. */
 export function ruleFoundHeading(probe: RuleProbe): string {
-  return probe === "axe" ? "What axe-core found" : "What Probe measured";
+  return probe === "axe" ? "What axe-core found" : "What WCAG Checker measured";
 }
 
 /** Where the element's HTML in a rule finding came from. */
 export function ruleHtmlSource(probe: RuleProbe): string {
-  return probe === "axe" ? "as axe-core gave it" : "as Probe read it from the page";
+  return probe === "axe" ? "as axe-core gave it" : "as WCAG Checker read it from the page";
 }
 
 /** Why a contrast finding has no fix at a level. */
@@ -379,7 +379,7 @@ export function unavailableFixReason(reason: ContrastFinding["unavailableFixes"]
     case "unreachable-by-colour":
       return "No text colour reaches this level on this background at this opacity. The background or the opacity has to change.";
     case "failed-verification":
-      return "A colour was computed, but it didn't reach the level when Probe measured it again in the page, so it isn't shown.";
+      return "A colour was computed, but it didn't reach the level when WCAG Checker measured it again in the page, so it isn't shown.";
   }
 }
 
@@ -393,7 +393,7 @@ export function unavailableGroupFixReason(
     case "no-single-colour":
       return "No one colour works on every background here: some backgrounds are lighter than the text and some darker. Each item's own fix is listed under Findings.";
     case "failed-verification":
-      return "A shared colour was computed, but it didn't reach the level on every item when Probe measured it again in the page, so it isn't shown. Each item's own fix is listed under Findings.";
+      return "A shared colour was computed, but it didn't reach the level on every item when WCAG Checker measured it again in the page, so it isn't shown. Each item's own fix is listed under Findings.";
   }
 }
 
@@ -427,7 +427,7 @@ export const SCAN_STEPS = ["Queued", "Starting browser", "Loading page", "Measur
 /** What each failure code means, in one plain sentence (FRONTEND-PLAN §5, "Errors"). */
 export const SCAN_FAILURES: Record<"blocked-address" | "load-failed" | "timeout" | "internal", string> = {
   "blocked-address":
-    "Probe didn't scan this page, because its address leads to a private network or to the scanner's own computer, which the scanner never visits.",
+    "WCAG Checker didn't scan this page, because its address leads to a private network or to the scanner's own computer, which the scanner never visits.",
   "load-failed": "The page couldn't be loaded. Check that the address is right and the site is up, then scan again.",
   timeout:
     "The page took more than two minutes to load and measure, so the scan was stopped. Very long or slow pages can do this.",
@@ -437,9 +437,9 @@ export const SCAN_FAILURES: Record<"blocked-address" | "load-failed" | "timeout"
 /** Why a 429 refused a scan, one sentence per limit (lib/scan-api.ts RATE_LIMITS). */
 const RATE_LIMITED: Record<RateLimit, string> = {
   address: "Too many scans have been started from your address.",
-  site: "This site has been scanned as many times as Probe allows in a day.",
-  daily: "Probe has run as many scans as it can today.",
-  busy: "Probe is busy with other scans.",
+  site: "This site has been scanned as many times as WCAG Checker allows in a day.",
+  daily: "WCAG Checker has run as many scans as it can today.",
+  busy: "WCAG Checker is busy with other scans.",
 };
 
 /** The scan box's answer to a 429: which limit, and how long to wait from its Retry-After. */
@@ -455,13 +455,13 @@ export function rateLimitedText(seconds: number | null, limit: RateLimit = "addr
 }
 
 /** The scan box's answer when the bot check (lib/turnstile.ts) refused a scan with no message. */
-export const BOT_CHECK_FAILED = "Probe couldn't confirm that a person started this scan. Reload the page and try again.";
+export const BOT_CHECK_FAILED = "WCAG Checker couldn't confirm that a person started this scan. Reload the page and try again.";
 
 /** The scan box's answer to a 400 that came without a message of its own. */
 export function refusedText(code: "invalid-url" | "blocked-address"): string {
   return code === "blocked-address"
     ? "That address leads to a private network or to the scanner's own computer, which the scanner never visits."
-    : "That isn't an address Probe can scan. Enter the address of a web page, starting with https://.";
+    : "That isn't an address WCAG Checker can scan. Enter the address of a web page, starting with https://.";
 }
 
 /**
@@ -472,9 +472,9 @@ export function refusedText(code: "invalid-url" | "blocked-address"): string {
 export function privacyText(scanOn: boolean, botCheckOn: boolean): string {
   const stays = "nothing you open is uploaded: reports stay in your browser.";
   if (!scanOn) return `No analytics or third-party requests, and ${stays}`;
-  const scan = "A hosted scan sends Probe's scanner only the address you type.";
+  const scan = "A hosted scan sends WCAG Checker's scanner only the address you type.";
   if (!botCheckOn) return `No analytics or third-party requests, and ${stays} ${scan}`;
   return `No analytics, and ${stays} ${scan} Where you can start a scan, Cloudflare Turnstile checks that a person is scanning.`;
 }
 
-export const SCAN_UNREACHABLE = "Probe's scanner can't be reached right now.";
+export const SCAN_UNREACHABLE = "WCAG Checker's scanner can't be reached right now.";

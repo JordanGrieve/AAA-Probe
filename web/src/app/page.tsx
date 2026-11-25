@@ -8,10 +8,47 @@ import { failuresByLevel, measuredBars, topFixes } from "@/lib/charts";
 import { KEYBOARD_EXAMPLE, examplePages } from "@/lib/example";
 import type { Report } from "@/lib/report";
 import { scanApiBase } from "@/lib/scan-api";
+import { SITE_NAME, SITE_URL, pageMetadata } from "@/lib/site";
 import { formatScanDate } from "@/lib/words";
 
-export const metadata: Metadata = {
-  title: "Probe: measure a web page against WCAG 2.2",
+export const metadata: Metadata = pageMetadata({
+  path: "/",
+  title: "WCAG Checker: free WCAG 2.2 accessibility and contrast checker",
+  absoluteTitle: true,
+  description:
+    "Check a web page against WCAG 2.2 A, AA and AAA for free. Colour contrast measured from real pixels, even text on images, every fix tested in the page.",
+});
+
+/**
+ * What the site is, for search engines (schema.org, as JSON-LD): the site, and the free web app
+ * it offers. Only facts the page itself says: no ratings, no claims.
+ */
+const STRUCTURED_DATA = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "WebSite", "@id": `${SITE_URL}/#website`, name: SITE_NAME, url: `${SITE_URL}/`, inLanguage: "en-GB" },
+    {
+      "@type": "WebApplication",
+      "@id": `${SITE_URL}/#app`,
+      name: SITE_NAME,
+      url: `${SITE_URL}/`,
+      applicationCategory: "DeveloperApplication",
+      operatingSystem: "Any",
+      browserRequirements: "Requires JavaScript",
+      isAccessibleForFree: true,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "GBP" },
+      description:
+        "A free WCAG 2.2 accessibility checker. It measures colour contrast from the pixels the browser draws, tests each suggested fix in the page, runs axe-core, walks the page with the keyboard, and lists what still needs a person.",
+      featureList: [
+        "WCAG 2.2 checks at levels A, AA and AAA",
+        "Colour contrast measured from real pixels, including text on images and gradients",
+        "Suggested colours tested in the page before they are shown",
+        "Keyboard focus order and focus visibility",
+        "axe-core rules",
+        "A list of the criteria a person needs to check",
+      ],
+    },
+  ],
 };
 
 // A bundled example report: its coverage numbers are Probe's own reach (every report carries
@@ -43,14 +80,19 @@ export default function Home() {
   const { report: example, href: exampleHref } = shown;
   return (
     <div className="landing">
+      <script
+        type="application/ld+json"
+        // JSON.stringify can't close the script element itself: "<" is escaped below.
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA).replaceAll("<", "\\u003c") }}
+      />
       <section className="hero" aria-labelledby="hero-heading">
         <div className="container hero-inner">
           <div className="hero-text">
-            <p className="eyebrow">Web accessibility checker</p>
-            <h1 id="hero-heading">Measure a page against WCAG 2.2, and see how to fix what fails.</h1>
+            <p className="eyebrow">Free WCAG 2.2 accessibility checker</p>
+            <h1 id="hero-heading">Check a web page against WCAG 2.2, and see how to fix what fails.</h1>
             <p className="lead">
-              Probe measures contrast from real pixels, checks every fix in the page before suggesting it, and is plain
-              about what still needs a person.
+              WCAG Checker measures colour contrast from real pixels, even text on images, checks every fix in the page
+              before suggesting it, and is plain about what still needs a person.
             </p>
             <ScanBox api={api} />
             <ul className="ticks">

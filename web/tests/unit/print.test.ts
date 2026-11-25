@@ -24,7 +24,7 @@ describe("printMarginCss", () => {
   it("puts the page's URL at the top and the scan date at the bottom of every sheet", () => {
     const css = printMarginCss("https://example.com/shop", "2026-11-21T21:54:11Z");
     expect(css).toContain('@top-left { content: "https://example.com/shop"; }');
-    expect(css).toContain('@bottom-left { content: "Probe report, scanned 21 November 2026, 21:54 UTC"; }');
+    expect(css).toContain('@bottom-left { content: "WCAG Checker report, scanned 21 November 2026, 21:54 UTC"; }');
     expect(css).toContain("counter(page)");
   });
 

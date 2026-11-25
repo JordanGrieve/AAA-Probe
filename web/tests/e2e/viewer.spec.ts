@@ -44,7 +44,7 @@ async function showPage(page: Page, title: string) {
 test.describe("viewer start page", () => {
   test("says nothing is uploaded, and has its landmarks", async ({ page }) => {
     await page.goto("/view/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Probe report viewer");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("WCAG Checker report viewer");
     await expect(page.getByRole("main")).toContainText("nothing is uploaded");
     await expect(page.getByRole("contentinfo")).toContainText("nothing you open is uploaded");
     await expect(page.getByRole("banner")).toBeVisible();
@@ -69,7 +69,7 @@ test.describe("viewer start page", () => {
     }
     expect(reached).toEqual([
       "a:Skip to main content",
-      "a:Probe",
+      "a:WCAG Checker",
       "a:Open a report",
       "a:Example report",
       "#open-files",
@@ -422,7 +422,7 @@ test.describe("opening files", () => {
     await expect(row(page, fixtureJson("reveal").failed[0]!).locator(".crop-note")).toHaveText(/No crop: the screenshot \(reveal\.jpg\) wasn.t opened/);
   });
 
-  test("refuses a report from a newer Probe with a clear message", async ({ page }) => {
+  test("refuses a report from a newer version of WCAG Checker with a clear message", async ({ page }) => {
     await page.goto("/view/");
     const newer = { ...fixtureJson("reveal"), schemaVersion: 3 };
     await page.getByLabel("Choose report files or a .zip").setInputFiles({
@@ -431,7 +431,7 @@ test.describe("opening files", () => {
       buffer: Buffer.from(JSON.stringify(newer)),
     });
     await expect(page.locator(".report .problem")).toContainText(
-      "This report was made by a newer Probe (report format 3). This viewer reads format 2",
+      "This report was made by a newer version of WCAG Checker (report format 3). This viewer reads format 2",
     );
   });
 });

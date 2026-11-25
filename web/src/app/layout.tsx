@@ -6,6 +6,7 @@ import { HeaderScroll } from "@/components/HeaderScroll";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteNav } from "@/components/SiteNav";
 import { scanApiBase } from "@/lib/scan-api";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 // The wordmark's typeface. next/font downloads it when the site is built and serves it from
@@ -13,9 +14,11 @@ import "./globals.css";
 const brandFont = Sora({ subsets: ["latin"], weight: "800", variable: "--font-brand", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Probe",
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
   description:
-    "Probe checks web pages against WCAG 2.2 and shows what it measured. Its report viewer opens reports in your browser; nothing is uploaded.",
+    "A free WCAG 2.2 accessibility checker: colour contrast measured from real pixels, every fix tested in the page, and a list of what still needs a person.",
+  applicationName: SITE_NAME,
 };
 
 export const viewport: Viewport = {
@@ -38,7 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <p className="site-name">
               <Link href="/" className="brand">
                 <BrandMark />
-                <span className="brand-name">Probe</span>
+                <span className="brand-name">{SITE_NAME}</span>
               </Link>
             </p>
             <SiteNav scanOn={scanOn} />

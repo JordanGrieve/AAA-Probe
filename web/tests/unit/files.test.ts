@@ -52,12 +52,12 @@ describe("buildSet", () => {
     expect(set.pages[0]?.screenshot?.path).toBe("run-a/page-001.jpg");
   });
 
-  it("lists a report from a newer Probe as a page that can't be read, with the reason", () => {
+  it("lists a report from a newer version of WCAG Checker as a page that can't be read, with the reason", () => {
     const newer = JSON.stringify({ ...fixtureJson("reveal"), schemaVersion: 7 });
     const set = buildSet([{ path: "new.json", data: strToU8(newer) }]);
     expect(set.pages).toHaveLength(1);
     expect(set.pages[0]?.report).toBeNull();
-    expect(set.pages[0]?.problem).toContain("made by a newer Probe (report format 7)");
+    expect(set.pages[0]?.problem).toContain("made by a newer version of WCAG Checker (report format 7)");
   });
 
   it("notes files no report names, and says when there are no reports", () => {
@@ -65,7 +65,7 @@ describe("buildSet", () => {
     expect(set.pages).toEqual([]);
     expect(set.notes).toEqual([
       "Left out 1 file that no report names: holiday.jpg.",
-      "No Probe reports were found. Open the .json report (and its screenshot), a folder of them, or a .zip of them.",
+      "No WCAG Checker reports were found. Open the .json report (and its screenshot), a folder of them, or a .zip of them.",
     ]);
   });
 });

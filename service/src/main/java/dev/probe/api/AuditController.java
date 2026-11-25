@@ -100,11 +100,11 @@ class AuditController {
         botCheck.check(body == null ? null : body.turnstileToken(), clientAddress.visitor(request));
         if (jobs.queued() >= maxQueued) {
             throw new ApiErrors.RateLimited(new RateLimiter.Refusal(RateLimiter.Limit.BUSY, BUSY_RETRY),
-                    "Probe is busy with other scans.");
+                    "WCAG Checker is busy with other scans.");
         }
         URI url = guard.check(raw);
-        refuseIf(rateLimiter.forSite(url), "Probe has scanned this site as many times as it allows in a day.");
-        refuseIf(rateLimiter.forEveryone(), "Probe has run as many scans as it can today.");
+        refuseIf(rateLimiter.forSite(url), "WCAG Checker has scanned this site as many times as it allows in a day.");
+        refuseIf(rateLimiter.forEveryone(), "WCAG Checker has run as many scans as it can today.");
         UUID id = jobs.insert(url.toString());
         launcher.launch();
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(new AuditJobs.Submitted(id, "queued"));

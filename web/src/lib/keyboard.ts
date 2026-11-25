@@ -46,21 +46,21 @@ export function stopLabel(stop: Pick<TabStop, "name" | "role" | "frame">): strin
 /** How the walk went, in one sentence. */
 export function walkSentence(interaction: Interaction | null): string {
   if (interaction === null) {
-    return "This report is from before Probe walked pages with the keyboard, so there is no tab order. Scan the page again to see it.";
+    return "This report is from before WCAG Checker walked pages with the keyboard, so there is no tab order. Scan the page again to see it.";
   }
   const k = interaction.keyboard;
   const stops = plural(k.tabOrder.length, "stop", "stops");
   switch (k.ended) {
     case "end-of-page":
-      return `Probe pressed Tab from the top of the page and reached ${stops}, then the end of the page.`;
+      return `WCAG Checker pressed Tab from the top of the page and reached ${stops}, then the end of the page.`;
     case "no-stops":
-      return "Probe pressed Tab from the top of the page and reached nothing: no link, button or field took focus.";
+      return "WCAG Checker pressed Tab from the top of the page and reached nothing: no link, button or field took focus.";
     case "stop-limit":
-      return `Probe pressed Tab from the top of the page and stopped after ${stops}, the most it checks on one page. The rest of the page wasn't walked.`;
+      return `WCAG Checker pressed Tab from the top of the page and stopped after ${stops}, the most it checks on one page. The rest of the page wasn't walked.`;
     case "time-limit":
-      return `Probe pressed Tab from the top of the page and stopped after ${stops}, when the walk ran out of time. The rest of the page wasn't walked.`;
+      return `WCAG Checker pressed Tab from the top of the page and stopped after ${stops}, when the walk ran out of time. The rest of the page wasn't walked.`;
     case "trapped":
-      return `Probe pressed Tab from the top of the page and got stuck after ${stops}: focus went round and couldn't move on, so the rest of the page wasn't reached.`;
+      return `WCAG Checker pressed Tab from the top of the page and got stuck after ${stops}: focus went round and couldn't move on, so the rest of the page wasn't reached.`;
   }
 }
 

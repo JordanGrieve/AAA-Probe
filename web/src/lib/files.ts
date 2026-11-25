@@ -194,7 +194,7 @@ export function buildSet(input: InputFile[]): LoadedSet {
   }
   // A decisions file on its own is fine: it applies to the reports already open.
   if (pages.length === 0 && decisionFile === undefined) {
-    notes.push("No Probe reports were found. Open the .json report (and its screenshot), a folder of them, or a .zip of them.");
+    notes.push("No WCAG Checker reports were found. Open the .json report (and its screenshot), a folder of them, or a .zip of them.");
   }
   if (decisionsProblem !== null) {
     notes.push(`${decisionsProblem} The decisions in it aren't shown; fix the file and open it again.`);

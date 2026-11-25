@@ -102,7 +102,7 @@ class DailyLimitsTest {
 
         HttpResponse<String> refused = submit("203.0.113.22", "https://SITE-A.test/three?x=1");
 
-        assertRefused(refused, "site", "Probe has scanned this site as many times as it allows in a day. Try again in ");
+        assertRefused(refused, "site", "WCAG Checker has scanned this site as many times as it allows in a day. Try again in ");
         assertThat(submit("203.0.113.22", "https://site-b.test/").statusCode()).isEqualTo(202);
         assertThat(submit("203.0.113.22", "https://blog.site-a.test/").statusCode()).isEqualTo(202);
         assertThat(jobs.queued()).isEqualTo(4);
@@ -116,7 +116,7 @@ class DailyLimitsTest {
 
         HttpResponse<String> refused = submit("203.0.113.40", "https://everyone-5.test/");
 
-        assertRefused(refused, "daily", "Probe has run as many scans as it can today. Try again in ");
+        assertRefused(refused, "daily", "WCAG Checker has run as many scans as it can today. Try again in ");
         assertThat(jobs.queued()).isEqualTo(5);
     }
 

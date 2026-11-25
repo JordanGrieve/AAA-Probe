@@ -170,7 +170,7 @@ class RateLimitTest {
 
         assertThat(refused.statusCode()).isEqualTo(429);
         assertThat(JSON.readTree(refused.body()).get("message").asString())
-                .isEqualTo("Probe is busy with other scans. Try again in 60 seconds.");
+                .isEqualTo("WCAG Checker is busy with other scans. Try again in 60 seconds.");
         assertThat(JSON.readTree(refused.body()).get("limit").asString()).isEqualTo("busy");
         assertThat(refused.headers().firstValue("Retry-After")).hasValue("60");
         assertThat(jobs.queued()).isEqualTo(5);

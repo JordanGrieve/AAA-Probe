@@ -51,8 +51,8 @@ class BotCheck {
     private static final Duration TIMEOUT = Duration.ofSeconds(5);
     private static final Logger log = LoggerFactory.getLogger(BotCheck.class);
 
-    static final String FAILED = "Probe couldn't confirm that a person started this scan. Reload the page and try again.";
-    static final String UNAVAILABLE = "Probe couldn't check that a person started this scan just now. Try again in a minute.";
+    static final String FAILED = "WCAG Checker couldn't confirm that a person started this scan. Reload the page and try again.";
+    static final String UNAVAILABLE = "WCAG Checker couldn't check that a person started this scan just now. Try again in a minute.";
 
     private final String secret;
     private final URI verifyUrl;

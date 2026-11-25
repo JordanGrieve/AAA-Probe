@@ -171,10 +171,10 @@ describe("submitScan", () => {
   });
 
   it("is a bot check refusal on 403 bot-check-failed, with the service's message", async () => {
-    const refused = answering(403, { error: "bot-check-failed", message: "Probe couldn't confirm that a person started this scan." });
+    const refused = answering(403, { error: "bot-check-failed", message: "WCAG Checker couldn't confirm that a person started this scan." });
     expect(await submitScan(API, "https://example.com/", refused.fetchFn)).toEqual({
       kind: "bot-check",
-      message: "Probe couldn't confirm that a person started this scan.",
+      message: "WCAG Checker couldn't confirm that a person started this scan.",
     });
     expect(await submitScan(API, "https://example.com/", answering(403, { error: "bot-check-failed" }).fetchFn)).toEqual({
       kind: "bot-check",
@@ -301,7 +301,7 @@ describe("auditViewPage", () => {
     const report = { ...fixtureJson("fix-groups"), schemaVersion: 99 };
     const page = auditViewPage(API, parseAudit(auditBody({ status: "done", report })) as Audit);
     expect(page.report).toBeNull();
-    expect(page.problem).toMatch(/^This report was made by a newer Probe \(report format 99\)/);
+    expect(page.problem).toMatch(/^This report was made by a newer version of WCAG Checker \(report format 99\)/);
   });
 
   it("says so when the scanner kept no screenshot", () => {

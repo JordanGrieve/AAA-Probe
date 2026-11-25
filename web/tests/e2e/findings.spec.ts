@@ -286,7 +286,7 @@ test.describe("coverage", () => {
     await expect(section.locator("tbody tr")).toHaveCount(coverage.criteria.length);
     const contrast = section.locator('tr[data-criterion="1.4.3"]');
     await expect(contrast).toContainText("Contrast (Minimum)");
-    await expect(contrast).toContainText("Probe's contrast check: text-contrast");
+    await expect(contrast).toContainText("WCAG Checker's contrast check: text-contrast");
     const counts = coverage.criteria.find((c) => c.criterion === "1.4.3")!;
     expect(counts.failed).toBeGreaterThan(0);
     await expect(contrast).toContainText(`${counts.failed} failed, ${counts.needsHuman} for a person to decide`);

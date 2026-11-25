@@ -181,12 +181,12 @@ class UrlGuardTest {
     void theRefusalSaysWhatTheAddressIs() {
         assertThatThrownBy(() -> guard.check("https://metadata.test/"))
                 .hasMessage("metadata.test points to a link-local address (this includes cloud metadata services),"
-                        + " which Probe doesn't scan.");
+                        + " which WCAG Checker doesn't scan.");
         assertThatThrownBy(() -> guard.check("http://0177.0.0.1/"))
                 .hasMessage("Write an IP address as four numbers from 0 to 255, like 93.184.215.14.");
         // Refused for the zone itself, not because this machine happens to have no such interface.
         assertThatThrownBy(() -> guard.check("http://[fe80::1%25eth0]/"))
-                .hasMessage("That address names a network interface, which Probe doesn't scan.");
+                .hasMessage("That address names a network interface, which WCAG Checker doesn't scan.");
     }
 
     // ---- Requests the browser makes while it scans --------------------------------------------

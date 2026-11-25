@@ -261,7 +261,7 @@ function Body({ state, api, id, onTryAgain }: { state: State; api: string; id: s
     case "unexpected":
       return (
         <>
-          <p className="unavailable">The scanner answered with something Probe couldn&rsquo;t read (HTTP {state.status}).</p>
+          <p className="unavailable">The scanner answered with something WCAG Checker couldn&rsquo;t read (HTTP {state.status}).</p>
           <p>
             <button type="button" className="button" onClick={onTryAgain}>
               Try again

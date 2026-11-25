@@ -18,12 +18,12 @@ describe("parseReportText", () => {
     expect(SUPPORTED_SCHEMA_VERSION).toBe(schema.properties.schemaVersion.const);
   });
 
-  it("rejects a report from a newer Probe, saying so", () => {
+  it("rejects a report from a newer version of WCAG Checker, saying so", () => {
     const newer = { ...fixtureJson("reveal"), schemaVersion: 3 };
     const result = checkReport(newer, "page-001.json");
     expect(result).toEqual({
       ok: false,
-      message: expect.stringContaining("This report was made by a newer Probe (report format 3)"),
+      message: expect.stringContaining("This report was made by a newer version of WCAG Checker (report format 3)"),
     });
   });
 
@@ -44,27 +44,27 @@ describe("parseReportText", () => {
     expect(result.report.fixGroups.every((g) => !("axeRule" in g))).toBe(true);
   });
 
-  it("rejects a report from an older Probe, saying so", () => {
+  it("rejects a report from an older version of WCAG Checker, saying so", () => {
     const older = { ...fixtureJson("reveal"), schemaVersion: 0 };
     expect(checkReport(older, "page-001.json")).toEqual({
       ok: false,
-      message: expect.stringContaining("This report was made by an older Probe (report format 0)"),
+      message: expect.stringContaining("This report was made by an older version of WCAG Checker (report format 0)"),
     });
   });
 
-  it("rejects a Probe report from before versions, as older", () => {
+  it("rejects a WCAG Checker report from before versions, as older", () => {
     const { schemaVersion: _dropped, ...unversioned } = fixtureJson("reveal");
     expect(_dropped).toBe(2);
     expect(checkReport(unversioned, "old.json")).toEqual({
       ok: false,
-      message: expect.stringContaining("was made by an older Probe, from before reports carried a format version"),
+      message: expect.stringContaining("was made by an older version of WCAG Checker, from before reports carried a format version"),
     });
   });
 
   it("says a JSON file that isn't a report isn't one", () => {
     expect(parseReportText('{"name": "my-package"}', "package.json")).toEqual({
       ok: false,
-      message: "package.json doesn't look like a Probe report: it has no report format version.",
+      message: "package.json doesn't look like a WCAG Checker report: it has no report format version.",
     });
     expect(parseReportText("[1, 2]", "list.json")).toMatchObject({ ok: false });
   });

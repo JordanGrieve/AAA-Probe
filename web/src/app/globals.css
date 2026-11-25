@@ -3104,6 +3104,16 @@ a.report-tab[aria-current="page"] {
   gap: var(--space-3) var(--space-4);
 }
 
+/* A select is as wide as its longest option: let each field (and the select, at max-width
+   100%) narrow to its column rather than push the page wider than a 320px window. */
+.filter-fields > * {
+  min-width: 0;
+}
+
+.filter-fields select {
+  width: 100%;
+}
+
 .filters p {
   margin: var(--space-3) 0 0;
 }
@@ -3123,6 +3133,7 @@ a.report-tab[aria-current="page"] {
 
 .findings-tools .filters {
   flex: 1 1 36rem;
+  min-width: 0;
   margin: 0;
 }
 
@@ -4233,4 +4244,40 @@ a.finding-row:visited {
   .crop-frame {
     max-width: 120mm !important;
   }
+}
+
+/* ---------- Articles (the overlays page): one narrow column of prose ---------- */
+.article {
+  padding-top: var(--space-8);
+  padding-bottom: var(--space-9);
+}
+
+.article h1 {
+  font-size: var(--text-3xl);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  margin: 0 0 var(--space-4);
+}
+
+.article h2 {
+  margin-top: var(--space-8);
+}
+
+.article li + li {
+  margin-top: var(--space-3);
+}
+
+.article-meta {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.article-sources {
+  padding-left: var(--space-5);
+}
+
+.article-source-by {
+  display: block;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
 }

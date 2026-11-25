@@ -132,7 +132,7 @@ class BotCheckTest {
     @Test
     void aTokenFromAnotherActionOrSiteIsRefused() throws Exception {
         for (String token : List.of("other-action", "other-site", "no-site")) {
-            assertBotCheckFailed(submit(newPage(), token), "Probe couldn't confirm that a person started this scan. Reload the page and try again.");
+            assertBotCheckFailed(submit(newPage(), token), "WCAG Checker couldn't confirm that a person started this scan. Reload the page and try again.");
         }
 
         assertThat(VERIFIED).hasSize(3);
@@ -142,9 +142,9 @@ class BotCheckTest {
     /** No token, or one too long to be Turnstile's, is refused without asking Cloudflare. */
     @Test
     void aScanWithoutATokenIsRefusedWithoutAskingCloudflare() throws Exception {
-        assertBotCheckFailed(submit(newPage(), null), "Probe couldn't confirm that a person started this scan. Reload the page and try again.");
-        assertBotCheckFailed(submit(newPage(), " "), "Probe couldn't confirm that a person started this scan. Reload the page and try again.");
-        assertBotCheckFailed(submit(newPage(), "x".repeat(2049)), "Probe couldn't confirm that a person started this scan. Reload the page and try again.");
+        assertBotCheckFailed(submit(newPage(), null), "WCAG Checker couldn't confirm that a person started this scan. Reload the page and try again.");
+        assertBotCheckFailed(submit(newPage(), " "), "WCAG Checker couldn't confirm that a person started this scan. Reload the page and try again.");
+        assertBotCheckFailed(submit(newPage(), "x".repeat(2049)), "WCAG Checker couldn't confirm that a person started this scan. Reload the page and try again.");
 
         assertThat(VERIFIED).isEmpty();
         assertThat(jobs.queued()).isZero();
@@ -152,7 +152,7 @@ class BotCheckTest {
 
     @Test
     void aTokenCloudflareRefusesIsRefused() throws Exception {
-        assertBotCheckFailed(submit(newPage(), "made-up"), "Probe couldn't confirm that a person started this scan. Reload the page and try again.");
+        assertBotCheckFailed(submit(newPage(), "made-up"), "WCAG Checker couldn't confirm that a person started this scan. Reload the page and try again.");
 
         assertThat(VERIFIED).hasSize(1);
         assertThat(jobs.queued()).isZero();
@@ -162,7 +162,7 @@ class BotCheckTest {
     @Test
     void whenCloudflareCantAnswerNothingStarts() throws Exception {
         assertBotCheckFailed(submit(newPage(), "cloudflare-down"),
-                "Probe couldn't check that a person started this scan just now. Try again in a minute.");
+                "WCAG Checker couldn't check that a person started this scan just now. Try again in a minute.");
 
         assertThat(jobs.queued()).isZero();
     }

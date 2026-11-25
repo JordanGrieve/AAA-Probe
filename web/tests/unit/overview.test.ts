@@ -8,29 +8,29 @@ import { bannedWordsIn } from "../wording";
 describe("overviewSentence", () => {
   it("says nothing failed, with what still needs a person and what wasn't tested", () => {
     expect(overviewSentence({ failed: 0, needsHuman: 1, notTested: 31 })).toBe(
-      "Nothing Probe measured failed. 1 finding needs a person to judge, and 31 pieces of text weren't tested, each with a reason.",
+      "Nothing WCAG Checker measured failed. 1 finding needs a person to judge, and 31 pieces of text weren't tested, each with a reason.",
     );
   });
 
   it("counts failures, in the singular and the plural", () => {
     expect(overviewSentence({ failed: 1, needsHuman: 2, notTested: 1 })).toBe(
-      "Probe found 1 failure in what it measured. 2 findings need a person to judge, and 1 piece of text wasn't tested, with its reason.",
+      "WCAG Checker found 1 failure in what it measured. 2 findings need a person to judge, and 1 piece of text wasn't tested, with its reason.",
     );
     expect(overviewSentence({ failed: 7, needsHuman: 0, notTested: 0 })).toBe(
-      "Probe found 7 failures in what it measured. Nothing needs a person to judge, and every piece of text found was measured.",
+      "WCAG Checker found 7 failures in what it measured. Nothing needs a person to judge, and every piece of text found was measured.",
     );
   });
 
   it("says each zero in words, never as a result", () => {
     const all = overviewSentence({ failed: 0, needsHuman: 0, notTested: 0 });
-    expect(all).toBe("Nothing Probe measured failed. Nothing needs a person to judge, and every piece of text found was measured.");
+    expect(all).toBe("Nothing WCAG Checker measured failed. Nothing needs a person to judge, and every piece of text found was measured.");
     expect(bannedWordsIn(all, true)).toEqual([]);
   });
 
   it("matches the example report's counts", () => {
     const counts = countsFor(fixtureJson("audit"));
     expect(overviewSentence({ failed: counts.failed.total, needsHuman: counts.needsHuman.total, notTested: counts.notTested.total })).toBe(
-      "Probe found 7 failures in what it measured. 2 findings need a person to judge, and 1 piece of text wasn't tested, with its reason.",
+      "WCAG Checker found 7 failures in what it measured. 2 findings need a person to judge, and 1 piece of text wasn't tested, with its reason.",
     );
   });
 });
@@ -55,7 +55,7 @@ describe("criteriaLine", () => {
 describe("the header's words", () => {
   it("says where the report came from", () => {
     expect(reportSource("example/audit")).toBe("Report · example");
-    expect(reportSource("scan/00000000-0000-4000-8000-000000000001")).toBe("Report · scanned by Probe's hosted scanner");
+    expect(reportSource("scan/00000000-0000-4000-8000-000000000001")).toBe("Report · scanned by WCAG Checker's hosted scanner");
     expect(reportSource("page-001")).toBe("Report · opened from a file, in this browser");
   });
 

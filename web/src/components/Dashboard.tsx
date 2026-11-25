@@ -93,7 +93,7 @@ export function Donut({ bars }: { bars: Bar[] }) {
           ))}
         </svg>
         {/* The total in the ring's hole: HTML text on the card's white, laid over the picture (as SVG
-            text, Probe's own scan couldn't tell its background from the ring's). */}
+            text, WCAG Checker's own scan couldn't tell its background from the ring's). */}
         <p className="donut-middle" aria-hidden="true">
           <span className="donut-total">{total}</span>
           <span className="donut-unit">{total === 1 ? "finding" : "findings"}</span>
@@ -142,7 +142,7 @@ function MeasuredDetail({ counts }: { counts: Counts }) {
       {counts.axeRan ? null : <p className="chart-note">axe-core didn&rsquo;t run, so its rules weren&rsquo;t checked at all.</p>}
       {counts.interactionRan ? null : (
         <p className="chart-note">
-          The keyboard walk and voice control check didn&rsquo;t run: this report is from before Probe had them.
+          The keyboard walk and voice control check didn&rsquo;t run: this report is from before WCAG Checker had them.
         </p>
       )}
       {counts.exempt > 0 ? (
@@ -248,7 +248,7 @@ function FixesChart({ report, failed }: { report: Report; failed: number }) {
         </ol>
       )}
       <p className="chart-note">
-        Most failures cleared first. <a href="#fix-first-heading">What to fix first</a> lists every fix in Probe&rsquo;s
+        Most failures cleared first. <a href="#fix-first-heading">What to fix first</a> lists every fix in WCAG Checker&rsquo;s
         order, level A first, with the CSS to copy.
         {notes.length > 0 ? ` ${notes.join(" ")}` : ""}
       </p>

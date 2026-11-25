@@ -30,3 +30,6 @@ deploy/local/.broken-proxy.flags
 
 # The image deploy/gcp/05-build-and-push.sh last pushed (written by it, read by the deploy steps)
 deploy/gcp/.last-image
+
+# Wrangler (Cloudflare CLI) local cache
+.wrangler/

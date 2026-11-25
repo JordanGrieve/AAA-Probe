@@ -3,6 +3,7 @@
 // visitor would get GitHub's 404.
 import Link from "next/link";
 import { EXAMPLE_PATH, VIEWER_PATH } from "@/lib/links";
+import { OVERLAYS_PATH, SITE_NAME } from "@/lib/site";
 import { TURNSTILE_SITE_KEY } from "@/lib/turnstile";
 import { privacyText } from "@/lib/words";
 import { BrandMark } from "./BrandMark";
@@ -38,9 +39,10 @@ export function SiteFooter({ scanOn }: { scanOn: boolean }) {
     { href: EXAMPLE_PATH, label: "Example report" },
   ];
   const about: FooterLink[] = [
-    { href: "/#how-it-works", label: "What Probe measures" },
+    { href: "/#how-it-works", label: "What WCAG Checker measures" },
     { href: "/#limits-heading", label: "What it can’t tell you" },
     { href: "/#faq-heading", label: "Questions" },
+    { href: OVERLAYS_PATH, label: "Why not an overlay" },
   ];
   return (
     <footer className="site-footer">
@@ -49,7 +51,7 @@ export function SiteFooter({ scanOn }: { scanOn: boolean }) {
           <div className="footer-about">
             <p className="footer-brand">
               <BrandMark />
-              <span className="brand-name">Probe</span>
+              <span className="brand-name">{SITE_NAME}</span>
             </p>
             <p className="footer-blurb">
               Measures a page against WCAG 2.2 at levels A, AA and AAA, checks every fix in the page before
@@ -57,7 +59,7 @@ export function SiteFooter({ scanOn }: { scanOn: boolean }) {
             </p>
           </div>
           <nav className="footer-groups" aria-label="Footer">
-            <Group id="footer-use" title="Use Probe" links={use} />
+            <Group id="footer-use" title={`Use ${SITE_NAME}`} links={use} />
             <Group id="footer-about" title="About" links={about} />
           </nav>
         </div>
