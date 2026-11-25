@@ -1068,6 +1068,7 @@ a.footer-link:visited {
 .scan-box {
   max-width: 38rem;
   margin: 0 0 var(--space-4);
+  container-type: inline-size;
 }
 
 .scan-label {
@@ -1115,6 +1116,20 @@ a.footer-link:visited {
 
 .scan-row .button {
   flex: 0 0 auto;
+}
+
+/* A narrow box (a phone, the closing band's card): the field and the button each take the full
+   width, one above the other, rather than the button wrapping under the field at its own width. */
+@container (max-width: 24rem) {
+  .scan-row {
+    flex-direction: column;
+  }
+
+  .scan-row input,
+  .scan-row .button {
+    flex: none;
+    width: 100%;
+  }
 }
 
 .scan-row-invalid {

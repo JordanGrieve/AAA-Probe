@@ -192,6 +192,20 @@ test.describe("landing page", () => {
     ]);
   });
 
+  test("on a phone, each scan box's field and button take its full width, one above the other", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const rows = page.locator(".scan-row");
+    await expect(rows).toHaveCount(2);
+    for (const row of await rows.all()) {
+      const field = (await row.locator("input").boundingBox())!;
+      const button = (await row.locator("button").boundingBox())!;
+      expect(button.width).toBeCloseTo(field.width, 0);
+      expect(button.x).toBeCloseTo(field.x, 0);
+      expect(button.y).toBeGreaterThanOrEqual(field.y + field.height);
+    }
+  });
+
   test("previews an example report as a small dashboard, with its real numbers", async ({ page }) => {
     // The example /example/ shows, with every kind of result, so each part of the ring shows.
     const report = fixtureJson("audit");
