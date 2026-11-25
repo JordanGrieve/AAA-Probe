@@ -41,6 +41,8 @@ interface Props {
   fragment: string | null;
   /** More buttons for the header, after Copy link and Print (a hosted scan's Scan again). */
   actions?: ReactNode;
+  /** A bundled example under its introduction (ExampleIntro): the header is one line. */
+  example?: boolean;
 }
 
 export function ReportView(props: Props) {
@@ -70,7 +72,7 @@ export function ReportView(props: Props) {
   return <LoadedReport {...props} report={page.report} />;
 }
 
-function LoadedReport({ report, page, headingRef, view, onViewChange, hrefFor, fragment, actions }: Props & { report: Report }) {
+function LoadedReport({ report, page, headingRef, view, onViewChange, hrefFor, fragment, actions, example = false }: Props & { report: Report }) {
   const open = fragment === null ? null : findByAnchor(report, fragment);
   const openAnchor = open?.anchor ?? null;
   // An open finding shows under its own list's tab; exempt text is listed under Failed.
@@ -194,6 +196,7 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, hrefFor, f
         imageUrl={page.imageUrl}
         headingRef={headingRef}
         actions={actions}
+        compact={example}
       />
       <ReportTabs current={tab} counts={counts} hrefFor={(name) => hrefFor({ ...view, tab: name })} onSelect={selectTab} />
       <p role="status" className="visually-hidden">

@@ -18,15 +18,49 @@ interface Props {
   headingRef: RefObject<HTMLHeadingElement | null>;
   /** More buttons after Copy link and Save as PDF (a hosted scan's Scan again). */
   actions?: ReactNode;
+  /**
+   * One line under the example's introduction (ExampleIntro), which already shows the screenshot
+   * and has the page's h1: the title as an h2, when and how big, the buttons and the notice.
+   */
+  compact?: boolean;
 }
 
-export function ReportHeader({ report, pageKey, imageUrl, headingRef, actions }: Props) {
+export function ReportHeader({ report, pageKey, imageUrl, headingRef, actions, compact = false }: Props) {
   const target = report.target;
   const c = report.conditions;
   const title = target.title.trim() === "" ? target.finalUrl : target.title.trim();
   // A link to this view opens the same report only for the bundled examples and hosted scans;
   // a report opened from a file lives in this tab alone.
   const shareable = pageKey.startsWith("example/") || pageKey.startsWith("scan/");
+  if (compact) {
+    return (
+      <header className="report-band report-band-compact" data-testid="report-band">
+        <div className="report-band-inner page">
+          <div className="band-line">
+            <h2 id="report-heading" ref={headingRef} tabIndex={-1} className="band-title">
+              {title}
+            </h2>
+            <p className="band-facts">
+              Scanned <time dateTime={target.scannedAt}>{formatScanDate(target.scannedAt)}</time> · {c.viewportWidth}×
+              {c.viewportHeight}
+              <span className="visually-hidden"> CSS pixels</span>
+            </p>
+            <div className="band-actions screen-only button-row">
+              {shareable && <CopyLinkButton />}
+              <button type="button" className="button" onClick={() => window.print()}>
+                Save as PDF
+              </button>
+              {actions}
+            </div>
+          </div>
+          <p className="band-notice report-notice">
+            <InfoIcon />
+            {report.notice}
+          </p>
+        </div>
+      </header>
+    );
+  }
   const shot = report.evidence !== null && imageUrl !== null;
   const classes = ["report-band", "report-band-full", shot ? "has-shot" : "no-shot"];
   return (

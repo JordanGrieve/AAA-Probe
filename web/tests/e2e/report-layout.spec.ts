@@ -29,7 +29,7 @@ test.describe("header band", () => {
   test("has one h1, the page's title, with where the report came from, its address, the scan's details and the notice", async ({ page }) => {
     await page.goto("/example/audit/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Audit fixture");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Demo page");
     await expect(band(page).locator(".band-source")).toHaveText("Report · example");
     await expect(band(page).locator(".address-text")).toHaveText(audit.target.finalUrl);
     await expect(band(page).getByRole("list", { name: "How it was scanned" }).getByRole("listitem")).toHaveText([
@@ -52,7 +52,7 @@ test.describe("header band", () => {
     await page.goto("/example/audit/");
     const shot = band(page).locator(".band-shot img");
     await expect(shot).toBeVisible();
-    await expect(shot).toHaveAttribute("alt", "Screenshot of Audit fixture taken by the scan: the top of the page, as WCAG Checker saw it.");
+    await expect(shot).toHaveAttribute("alt", "Screenshot of Demo page taken by the scan: the top of the page, as WCAG Checker saw it.");
     expect(await shot.evaluate((img) => [getComputedStyle(img).objectFit, getComputedStyle(img).objectPosition])).toEqual([
       "cover",
       "50% 0%",
@@ -105,7 +105,7 @@ test.describe("header band", () => {
       await expect(band(page).locator(".band-source"), where).toBeVisible();
       await expect(band(page).locator(".report-notice"), where).toBeVisible();
       await expect(band(page).locator(".band-shot .shot-bar"), where).toBeVisible();
-      await expect(page.getByRole("heading", { level: 1 }), where).toHaveText("Audit fixture");
+      await expect(page.getByRole("heading", { level: 1 }), where).toHaveText("Demo page");
       const box = (await band(page).boundingBox())!;
       expect(box.height, where).toBe(first.height);
       expect(box.y, where).toBe(first.y);

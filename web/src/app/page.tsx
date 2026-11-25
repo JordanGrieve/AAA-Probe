@@ -5,7 +5,8 @@ import { FaqSection, FinalBand, LimitsSection, MeasuresSection, WaysSection, typ
 import { ScanBox } from "@/components/ScanBox";
 import { Swatch } from "@/components/Swatch";
 import { failuresByLevel, measuredBars, topFixes } from "@/lib/charts";
-import { KEYBOARD_EXAMPLE, examplePages } from "@/lib/example";
+import { examplePage } from "@/lib/example";
+import { EXAMPLE_PATH } from "@/lib/links";
 import type { Report } from "@/lib/report";
 import { scanApiBase } from "@/lib/scan-api";
 import { SITE_NAME, SITE_URL, pageMetadata } from "@/lib/site";
@@ -51,24 +52,16 @@ const STRUCTURED_DATA = {
   ],
 };
 
-// A bundled example report: its coverage numbers are Probe's own reach (every report carries
-// the same list of WCAG 2.2 criteria, the engine's content/wcag.json), and the dashboard beside
-// the scan box is drawn from it, so no number on this page is made up. The example shown is the
-// one with the most kinds of result (Failed, Needs a human, Not tested), then the most findings,
-// so the preview shows each part of the ring.
+// The example report /example/ shows (DEFAULT_EXAMPLE, the one with every kind of result): its
+// coverage numbers are WCAG Checker's own reach (every report carries the same list of WCAG 2.2
+// criteria, the engine's content/wcag.json), and the dashboard beside the scan box is drawn from
+// it, so no number on this page is made up. Its links go to /example/, where the same report is.
 function exampleToShow(): Example {
-  const ranked = examplePages()
-    .filter((page) => page.report !== null && page.key !== `example/${KEYBOARD_EXAMPLE}`)
-    .map((page) => {
-      const values = measuredBars(page.report!).map((b) => b.value);
-      return { page, kinds: values.filter((v) => v > 0).length, total: values.reduce((a, b) => a + b, 0) };
-    })
-    .sort((a, b) => b.kinds - a.kinds || b.total - a.total);
-  const best = ranked[0];
-  if (best === undefined) {
-    throw new Error("The bundled example reports are missing, so the landing page can't show their numbers.");
+  const page = examplePage();
+  if (page.report === null) {
+    throw new Error("The bundled example report is missing, so the landing page can't show its numbers.");
   }
-  return { report: best.page.report!, href: `/${best.page.key}/`, imageUrl: best.page.imageUrl ?? "" };
+  return { report: page.report, href: EXAMPLE_PATH, imageUrl: page.imageUrl ?? "" };
 }
 
 // The landing page (FRONTEND-PLAN §5). Wording as HANDOFF §10: no verdict, no grade, no

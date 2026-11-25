@@ -36,9 +36,17 @@ function row(page: Page, finding: AnyFinding): Locator {
   return page.locator(`.finding[data-key=${JSON.stringify(findingKey(finding))}]`);
 }
 
-async function showPage(page: Page, title: string) {
-  await page.getByRole("navigation", { name: /Pages/ }).getByRole("button", { name: title, exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+/** Each example is on its own page (/example/<name>/), under its own title. */
+const EXAMPLES = {
+  "fix-groups": "Demo page: shared colours",
+  audit: "Demo page",
+  axe: "Demo page: axe-core rules",
+  reveal: "Demo page: revealed on scroll",
+} as const;
+
+async function showExample(page: Page, name: keyof typeof EXAMPLES) {
+  await page.goto(`/example/${name}/`);
+  await expect(page.getByRole("heading", { level: 1, name: EXAMPLES[name], exact: true })).toBeVisible();
 }
 
 test.describe("viewer start page", () => {
@@ -87,7 +95,7 @@ test.describe("viewer start page", () => {
     await page.getByRole("button", { name: "View an example report" }).focus();
     await page.keyboard.press("Enter");
     await expect(page.locator("#report-heading")).toBeFocused();
-    await expect(page.locator("#report-heading")).toHaveText("Fix groups fixture");
+    await expect(page.locator("#report-heading")).toHaveText("Demo page: shared colours");
 
     // Then the header's buttons, the report's tabs (with their counts), each chart's controls in
     // card order, and the decisions download; then the fix groups, once their tab is chosen.
@@ -132,45 +140,45 @@ test.describe("viewer start page", () => {
 });
 
 test.describe("example report", () => {
-  test("lists the bundled pages and shows the overview of the first", async ({ page }) => {
+  test("shows one example under an introduction, with nothing to choose between", async ({ page }) => {
     await page.goto("/example/");
-    const list = page.getByRole("navigation", { name: /Pages/ });
-    await expect(list.getByRole("button")).toHaveText([
-      "Fix groups fixture",
-      "Audit fixture",
-      "axe fixture",
-      "Reveal on scroll",
-      "Interaction fixture",
-    ]);
-    await expect(list.getByRole("button", { name: "Fix groups fixture" })).toHaveAttribute("aria-current", "true");
-    const report = fixtureJson("fix-groups");
+    // The introduction holds the page's h1; the report's title is one line under it.
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("See what a scan shows");
+    await expect(page.locator("#report-heading")).toHaveText("Demo page");
+    expect(await page.locator("#report-heading").evaluate((el) => el.tagName)).toBe("H2");
+    await expect(page.getByRole("navigation", { name: /Pages/ })).toHaveCount(0);
+    const intro = page.getByRole("region", { name: "See what a scan shows" });
+    await expect(intro.getByRole("link", { name: "Scan your own page" })).toHaveAttribute("href", "/#scan-url");
+    await expect(intro.getByRole("link", { name: "Open a report file" })).toHaveAttribute("href", "/view/");
+    await expect(intro.getByRole("img")).toHaveAttribute("alt", /^Screenshot of the demo page/);
+    // The example with every kind of result: the audit report, under its own title.
+    const report = fixtureJson("audit");
     await expect(page.locator(".report-notice")).toHaveText(report.notice);
+    await expect(page.getByTestId("report-band")).not.toContainText("file:");
+    await expect(page.getByTestId("chart-measured").locator(".measured-detail li")).toHaveText([/^Failed: /, /^Needs a human: /, /^Not tested: /]);
     // The counts live in the "What was measured" chart, once; no second set of count cards.
     await expect(page.locator(".count-card")).toHaveCount(0);
-    // Only the examples here: opening your own reports is the viewer's job (/view/).
+    // Only the example here: opening your own reports is the viewer's job (/view/).
     await expect(page.locator(".open-panel")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Choose files to open" })).toHaveCount(0);
-    await expect(page.getByTestId("chart-measured").locator(".measured-detail li")).toHaveText([
-      /^Failed: 15 pieces of text below the contrast required, 0 elements failing an axe-core rule, and 0 elements failing a keyboard or voice control check\.$/,
-      /^Needs a human: 0 pieces of text whose contrast a person must judge, 0 elements axe-core couldn.t decide, and 0 elements the keyboard and voice control checks leave to a person\.$/,
-      /^Not tested: 0 pieces of text the contrast check skipped, each with a reason\.$/,
-    ]);
   });
 
-  test("has a page per example, opening on that report", async ({ page }) => {
+  test("has a page per example, each its one report under a title that means something", async ({ page }) => {
     for (const [name, title] of [
-      ["fix-groups", "Fix groups fixture"],
-      ["audit", "Audit fixture"],
-      ["axe", "axe fixture"],
-      ["reveal", "Reveal on scroll"],
+      ["fix-groups", "Demo page: shared colours"],
+      ["audit", "Demo page"],
+      ["axe", "Demo page: axe-core rules"],
+      ["reveal", "Demo page: revealed on scroll"],
+      ["keyboard", "Demo page: keyboard and voice control"],
     ]) {
       await page.goto(`/example/${name}/`);
-      await expect(page.locator("#report-heading"), name).toHaveText(title as string);
+      await expect(page.getByRole("heading", { level: 1 }), name).toHaveText(title as string);
+      await expect(page.getByRole("navigation", { name: /Pages/ }), name).toHaveCount(0);
     }
   });
 
   test("shows each fix group, in the engine's order, with its colours and counts", async ({ page }) => {
-    await page.goto("/example/?tab=fix-first");
+    await page.goto("/example/fix-groups/?tab=fix-first");
     const report = fixtureJson("fix-groups");
     const items = page.locator(".fix-group");
     await expect(items).toHaveCount(report.fixGroups.length);
@@ -194,7 +202,7 @@ test.describe("example report", () => {
   });
 
   test("draws each swatch in the report's colours, with the colours written beside it", async ({ page }) => {
-    await page.goto("/example/?tab=fix-first");
+    await page.goto("/example/fix-groups/?tab=fix-first");
     const group = page.locator('[data-group-id="contrast-9397ab-aaa"]');
     // The small tiles, named for screen readers with their colours, then the full samples.
     await expect(group.locator('[data-role="now-tile"] canvas')).toHaveAttribute("data-ink", "#9397ab");
@@ -218,7 +226,7 @@ test.describe("example report", () => {
   });
 
   test("draws the page's own text in each sample, ink pixels and all, large enough to read", async ({ page }) => {
-    await page.goto("/example/?tab=fix-first");
+    await page.goto("/example/fix-groups/?tab=fix-first");
     await page.locator('[data-group-id="contrast-9397ab-aaa"]').getByText("Colours and ratios").click();
     const now = page.locator('[data-group-id="contrast-9397ab-aaa"] [data-role="now"] canvas').first();
     const size = await now.boundingBox();
@@ -240,8 +248,7 @@ test.describe("example report", () => {
   });
 
   test("outlines a finding's box on the screenshot crop", async ({ page }) => {
-    await page.goto("/example/");
-    await showPage(page, "Audit fixture");
+    await showExample(page, "audit");
     // The rows' crops are in the printout (on screen, each is in its finding's detail).
     await page.emulateMedia({ media: "print" });
     const report = fixtureJson("audit");
@@ -273,8 +280,7 @@ test.describe("example report", () => {
   });
 
   test("says why there is no crop for an element with no box", async ({ page }) => {
-    await page.goto("/example/");
-    await showPage(page, "axe fixture");
+    await showExample(page, "axe");
     const framed = page.locator(".finding", { has: page.locator("code", { hasText: "iframe >>> frame >>> #framed" }) });
     await expect(framed.locator(".crop")).toHaveCount(0);
     await expect(framed.locator(".crop-note")).toContainText("No crop: this element has no place on the screenshot");
@@ -282,9 +288,8 @@ test.describe("example report", () => {
 
   test("fits a 320px-wide window (400% zoom) without sideways scrolling", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
-    await page.goto("/example/");
-    for (const title of ["Fix groups fixture", "Audit fixture", "axe fixture", "Reveal on scroll"]) {
-      await showPage(page, title);
+    for (const title of Object.keys(EXAMPLES) as (keyof typeof EXAMPLES)[]) {
+      await showExample(page, title);
       const width = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(width, title).toBeLessThanOrEqual(320);
     }
@@ -355,16 +360,15 @@ test.describe("example report", () => {
 
   test("copies the CSS fix line", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.goto("/example/?tab=fix-first");
+    await page.goto("/example/fix-groups/?tab=fix-first");
     await page.getByRole("button", { name: "Copy CSS, AAA colour for #9397ab" }).click();
     await expect(page.locator('[data-group-id="contrast-9397ab-aaa"] .copy-status')).toHaveText("Copied.");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("color: #abb0c4;");
   });
 
   test("never shows a verdict, a score or a percentage", async ({ page }) => {
-    await page.goto("/example/");
-    for (const title of ["Fix groups fixture", "Audit fixture", "axe fixture", "Reveal on scroll"]) {
-      await showPage(page, title);
+    for (const title of Object.keys(EXAMPLES) as (keyof typeof EXAMPLES)[]) {
+      await showExample(page, title);
       expect(bannedWordsIn(await page.locator("body").innerText(), true), title).toEqual([]);
     }
   });

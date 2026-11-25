@@ -101,7 +101,7 @@ test.describe("landing page", () => {
 
     // A row's link opens that finding in the example report.
     await page.getByRole("link", { name: "See this finding in the example report" }).click();
-    await expect(page).toHaveURL((url) => url.pathname === "/example/audit/" && url.hash === `#${findingAnchor(narrowest)}`);
+    await expect(page).toHaveURL((url) => url.pathname === "/example/" && url.hash === `#${findingAnchor(narrowest)}`);
     await expect(page.locator("section.detail")).toBeVisible();
   });
 
@@ -146,8 +146,8 @@ test.describe("landing page", () => {
 
     await page.goto("/");
     await ways.getByRole("link", { name: "See an example report" }).click();
-    await expect(page).toHaveURL(/\/example\/audit\/$/);
-    await expect(page.locator("#report-heading")).toHaveText("Audit fixture");
+    await expect(page).toHaveURL(/\/example\/$/);
+    await expect(page.locator("#report-heading")).toHaveText("Demo page");
   });
 
   test("answers questions in place, the first open, each question a heading", async ({ page }) => {
@@ -193,12 +193,13 @@ test.describe("landing page", () => {
   });
 
   test("previews an example report as a small dashboard, with its real numbers", async ({ page }) => {
-    // The example with the most kinds of result, so each part of the ring shows: the audit fixture.
+    // The example /example/ shows, with every kind of result, so each part of the ring shows.
     const report = fixtureJson("audit");
+    const title = "Demo page";
     const top = topFixes(report).bars[0]!;
     await page.goto("/");
     await expect(page.locator(".hero .eyebrow")).toHaveText("Free WCAG 2.2 accessibility checker");
-    const preview = page.getByRole("complementary", { name: report.target.title });
+    const preview = page.getByRole("complementary", { name: title });
     await expect(preview.getByTestId("donut")).toBeVisible();
     await expect(preview.locator(".donut-total")).toHaveText(String(measuredBars(report).reduce((n, b) => n + b.value, 0)));
     await expect(preview.locator(".chart-key li")).toHaveText(measuredBars(report).map((b) => `${b.label} ${b.value}`));
@@ -209,8 +210,8 @@ test.describe("landing page", () => {
     await expect(fix.locator(".preview-fix-why")).toHaveText(top.group.affected);
     await expect(fix.locator(".preview-fix-count")).toHaveText(`${top.value} ${top.value === 1 ? "failure it clears" : "failures it clears"}`);
     await preview.getByRole("link", { name: "Open the example report" }).click();
-    await expect(page).toHaveURL(/\/example\/audit\/$/);
-    await expect(page.locator("#report-heading")).toHaveText(report.target.title);
+    await expect(page).toHaveURL(/\/example\/$/);
+    await expect(page.locator("#report-heading")).toHaveText(title);
   });
 
   test("marks the header link for the page you are on", async ({ page }) => {
