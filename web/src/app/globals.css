@@ -3104,6 +3104,16 @@ a.report-tab[aria-current="page"] {
   gap: var(--space-3) var(--space-4);
 }
 
+/* A select is as wide as its longest option: let each field (and the select, at max-width
+   100%) narrow to its column rather than push the page wider than a 320px window. */
+.filter-fields > * {
+  min-width: 0;
+}
+
+.filter-fields select {
+  width: 100%;
+}
+
 .filters p {
   margin: var(--space-3) 0 0;
 }
@@ -3123,6 +3133,7 @@ a.report-tab[aria-current="page"] {
 
 .findings-tools .filters {
   flex: 1 1 36rem;
+  min-width: 0;
   margin: 0;
 }
 

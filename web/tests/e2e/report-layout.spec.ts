@@ -284,6 +284,15 @@ test.describe("tabs", () => {
     }
   });
 
+  test("the findings filters narrow to their column, so wider fonts can't push the page sideways", async ({ page }) => {
+    // A select is as wide as its longest option ("WCAG Checker's voice control check"). CI's
+    // fonts are wider than a desktop's, so this checks below 320px to leave room for them.
+    await page.setViewportSize({ width: 280, height: 640 });
+    await page.goto("/example/audit/?tab=failed");
+    await expect(page.locator("#filter-probe")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(280);
+  });
+
   test("wrap on a 320px window with no sideways scrolling, and don't stick there", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto("/example/audit/");
