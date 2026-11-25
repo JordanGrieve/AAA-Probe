@@ -33,3 +33,6 @@ deploy/gcp/.last-image
 
 # Wrangler (Cloudflare CLI) local cache
 .wrangler/
+
+# Python bytecode (deploy/gcp/cost-stop)
+__pycache__/
