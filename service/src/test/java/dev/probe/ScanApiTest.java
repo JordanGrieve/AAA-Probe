@@ -146,7 +146,7 @@ class ScanApiTest {
         assertThat(response.statusCode()).isEqualTo(400);
         JsonNode body = JSON.readTree(response.body());
         assertThat(body.get("error").asString()).isEqualTo("blocked-address");
-        assertThat(body.get("message").asString()).contains("which Probe doesn't scan");
+        assertThat(body.get("message").asString()).contains("which WCAG Checker doesn't scan");
         assertThat(rows()).isZero();
     }
 

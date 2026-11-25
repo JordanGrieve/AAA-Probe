@@ -150,11 +150,11 @@ public class UrlGuard {
             // ofLiteral parses an address written out ("10.0.0.1", "::1") and never does DNS.
             address = InetAddress.ofLiteral(ipAddress);
         } catch (IllegalArgumentException e) {
-            throw new Rejected(Reason.BLOCKED_ADDRESS, "The page's server reported an address Probe couldn't read.");
+            throw new Rejected(Reason.BLOCKED_ADDRESS, "The page's server reported an address WCAG Checker couldn't read.");
         }
         Optional<String> why = blocked(address);
         if (why.isPresent()) {
-            throw new Rejected(Reason.BLOCKED_ADDRESS, "The connection went to " + why.get() + ", which Probe doesn't scan.");
+            throw new Rejected(Reason.BLOCKED_ADDRESS, "The connection went to " + why.get() + ", which WCAG Checker doesn't scan.");
         }
         if (!PORTS.contains(port)) {
             throw new Rejected(Reason.INVALID_URL, "The connection went to port " + port + "; only 80 and 443 can be scanned.");
@@ -175,7 +175,7 @@ public class UrlGuard {
             Optional<String> why = blocked(address);
             if (why.isPresent()) {
                 throw new Rejected(Reason.BLOCKED_ADDRESS,
-                        url.getHost() + " points to " + why.get() + ", which Probe doesn't scan.");
+                        url.getHost() + " points to " + why.get() + ", which WCAG Checker doesn't scan.");
             }
         }
     }
@@ -207,7 +207,7 @@ public class UrlGuard {
         try {
             uri = new URI(raw.strip());
         } catch (URISyntaxException e) {
-            throw new Rejected(Reason.INVALID_URL, "That isn't a web address Probe can read.");
+            throw new Rejected(Reason.INVALID_URL, "That isn't a web address WCAG Checker can read.");
         }
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
         if (!schemes.contains(scheme)) {
@@ -242,7 +242,7 @@ public class UrlGuard {
         if (uri.getHost().startsWith("[") || PLAIN_IPV4.matcher(literal).matches()) {
             Optional<String> why = blocked(InetAddress.ofLiteral(literal));
             if (why.isPresent()) {
-                throw new Rejected(Reason.BLOCKED_ADDRESS, literal + " points to " + why.get() + ", which Probe doesn't scan.");
+                throw new Rejected(Reason.BLOCKED_ADDRESS, literal + " points to " + why.get() + ", which WCAG Checker doesn't scan.");
             }
         }
         if (uri.getPort() != -1 && !PORTS.contains(uri.getPort())) {
@@ -267,13 +267,13 @@ public class UrlGuard {
         if (host.startsWith("[")) {
             // An IPv6 literal. A zone ("%eth0") names one of this machine's network interfaces.
             if (host.contains("%")) {
-                throw new Rejected(Reason.INVALID_URL, "That address names a network interface, which Probe doesn't scan.");
+                throw new Rejected(Reason.INVALID_URL, "That address names a network interface, which WCAG Checker doesn't scan.");
             }
             return;
         }
         String name = host.endsWith(".") ? host.substring(0, host.length() - 1) : host;
         if (name.equals("localhost") || name.endsWith(".localhost")) {
-            throw new Rejected(Reason.BLOCKED_ADDRESS, host + " is the scanner's own machine, which Probe doesn't scan.");
+            throw new Rejected(Reason.BLOCKED_ADDRESS, host + " is the scanner's own machine, which WCAG Checker doesn't scan.");
         }
         String last = name.substring(name.lastIndexOf('.') + 1);
         boolean looksLikeAnAddress = NUMERIC_LABEL.matcher(last).matches();

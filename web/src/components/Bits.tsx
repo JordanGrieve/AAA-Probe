@@ -37,7 +37,7 @@ export function ElementCode({ facts, context }: { facts: ElementFacts; context: 
         {html !== "" && (
           <>
             <p className="code-caption">
-              The element&rsquo;s HTML, {facts.probe === undefined || facts.probe === "axe" ? "as axe-core gave it" : "as Probe read it from the page"}:
+              The element&rsquo;s HTML, {facts.probe === undefined || facts.probe === "axe" ? "as axe-core gave it" : "as WCAG Checker read it from the page"}:
             </p>
             <pre className="code-block">{html}</pre>
           </>

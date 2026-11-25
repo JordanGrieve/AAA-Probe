@@ -39,7 +39,7 @@ const DEFAULT_ORIGINS = [
   "http://localhost:3000", // next dev
   "http://127.0.0.1:3000", // npm run serve
   "http://127.0.0.1:3101", // the e2e tests' build with the API (playwright.config.ts)
-  "http://127.0.0.1:8001", // CI's Probe run on that build (.github/workflows/web.yml)
+  "http://127.0.0.1:8001", // CI's WCAG Checker run on that build (.github/workflows/web.yml)
 ];
 const allowedOrigins = new Set(
   (process.env.PROBE_MOCK_ORIGINS ?? DEFAULT_ORIGINS.join(","))
@@ -56,7 +56,7 @@ const presets = JSON.parse(readFileSync(new URL("./mock-api-presets.json", impor
 
 // The real service's failure messages (worker/AuditWorker.java, jobs/AuditJobs.java).
 const FAILURE_MESSAGES = {
-  "blocked-address": (host) => `${host} points to a private address, which Probe doesn't scan.`,
+  "blocked-address": (host) => `${host} points to a private address, which WCAG Checker doesn't scan.`,
   "load-failed": () => "Couldn't load the page: net::ERR_NAME_NOT_RESOLVED",
   timeout: () => "The page didn't finish loading and measuring within 120 seconds, so the scan was stopped.",
   internal: () => "Something went wrong in the scanner. Try again in a few minutes.",
@@ -91,7 +91,7 @@ function stepsFor(host) {
 const audits = new Map();
 const CACHE_WINDOW_MS = 60 * 60 * 1000;
 const BOT_CHECK = process.env.PROBE_MOCK_BOT_CHECK !== "off";
-const BOT_CHECK_FAILED = "Probe couldn't confirm that a person started this scan. Reload the page and try again.";
+const BOT_CHECK_FAILED = "WCAG Checker couldn't confirm that a person started this scan. Reload the page and try again.";
 const spentTokens = new Set();
 
 // The stand-in for Turnstile's script: the same three calls Probe uses (lib/turnstile.ts). Like
@@ -188,7 +188,7 @@ function checkUrl(value) {
   const host = url.hostname;
   if (host === "invalid-url.test") return { refused: ["invalid-url", `Couldn't find a site called ${host}.`] };
   if (host === "blocked-address.test" || host === "localhost" || PRIVATE_IPV4.test(host)) {
-    return { refused: ["blocked-address", `${host} points to a private address, which Probe doesn't scan.`] };
+    return { refused: ["blocked-address", `${host} points to a private address, which WCAG Checker doesn't scan.`] };
   }
   url.hash = "";
   return { url: url.href, host };
@@ -222,8 +222,8 @@ async function submit(request, response) {
   }
   const limited = {
     "rate-limited.test": ["address", 30, "Too many scans from your address. Try again in 30 seconds."],
-    "site-limited.test": ["site", 7200, "Probe has scanned this site as many times as it allows in a day. Try again in 2 hours."],
-    "daily-limited.test": ["daily", 36000, "Probe has run as many scans as it can today. Try again in 10 hours."],
+    "site-limited.test": ["site", 7200, "WCAG Checker has scanned this site as many times as it allows in a day. Try again in 2 hours."],
+    "daily-limited.test": ["daily", 36000, "WCAG Checker has run as many scans as it can today. Try again in 10 hours."],
   }[checked.host];
   if (limited !== undefined) {
     const [limit, seconds, message] = limited;
@@ -292,5 +292,5 @@ createServer(async (request, response) => {
   }
   error(response, 404, "not-found", "No such address in the API.");
 }).listen(port, "127.0.0.1", () => {
-  console.log(`Mock Probe API at http://127.0.0.1:${port}/ (origins: ${[...allowedOrigins].join(", ")})`);
+  console.log(`Mock WCAG Checker API at http://127.0.0.1:${port}/ (origins: ${[...allowedOrigins].join(", ")})`);
 });

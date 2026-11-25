@@ -38,7 +38,7 @@ export function KeyboardView({ report, imageUrl, failedHref, humanHref }: Props)
       {interaction !== null && (
         <>
           <p>
-            Each stop is numbered in the order Tab reached it. Probe photographed each one with focus and without, to see
+            Each stop is numbered in the order Tab reached it. WCAG Checker photographed each one with focus and without, to see
             what focus changed, and checked nothing covered it. Whether the order makes sense is for a person to judge
             (WCAG 2.4.3).{frames === null ? "" : ` ${frames}`}
           </p>

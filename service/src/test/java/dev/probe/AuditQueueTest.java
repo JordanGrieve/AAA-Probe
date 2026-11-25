@@ -306,7 +306,7 @@ class AuditQueueTest {
         AuditJobs.Audit audit = jobs.find(id).orElseThrow();
         assertThat(audit.status()).isEqualTo("failed");
         assertThat(audit.failureCode()).isEqualTo("blocked-address");
-        assertThat(audit.failureMessage()).isEqualTo("10.0.0.1 points to a private address, which Probe doesn't scan.");
+        assertThat(audit.failureMessage()).isEqualTo("10.0.0.1 points to a private address, which WCAG Checker doesn't scan.");
     }
 
     /**
@@ -325,7 +325,7 @@ class AuditQueueTest {
         AuditJobs.Audit audit = jobs.find(id).orElseThrow();
         assertThat(audit.status()).isEqualTo("failed");
         assertThat(audit.failureCode()).isEqualTo("blocked-address");
-        assertThat(audit.failureMessage()).isEqualTo("10.0.0.1 points to a private address, which Probe doesn't scan.");
+        assertThat(audit.failureMessage()).isEqualTo("10.0.0.1 points to a private address, which WCAG Checker doesn't scan.");
         assertThat(audit.report()).isNull();
         assertThat(audit.hasScreenshot()).isFalse();
     }

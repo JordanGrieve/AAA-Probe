@@ -84,8 +84,8 @@ export function checkReport(value: unknown, fileName: string): ParseResult {
     return {
       ok: false,
       message: madeByProbe
-        ? `${fileName} was made by an older Probe, from before reports carried a format version. ` +
-          `This viewer reads format ${SUPPORTED_SCHEMA_VERSION}. Scan the page again with a newer Probe.`
+        ? `${fileName} was made by an older version of WCAG Checker, from before reports carried a format version. ` +
+          `This viewer reads format ${SUPPORTED_SCHEMA_VERSION}. Scan the page again with a newer version of WCAG Checker.`
         : notAReport(fileName),
     };
   }
@@ -96,7 +96,7 @@ export function checkReport(value: unknown, fileName: string): ParseResult {
     return {
       ok: false,
       message:
-        `This report was made by a newer Probe (report format ${version}). This viewer reads format ` +
+        `This report was made by a newer version of WCAG Checker (report format ${version}). This viewer reads format ` +
         `${SUPPORTED_SCHEMA_VERSION}, so it won't guess at what changed. Open ${fileName} with a newer version of the viewer.`,
     };
   }
@@ -104,8 +104,8 @@ export function checkReport(value: unknown, fileName: string): ParseResult {
     return {
       ok: false,
       message:
-        `This report was made by an older Probe (report format ${version}). This viewer reads formats ` +
-        `${OLDEST_SCHEMA_VERSION} to ${SUPPORTED_SCHEMA_VERSION}. Scan the page again with a newer Probe to open ${fileName} here.`,
+        `This report was made by an older version of WCAG Checker (report format ${version}). This viewer reads formats ` +
+        `${OLDEST_SCHEMA_VERSION} to ${SUPPORTED_SCHEMA_VERSION}. Scan the page again with a newer version of WCAG Checker to open ${fileName} here.`,
     };
   }
   if (version === 1) {
@@ -152,7 +152,7 @@ function fromFormat1(value: Record<string, unknown>): void {
 }
 
 function notAReport(fileName: string): string {
-  return `${fileName} doesn't look like a Probe report: it has no report format version.`;
+  return `${fileName} doesn't look like a WCAG Checker report: it has no report format version.`;
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

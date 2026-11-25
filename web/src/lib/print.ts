@@ -32,7 +32,7 @@ export function printMarginCss(pageUrl: string, scannedAt: string): string {
     "@media print {",
     "  @page {",
     `    @top-left { content: ${cssString(url)}; }`,
-    `    @bottom-left { content: ${cssString(`Probe report, scanned ${formatScanDate(scannedAt)}`)}; }`,
+    `    @bottom-left { content: ${cssString(`WCAG Checker report, scanned ${formatScanDate(scannedAt)}`)}; }`,
     `    @bottom-right { content: "Sheet " counter(page) " of " counter(pages); }`,
     "  }",
     "}",

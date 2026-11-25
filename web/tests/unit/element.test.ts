@@ -17,7 +17,7 @@ describe("selectorParts", () => {
 });
 
 describe("describeElement", () => {
-  it("names contrast findings by their tag and the text Probe measured", () => {
+  it("names contrast findings by their tag and the text WCAG Checker measured", () => {
     expect(describeElement({ selector: "html > body > p:nth-of-type(1)", text: "Grey 777" })).toBe("paragraph “Grey 777”");
     expect(describeElement({ selector: "html > body > button", text: "Disabled" })).toBe("button “Disabled”");
     expect(describeElement({ selector: "html > body > p:nth-of-type(8) > span", text: "Subtle gradient" })).toBe(

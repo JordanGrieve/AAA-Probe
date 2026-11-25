@@ -149,8 +149,8 @@ function RuleGroup({ group }: { group: Extract<GroupView, { kind: "rule" }> }) {
   return (
     <p>
       {group.probe === "axe"
-        ? "This is axe-core’s description of the rule: guidance, not a fix Probe computed."
-        : "This is what Probe measured, not a fix it computed: the page linked explains what the criterion asks."}
+        ? "This is axe-core’s description of the rule: guidance, not a fix WCAG Checker computed."
+        : "This is what WCAG Checker measured, not a fix it computed: the page linked explains what the criterion asks."}
       {group.helpUrl !== null && (
         <>
           {" "}

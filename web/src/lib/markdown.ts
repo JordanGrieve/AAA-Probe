@@ -178,7 +178,7 @@ function fixLines(item: DetailFinding): string[] {
     case "rule": {
       const f = item.finding;
       const source = f.probe === "axe" ? "axe-core's page describes the rule" : "W3C's page explains the criterion";
-      const lines = [`Probe doesn't compute a fix for this rule. ${source} (guidance, not a computed fix): ${urlText(f.helpUrl)}`];
+      const lines = [`WCAG Checker doesn't compute a fix for this rule. ${source} (guidance, not a computed fix): ${urlText(f.helpUrl)}`];
       if (item.state === "needs-human") {
         lines.unshift(ruleUndecided(f.probe).replace(/’/g, "'"), "");
       }
@@ -225,7 +225,7 @@ export function githubIssue(item: DetailFinding, page: PageContext): string {
   const lines = [
     `# ${escapeInline(findingTitle(item))}`,
     "",
-    `Found by Probe on ${escapeInline(page.title.trim() === "" ? "the page" : page.title.trim())}.`,
+    `Found by WCAG Checker on ${escapeInline(page.title.trim() === "" ? "the page" : page.title.trim())}.`,
     "",
     ...factLines(item, page),
     "",

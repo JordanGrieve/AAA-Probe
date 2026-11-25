@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { ScanPage } from "@/components/ScanPage";
 import { scanApiBase } from "@/lib/scan-api";
+import { NOT_INDEXED } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Scanning a page: Probe",
+  title: "Scanning a page",
+  // One person's scan, reached only from its own link.
+  robots: NOT_INDEXED,
 };
 
 // A hosted scan's progress, then its report: /scan/?id=<id> (FRONTEND-PLAN §5). The id is in

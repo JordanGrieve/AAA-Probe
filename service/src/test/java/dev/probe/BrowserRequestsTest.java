@@ -127,7 +127,7 @@ class BrowserRequestsTest {
         assertThatThrownBy(() -> loader.withPage(url, LIMIT, gate, stage -> { }, Page::title))
                 .isInstanceOfSatisfying(PageLoader.BlockedException.class, e -> {
                     assertThat(e.refusal().blockedAddress()).isTrue();
-                    assertThat(e.getMessage()).isEqualTo("127.0.0.1 points to a loopback address, which Probe doesn't scan.");
+                    assertThat(e.getMessage()).isEqualTo("127.0.0.1 points to a loopback address, which WCAG Checker doesn't scan.");
                 });
         assertThat(trap.hits()).isEmpty();
     }

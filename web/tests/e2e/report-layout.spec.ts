@@ -37,7 +37,7 @@ test.describe("header band", () => {
       audit.conditions.browser,
       "1280×720 CSS pixels",
       "Light scheme",
-      `Probe ${audit.tool.version}`,
+      `WCAG Checker ${audit.tool.version}`,
     ]);
     // The notice exactly, with its "i" drawn rather than written, and no box.
     const notice = band(page).locator(".report-notice");
@@ -52,7 +52,7 @@ test.describe("header band", () => {
     await page.goto("/example/audit/");
     const shot = band(page).locator(".band-shot img");
     await expect(shot).toBeVisible();
-    await expect(shot).toHaveAttribute("alt", "Screenshot of Audit fixture taken by the scan: the top of the page, as Probe saw it.");
+    await expect(shot).toHaveAttribute("alt", "Screenshot of Audit fixture taken by the scan: the top of the page, as WCAG Checker saw it.");
     expect(await shot.evaluate((img) => [getComputedStyle(img).objectFit, getComputedStyle(img).objectPosition])).toEqual([
       "cover",
       "50% 0%",
@@ -305,7 +305,7 @@ test.describe("overview", () => {
   test("leads with one plain sentence, the criteria for a person and four counts", async ({ page }) => {
     await page.goto("/example/audit/");
     await expect(page.getByTestId("overview-sentence")).toHaveText(
-      "Probe found 7 failures in what it measured. 2 findings need a person to judge, and 1 piece of text wasn't tested, with its reason.",
+      "WCAG Checker found 7 failures in what it measured. 2 findings need a person to judge, and 1 piece of text wasn't tested, with its reason.",
     );
     await expect(page.getByTestId("overview-criteria")).toHaveText("And 54 of the 86 WCAG 2.2 criteria can only be checked by a person.");
     const cards = page.getByRole("list", { name: "Counts" }).getByRole("listitem");
@@ -318,7 +318,7 @@ test.describe("overview", () => {
   test("with nothing failed, says so plainly and draws no result: a 0 in a ring, no tick", async ({ page }) => {
     await openReport(page, zeroFailures(), true);
     await expect(page.getByTestId("overview-sentence")).toHaveText(
-      "Nothing Probe measured failed. 2 findings need a person to judge, and 1 piece of text wasn't tested, with its reason.",
+      "Nothing WCAG Checker measured failed. 2 findings need a person to judge, and 1 piece of text wasn't tested, with its reason.",
     );
     await expect(page.getByTestId("chart-levels").getByTestId("chart-empty")).toHaveText("0No failures at any level");
     await expect(page.getByTestId("chart-principles").getByTestId("chart-empty")).toHaveText("0No failures under any principle");

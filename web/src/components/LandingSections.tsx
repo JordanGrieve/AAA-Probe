@@ -8,6 +8,7 @@ import { coverageBars, measuredBars } from "@/lib/charts";
 import { coverageSummary } from "@/lib/coverage";
 import { findingAnchor } from "@/lib/finding-key";
 import { VIEWER_PATH } from "@/lib/links";
+import { OVERLAYS_PATH } from "@/lib/site";
 import type { ContrastFinding, Report } from "@/lib/report";
 import { formatRatio, levelsWords } from "@/lib/words";
 import { ColourValue } from "./Bits";
@@ -51,7 +52,7 @@ export function MeasuresSection({ example }: { example: Example }) {
       <div className="container">
         <div className="section-head">
           <p className="eyebrow">How it works</p>
-          <h2 id="measures-heading">What Probe measures</h2>
+          <h2 id="measures-heading">What WCAG Checker measures</h2>
           <p className="section-lead">
             Three results of equal weight: what failed, what a person must judge, and what wasn&rsquo;t tested and why.
           </p>
@@ -64,7 +65,7 @@ export function MeasuresSection({ example }: { example: Example }) {
               </span>
               <h3>Colours measured from pixels</h3>
               <p>
-                Probe reads the colours the browser draws, after the page settles, not the ones in the CSS. Text on a
+                WCAG Checker reads the colours the browser draws, after the page settles, not the ones in the CSS. Text on a
                 gradient or an image is measured as it looks; where the background changes too much to decide, the text
                 goes to a person.
               </p>
@@ -114,7 +115,7 @@ export function MeasuresSection({ example }: { example: Example }) {
               </span>
               <h3>Every fix checked in the page</h3>
               <p>
-                A suggested colour is put into the page and measured again before Probe shows it. A fix that
+                A suggested colour is put into the page and measured again before WCAG Checker shows it. A fix that
                 doesn&rsquo;t reach the level is left out, and the report says why. Failures that one change would clear
                 are grouped together.
               </p>
@@ -176,7 +177,7 @@ export function MeasuresSection({ example }: { example: Example }) {
           </li>
         </ol>
         <p className="also-axe">
-          <strong>Plus axe-core.</strong> Probe also runs axe-core, the open-source rules engine, for things such as
+          <strong>Plus axe-core.</strong> WCAG Checker also runs axe-core, the open-source rules engine, for things such as
           missing image text and buttons with no name. Each finding links to the rule it comes from.
         </p>
       </div>
@@ -297,7 +298,7 @@ export function WaysSection({ api, exampleHref }: { api: string | null; exampleH
               uploaded.
             </p>
             <p className="way-useful">
-              <strong>Useful for</strong> reading reports from Probe&rsquo;s command-line tool, and recording your decisions
+              <strong>Useful for</strong> reading reports from WCAG Checker&rsquo;s command-line tool, and recording your decisions
               about them.
             </p>
             <Link className="button way-button" href={VIEWER_PATH}>
@@ -317,7 +318,7 @@ export function FaqSection({ report }: { report: Report }) {
       q: "Does a clean scan mean there is nothing left to fix?",
       a: (
         <>
-          No. It means nothing Probe measured failed. {summary.needPerson} of the {summary.total} WCAG 2.2 criteria need a
+          No. It means nothing WCAG Checker measured failed. {summary.needPerson} of the {summary.total} WCAG 2.2 criteria need a
           person, and every report lists each one with what to look at.
         </>
       ),
@@ -354,6 +355,16 @@ export function FaqSection({ report }: { report: Report }) {
       ),
     },
     {
+      q: "Will an accessibility overlay or widget fix these for me?",
+      a: (
+        <>
+          No. An overlay changes what one browser shows, not the code screen readers and keyboards rely on.{" "}
+          <Link href={OVERLAYS_PATH}>Why we don&rsquo;t recommend overlays</Link>, with the evidence and how to move away
+          from one.
+        </>
+      ),
+    },
+    {
       q: "Why is a finding in Needs a human?",
       a: (
         <>
@@ -369,7 +380,7 @@ export function FaqSection({ report }: { report: Report }) {
         <div>
           <p className="eyebrow">Questions</p>
           <h2 id="faq-heading">Before you scan</h2>
-          <p className="section-lead">Straight answers about what Probe does and doesn&rsquo;t do.</p>
+          <p className="section-lead">Straight answers about what WCAG Checker does and doesn&rsquo;t do.</p>
         </div>
         <div className="faq-list">
           {questions.map(({ q, a }, i) => (

@@ -2,17 +2,18 @@
 // The build these tests run on has no hosted scan, so there is no "Scan a page" link.
 import { expect, test } from "@playwright/test";
 
-test("says what Probe is, with its links in two groups, the notice and the privacy promise", async ({ page }) => {
+test("says what WCAG Checker is, with its links in two groups, the notice and the privacy promise", async ({ page }) => {
   await page.goto("/example/");
   const footer = page.getByRole("contentinfo");
   await expect(footer.locator(".footer-blurb")).toContainText("Measures a page against WCAG 2.2");
   const nav = footer.getByRole("navigation", { name: "Footer" });
-  await expect(nav.getByRole("heading", { level: 2 })).toHaveText(["Use Probe", "About"]);
-  await expect(nav.getByRole("list", { name: "Use Probe" }).getByRole("link")).toHaveText(["Open a report", "Example report"]);
+  await expect(nav.getByRole("heading", { level: 2 })).toHaveText(["Use WCAG Checker", "About"]);
+  await expect(nav.getByRole("list", { name: "Use WCAG Checker" }).getByRole("link")).toHaveText(["Open a report", "Example report"]);
   await expect(nav.getByRole("list", { name: "About" }).getByRole("link")).toHaveText([
-    "What Probe measures",
+    "What WCAG Checker measures",
     "What it can’t tell you",
     "Questions",
+    "Why not an overlay",
   ]);
   await expect(footer.locator(".footer-notice")).toHaveText(
     "An automated scan can't show a page is accessible. It shows what was measured.",

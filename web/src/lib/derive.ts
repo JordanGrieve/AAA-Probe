@@ -121,7 +121,7 @@ export const AFFECTED_NAMED = 3;
 /** The page's own texts, quoted, a few of them: '“Work”, “About”, “Built by hand” and 5 more'. */
 export function quotedTexts(texts: readonly string[]): string {
   const unique = [...new Set(texts.map((t) => t.replace(/\s+/g, " ").trim()).filter((t) => t !== ""))];
-  if (unique.length === 0) return "text with no characters Probe could read";
+  if (unique.length === 0) return "text with no characters WCAG Checker could read";
   const named = unique.slice(0, AFFECTED_NAMED).map((t) => `“${truncate(t, 28)}”`);
   const more = unique.length - named.length;
   if (more > 0) return `${named.join(", ")} and ${more} more`;

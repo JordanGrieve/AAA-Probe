@@ -68,7 +68,7 @@ export function ReportHeader({ report, pageKey, imageUrl, headingRef, actions }:
             <span className="visually-hidden"> CSS pixels</span>
           </li>
           <li>{c.colorScheme === "dark" ? "Dark" : "Light"} scheme</li>
-          <li>Probe {report.tool.version}</li>
+          <li>WCAG Checker {report.tool.version}</li>
         </ul>
         <div className="band-actions screen-only button-row">
           {shareable && <CopyLinkButton />}
@@ -96,7 +96,7 @@ export function ReportHeader({ report, pageKey, imageUrl, headingRef, actions }:
             <img
               className="shot-image"
               src={imageUrl}
-              alt={`Screenshot of ${title} taken by the scan: the top of the page, as Probe saw it.`}
+              alt={`Screenshot of ${title} taken by the scan: the top of the page, as WCAG Checker saw it.`}
             />
           </figure>
         )}

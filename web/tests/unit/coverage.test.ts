@@ -71,7 +71,7 @@ describe("coverage words", () => {
 
   it("names the rules that ran, per tool", () => {
     const contrast = fixtureJson("audit").coverage.criteria.find((c) => c.criterion === "1.4.3")!;
-    expect(rulesRanWords(contrast)[0]).toBe("Probe's contrast check: text-contrast");
+    expect(rulesRanWords(contrast)[0]).toBe("WCAG Checker's contrast check: text-contrast");
     const none = fixtureJson("audit").coverage.criteria.find((c) => c.criterion === "1.2.1")!;
     expect(rulesRanWords(none)).toEqual([]);
   });

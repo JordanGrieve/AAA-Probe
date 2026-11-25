@@ -15,7 +15,7 @@ test("lists every stop Tab reached, in order, with its name, role and findings",
   await expect(page).toHaveURL(/\?tab=keyboard$/);
   await expect(page.getByRole("heading", { level: 2, name: "Keyboard: the order Tab takes" })).toBeVisible();
   await expect(page.getByTestId("keyboard-walk")).toHaveText(
-    `Probe pressed Tab from the top of the page and reached ${stops.length} stops, then the end of the page.`,
+    `WCAG Checker pressed Tab from the top of the page and reached ${stops.length} stops, then the end of the page.`,
   );
 
   const list = page.getByRole("list", { name: "Tab order" });
@@ -30,8 +30,8 @@ test("lists every stop Tab reached, in order, with its name, role and findings",
   // A finding's link opens it.
   await email.getByRole("link", { name: "A form field's name leaves out its visible label" }).click();
   await expect(page.getByRole("heading", { level: 2, name: /visible label/ })).toBeFocused();
-  await expect(page.locator("section.detail")).toContainText("Probe's voice control check rule");
-  await expect(page.locator("section.detail")).toContainText("What Probe measured");
+  await expect(page.locator("section.detail")).toContainText("WCAG Checker's voice control check rule");
+  await expect(page.locator("section.detail")).toContainText("What WCAG Checker measured");
 });
 
 test("numbers each stop on the screenshot, as a picture the list repeats in words", async ({ page }) => {
@@ -76,7 +76,7 @@ test("says so when a report is from before the keyboard walk", async ({ page }) 
   });
   await expect(page.locator("#report-heading")).toHaveText(report.target.title);
   await nav(page).getByRole("link", { name: "Keyboard" }).click();
-  await expect(page.getByTestId("keyboard-walk")).toContainText("from before Probe walked pages with the keyboard");
+  await expect(page.getByTestId("keyboard-walk")).toContainText("from before WCAG Checker walked pages with the keyboard");
   await expect(page.getByRole("list", { name: "Tab order" })).toHaveCount(0);
 });
 

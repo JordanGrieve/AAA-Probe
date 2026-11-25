@@ -114,7 +114,7 @@ export function FindingDetail({ entry, report, imageUrl, headingRef, actions, ba
               <div>
                 <dt>Rule</dt>
                 <dd>
-                  <code>{about.rule}</code>, {item.kind === "rule" ? `checked by ${probeLabel(item.finding.probe)}` : "Probe's contrast check"}
+                  <code>{about.rule}</code>, {item.kind === "rule" ? `checked by ${probeLabel(item.finding.probe)}` : "WCAG Checker's contrast check"}
                 </dd>
               </div>
             </dl>
@@ -327,9 +327,9 @@ function RuleEvidence({ entry }: { entry: Entry }) {
           </ul>
         </>
       )}
-      {f.html === "" && <p>{axe ? "axe-core" : "Probe"} gave no HTML for this element.</p>}
+      {f.html === "" && <p>{axe ? "axe-core" : "WCAG Checker"} gave no HTML for this element.</p>}
       <p>
-        Probe doesn&rsquo;t compute a fix for this rule.{" "}
+        WCAG Checker doesn&rsquo;t compute a fix for this rule.{" "}
         {axe ? "axe-core’s page describes the rule" : "W3C’s page explains the criterion"}: guidance, not a computed fix.{" "}
         <a href={f.helpUrl}>{ruleHelpLinkText(f.probe, f.rule)}</a>
       </p>
