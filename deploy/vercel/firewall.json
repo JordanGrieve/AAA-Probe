@@ -1,0 +1,21 @@
+{
+  "firewallEnabled": true,
+  "managedRules": {
+    "bot_protection": { "active": true, "action": "challenge" }
+  },
+  "rules": [
+    {
+      "name": "Rate limit per visitor",
+      "description": "More than 300 requests a minute from one address is far beyond a person reading the site: deny the rest of that minute.",
+      "active": true,
+      "conditionGroup": [{ "conditions": [{ "type": "path", "op": "pre", "value": "/" }] }],
+      "action": {
+        "mitigate": {
+          "action": "rate_limit",
+          "rateLimit": { "algo": "fixed_window", "window": 60, "limit": 300, "keys": ["ip"], "action": "deny" },
+          "actionDuration": "1m"
+        }
+      }
+    }
+  ]
+}
