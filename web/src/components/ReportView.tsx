@@ -27,6 +27,9 @@ import { ReportTabs, TAB_LABELS } from "./ReportTabs";
 import type { ViewChange } from "./useAddress";
 import { Card, PageHeader } from "./Ui";
 
+/** How much of a newly chosen view must show above the bottom of the window, in CSS pixels. */
+const MIN_VIEW_SHOWN = 160;
+
 interface Props {
   page: ViewPage;
   headingRef: RefObject<HTMLHeadingElement | null>;
@@ -157,14 +160,17 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, hrefFor, f
   function selectTab(next: ReportTab) {
     onViewChange({ ...view, tab: next }, null);
     setAnnounced(`Showing ${TAB_LABELS[next]}.`);
-    // Scrolled past the top of the views (the tab bar stuck), start the new one at its top,
-    // just under the bar, rather than part-way down.
+    // Start the new view at its top, just under the bar: when scrolled past it (the tab bar
+    // stuck), rather than part-way down; and when it starts too near the bottom of the window to
+    // see (a short window, a tall report header), so choosing a tab always shows something new.
     requestAnimationFrame(() => {
       const bar = document.querySelector(".report-tabs");
       const top = views.current?.getBoundingClientRect().top;
       if (bar === null || top === undefined) return;
       const under = bar.getBoundingClientRect().bottom;
       if (top < under) window.scrollBy(0, top - under);
+      // To the top of the window: the scroll padding keeps it clear of the header and tab bar.
+      else if (top > window.innerHeight - MIN_VIEW_SHOWN) views.current?.scrollIntoView({ block: "start" });
     });
   }
 

@@ -147,6 +147,9 @@ test.describe("example report", () => {
     await expect(page.locator(".report-notice")).toHaveText(report.notice);
     // The counts live in the "What was measured" chart, once; no second set of count cards.
     await expect(page.locator(".count-card")).toHaveCount(0);
+    // Only the examples here: opening your own reports is the viewer's job (/view/).
+    await expect(page.locator(".open-panel")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Choose files to open" })).toHaveCount(0);
     await expect(page.getByTestId("chart-measured").locator(".measured-detail li")).toHaveText([
       /^Failed: 15 pieces of text below the contrast required, 0 elements failing an axe-core rule, and 0 elements failing a keyboard or voice control check\.$/,
       /^Needs a human: 0 pieces of text whose contrast a person must judge, 0 elements axe-core couldn.t decide, and 0 elements the keyboard and voice control checks leave to a person\.$/,
