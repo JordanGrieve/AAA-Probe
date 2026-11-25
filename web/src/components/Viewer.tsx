@@ -123,12 +123,15 @@ export function Viewer({ example, examplePage }: Props) {
     <div className="viewer">
       <div className="page page-wide viewer-top print-hidden">
       {page === null && <h1 className="viewer-title">{example ? "Example report" : "Probe report viewer"}</h1>}
-      <OpenPanel
-        compact={pages !== null}
-        onFiles={openFiles}
-        onExample={openExample}
-        onError={(message) => show([], [message])}
-      />
+      {/* The example page shows only the examples; opening your own reports is /view/'s job. */}
+      {!example && (
+        <OpenPanel
+          compact={pages !== null}
+          onFiles={openFiles}
+          onExample={openExample}
+          onError={(message) => show([], [message])}
+        />
+      )}
 
       <p role="status" className="visually-hidden">
         {status}

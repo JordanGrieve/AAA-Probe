@@ -68,11 +68,7 @@ export function Dashboard({ report }: { report: Report }) {
  * The three results as a ring, each part as long as its count's share, with the total in the
  * middle. The ring is a picture (aria-hidden): the key beside it and the table carry the numbers.
  */
-/**
- * `id` prefixes the ids of its stripe patterns, so a page with two donuts (the landing page)
- * has no two elements with the same id.
- */
-export function Donut({ bars, id = "donut" }: { bars: Bar[]; id?: string }) {
+export function Donut({ bars }: { bars: Bar[] }) {
   const total = barTotal(bars);
   const arcs = donutArcs(bars);
   const radius = DONUT_CIRCUMFERENCE / (2 * Math.PI);
@@ -82,16 +78,6 @@ export function Donut({ bars, id = "donut" }: { bars: Bar[]; id?: string }) {
     <div className="donut-wrap">
       <div className="donut-figure" data-testid="donut">
         <svg className="donut" viewBox={`0 0 ${size} ${size}`} aria-hidden="true" focusable="false">
-          <defs>
-            <pattern id={`${id}-pattern-2`} width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-              <rect width="2.4" height="2.4" className="donut-paper" />
-              <rect width="1.4" height="2.4" className="donut-ink-2" />
-            </pattern>
-            <pattern id={`${id}-pattern-3`} width="2" height="2" patternUnits="userSpaceOnUse">
-              <rect width="2" height="2" className="donut-paper" />
-              <rect width="0.9" height="2" className="donut-ink-3" />
-            </pattern>
-          </defs>
           <circle className="donut-track" cx={centre} cy={centre} r={radius} />
           {arcs.map((arc) => (
             <circle
@@ -101,8 +87,6 @@ export function Donut({ bars, id = "donut" }: { bars: Bar[]; id?: string }) {
               cx={centre}
               cy={centre}
               r={radius}
-              // The striped parts are painted with this donut's own patterns.
-              style={arc.index === 0 ? undefined : { stroke: `url(#${id}-pattern-${arc.index + 1})` }}
               strokeDasharray={arc.dashArray}
               strokeDashoffset={arc.dashOffset}
             />

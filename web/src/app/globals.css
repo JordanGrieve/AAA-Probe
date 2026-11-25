@@ -39,9 +39,13 @@
   --color-focus: #3730a3;
 
   /* Chart parts: each at least 3:1 on white and on --color-sunken, each with its own pattern */
-  --chart-1: #3730a3;             /* Failed, solid: 10.8:1 on white */
-  --chart-2: #a3540a;             /* Needs a human, diagonal stripes: 5.4:1 on white */
-  --chart-3: #4b5563;             /* Not tested, vertical lines: 7.6:1 on white */
+  /* Status colours, always solid: green good, orange needs attention, red bad. Grey is neither
+     (not tested, only a person). Every chart names each colour beside it with its count. */
+  --chart-1: #b91c1c;             /* Failed, red: 6.5:1 on white */
+  --chart-2: #a3540a;             /* Needs a human, orange: 5.4:1 on white */
+  --chart-3: #4b5563;             /* Not tested, grey: 7.6:1 on white */
+  --chart-good: #15803d;          /* Checked, green: 5.0:1 on white */
+  --chart-person: #6b7280;        /* Only a person can check, grey: 4.8:1 on white */
 
   /* Type */
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -1525,8 +1529,26 @@ a.footer-link:visited {
   align-items: start;
 }
 
-.limits .notice {
+/* The section's one statement, set like a pull quote: large words under a short rule, no box. */
+.limits-statement {
   margin: var(--space-5) 0;
+  padding-top: var(--space-4);
+  max-width: 26ch;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+}
+
+.limits-statement::before {
+  content: "";
+  display: block;
+  width: 3rem;
+  height: 4px;
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
 }
 
 .limits-visual {
@@ -1563,17 +1585,17 @@ a.footer-link:visited {
   height: 100%;
 }
 
-/* Told apart by fill as well as colour: solid, stripes, empty. */
+/* Solid status colours: green, orange, grey. The counts beside the bar name each. */
 .coverage-seg-checked {
-  background: var(--chart-1);
+  background: var(--chart-good);
 }
 
 .coverage-seg-partly {
-  background: repeating-linear-gradient(45deg, var(--chart-1) 0 4px, var(--color-surface) 4px 8px);
+  background: var(--chart-2);
 }
 
 .coverage-seg-not {
-  background: var(--color-surface);
+  background: var(--chart-person);
 }
 
 .coverage-bar .coverage-seg-not {
@@ -2831,16 +2853,12 @@ a.report-tab[aria-current="page"] {
   stroke: var(--chart-1);
 }
 
-.donut-paper {
-  fill: #ffffff;
+.donut-arc-2 {
+  stroke: var(--chart-2);
 }
 
-.donut-ink-2 {
-  fill: var(--chart-2);
-}
-
-.donut-ink-3 {
-  fill: var(--chart-3);
+.donut-arc-3 {
+  stroke: var(--chart-3);
 }
 
 .donut-figure {
@@ -2907,20 +2925,17 @@ a.report-tab[aria-current="page"] {
   border-radius: 4px;
 }
 
-/* Solid, diagonal stripes and vertical lines: told apart without colour. */
+/* Each part's solid colour, beside its name and count. */
 .pattern-1 {
   background: var(--chart-1);
-  border: 2px solid var(--chart-1);
 }
 
 .pattern-2 {
-  background: repeating-linear-gradient(45deg, var(--chart-2) 0 3px, #ffffff 3px 6px);
-  border: 2px solid var(--chart-2);
+  background: var(--chart-2);
 }
 
 .pattern-3 {
-  background: repeating-linear-gradient(90deg, var(--chart-3) 0 2px, #ffffff 2px 5px);
-  border: 2px solid var(--chart-3);
+  background: var(--chart-3);
 }
 
 /* The fixes that clear most: before and after samples, the change, and how many it clears. */

@@ -54,9 +54,13 @@ test.describe("landing page", () => {
       "Three results of equal weight",
     ]);
     const limits = page.getByRole("region", { name: "What it can’t tell you" });
-    await expect(limits.locator(".notice")).toHaveText(
+    // A statement, not a warning: large words with no box behind them.
+    const statement = limits.locator(".limits-statement");
+    await expect(statement).toHaveText(
       "An automated scan can't show a page is accessible. It shows what was measured.",
     );
+    expect(await statement.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+    await expect(limits.locator(".notice")).toHaveCount(0);
   });
 
   test("shows each measure beside the example report's own finding, fixes and counts", async ({ page }) => {
@@ -117,6 +121,18 @@ test.describe("landing page", () => {
     [checked, partly, notChecked].forEach((n, i) => {
       expect(parts[i], `part ${i}`).toBeCloseTo((bar * n) / summary.total, 0);
     });
+    // Status colours, solid: checked green, partly checked orange, only a person grey (not a
+    // failing). Each at least 3:1 on white; the counts below name them in words.
+    const solid = ["rgb(21, 128, 61)", "rgb(163, 84, 10)", "rgb(107, 114, 128)"];
+    for (const selector of [".coverage-bar .coverage-seg", ".coverage-key"]) {
+      const inks = await limits.locator(selector).evaluateAll((all) =>
+        all.map((el) => ({ colour: getComputedStyle(el).backgroundColor, image: getComputedStyle(el).backgroundImage })),
+      );
+      expect(inks, selector).toEqual(solid.map((colour) => ({ colour, image: "none" })));
+    }
+    for (const ink of solid) {
+      expect(contrast(ink, "rgb(255, 255, 255)"), ink).toBeGreaterThanOrEqual(3);
+    }
   });
 
   test("links to each way of using Probe, and they open", async ({ page }) => {

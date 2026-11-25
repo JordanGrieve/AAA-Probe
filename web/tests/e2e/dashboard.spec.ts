@@ -154,33 +154,30 @@ test.describe("overview charts", () => {
       expect(contrast(colour, card), "bar on the card").toBeGreaterThanOrEqual(3);
     }
 
-    // The donut: each part drawn in a colour at least 3:1 on the card and on the ring behind it,
-    // the first solid and the others patterned (their ink on white).
+    // The donut: each part a solid status colour (failed red, needs a human orange, not tested
+    // grey: neither good nor bad), at least 3:1 on the card and on the ring behind it. The key
+    // beside it names each part with its count, so the colours are never the only telling.
+    const solid = ["rgb(185, 28, 28)", "rgb(163, 84, 10)", "rgb(75, 85, 99)"];
     const donut = chart(page, "chart-measured").getByTestId("donut");
     const ring = await donut.locator(".donut-track").evaluate((el) => getComputedStyle(el).stroke);
-    const inks = await donut.evaluate((svg) => {
-      const css = (selector: string, property: "stroke" | "fill") => {
-        const el = svg.querySelector(selector);
-        return el === null ? null : getComputedStyle(el)[property];
-      };
-      return [css(".donut-arc-1", "stroke"), css(".donut-ink-2", "fill"), css(".donut-ink-3", "fill"), css(".donut-paper", "fill")];
-    });
-    const [solid, stripes, lines, paper] = inks;
-    expect(inks, "every part's colour").not.toContain(null);
-    for (const ink of [solid!, stripes!, lines!]) {
+    // Only parts above 0 are drawn: each in its own result's colour (donut-arc-1 is Failed).
+    const arcs = await donut.locator(".donut-arc").evaluateAll((all) =>
+      all.map((el) => ({ part: Number(/donut-arc-(\d)/.exec(el.getAttribute("class") ?? "")?.[1]), stroke: getComputedStyle(el).stroke })),
+    );
+    expect(arcs.length).toBeGreaterThan(0);
+    for (const { part, stroke } of arcs) {
+      expect(stroke, `part ${part}`).toBe(solid[part - 1]);
+    }
+    await expect(donut.locator("pattern")).toHaveCount(0);
+    for (const ink of solid) {
       expect(contrast(ink, card), `donut part ${ink} on the card`).toBeGreaterThanOrEqual(3);
       expect(contrast(ink, ring), `donut part ${ink} on its ring`).toBeGreaterThanOrEqual(3);
-      expect(contrast(ink, paper!), `donut part ${ink} on its pattern's paper`).toBeGreaterThanOrEqual(3);
     }
-    // The key repeats each part's own pattern beside its name: told apart without colour.
+    // The key repeats each part's colour beside its name and count, solid too.
     const samples = await chart(page, "chart-measured")
       .locator(".key-sample")
-      .evaluateAll((all) => all.map((el) => `${el.className}|${getComputedStyle(el).backgroundImage}|${getComputedStyle(el).borderTopColor}`));
-    expect(samples).toHaveLength(3);
-    expect(new Set(samples.map((s) => s.split("|")[1])).size).toBe(3);
-    for (const sample of samples) {
-      expect(contrast(sample.split("|")[2]!, card), sample).toBeGreaterThanOrEqual(3);
-    }
+      .evaluateAll((all) => all.map((el) => ({ colour: getComputedStyle(el).backgroundColor, image: getComputedStyle(el).backgroundImage })));
+    expect(samples).toEqual(solid.map((colour) => ({ colour, image: "none" })));
   });
 
   test("the donut shows counts and their total, never a share or percentage", async ({ page }) => {

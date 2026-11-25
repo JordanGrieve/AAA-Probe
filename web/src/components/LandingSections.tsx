@@ -170,7 +170,7 @@ export function MeasuresSection({ example }: { example: Example }) {
               </Link>
             </div>
             <div className="measure-visual" data-testid="results-visual">
-              <Donut bars={measuredBars(report)} id="results-donut" />
+              <Donut bars={measuredBars(report)} />
               <p className="chart-note">Counts, not a grade.</p>
             </div>
           </li>
@@ -195,7 +195,7 @@ export function LimitsSection({ report }: { report: Report }) {
         <div>
           <p className="eyebrow">Honest about its reach</p>
           <h2 id="limits-heading">What it can&rsquo;t tell you</h2>
-          <p className="notice">{"An automated scan can't show a page is accessible. It shows what was measured."}</p>
+          <p className="limits-statement">{"An automated scan can't show a page is accessible. It shows what was measured."}</p>
           <p className="section-lead">
             Most of WCAG needs a person: whether a text alternative is accurate, whether a heading describes its section,
             whether the order makes sense. Every report lists all {summary.total} criteria, with what a person still needs

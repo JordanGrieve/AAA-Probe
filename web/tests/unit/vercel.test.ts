@@ -1,11 +1,57 @@
 // The security headers Vercel sends with every page of the site (web/vercel.json). The local
-// test server doesn't read vercel.json, so this checks the file itself.
-import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+// test server doesn't read vercel.json, so this checks the file itself. Also when Vercel builds.
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
 
 const config = JSON.parse(readFileSync(new URL("../../vercel.json", import.meta.url), "utf-8")) as {
   headers: { source: string; headers: { key: string; value: string }[] }[];
+  ignoreCommand?: string;
 };
+
+describe("vercel.json's ignored build step", () => {
+  // A repository shaped like this one: the site in web/ (Vercel's root directory), other parts
+  // beside it. Vercel runs the command in web/ on the commit it would build: exit 0 skips the
+  // build, anything else builds.
+  const repo = mkdtempSync(join(tmpdir(), "probe-ignore-"));
+  const git = (...args: string[]) => {
+    const run = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...args], { cwd: repo });
+    if (run.status !== 0) throw new Error(`git ${args.join(" ")}: ${run.stderr}`);
+  };
+  const commit = (path: string, text: string) => {
+    mkdirSync(join(repo, path, ".."), { recursive: true });
+    writeFileSync(join(repo, path), text);
+    git("add", "-A");
+    git("commit", "-q", "-m", path);
+  };
+  const builds = (env: string) => {
+    const run = spawnSync("bash", ["-c", config.ignoreCommand ?? "exit 1"], {
+      cwd: join(repo, "web"),
+      env: { ...process.env, VERCEL_ENV: env },
+    });
+    return run.status !== 0;
+  };
+  git("init", "-q");
+  commit("web/page.txt", "one");
+  commit("service/App.java", "one");
+  afterAll(() => rmSync(repo, { recursive: true, force: true }));
+
+  it("skips a production build when the commit leaves the site unchanged", () => {
+    expect(builds("production")).toBe(false);
+  });
+
+  it("builds production when the commit changes the site", () => {
+    commit("web/page.txt", "two");
+    expect(builds("production")).toBe(true);
+  });
+
+  it("never builds previews, even of site changes", () => {
+    commit("web/page.txt", "three");
+    expect(builds("preview")).toBe(false);
+  });
+});
 
 describe("vercel.json", () => {
   const everyPage = config.headers.find((rule) => rule.source === "/(.*)");

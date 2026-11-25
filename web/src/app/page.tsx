@@ -96,7 +96,7 @@ function Preview({ report, href }: { report: Report; href: string }) {
           <p className="preview-panel-title" id="preview-measured">
             What was measured
           </p>
-          <Donut bars={measuredBars(report)} id="preview-donut" />
+          <Donut bars={measuredBars(report)} />
         </div>
         <div role="group" className="preview-panel" aria-labelledby="preview-levels">
           <p className="preview-panel-title" id="preview-levels">
