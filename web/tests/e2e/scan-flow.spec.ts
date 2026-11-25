@@ -238,6 +238,15 @@ test.describe("scan flow", () => {
     expect(new Set(tokens).size).toBe(2);
   });
 
+  test("the page for an unknown address has its own scan box", async ({ page }) => {
+    const response = await page.goto("/no-such-page/");
+    expect(response?.status()).toBe(404);
+    // The scan box itself, with its own ids (the home page's box keeps "scan").
+    const box = page.getByRole("form", { name: "Scan a page" });
+    await expect(box.locator("#lost-url")).toBeVisible();
+    await expect(page.locator("#scan-url")).toHaveCount(0);
+  });
+
   test("says so when the scanner is down, and points to the viewer", async ({ page }) => {
     await page.route(`${API}/**`, (route) => route.abort("connectionrefused"));
     await scan(page, "https://example.com/down");

@@ -1,0 +1,50 @@
+// The page for an address the site doesn't have (src/app/not-found.tsx, written as out/404.html).
+// scripts/serve.mjs sends it with status 404 for an unknown address, as Vercel does.
+import { expect, test } from "@playwright/test";
+import { contrast } from "../contrast";
+import { bannedWordsIn } from "../wording";
+
+test("an unknown address answers 404 with a page that says so, kept out of search results", async ({ page }) => {
+  const response = await page.goto("/no-such-page/");
+  expect(response?.status()).toBe(404);
+  await expect(page).toHaveTitle("Page not found | WCAG Checker");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("We looked, but this page isn’t here");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  // The site's own header and footer, so the way on is where it always is.
+  await expect(page.getByRole("banner")).toBeVisible();
+  await expect(page.getByRole("contentinfo")).toBeVisible();
+  expect(bannedWordsIn(await page.locator("main").innerText(), true)).toEqual([]);
+});
+
+test("offers the ways on, each a link that opens, at least 44px tall", async ({ page }) => {
+  await page.goto("/no-such-page/");
+  // This build has no hosted scan, so the main button goes home.
+  const main = page.locator("main");
+  await expect(main.locator(".button-primary")).toHaveText("Go to the home page");
+  const links = page.getByRole("navigation", { name: "Other pages" }).getByRole("link");
+  await expect(links).toHaveText(["Home", "Open a report", "Example report", "Why not an overlay"]);
+  // The big 404 is a picture of the code: the heading says it in words.
+  await expect(main.locator(".not-found-code")).toHaveAttribute("aria-hidden", "true");
+  for (const link of await links.all()) {
+    expect((await link.boundingBox())!.height, await link.innerText()).toBeGreaterThanOrEqual(44);
+  }
+  for (const [index, path] of ["/", "/view/", "/example/", "/accessibility-overlays/"].entries()) {
+    await page.goto("/no-such-page/");
+    const link = page.getByRole("navigation", { name: "Other pages" }).getByRole("link").nth(index);
+    const response = await Promise.all([page.waitForURL((url) => url.pathname === path), link.click()]).then(() =>
+      page.request.get(path),
+    );
+    expect(response.status(), path).toBe(200);
+  }
+});
+
+test("keeps its text at 7:1, and fits a 320px window", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/no-such-page/");
+  const ground = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  for (const text of await page.locator("main").locator("p:not(:has(.button)):not(.not-found-code), h1, li a").all()) {
+    const colour = await text.evaluate((el) => getComputedStyle(el).color);
+    expect(contrast(colour, ground), await text.innerText()).toBeGreaterThanOrEqual(7);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

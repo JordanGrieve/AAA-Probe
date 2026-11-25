@@ -14,13 +14,21 @@ import revealJpg from "../../fixtures/reveal.jpg";
 import { checkReport } from "./report";
 import type { ViewPage } from "./view-page";
 
-const EXAMPLES: { name: string; json: unknown; image: { src: string } }[] = [
-  { name: "fix-groups", json: fixGroupsJson, image: fixGroupsJpg },
-  { name: "audit", json: auditJson, image: auditJpg },
-  { name: "axe", json: axeJson, image: axeJpg },
-  { name: "reveal", json: revealJson, image: revealJpg },
-  { name: "keyboard", json: interactionJson, image: interactionJpg },
+// Each with the title it is shown under: the engine's test pages are titled for its tests ("Audit
+// fixture"), which means nothing to a visitor.
+const EXAMPLES: { name: string; title: string; json: unknown; image: { src: string } }[] = [
+  { name: "fix-groups", title: "Demo page: shared colours", json: fixGroupsJson, image: fixGroupsJpg },
+  { name: "audit", title: "Demo page", json: auditJson, image: auditJpg },
+  { name: "axe", title: "Demo page: axe-core rules", json: axeJson, image: axeJpg },
+  { name: "reveal", title: "Demo page: revealed on scroll", json: revealJson, image: revealJpg },
+  { name: "keyboard", title: "Demo page: keyboard and voice control", json: interactionJson, image: interactionJpg },
 ];
+
+/**
+ * The example /example/ shows: the one with every kind of result (Failed, Needs a human and Not
+ * tested), so a first look shows each part of a report.
+ */
+export const DEFAULT_EXAMPLE = "audit";
 
 /**
  * The keyboard example is the engine's keyboard self-test page: built to trip every keyboard and
@@ -32,18 +40,25 @@ export const KEYBOARD_EXAMPLE = "keyboard";
 export const EXAMPLE_NAMES = EXAMPLES.map((e) => e.name);
 
 export function examplePages(): ViewPage[] {
-  return EXAMPLES.map(({ name, json, image }) => {
+  return EXAMPLES.map(({ name, title, json, image }) => {
     const parsed = checkReport(json, `${name}.json`);
     if (!parsed.ok) {
       throw new Error(`The bundled example ${name}.json can't be shown: ${parsed.message}`);
     }
+    const report = { ...parsed.report, target: { ...parsed.report.target, title } };
     return {
       key: `example/${name}`,
-      report: parsed.report,
+      report,
       imageUrl: image.src,
       screenshotProblem: null,
       problem: null,
       unscanned: null,
     };
   });
+}
+
+/** One example by name, or the default (DEFAULT_EXAMPLE) for a name that isn't one. */
+export function examplePage(name: string = DEFAULT_EXAMPLE): ViewPage {
+  const pages = examplePages();
+  return pages.find((page) => page.key === `example/${name}`) ?? pages.find((page) => page.key === `example/${DEFAULT_EXAMPLE}`)!;
 }

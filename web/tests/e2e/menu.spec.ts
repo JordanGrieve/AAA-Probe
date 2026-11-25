@@ -106,6 +106,17 @@ test.describe("site menu animation", () => {
     await expect(panel(page)).toBeHidden();
   });
 
+  test("never scrolls sideways while its links slide in, so a phone shows no scroll indicator", async ({ page }) => {
+    await page.goto("/");
+    await menu(page).click();
+    const widths: string[] = [];
+    for (let i = 0; i < 8; i++) {
+      widths.push(await panel(page).evaluate((el) => `${el.scrollWidth}/${el.clientWidth}`));
+      await page.waitForTimeout(40);
+    }
+    expect(widths.filter((w) => w.split("/")[0] !== w.split("/")[1])).toEqual([]);
+  });
+
   test("opens and closes at once, with nothing sliding, for reduced motion (2.3.3)", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");

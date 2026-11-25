@@ -786,6 +786,9 @@ a.site-nav-link:visited {
     gap: 0;
     padding: calc(var(--header-h) + var(--space-4)) var(--space-5) var(--space-7);
     overflow-y: auto;
+    /* The links slide in from the right: never let that make the panel scroll
+       sideways (a phone shows a scroll indicator for it). */
+    overflow-x: hidden;
     overscroll-behavior: contain;
     background:
       linear-gradient(var(--color-line), var(--color-line)) 0 var(--header-h) / 100% 1px no-repeat,
@@ -817,7 +820,8 @@ a.site-nav-link:visited {
   .site-nav-wrap[data-ready] .site-nav > li {
     border-bottom: 1px solid var(--color-line);
     opacity: 0;
-    transform: translateX(1.5rem);
+    /* Within the panel's side padding (1.25rem), so the slide never overflows it. */
+    transform: translateX(1rem);
   }
 
   .site-nav-wrap[data-ready][data-open] .site-nav > li {
@@ -1064,6 +1068,7 @@ a.footer-link:visited {
 .scan-box {
   max-width: 38rem;
   margin: 0 0 var(--space-4);
+  container-type: inline-size;
 }
 
 .scan-label {
@@ -1111,6 +1116,20 @@ a.footer-link:visited {
 
 .scan-row .button {
   flex: 0 0 auto;
+}
+
+/* A narrow box (a phone, the closing band's card): the field and the button each take the full
+   width, one above the other, rather than the button wrapping under the field at its own width. */
+@container (max-width: 24rem) {
+  .scan-row {
+    flex-direction: column;
+  }
+
+  .scan-row input,
+  .scan-row .button {
+    flex: none;
+    width: 100%;
+  }
 }
 
 .scan-row-invalid {
@@ -4280,4 +4299,148 @@ a.finding-row:visited {
   display: block;
   color: var(--color-muted);
   font-size: var(--text-sm);
+}
+
+/* ---------- The 404 page: a big 404 with the logo's lens as the 0, centred ---------- */
+.not-found {
+  padding-top: var(--space-9);
+  padding-bottom: var(--space-9);
+  text-align: center;
+}
+
+.not-found-code {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.05em;
+  margin: 0 0 var(--space-5);
+  color: var(--color-accent);
+  font-family: var(--font-brand), var(--font-sans);
+  font-size: clamp(5rem, 3.5rem + 7vw, 9rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.not-found-lens {
+  width: 0.9em;
+  height: 0.9em;
+}
+
+.not-found h1 {
+  font-size: var(--text-3xl);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  margin: 0 0 var(--space-4);
+}
+
+.not-found .lead {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.not-found .scan-box {
+  max-width: 34rem;
+  margin: 0 auto;
+  text-align: left;
+}
+
+/* One row of links under the box, each a 44px-tall target. */
+.not-found-links {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--space-6);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+}
+
+.not-found-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+}
+
+/* ---------- An example report's introduction (components/ExampleIntro.tsx, design B) ---------- */
+/* On an example page the viewer's own controls are only its status line: no space for them. */
+.viewer-top-example {
+  padding-top: 0;
+}
+
+.example-intro {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.example-intro-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-7);
+  align-items: center;
+  padding-top: var(--space-8);
+  padding-bottom: var(--space-8);
+}
+
+.example-intro h1 {
+  font-size: var(--text-3xl);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  margin: 0 0 var(--space-4);
+}
+
+.example-intro .lead {
+  max-width: 34rem;
+}
+
+/* The report band's screenshot frame, outside the band's named grid areas. */
+.example-intro-shot {
+  grid-area: auto;
+  margin: 0;
+  max-width: none;
+}
+
+@media (min-width: 56rem) {
+  .example-intro-inner {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+}
+
+/* The report's header under it, one line: the title, when and how big, the buttons; the notice under. */
+.report-band-compact {
+  background: var(--color-bg);
+  border-top: 0;
+}
+
+.report-band-compact .report-band-inner {
+  display: block;
+  padding-top: var(--space-4);
+  padding-bottom: var(--space-4);
+}
+
+.band-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.report-band-compact .band-title {
+  font-size: var(--text-xl);
+}
+
+.band-facts {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.report-band-compact .band-actions {
+  margin: 0 0 0 auto;
+}
+
+.report-band-compact .band-notice {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
 }

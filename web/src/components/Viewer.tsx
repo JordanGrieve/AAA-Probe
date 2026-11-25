@@ -4,26 +4,28 @@
 // browser tab; files are read with the File API and never sent anywhere.
 import { useEffect, useRef, useState } from "react";
 import { openDecisions, showPages } from "@/lib/decision-store";
-import { EXAMPLE_NAMES, examplePages } from "@/lib/example";
+import { examplePage, examplePages } from "@/lib/example";
 import { buildSet, type InputFile } from "@/lib/files";
 import { findByAnchor } from "@/lib/findings";
 import { pageLabel, type ViewPage } from "@/lib/view-page";
+import { ExampleIntro } from "./ExampleIntro";
 import { OpenPanel } from "./OpenPanel";
 import { ReportView } from "./ReportView";
 import { replaceAddress, useViewState } from "./useAddress";
 
 interface Props {
-  /** Open the bundled example reports at first. */
+  /** Show one of the bundled example reports, under an introduction, instead of opening files. */
   example: boolean;
-  /** Which example to show first, by name (see EXAMPLE_NAMES); the first when not given. */
+  /** Which example, by name (see EXAMPLE_NAMES); DEFAULT_EXAMPLE when not given. */
   examplePage?: string;
 }
 
-export function Viewer({ example, examplePage }: Props) {
-  const [pages, setPages] = useState<ViewPage[] | null>(() => (example ? examplePages() : null));
-  const [selected, setSelected] = useState(() =>
-    examplePage === undefined ? 0 : Math.max(0, EXAMPLE_NAMES.indexOf(examplePage)),
-  );
+export function Viewer({ example, examplePage: exampleName }: Props) {
+  // An example page shows one report, so a first look isn't a choice between test pages.
+  const [pages, setPages] = useState<ViewPage[] | null>(() => (example ? [examplePage(exampleName)] : null));
+  const [selected, setSelected] = useState(0);
+  // /example/ itself introduces its example (design B); /example/<name>/ shows the report alone.
+  const intro = example && exampleName === undefined;
   const [notes, setNotes] = useState<string[]>([]);
   const [status, setStatus] = useState("");
   // Counts the times files were opened; each one moves focus to the report.
@@ -121,7 +123,8 @@ export function Viewer({ example, examplePage }: Props) {
   // controls above it have no headings of their own: the h1 comes first in the heading order.
   return (
     <div className="viewer">
-      <div className="page page-wide viewer-top print-hidden">
+      {intro && page?.report != null && <ExampleIntro page={page} />}
+      <div className={`page page-wide viewer-top print-hidden${intro ? " viewer-top-example" : ""}`}>
       {page === null && <h1 className="viewer-title">{example ? "Example report" : "WCAG Checker report viewer"}</h1>}
       {/* The example page shows only the examples; opening your own reports is /view/'s job. */}
       {!example && (
@@ -175,6 +178,7 @@ export function Viewer({ example, examplePage }: Props) {
           key={page.key}
           page={page}
           headingRef={reportHeading}
+          example={intro}
           view={view}
           onViewChange={changeView}
           hrefFor={hrefFor}

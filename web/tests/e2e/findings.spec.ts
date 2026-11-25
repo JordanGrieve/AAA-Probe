@@ -224,10 +224,10 @@ test.describe("finding detail", () => {
     expect(contrast(ring, "rgb(255, 255, 255)")).toBeGreaterThanOrEqual(3);
   });
 
-  test("a link to a finding on another opened page shows that page", async ({ page }) => {
+  test("a link to a finding on an example's page opens that finding", async ({ page }) => {
     const finding = fixtureJson("axe").axe!.needsHuman[0]!;
-    await page.goto(`/example/#${findingAnchor(finding)}`);
-    await expect(page.locator("#report-heading")).toHaveText("axe fixture");
+    await page.goto(`/example/axe/#${findingAnchor(finding)}`);
+    await expect(page.locator("#report-heading")).toHaveText("Demo page: axe-core rules");
     await expect(page.locator("section.detail")).toHaveAttribute("data-key", findingKey(finding));
   });
 
@@ -248,7 +248,7 @@ test.describe("finding detail", () => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     const report = fixtureJson("audit");
     const entry = entriesFor(report).find((e) => e.state === "failed")!;
-    const page_ = { url: report.target.finalUrl, title: report.target.title, scannedAt: report.target.scannedAt, notice: report.notice };
+    const page_ = { url: report.target.finalUrl, title: "Demo page", scannedAt: report.target.scannedAt, notice: report.notice };
     await page.goto(`/example/audit/#${entry.anchor}`);
     const detail = page.locator("section.detail");
 
