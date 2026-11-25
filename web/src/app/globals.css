@@ -2413,6 +2413,14 @@ a.report-tab[aria-current="page"] {
     top: 0;
   }
 
+  /* The home page's sections the footer links to: a little more room above, so a jump lands
+     with space over the heading rather than tight under the header. */
+  #how-it-works,
+  #limits-heading,
+  #faq-heading {
+    scroll-margin-top: 20px;
+  }
+
   html:has(.report-tabs) {
     scroll-padding-top: calc(var(--header-now, var(--header-h)) + var(--tabs-now, 3.25rem) + var(--space-4));
   }

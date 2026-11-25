@@ -50,3 +50,26 @@ test("stacks its two parts on a narrow window without sideways scrolling", async
   expect(groups.y).toBeGreaterThanOrEqual(about.y + about.height);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("its links to the home page's sections land with 20px more room above the heading", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const [name, target] of [
+    ["What WCAG Checker measures", "#how-it-works"],
+    ["What it can’t tell you", "#limits-heading"],
+    ["Questions", "#faq-heading"],
+  ] as const) {
+    await page.goto("/");
+    await page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name }).click();
+    await expect(page).toHaveURL(new RegExp(`${target}$`));
+    // Under the header's padding (its visible height and 16px), plus 20px of its own.
+    await expect
+      .poll(async () =>
+        page.evaluate((selector) => {
+          const top = document.querySelector(selector)!.getBoundingClientRect().top;
+          const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+          return Math.round(top - padding);
+        }, target),
+      )
+      .toBe(20);
+  }
+});
