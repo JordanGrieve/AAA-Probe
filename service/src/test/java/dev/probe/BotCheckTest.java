@@ -67,9 +67,14 @@ class BotCheckTest {
                 VERIFIED.add(form);
                 String token = form.getOrDefault("response", "");
                 int status = token.equals("cloudflare-down") ? 500 : 200;
-                String body = token.equals("good")
-                        ? "{\"success\":true,\"error-codes\":[],\"action\":\"scan\"}"
-                        : "{\"success\":false,\"error-codes\":[\"invalid-input-response\"]}";
+                String body = switch (token) {
+                    case "good" -> "{\"success\":true,\"error-codes\":[],\"action\":\"scan\",\"hostname\":\"localhost\"}";
+                    // Real tokens, but not from Probe's scan form: another action, another site.
+                    case "other-action" -> "{\"success\":true,\"error-codes\":[],\"action\":\"login\",\"hostname\":\"localhost\"}";
+                    case "other-site" -> "{\"success\":true,\"error-codes\":[],\"action\":\"scan\",\"hostname\":\"copy.example\"}";
+                    case "no-site" -> "{\"success\":true,\"error-codes\":[],\"action\":\"scan\"}";
+                    default -> "{\"success\":false,\"error-codes\":[\"invalid-input-response\"]}";
+                };
                 byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
                 exchange.getResponseHeaders().set("Content-Type", "application/json");
                 exchange.sendResponseHeaders(status, bytes.length);
@@ -110,6 +115,28 @@ class BotCheckTest {
             assertThat(form).containsEntry("secret", "the-secret-key").containsEntry("response", "good");
         });
         assertThat(jobs.queued()).isEqualTo(1);
+    }
+
+    /** Cloudflare also hears who is asking: the visitor's address, worked out as for the rate limit. */
+    @Test
+    void theVisitorsAddressGoesToCloudflare() throws Exception {
+        submit(newPage(), "good");
+
+        assertThat(VERIFIED).singleElement().satisfies(form -> assertThat(form).containsEntry("remoteip", "203.0.113.100"));
+    }
+
+    /**
+     * A real token from somewhere else is refused: one the widget gave for another action, or on
+     * a site that isn't the viewer's (the viewer's sites are the API's allowed origins).
+     */
+    @Test
+    void aTokenFromAnotherActionOrSiteIsRefused() throws Exception {
+        for (String token : List.of("other-action", "other-site", "no-site")) {
+            assertBotCheckFailed(submit(newPage(), token), "Probe couldn't confirm that a person started this scan. Reload the page and try again.");
+        }
+
+        assertThat(VERIFIED).hasSize(3);
+        assertThat(jobs.queued()).isZero();
     }
 
     /** No token, or one too long to be Turnstile's, is refused without asking Cloudflare. */

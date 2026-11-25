@@ -97,7 +97,7 @@ class AuditController {
             return ResponseEntity.ok(cached.get());
         }
         refuseIf(rateLimiter.forClient(clientAddress.of(request)), "Too many scans from your address.");
-        botCheck.check(body == null ? null : body.turnstileToken());
+        botCheck.check(body == null ? null : body.turnstileToken(), clientAddress.visitor(request));
         if (jobs.queued() >= maxQueued) {
             throw new ApiErrors.RateLimited(new RateLimiter.Refusal(RateLimiter.Limit.BUSY, BUSY_RETRY),
                     "Probe is busy with other scans.");
