@@ -26,7 +26,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * bill. {@link RateLimiter} still limits how many scans start; this limits everything else.
  *
  * <p>A real visitor's page polls a scan at most once a second (web/src/lib/scan-poll.ts), and
- * fetches a report and its screenshot once, so the default of 120 is twice what anyone needs.
+ * fetches a report and its screenshot once. Several visitors can share one address (a mobile
+ * network, an office), so the default of 600 leaves room for ten of them at once.
  *
  * <p>The counts live in this instance's memory, not Postgres: a refusal must cost next to nothing.
  * With {@code --max-instances 3} a client could at most triple the limit, still a small fraction

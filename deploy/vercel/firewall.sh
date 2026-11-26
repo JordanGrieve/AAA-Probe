@@ -6,8 +6,9 @@
 #   deploy/vercel/firewall.sh
 #
 # What it sets: Vercel's bot protection, which shows a browser check to traffic that isn't a
-# browser (verified crawlers such as Googlebot and Bingbot pass), and a limit of 300 requests a
-# minute from one address, far beyond a person reading the site. The site is static files, so
+# browser (verified crawlers such as Googlebot and Bingbot pass), and a limit of 1,000 requests a
+# minute from one address (a page load is about 30), far beyond people reading the site, even many
+# sharing one address through a mobile network or an office. The site is static files, so
 # this guards bandwidth; the API has its own limits (service: api.RequestLimit, api.RateLimiter).
 set -euo pipefail
 
