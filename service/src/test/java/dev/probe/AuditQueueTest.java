@@ -331,6 +331,49 @@ class AuditQueueTest {
     }
 
     /**
+     * DNS rebinding as the worker sees it when the egress proxy stops the connection: the name
+     * was public when it was checked, the page then failed to load (the proxy's refusal reaches
+     * the browser only as a failed fetch, always for https and sometimes for http), and the name
+     * now points to a private address. The audit fails as blocked-address, not load-failed.
+     * Here the name never loads at all (.invalid has no DNS), which is what the browser sees.
+     */
+    @Test
+    @Timeout(value = 120, unit = TimeUnit.SECONDS)
+    void aPageThatFailsToLoadWhileItsNameTurnsPrivateFailsAsBlockedAddress() throws Exception {
+        java.util.concurrent.atomic.AtomicInteger lookups = new java.util.concurrent.atomic.AtomicInteger();
+        // The worker's check and the browser's request check are told a public address; every
+        // later lookup gets a private one.
+        UrlGuard rebinding = new UrlGuard(host -> new java.net.InetAddress[] {java.net.InetAddress.getByAddress(host,
+                lookups.incrementAndGet() <= 2 ? new byte[] {93, (byte) 184, (byte) 215, 14} : new byte[] {10, 0, 0, 1})});
+        UUID id = jobs.insert("http://rebind.invalid/");
+        AuditWorker worker = new AuditWorker(jobs, rebinding, pageLoader, pageAudit, json, Duration.ofSeconds(60), 1);
+
+        assertThat(worker.drain()).isEqualTo(1);
+
+        AuditJobs.Audit audit = jobs.find(id).orElseThrow();
+        assertThat(audit.failureCode()).isEqualTo("blocked-address");
+        assertThat(audit.failureMessage()).isEqualTo("The page couldn't be loaded, and rebind.invalid points to"
+                + " a private address, which WCAG Checker doesn't scan.");
+        assertThat(audit.report()).isNull();
+    }
+
+    /** A page that fails to load while its name stays public is still load-failed. */
+    @Test
+    @Timeout(value = 120, unit = TimeUnit.SECONDS)
+    void aPageThatFailsToLoadWhileItsNameStaysPublicFailsAsLoadFailed() {
+        UrlGuard stillPublic = new UrlGuard(host -> new java.net.InetAddress[] {
+                java.net.InetAddress.getByAddress(host, new byte[] {93, (byte) 184, (byte) 215, 14})});
+        UUID id = jobs.insert("http://gone.invalid/");
+        AuditWorker worker = new AuditWorker(jobs, stillPublic, pageLoader, pageAudit, json, Duration.ofSeconds(60), 1);
+
+        assertThat(worker.drain()).isEqualTo(1);
+
+        AuditJobs.Audit audit = jobs.find(id).orElseThrow();
+        assertThat(audit.failureCode()).isEqualTo("load-failed");
+        assertThat(audit.failureMessage()).startsWith("Couldn't load the page: ");
+    }
+
+    /**
      * The site answered with its bot check (Cloudflare's "Just a moment...") rather than its
      * page. A report on the check would describe Cloudflare's page as the site's, so the audit
      * fails as site-blocked instead, saying whose check it was, with no report and no screenshot.

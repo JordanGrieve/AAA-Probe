@@ -280,7 +280,9 @@ service's answer as its report).
   proxy's log shows each refused (so loopback went through the proxy, not around it);
 - **DNS rebinding is closed**: a name answers a public address to the API's and the worker's own
   checks and the trap's address to the proxy's lookup. The audit fails as `blocked-address`
-  ("the scanner's network proxy refused it") and the trap gets no connection. Without the proxy,
+  ("the scanner's network proxy refused it", or, when Playwright's proxy client cuts the proxy's
+  answer short, "the page couldn't be loaded, and the name points to a private address") and the
+  trap gets no connection. Without the proxy,
   S2 alone let that one request through;
 - where user namespaces are refused, the worker stops with exit code 71 and a clear message
   rather than scanning without the sandbox; `/livez` and `/readyz` answer, other Actuator

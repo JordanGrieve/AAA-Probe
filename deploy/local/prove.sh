@@ -126,7 +126,11 @@ docker compose logs lab-dns 2>/dev/null | grep "172.30.0.12 asked $name type 1" 
 [ "$(head -1 "$logs/dns-worker.log" | grep -c '1.1.1.1')" = 1 ] && [ "$(sed -n 2p "$logs/dns-worker.log" | grep -c '172.30.0.30')" = 1 ] \
   && pass "the worker's own check was told 1.1.1.1, the proxy's lookup the trap's address" || fail "DNS answers: $(cat "$logs/dns-worker.log")"
 [ "$hits" = 0 ] && pass "the trap got no connection (S2 alone let one request through)" || fail "the trap got $hits connection(s)"
-grep -q '"code":"blocked-address"' <<< "$result" && grep -q "network proxy refused" <<< "$result" \
+# The proxy's refusal reaches the scanner either as its own answer ("network proxy refused") or,
+# when Playwright's proxy client cuts that answer short, as a failed load; the worker then looks
+# the name up again and finds the trap. The two checks above show the proxy did the refusing.
+grep -q '"code":"blocked-address"' <<< "$result" \
+  && { grep -q "network proxy refused" <<< "$result" || grep -q "be loaded, and $name points to a private address" <<< "$result"; } \
   && pass "the audit failed as blocked-address, refused by the proxy" || fail "audit: ${result:0:300}"
 
 echo
