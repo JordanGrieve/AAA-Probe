@@ -181,8 +181,14 @@ public class AuditWorker {
                     + timeout.toSeconds() + " seconds, so the scan was stopped."));
         } catch (PlaywrightException e) {
             if (reached[0] == PageLoader.Stage.LOADING_PAGE) {
-                finished(claim, jobs.fail(claim, FailureCode.LOAD_FAILED,
-                        "Couldn't load the page: " + PageLoader.cause(e.getMessage())));
+                Optional<String> nowBlocked = blockedNow(claim.url());
+                if (nowBlocked.isPresent()) {
+                    finished(claim, jobs.fail(claim, FailureCode.BLOCKED_ADDRESS,
+                            "The page couldn't be loaded, and " + nowBlocked.get()));
+                } else {
+                    finished(claim, jobs.fail(claim, FailureCode.LOAD_FAILED,
+                            "Couldn't load the page: " + PageLoader.cause(e.getMessage())));
+                }
             } else {
                 // The browser would not start, or broke while measuring: worth another try.
                 log.error("Audit {} failed while {}", claim.id(), reached[0], e);
@@ -193,6 +199,23 @@ public class AuditWorker {
             finished(claim, jobs.retryOrFail(claim));
         } finally {
             deleteQuietly(folder);
+        }
+    }
+
+    /**
+     * Why the address is now one a scan must never reach, after the page failed to load. This is
+     * how DNS rebinding usually looks from here: the name was public when it was checked, and
+     * the egress proxy, which looks the name up again as it connects, refused it. The proxy's
+     * refusal reaches the browser only as a failed fetch for https, and for http when its answer
+     * arrives in pieces (Playwright's proxy client replays only what it had read by the end of
+     * the headers), so the address is checked again here rather than read from the refusal.
+     */
+    private Optional<String> blockedNow(String submitted) {
+        try {
+            guard.check(submitted);
+            return Optional.empty();
+        } catch (UrlGuard.Rejected e) {
+            return e.reason() == UrlGuard.Reason.BLOCKED_ADDRESS ? Optional.of(e.getMessage()) : Optional.empty();
         }
     }
 

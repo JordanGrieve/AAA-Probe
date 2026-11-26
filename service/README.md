@@ -71,7 +71,9 @@ on your own machine. Use the CLI for that.
   a hard deadline (`probe.timeout`, 120s), records the stage as it goes, and stores the report
   (`jsonb`) and screenshot (`bytea`). At the deadline it kills that audit's browser and the
   audit fails as `timeout`. A page that fails to load fails as `load-failed`; a page that is
-  (or redirects to) a blocked address fails as `blocked-address`. A site that answers with its
+  (or redirects to) a blocked address fails as `blocked-address`, and so does a page that fails
+  to load whose address, looked up again, is now blocked (DNS rebinding stopped by the egress
+  proxy, whose refusal can reach the browser only as a failed load). A site that answers with its
   bot check (Cloudflare's "Just a moment...", Vercel's checkpoint and the like) instead of its
   page fails as `site-blocked`, once `browser.BotCheckPage` has waited 10 seconds for the check
   to let the browser through: a report on the check would describe the service's page as the
