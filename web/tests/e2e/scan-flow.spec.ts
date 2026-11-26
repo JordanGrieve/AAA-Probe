@@ -12,7 +12,7 @@ const API = "http://127.0.0.1:3199";
 const presets = JSON.parse(readFileSync(new URL("../../scripts/mock-api-presets.json", import.meta.url), "utf-8")) as {
   done: Record<"fix-groups" | "audit" | "axe" | "reveal", string>;
   running: string;
-  failed: Record<"blocked-address" | "load-failed" | "timeout" | "internal", string>;
+  failed: Record<"blocked-address" | "load-failed" | "site-blocked" | "timeout" | "internal", string>;
   missing: string;
 };
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";

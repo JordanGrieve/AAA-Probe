@@ -78,16 +78,16 @@ deploy/gcp/09-api-service.sh                # 9. the API; prints its address
 deploy/gcp/10-budget.sh <BILLING-ID>        # 10. Jordan: £10 a month budget alert
 deploy/gcp/11-check.sh                      # 11. a real scan through the deployed API
 deploy/gcp/14-cost-stop.sh <BILLING-ID>     # 14. reaching the budget closes the API (--reopen undoes it)
-deploy/vercel/firewall.sh                   # the site's Vercel firewall: bot check, 300 requests a minute
+deploy/vercel/firewall.sh                   # the site's Vercel firewall: bot check, 1,000 requests a minute
 ```
 
 **What stops a bill running away.** Scans are limited per visitor (3 an hour, 10 a day), per
 site (5 a day) and for everyone (75 a day), behind Cloudflare's bot check. Every other API
-request is limited to 120 a minute per visitor (`probe.api.request-limit.per-minute`). The API
+request is limited to 600 a minute per address (`probe.api.request-limit.per-minute`). The API
 runs at most 3 instances. The £10 budget emails at 50%, 90% and 100%, and when Google forecasts
 the month will pass it; at 100% the cost stop (step 14) removes public access to the API, so
 Cloud Run refuses every visitor without starting anything. `deploy/gcp/14-cost-stop.sh --reopen`
-opens it again. The site on Vercel is static files behind Vercel's bot check and a limit of 300
+opens it again. The site on Vercel is static files behind Vercel's bot check and a limit of 1,000
 requests a minute per address (deploy/vercel/firewall.json).
 
 Then step 12, Vercel (below), and the two checks after it.

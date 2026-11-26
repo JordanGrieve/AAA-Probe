@@ -1,18 +1,39 @@
 {
   "firewallEnabled": true,
   "managedRules": {
-    "bot_protection": { "active": true, "action": "challenge" }
+    "bot_protection": {
+      "active": true,
+      "action": "challenge"
+    }
   },
   "rules": [
     {
       "name": "Rate limit per visitor",
-      "description": "More than 300 requests a minute from one address is far beyond a person reading the site: deny the rest of that minute.",
+      "description": "More than 1,000 requests a minute from one address is far beyond people reading the site, even many sharing one address (a mobile network, an office): deny the rest of that minute. A page load is about 30 requests.",
       "active": true,
-      "conditionGroup": [{ "conditions": [{ "type": "path", "op": "pre", "value": "/" }] }],
+      "conditionGroup": [
+        {
+          "conditions": [
+            {
+              "type": "path",
+              "op": "pre",
+              "value": "/"
+            }
+          ]
+        }
+      ],
       "action": {
         "mitigate": {
           "action": "rate_limit",
-          "rateLimit": { "algo": "fixed_window", "window": 60, "limit": 300, "keys": ["ip"], "action": "deny" },
+          "rateLimit": {
+            "algo": "fixed_window",
+            "window": 60,
+            "limit": 1000,
+            "keys": [
+              "ip"
+            ],
+            "action": "deny"
+          },
           "actionDuration": "1m"
         }
       }

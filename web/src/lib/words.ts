@@ -1,7 +1,7 @@
 // Formatting and plain-language wording, kept apart from the components so it can be tested.
 // HANDOFF §10: no verdict words (tests/wording.ts lists them). tests/unit/wording.test.ts scans
 // this folder for them.
-import type { RateLimit } from "./scan-api";
+import type { FailureCode, RateLimit } from "./scan-api";
 import type { ContrastFinding, HumanReview, NotTested } from "./report";
 
 /**
@@ -425,10 +425,12 @@ export const PRINCIPLE_NAMES: Record<"1" | "2" | "3" | "4", string> = {
 export const SCAN_STEPS = ["Queued", "Starting browser", "Loading page", "Measuring"] as const;
 
 /** What each failure code means, in one plain sentence (FRONTEND-PLAN §5, "Errors"). */
-export const SCAN_FAILURES: Record<"blocked-address" | "load-failed" | "timeout" | "internal", string> = {
+export const SCAN_FAILURES: Record<FailureCode, string> = {
   "blocked-address":
     "WCAG Checker didn't scan this page, because its address leads to a private network or to the scanner's own computer, which the scanner never visits.",
   "load-failed": "The page couldn't be loaded. Check that the address is right and the site is up, then scan again.",
+  "site-blocked":
+    "The site showed a bot check instead of its page, so there was nothing to scan. Its security service turns away automated visitors such as WCAG Checker. The site's owner can let the scanner through, or you can run WCAG Checker on your own computer, where the check may let you in.",
   timeout:
     "The page took more than two minutes to load and measure, so the scan was stopped. Very long or slow pages can do this.",
   internal: "Something went wrong inside the scanner, not on your page. Try again in a few minutes.",

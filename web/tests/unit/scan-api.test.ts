@@ -248,6 +248,7 @@ describe("failureCode", () => {
     const audit = (code: string) => ({ ...auditBody({ status: "failed" }), failure: { code, message: "" } }) as Audit;
     expect(failureCode(audit("blocked-address"))).toBe("blocked-address");
     expect(failureCode(audit("load-failed"))).toBe("load-failed");
+    expect(failureCode(audit("site-blocked"))).toBe("site-blocked");
     expect(failureCode(audit("timeout"))).toBe("timeout");
     expect(failureCode(audit("internal"))).toBe("internal");
     expect(failureCode(audit("out-of-memory"))).toBe("internal");

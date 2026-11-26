@@ -3,6 +3,7 @@ package dev.probe.worker;
 import com.microsoft.playwright.PlaywrightException;
 import dev.probe.audit.AuditReport;
 import dev.probe.audit.PageAudit;
+import dev.probe.browser.BotCheckPage;
 import dev.probe.browser.PageLoader;
 import dev.probe.browser.RequestGate;
 import dev.probe.guard.UrlGuard;
@@ -55,10 +56,19 @@ public class AuditWorker {
      */
     private final Semaphore browsers;
     private final int maxBrowsers;
+    /** Spots a site's bot check, which is scanned as nothing rather than as the site's page. */
+    private BotCheckPage botChecks = BotCheckPage.DEFAULT;
 
     public AuditWorker(AuditJobs jobs, UrlGuard guard, PageLoader pageLoader, PageAudit audit, JsonMapper json,
             Duration timeout, int maxBrowsers) {
+        this(jobs, guard, pageLoader, audit, json, timeout, maxBrowsers, BotCheckPage.DEFAULT);
+    }
+
+    /** For tests: how long to wait for a bot check that may let the browser through. */
+    public AuditWorker(AuditJobs jobs, UrlGuard guard, PageLoader pageLoader, PageAudit audit, JsonMapper json,
+            Duration timeout, int maxBrowsers, BotCheckPage botChecks) {
         this(jobs, guard, pageLoader, audit, json, timeout, maxBrowsers, false);
+        this.botChecks = botChecks;
     }
 
     /**
@@ -149,13 +159,23 @@ public class AuditWorker {
                         reached[0] = stage;
                         jobs.stage(claim, stageName(stage));
                     },
-                    page -> audit.run(page, url, screenshot));
+                    page -> {
+                        Optional<String> check = botChecks.waitOut(page);
+                        if (check.isPresent()) {
+                            throw new BotCheckPage.Shown(check.get());
+                        }
+                        return audit.run(page, url, screenshot);
+                    });
             byte[] jpeg = Files.exists(screenshot) ? Files.readAllBytes(screenshot) : null;
             finished(claim, jobs.finish(claim, json.writeValueAsString(report), jpeg));
         } catch (PageLoader.BlockedException e) {
             // The page, or an address it redirected to, is one the guard refuses.
             FailureCode code = e.refusal().blockedAddress() ? FailureCode.BLOCKED_ADDRESS : FailureCode.LOAD_FAILED;
             finished(claim, jobs.fail(claim, code, e.getMessage()));
+        } catch (BotCheckPage.Shown e) {
+            // A report on the check would describe the service's page as the site's.
+            finished(claim, jobs.fail(claim, FailureCode.SITE_BLOCKED, url.getHost() + " showed " + e.service()
+                    + "'s bot check instead of its page, so there was nothing of the site's to scan."));
         } catch (PageLoader.TimeoutException e) {
             finished(claim, jobs.fail(claim, FailureCode.TIMEOUT, "The page didn't finish loading and measuring within "
                     + timeout.toSeconds() + " seconds, so the scan was stopped."));

@@ -6,6 +6,11 @@ public enum FailureCode {
     BLOCKED_ADDRESS("blocked-address"),
     /** The page could not be loaded: DNS, refused connection, TLS error and so on. */
     LOAD_FAILED("load-failed"),
+    /**
+     * The site answered with its bot check (such as Cloudflare's "Just a moment...") instead of
+     * its page, and the check didn't let the browser through: browser.BotCheckPage.
+     */
+    SITE_BLOCKED("site-blocked"),
     /** The audit ran past probe.timeout and its browser was killed. */
     TIMEOUT("timeout"),
     /** Anything else, after the retries ran out. */

@@ -24,7 +24,7 @@ export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 export const STAGES = ["starting-browser", "loading-page", "measuring"] as const;
 export type Stage = (typeof STAGES)[number];
-export const FAILURE_CODES = ["blocked-address", "load-failed", "timeout", "internal"] as const;
+export const FAILURE_CODES = ["blocked-address", "load-failed", "site-blocked", "timeout", "internal"] as const;
 export type FailureCode = (typeof FAILURE_CODES)[number];
 export type AuditStatus = "queued" | "running" | "done" | "failed";
 
