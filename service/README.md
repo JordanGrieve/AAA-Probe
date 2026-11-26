@@ -71,8 +71,12 @@ on your own machine. Use the CLI for that.
   a hard deadline (`probe.timeout`, 120s), records the stage as it goes, and stores the report
   (`jsonb`) and screenshot (`bytea`). At the deadline it kills that audit's browser and the
   audit fails as `timeout`. A page that fails to load fails as `load-failed`; a page that is
-  (or redirects to) a blocked address fails as `blocked-address`. None of these is retried.
-- The tables are in `src/main/resources/db/migration/` (`V1__audits.sql`, `V2__rate_limits.sql`).
+  (or redirects to) a blocked address fails as `blocked-address`. A site that answers with its
+  bot check (Cloudflare's "Just a moment...", Vercel's checkpoint and the like) instead of its
+  page fails as `site-blocked`, once `browser.BotCheckPage` has waited 10 seconds for the check
+  to let the browser through: a report on the check would describe the service's page as the
+  site's. The scanner never tries to get past a check. None of these is retried.
+- The tables are in `src/main/resources/db/migration/` (`V1__audits.sql`, `V2__rate_limits.sql` and on).
 
 ## Security and abuse limits (S2)
 

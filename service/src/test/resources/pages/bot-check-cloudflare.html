@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<!-- The shape of Cloudflare's "Just a moment..." challenge, as dfyne.com served it to the hosted
+     scanner on 2026-11-26 (with a 403 and "cf-mitigated: challenge"), cut down to what
+     BotCheckPage looks for. The real page goes on to load Cloudflare's script, which never
+     lets a headless browser through. -->
+<html lang="en-US">
+<head>
+<title>Just a moment...</title>
+<meta name="robots" content="noindex,nofollow">
+</head>
+<body>
+<div class="main-wrapper" role="main"><div class="main-content"><noscript><div class="h2"><span id="challenge-error-text">Enable JavaScript and cookies to continue</span></div></noscript></div></div>
+<script>
+  window._cf_chl_opt = { cvId: "3", cZone: "example.com", cType: "managed", cRay: "0000000000000000" };
+</script>
+</body>
+</html>

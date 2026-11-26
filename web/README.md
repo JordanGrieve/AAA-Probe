@@ -95,7 +95,7 @@ what happens:
 | anything else | queued, each stage, then done with the fix-groups report |
 | `audit.test`, `axe.test`, `reveal.test`, `fix-groups.test` | the same, with that fixture |
 | `stuck.test` | stops at Loading page and stays there |
-| `fail-blocked-address.test`, `fail-load-failed.test`, `fail-timeout.test`, `fail-internal.test` | runs, then fails with that code and the service's message |
+| `fail-blocked-address.test`, `fail-load-failed.test`, `fail-site-blocked.test`, `fail-timeout.test`, `fail-internal.test` | runs, then fails with that code and the service's message |
 | `invalid-url.test` (or not http/https, or a port) | 400 `invalid-url` |
 | `blocked-address.test` (or `localhost`, a private IPv4 address) | 400 `blocked-address` |
 | `rate-limited.test` | 429 `rate-limited`, limit `address`, `Retry-After: 30` |

@@ -330,6 +330,29 @@ class AuditQueueTest {
         assertThat(audit.hasScreenshot()).isFalse();
     }
 
+    /**
+     * The site answered with its bot check (Cloudflare's "Just a moment...") rather than its
+     * page. A report on the check would describe Cloudflare's page as the site's, so the audit
+     * fails as site-blocked instead, saying whose check it was, with no report and no screenshot.
+     */
+    @Test
+    @Timeout(value = 120, unit = TimeUnit.SECONDS)
+    void aSitesBotCheckFailsAsSiteBlockedRatherThanBeingReported() {
+        UUID id = jobs.insert(PageServer.url("/pages/bot-check-cloudflare.html"));
+        AuditWorker worker = new AuditWorker(jobs, guard, pageLoader, pageAudit, json, Duration.ofSeconds(60), 1,
+                new dev.probe.browser.BotCheckPage(Duration.ofSeconds(1)));
+
+        assertThat(worker.drain()).isEqualTo(1);
+
+        AuditJobs.Audit audit = jobs.find(id).orElseThrow();
+        assertThat(audit.status()).isEqualTo("failed");
+        assertThat(audit.failureCode()).isEqualTo("site-blocked");
+        assertThat(audit.failureMessage()).isEqualTo("127.0.0.1 showed Cloudflare's bot check instead of its page,"
+                + " so there was nothing of the site's to scan.");
+        assertThat(audit.report()).isNull();
+        assertThat(audit.hasScreenshot()).isFalse();
+    }
+
     /** The same queue as the application's, with a different global cap. */
     private AuditJobs jobsWithCap(int maxRunning) {
         return new AuditJobs(db, transaction, jobs.lease(), 3, maxRunning, Duration.ofMinutes(10));

@@ -241,7 +241,7 @@ GET /v1/audits/{id}
   200 {"id", "url", "status": "queued" | "running" | "done" | "failed",
        "stage": null | "starting-browser" | "loading-page" | "measuring",
        "createdAt", "finishedAt": null | time,
-       "failure": null | {"code": "blocked-address" | "load-failed" | "timeout" | "internal", "message"},
+       "failure": null | {"code": "blocked-address" | "load-failed" | "site-blocked" | "timeout" | "internal", "message"},
        "report": null | <report.schema.json>,
        "screenshot": null | "/v1/audits/{id}/screenshot"}
   404 {"error": "not-found", "message": "..."}

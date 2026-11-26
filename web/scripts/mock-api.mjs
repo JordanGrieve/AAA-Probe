@@ -12,7 +12,8 @@
 //   audit.test, axe.test,     the same, with that fixture's report
 //   reveal.test, fix-groups.test
 //   stuck.test                stops at "loading-page" and stays there
-//   fail-blocked-address.test, fail-load-failed.test, fail-timeout.test, fail-internal.test
+//   fail-blocked-address.test, fail-load-failed.test, fail-site-blocked.test, fail-timeout.test,
+//   fail-internal.test
 //                             runs, then fails with that failure code
 //   invalid-url.test          400 invalid-url (so does an address that isn't http or https)
 //   blocked-address.test      400 blocked-address (so do localhost and private IPv4 addresses)
@@ -58,6 +59,7 @@ const presets = JSON.parse(readFileSync(new URL("./mock-api-presets.json", impor
 const FAILURE_MESSAGES = {
   "blocked-address": (host) => `${host} points to a private address, which WCAG Checker doesn't scan.`,
   "load-failed": () => "Couldn't load the page: net::ERR_NAME_NOT_RESOLVED",
+  "site-blocked": (host) => `${host} showed Cloudflare's bot check instead of its page, so there was nothing of the site's to scan.`,
   timeout: () => "The page didn't finish loading and measuring within 120 seconds, so the scan was stopped.",
   internal: () => "Something went wrong in the scanner. Try again in a few minutes.",
 };
@@ -73,7 +75,7 @@ const failed = (code) => ({ status: "failed", stage: null, failure: code });
 
 /** The steps an audit of this address goes through, one per GET. */
 function stepsFor(host) {
-  const failure = /^fail-(blocked-address|load-failed|timeout|internal)\.test$/.exec(host);
+  const failure = /^fail-(blocked-address|load-failed|site-blocked|timeout|internal)\.test$/.exec(host);
   if (failure !== null) {
     const code = failure[1];
     // The worker checks the address again before starting a browser.

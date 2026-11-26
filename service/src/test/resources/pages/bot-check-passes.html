@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<!-- A Cloudflare challenge that lets the browser through: after a moment it goes on to the real
+     page, as the challenge does for a browser it trusts. BotCheckPage waits for that. -->
+<html lang="en-US">
+<head><title>Just a moment...</title></head>
+<body>
+<p>Checking your browser.</p>
+<script>
+  window._cf_chl_opt = { cvId: "3", cType: "managed" };
+  setTimeout(() => location.replace("titled.html"), 1000);
+</script>
+</body>
+</html>
