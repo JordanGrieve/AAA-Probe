@@ -176,6 +176,7 @@ public final class MarkdownSummary {
         notTested(lines, report.notTested());
         axe(lines, report.axe());
         interaction(lines, report.interaction());
+        reflow(lines, report.reflow());
         if (decisions.given()) {
             yourDecisions(lines, PageDecisions.of(report, decisions.decisions()));
         }
@@ -505,6 +506,34 @@ public final class MarkdownSummary {
             lines.add("#### Keyboard and voice control: needs a human (" + interaction.needsHuman().size() + ")");
             ruleTable(lines, interaction.needsHuman(), "What Probe found");
         }
+    }
+
+    /** The reflow check: what passed the window's edge with the page 320 pixels wide. */
+    private static void reflow(List<String> lines, AuditReport.Reflow reflow) {
+        if (reflow == null) {
+            return;
+        }
+        lines.add("");
+        lines.add("#### Reflow at " + reflow.width() + "px wide: failed (" + reflow.failed().size() + ")");
+        lines.add("");
+        lines.add(laidOut(reflow) + " Probe measured these; no fixes are computed for them.");
+        ruleTable(lines, reflow.failed(), "What Probe found");
+        if (!reflow.needsHuman().isEmpty()) {
+            lines.add("");
+            lines.add("#### Reflow at " + reflow.width() + "px wide: needs a human (" + reflow.needsHuman().size() + ")");
+            ruleTable(lines, reflow.needsHuman(), "What Probe found");
+        }
+    }
+
+    /** How the page took the narrow window, in one sentence. */
+    static String laidOut(AuditReport.Reflow reflow) {
+        String at = "At " + reflow.width() + "px wide";
+        if (reflow.pageWidth() <= reflow.width() && !reflow.cutOff()) {
+            return at + " nothing reached past the window's right edge.";
+        }
+        String sentence = String.format(java.util.Locale.UK, "%s the page was %,dpx wide, %s", at, reflow.pageWidth(),
+                reflow.cutOff() ? "and it cuts off what reaches past the window's right edge." : "so it scrolls sideways.");
+        return reflow.limited() ? sentence + " Only the first 20 elements are listed." : sentence;
     }
 
     /** How the keyboard walk went, in one sentence. */

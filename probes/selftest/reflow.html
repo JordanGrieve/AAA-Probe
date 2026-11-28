@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Reflow fixture</title>
+  <style>
+    body { margin: 0; padding: 0 16px; font: 16px/1.5 sans-serif; background: #fff; color: #111; }
+    section { margin: 24px 0; }
+    .wide { width: 600px; background: #eef; }
+    .scroller { overflow-x: auto; }
+    .fixed-banner { position: fixed; bottom: 0; left: 0; width: 900px; background: #222; color: #fff; }
+    img { display: block; }
+    .fluid { max-width: 100%; height: auto; }
+    table { border-collapse: collapse; }
+    td, th { border: 1px solid #999; padding: 4px 12px; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <!--
+    Each data-case element is one case for ReflowAuditTest, which opens this page 320 CSS pixels
+    wide (WCAG 1.4.10: 1280 pixels at 400% zoom). data-expect-rule is the rule that must report it
+    and data-expect-state is where: failed or needs-human. data-expect-none lists rules that must
+    NOT report it. This page scrolls sideways at 320 pixels: nothing hides what passes the edge.
+  -->
+  <h1>Reflow fixture</h1>
+
+  <section>
+    <div class="wide"
+         data-case="a 600px box pushes the page sideways: failed (1.4.10, AA)"
+         data-expect-rule="reflow" data-expect-state="failed">
+      <p class="inner" data-case="what sits inside the box that is too wide is not reported again"
+         data-expect-none="reflow">Fixed at 600 pixels.</p>
+    </div>
+  </section>
+
+  <section>
+    <p data-case="a long word that can't wrap runs the text past the edge: failed"
+       data-expect-rule="reflow" data-expect-state="failed">Order number ORD20261128000000000000000000000000000000004417</p>
+  </section>
+
+  <section>
+    <table data-case="a data table wider than the window needs a human: tables may need two dimensions"
+           data-expect-rule="reflow" data-expect-state="needs-human">
+      <tr><th>Plan</th><th>Monthly price</th><th>Yearly price</th><th>Seats included</th></tr>
+      <tr><td>Starter</td><td>£10</td><td>£100</td><td>1 seat</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <pre data-case="a code block with a long line needs a human: code may need two dimensions"
+         data-expect-rule="reflow" data-expect-state="needs-human">const greeting = "a long line of code that runs well past three hundred and twenty pixels";</pre>
+  </section>
+
+  <section>
+    <div class="scroller" data-case="a box that scrolls inside itself doesn't push the page sideways"
+         data-expect-none="reflow">
+      <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='60'/%3E"
+           width="800" height="60" alt="A wide strip that scrolls in its own box"
+           data-case="what scrolls inside its own box is not reported" data-expect-none="reflow">
+    </div>
+  </section>
+
+  <section>
+    <img class="fluid" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1000' height='100'/%3E"
+         width="1000" height="100" alt="A wide picture that shrinks to fit"
+         data-case="a wide picture with max-width: 100% fits" data-expect-none="reflow">
+  </section>
+
+  <div class="fixed-banner" data-case="a fixed banner wider than the window doesn't make the page scroll"
+       data-expect-none="reflow">Fixed to the window, 900 pixels wide.</div>
+
+  <p data-case="ordinary text wraps and fits" data-expect-none="reflow">Ordinary words wrap onto new lines as the window narrows, so this paragraph fits.</p>
+</body>
+</html>

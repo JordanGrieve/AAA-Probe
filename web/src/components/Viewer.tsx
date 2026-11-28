@@ -88,10 +88,17 @@ export function Viewer({ example, examplePage: exampleName }: Props) {
         imageUrl = URL.createObjectURL(new Blob([new Uint8Array(page.screenshot.data)], { type }));
         objectUrls.current.push(imageUrl);
       }
+      let reflowImageUrl: string | null = null;
+      if (page.reflowScreenshot !== null) {
+        const type = page.reflowScreenshot.path.toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg";
+        reflowImageUrl = URL.createObjectURL(new Blob([new Uint8Array(page.reflowScreenshot.data)], { type }));
+        objectUrls.current.push(reflowImageUrl);
+      }
       return {
         key: page.key,
         report: page.report,
         imageUrl,
+        reflowImageUrl,
         screenshotProblem: page.screenshotProblem,
         problem: page.problem,
         unscanned: page.unscanned,

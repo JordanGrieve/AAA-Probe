@@ -103,15 +103,18 @@ public class AuditJobs {
 
     /**
      * One audit as the API shows it. {@code report} is the stored JSON text, or null.
-     * The screenshot's bytes are not loaded here; {@code hasScreenshot} says whether there are any.
+     * The screenshots' bytes are not loaded here; {@code hasScreenshot} and
+     * {@code hasReflowScreenshot} say whether there are any.
      */
     public record Audit(UUID id, String url, String status, String stage, Instant createdAt, Instant finishedAt,
-            String failureCode, String failureMessage, String report, boolean hasScreenshot, int attemptCount) {}
+            String failureCode, String failureMessage, String report, boolean hasScreenshot,
+            boolean hasReflowScreenshot, int attemptCount) {}
 
     public Optional<Audit> find(UUID id) {
         return db.sql("""
                 SELECT id, url, status, stage, created_at, finished_at, failure_code, failure_message,
-                       report::text AS report, screenshot IS NOT NULL AS has_screenshot, attempt_count
+                       report::text AS report, screenshot IS NOT NULL AS has_screenshot,
+                       reflow_screenshot IS NOT NULL AS has_reflow_screenshot, attempt_count
                 FROM audits WHERE id = :id
                 """)
                 .param("id", id)
@@ -126,7 +129,16 @@ public class AuditJobs {
                         rs.getString("failure_message"),
                         rs.getString("report"),
                         rs.getBoolean("has_screenshot"),
+                        rs.getBoolean("has_reflow_screenshot"),
                         rs.getInt("attempt_count")))
+                .optional();
+    }
+
+    /** The reflow check's JPEG, 320 pixels wide. Empty if there is no such audit or it has none. */
+    public Optional<byte[]> reflowScreenshot(UUID id) {
+        return db.sql("SELECT reflow_screenshot FROM audits WHERE id = :id AND reflow_screenshot IS NOT NULL")
+                .param("id", id)
+                .query((rs, row) -> rs.getBytes("reflow_screenshot"))
                 .optional();
     }
 
@@ -224,16 +236,25 @@ public class AuditJobs {
                 .update() == 1;
     }
 
-    /** Stores the result. {@code reportJson} is the report as JSON text; {@code jpeg} may be null. */
+    /** Stores the result, with no reflow screenshot. */
     public boolean finish(Claim claim, String reportJson, byte[] jpeg) {
+        return finish(claim, reportJson, jpeg, null);
+    }
+
+    /**
+     * Stores the result. {@code reportJson} is the report as JSON text; {@code jpeg} (the main
+     * screenshot) and {@code reflowJpeg} (the reflow check's, 320 pixels wide) may be null.
+     */
+    public boolean finish(Claim claim, String reportJson, byte[] jpeg, byte[] reflowJpeg) {
         return db.sql("""
                 UPDATE audits
                 SET status = 'done', stage = NULL, report = CAST(:report AS jsonb), screenshot = :screenshot,
-                    finished_at = now(), lease_token = NULL, lease_until = NULL
+                    reflow_screenshot = :reflow, finished_at = now(), lease_token = NULL, lease_until = NULL
                 WHERE id = :id AND lease_token = :token
                 """)
                 .param("report", reportJson)
                 .param("screenshot", jpeg)
+                .param("reflow", reflowJpeg)
                 .param("id", claim.id())
                 .param("token", claim.token())
                 .update() == 1;

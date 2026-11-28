@@ -14,7 +14,8 @@ import org.springframework.stereotype.Component;
 /**
  * Everything Probe checks on one loaded page: settles it (scrolls through it and waits for
  * animations), then runs axe-core's WCAG rules, then Probe's contrast probe, then its keyboard
- * walk and voice control checks, and last, when asked, takes the evidence screenshot.
+ * walk and voice control checks, then, when asked, takes the evidence screenshot, and last lays
+ * the page out 320 pixels wide for the reflow check, with its own screenshot.
  */
 @Component
 public class PageAudit {
@@ -24,14 +25,25 @@ public class PageAudit {
     private final ContrastAudit contrast;
     private final InteractionAudit interaction;
     private final PageEvidence evidence;
+    private final ReflowAudit reflow;
 
     public PageAudit(PageSettler settler, AxeAudit axe, ContrastAudit contrast, InteractionAudit interaction,
-            PageEvidence evidence) {
+            PageEvidence evidence, ReflowAudit reflow) {
         this.settler = settler;
         this.axe = axe;
         this.contrast = contrast;
         this.interaction = interaction;
         this.evidence = evidence;
+        this.reflow = reflow;
+    }
+
+    /** The reflow check's screenshot, beside the main one: screenshot.jpg's is screenshot-320.jpg. */
+    public static Path reflowScreenshot(Path screenshot) {
+        String name = screenshot.getFileName().toString();
+        int dot = name.lastIndexOf('.');
+        String stem = dot > 0 ? name.substring(0, dot) : name;
+        String extension = dot > 0 ? name.substring(dot) : ".jpg";
+        return screenshot.resolveSibling(stem + "-320" + extension);
     }
 
     /** Audits the page without a screenshot: the report's evidence and boxes are null. */
@@ -51,15 +63,20 @@ public class PageAudit {
         // back: Tab moves focus and the scroll, so it goes last but for the screenshot, and puts
         // the page back at the top with nothing focused.
         report = report.withInteraction(interaction.run(page));
-        // "What to fix first": the contrast groups and one group per failing axe, keyboard or
-        // voice rule, ranked together.
-        report = report.withFixGroups(FixGroups.ranked(report.fixGroups(), FixGroups.ofAxe(axeRun.axe().failed()),
-                FixGroups.ofInteraction(report.interaction().failed())));
-        // Every WCAG 2.2 criterion, with the rules that ran for it and what they found.
-        report = report.withCoverage(CoverageMap.of(report, axeRun.rulesRun()));
-        // The screenshot comes last: the contrast probe has shown the text again, taken its fix
+        // The screenshot next: the contrast probe has shown the text again, taken its fix
         // colours off and scrolled back to the top, so the image is the page as it was measured.
-        return screenshot == null ? report : withEvidence(page, report, screenshot);
+        if (screenshot != null) {
+            report = withEvidence(page, report, screenshot);
+        }
+        // Reflow last: narrowing the window lays the page out again, and its menus and sliders
+        // may change as it does, so nothing else measures the page after it.
+        report = report.withReflow(reflow.run(page, screenshot == null ? null : reflowScreenshot(screenshot)));
+        // "What to fix first": the contrast groups and one group per failing axe, keyboard,
+        // voice or reflow rule, ranked together.
+        report = report.withFixGroups(FixGroups.ranked(report.fixGroups(), FixGroups.ofAxe(axeRun.axe().failed()),
+                FixGroups.ofInteraction(report.interaction().failed()), FixGroups.ofReflow(report.reflow().failed())));
+        // Every WCAG 2.2 criterion, with the rules that ran for it and what they found.
+        return report.withCoverage(CoverageMap.of(report, axeRun.rulesRun()));
     }
 
     private AuditReport withEvidence(Page page, AuditReport report, Path file) {

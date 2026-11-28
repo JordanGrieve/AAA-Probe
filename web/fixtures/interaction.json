@@ -1,5 +1,5 @@
 {
-  "schemaVersion" : 2,
+  "schemaVersion" : 3,
   "notice" : "An automated scan can't show a page is accessible. It shows what was measured.",
   "tool" : {
     "name" : "probe",
@@ -9,7 +9,7 @@
     "requestedUrl" : "file:///probe/test-pages/probes/selftest/interaction.html",
     "finalUrl" : "file:///probe/test-pages/probes/selftest/interaction.html",
     "title" : "Interaction fixture",
-    "scannedAt" : "2026-11-24T20:09:28.817505600Z"
+    "scannedAt" : "2026-11-28T12:40:56.886871500Z"
   },
   "conditions" : {
     "browser" : "Chromium 156.0.8078.4",
@@ -652,6 +652,45 @@
       }
     } ]
   },
+  "reflow" : {
+    "rulesRun" : [ "reflow" ],
+    "width" : 320,
+    "pageWidth" : 1200,
+    "cutOff" : false,
+    "limited" : false,
+    "failed" : [ {
+      "probe" : "reflow",
+      "rule" : "reflow",
+      "criteria" : [ "1.4.10" ],
+      "level" : "AA",
+      "impact" : null,
+      "description" : "Content runs past the right edge at 320px wide",
+      "helpUrl" : "https://www.w3.org/WAI/WCAG22/Understanding/reflow.html",
+      "selector" : "html > body > div:nth-of-type(1) > button:nth-of-type(5)",
+      "html" : "<button class=\"strong\" style=\"top: 705px; left: 700px; width: 500px\" data-case=\"a wide button half past the window's bottom edge, which Tab scrolls only just into view, is photographed whole, outline and all\" data-expect-none=\"focus-appearance focus-visible\">Wide button below the fold</button>",
+      "messages" : [ "At 320px wide it is 500px wide and reaches 880px past the right edge, so the page scrolls sideways." ],
+      "box" : {
+        "x" : 700.0,
+        "y" : 705.0,
+        "width" : 500.0,
+        "height" : 30.0
+      },
+      "about" : {
+        "rule" : "reflow",
+        "summary" : "On a narrow screen, such as a small phone or a zoomed-in window, some content runs past the right edge, so people must scroll sideways or can't see it.",
+        "affects" : "people who zoom in to read, including many with low vision, and people on small phone screens",
+        "owners" : [ "design", "development" ],
+        "criteria" : [ "1.4.10" ]
+      }
+    } ],
+    "needsHuman" : [ ],
+    "evidence" : {
+      "file" : "interaction-320.jpg",
+      "width" : 1200,
+      "height" : 3400,
+      "clipped" : false
+    }
+  },
   "fixGroups" : [ {
     "id" : "interaction-rule-field-label-in-name",
     "kind" : "interaction-rule",
@@ -744,6 +783,27 @@
       "affects" : "people who use a keyboard, switch or other device instead of a mouse",
       "owners" : [ "design", "development" ],
       "criteria" : [ "2.4.7" ]
+    }
+  }, {
+    "id" : "reflow-rule-reflow",
+    "kind" : "reflow-rule",
+    "level" : "AA",
+    "criteria" : [ "1.4.10" ],
+    "count" : 1,
+    "selectors" : [ "html > body > div:nth-of-type(1) > button:nth-of-type(5)" ],
+    "findings" : [ 0 ],
+    "contrast" : null,
+    "rule" : {
+      "rule" : "reflow",
+      "description" : "Content runs past the right edge at 320px wide",
+      "helpUrl" : "https://www.w3.org/WAI/WCAG22/Understanding/reflow.html"
+    },
+    "about" : {
+      "rule" : "reflow",
+      "summary" : "On a narrow screen, such as a small phone or a zoomed-in window, some content runs past the right edge, so people must scroll sideways or can't see it.",
+      "affects" : "people who zoom in to read, including many with low vision, and people on small phone screens",
+      "owners" : [ "design", "development" ],
+      "criteria" : [ "1.4.10" ]
     }
   }, {
     "id" : "interaction-rule-focus-appearance",
@@ -1094,10 +1154,13 @@
       "criterion" : "1.4.10",
       "name" : "Reflow",
       "level" : "AA",
-      "status" : "not-checked",
-      "note" : "A person must view the page 320 CSS pixels wide and check it reads without scrolling in two directions.",
-      "rules" : [ ],
-      "failed" : 0,
+      "status" : "partly-checked",
+      "note" : "WCAG Checker lays the page out 320 CSS pixels wide and lists what makes it scroll sideways or is cut off at the edge. A person must check that nothing is lost at that width: menus, buttons and content that only work wider, text cut off inside its box, and tables or maps that really need two dimensions.",
+      "rules" : [ {
+        "probe" : "reflow",
+        "rule" : "reflow"
+      } ],
+      "failed" : 1,
       "needsHuman" : 0
     }, {
       "criterion" : "1.4.11",

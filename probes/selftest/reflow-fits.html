@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Reflow fixture: fits</title>
+  <style>
+    body { margin: 0 auto; max-width: 960px; padding: 0 16px; font: 16px/1.5 sans-serif; }
+    .columns { display: flex; flex-wrap: wrap; gap: 16px; }
+    .columns > * { flex: 1 1 240px; }
+    img { max-width: 100%; height: auto; }
+  </style>
+</head>
+<body>
+  <!-- A page built to reflow: ReflowAuditTest expects nothing from it at 320 pixels. -->
+  <h1>A page that reflows</h1>
+  <div class="columns">
+    <p>Columns side by side when there is room, one under another when there isn't.</p>
+    <p>Long addresses are allowed to break: <span style="overflow-wrap: anywhere">https://example.com/a-very-long-address-that-may-break-anywhere</span></p>
+  </div>
+  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='200'/%3E"
+       width="1200" height="200" alt="A wide picture that shrinks to fit">
+</body>
+</html>

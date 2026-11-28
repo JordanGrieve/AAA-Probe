@@ -44,6 +44,11 @@ final class FixGroups {
         return ofRules(failed, FixGroupKind.INTERACTION_RULE, "interaction-rule-");
     }
 
+    /** One group for the reflow rule, holding every element that fails it. */
+    static List<FixGroup> ofReflow(List<RuleFinding> failed) {
+        return ofRules(failed, FixGroupKind.REFLOW_RULE, "reflow-rule-");
+    }
+
     private static List<FixGroup> ofRules(List<RuleFinding> failed, FixGroupKind kind, String idPrefix) {
         Map<String, List<Integer>> byRule = new LinkedHashMap<>();
         for (int i = 0; i < failed.size(); i++) {
@@ -79,7 +84,13 @@ final class FixGroups {
 
     /** The three lists merged into one, in ranked order. */
     static List<FixGroup> ranked(List<FixGroup> contrast, List<FixGroup> axe, List<FixGroup> interaction) {
-        return Stream.of(contrast, axe, interaction).flatMap(List::stream).sorted(RANKING).toList();
+        return ranked(contrast, axe, interaction, List.of());
+    }
+
+    /** The four lists merged into one, in ranked order. */
+    static List<FixGroup> ranked(List<FixGroup> contrast, List<FixGroup> axe, List<FixGroup> interaction,
+            List<FixGroup> reflow) {
+        return Stream.of(contrast, axe, interaction, reflow).flatMap(List::stream).sorted(RANKING).toList();
     }
 
     private static int levelRank(String level) {

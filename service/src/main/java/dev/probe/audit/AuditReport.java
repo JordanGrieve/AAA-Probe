@@ -62,6 +62,7 @@ public record AuditReport(
         List<Limitation> limitations,
         Axe axe,
         Interaction interaction,
+        Reflow reflow,
         List<FixGroup> fixGroups,
         Evidence evidence,
         Coverage coverage) {
@@ -69,26 +70,32 @@ public record AuditReport(
     /**
      * The report shape this engine writes. Must equal {@code schemaVersion} in the schema file.
      * 2 added {@code interaction} and the {@code interaction-rule} fix group, and renamed a fix
-     * group's {@code axeRule} to {@code rule}.
+     * group's {@code axeRule} to {@code rule}. 3 added {@code reflow}.
      */
-    public static final int SCHEMA_VERSION = 2;
+    public static final int SCHEMA_VERSION = 3;
+
+    /** The same report with the reflow check's results added. */
+    public AuditReport withReflow(Reflow results) {
+        return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
+                limitations, axe, interaction, results, fixGroups, evidence, coverage);
+    }
 
     /** The same report with the keyboard walk's and voice control checks' results added. */
     public AuditReport withInteraction(Interaction results) {
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
-                limitations, axe, results, fixGroups, evidence, coverage);
+                limitations, axe, results, reflow, fixGroups, evidence, coverage);
     }
 
     /** The same report with axe-core's results added. */
     public AuditReport withAxe(Axe axeResults) {
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
-                limitations, axeResults, interaction, fixGroups, evidence, coverage);
+                limitations, axeResults, interaction, reflow, fixGroups, evidence, coverage);
     }
 
     /** The same report with this coverage in place of its own. */
     public AuditReport withCoverage(Coverage newCoverage) {
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
-                limitations, axe, interaction, fixGroups, evidence, newCoverage);
+                limitations, axe, interaction, reflow, fixGroups, evidence, newCoverage);
     }
 
     /**
@@ -156,7 +163,7 @@ public record AuditReport(
     /** The same report with these fix groups in place of its own. */
     public AuditReport withFixGroups(List<FixGroup> groups) {
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
-                limitations, axe, interaction, groups, evidence, coverage);
+                limitations, axe, interaction, reflow, groups, evidence, coverage);
     }
 
     /**
@@ -173,7 +180,7 @@ public record AuditReport(
                 failed.stream().map(f -> f.withBox(boxes.get(f.selector()))).toList(),
                 needsHuman.stream().map(h -> h.withBox(boxes.get(h.selector()))).toList(),
                 exempt.stream().map(f -> f.withBox(boxes.get(f.selector()))).toList(),
-                notTested, limitations, boxedAxe, boxedInteraction, fixGroups, screenshot, coverage);
+                notTested, limitations, boxedAxe, boxedInteraction, reflow, fixGroups, screenshot, coverage);
     }
 
     /**
@@ -205,7 +212,7 @@ public record AuditReport(
                 new Settled(settled.scrollSteps(), settled.reachedBottom(), settled.animationsStillRunning(),
                         settled.endlessAnimationsPaused()));
         return new AuditReport(schemaVersion, notice, tool, target, settledConditions, summary, failed, needsHuman, exempt,
-                notTested, limitations, axe, interaction, fixGroups, evidence, coverage);
+                notTested, limitations, axe, interaction, reflow, fixGroups, evidence, coverage);
     }
 
     /**
@@ -240,7 +247,9 @@ public record AuditReport(
         @JsonProperty("contrast") CONTRAST,
         @JsonProperty("axe-rule") AXE_RULE,
         /** One of Probe's keyboard or voice control rules. */
-        @JsonProperty("interaction-rule") INTERACTION_RULE
+        @JsonProperty("interaction-rule") INTERACTION_RULE,
+        /** WCAG Checker's reflow rule. */
+        @JsonProperty("reflow-rule") REFLOW_RULE
     }
 
     /**
@@ -321,6 +330,25 @@ public record AuditReport(
                     needsHuman.stream().map(f -> f.withBox(boxes.get(f.selector()))).toList());
         }
     }
+
+    /**
+     * The reflow check (WCAG 1.4.10): the page laid out again {@code width} CSS pixels wide, the
+     * width of a 1280 pixel window zoomed to 400%, and what then passes the window's right edge.
+     *
+     * @param rulesRun the rules that ran: {@code reflow}
+     * @param width the window's width inside, in CSS pixels
+     * @param pageWidth how wide the page was at that width; more than {@code width} when it
+     *     scrolls sideways or cuts something off
+     * @param cutOff the page hides what passes the edge instead of letting it scroll there
+     * @param limited the check listed as many elements as it lists, so there may be more
+     * @param failed elements that push the page sideways, or are cut off at the edge
+     * @param needsHuman content WCAG allows to need two dimensions (a table, code, a map), or a
+     *     page that scrolls sideways for no element WCAG Checker could find
+     * @param evidence the screenshot taken at that width, or null when none was taken. The
+     *     findings' boxes are on this image, not on the report's main screenshot
+     */
+    public record Reflow(List<String> rulesRun, int width, int pageWidth, boolean cutOff, boolean limited,
+            List<RuleFinding> failed, List<RuleFinding> needsHuman, Evidence evidence) {}
 
     /**
      * @param ended why the walk stopped

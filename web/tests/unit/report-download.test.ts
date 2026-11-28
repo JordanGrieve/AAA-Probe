@@ -26,6 +26,14 @@ describe("reportZip", () => {
     expect(set.pages[0]?.screenshotProblem).toBeNull();
   });
 
+  it("holds the reflow screenshot too, and opens with it", () => {
+    const reflow = fixtureJson("reflow");
+    const zip = reportZip(reflow, fixtureBytes("reflow.jpg"), fixtureBytes("reflow-320.jpg"));
+    expect(Object.keys(unzipSync(zip.data)).sort()).toEqual(["reflow-320.jpg", "reflow.jpg", "report.json"]);
+    const set = buildSet([{ path: zip.name, data: zip.data }]);
+    expect(set.pages[0]?.reflowScreenshot?.data).toEqual(fixtureBytes("reflow-320.jpg"));
+  });
+
   it("still holds the report when there is no screenshot to add", () => {
     expect(Object.keys(unzipSync(reportZip(report, null).data))).toEqual(["report.json"]);
   });

@@ -58,7 +58,7 @@ describe("view state in the address", () => {
 describe("the report's tabs in the address", () => {
   it("opens on the overview, and names every other tab", () => {
     expect(DEFAULT_VIEW.tab).toBe("overview");
-    expect(REPORT_TABS).toEqual(["overview", "fix-first", "failed", "needs-human", "not-tested", "keyboard", "coverage"]);
+    expect(REPORT_TABS).toEqual(["overview", "fix-first", "failed", "needs-human", "not-tested", "keyboard", "reflow", "coverage"]);
     for (const tab of REPORT_TABS.filter((t) => t !== "overview")) {
       const query = serializeViewState({ ...DEFAULT_VIEW, tab });
       expect(query).toBe(`?tab=${tab}`);

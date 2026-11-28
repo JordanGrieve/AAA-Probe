@@ -16,16 +16,18 @@ export type {
   Keyboard,
   NotTested,
   ProbeReport as Report,
+  Reflow,
   RuleFinding,
   TabStop,
 } from "@/generated/report";
 
 /** The report shape this viewer reads. Typed from the schema's const, so a bump there fails the type check here. */
-export const SUPPORTED_SCHEMA_VERSION: ProbeReport["schemaVersion"] = 2;
+export const SUPPORTED_SCHEMA_VERSION: ProbeReport["schemaVersion"] = 3;
 
 /**
  * The oldest format this viewer still opens. Format 1 had no keyboard and voice checks and called a
- * fix group's rule axeRule; it is brought up to format 2 as it is read (fromFormat1).
+ * fix group's rule axeRule; format 2 had no reflow check. Both are brought up to format 3 as they
+ * are read (fromFormat1, fromFormat2).
  */
 export const OLDEST_SCHEMA_VERSION = 1;
 
@@ -44,6 +46,7 @@ const TOP_LEVEL_FIELDS = [
   "limitations",
   "axe",
   "interaction",
+  "reflow",
   "fixGroups",
   "evidence",
   "coverage",
@@ -111,6 +114,9 @@ export function checkReport(value: unknown, fileName: string): ParseResult {
   if (version === 1) {
     fromFormat1(value);
   }
+  if (version <= 2) {
+    fromFormat2(value);
+  }
 
   const missing = TOP_LEVEL_FIELDS.filter((field) => !(field in value));
   if (missing.length > 0) {
@@ -131,6 +137,14 @@ export function checkReport(value: unknown, fileName: string): ParseResult {
   return { ok: true, report: value as unknown as ProbeReport };
 }
 
+/** Brings a format 2 report up to format 3, in place: it ran no reflow check (reflow is null). */
+function fromFormat2(value: Record<string, unknown>): void {
+  if (!("reflow" in value)) {
+    value.reflow = null;
+  }
+  value.schemaVersion = SUPPORTED_SCHEMA_VERSION;
+}
+
 /**
  * Brings a format 1 report up to format 2, in place: it ran no keyboard or voice checks
  * (interaction is null), and a fix group's rule was called axeRule. Everything else is the same.
@@ -148,7 +162,6 @@ function fromFormat1(value: Record<string, unknown>): void {
       return { ...rest, rule: axeRule };
     });
   }
-  value.schemaVersion = SUPPORTED_SCHEMA_VERSION;
 }
 
 function notAReport(fileName: string): string {

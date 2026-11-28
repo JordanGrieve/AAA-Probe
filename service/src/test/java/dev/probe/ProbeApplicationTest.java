@@ -157,7 +157,7 @@ class ProbeApplicationTest {
         assertThat(output.getOut().substring(json.length()))
                 .contains("#### What to fix first (4)\n\n1. Fix `image-alt` (1.1.1, A): 2 elements. Some images have no text"
                         + " alternative, so what they show or do is lost to anyone who cannot see them.\n")
-                .contains("Automated checks cover 32 of 86 WCAG 2.2 criteria at least in part; the other 54 need a person"
+                .contains("Automated checks cover 33 of 86 WCAG 2.2 criteria at least in part; the other 53 need a person"
                         + " (see the report's coverage).")
                 .contains("4. Change `#aaaaaa` to `#767676` (verified, AA) or `#595959` (verified, AAA): clears 1 failure\n")
                 .contains("#### Other WCAG rules: failed (4)")

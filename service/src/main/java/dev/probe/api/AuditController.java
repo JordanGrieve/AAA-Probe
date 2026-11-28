@@ -123,9 +123,13 @@ class AuditController {
      */
     static final Duration BUSY_RETRY = Duration.ofSeconds(60);
 
-    /** The GET body. Every field is always present; the ones that do not apply yet are null. */
+    /**
+     * The GET body. Every field is always present; the ones that do not apply yet are null.
+     * {@code reflowScreenshot} is the reflow check's image, 320 pixels wide: null for an audit
+     * from before the check.
+     */
     record AuditView(UUID id, String url, String status, String stage, Instant createdAt, Instant finishedAt,
-            Failure failure, JsonNode report, String screenshot) {}
+            Failure failure, JsonNode report, String screenshot, String reflowScreenshot) {}
 
     record Failure(String code, String message) {}
 
@@ -152,7 +156,17 @@ class AuditController {
                 audit.failureCode() == null ? null : new Failure(audit.failureCode(), audit.failureMessage()),
                 // The stored report goes out as JSON, not as a string of JSON.
                 audit.report() == null ? null : json.readTree(audit.report()),
-                audit.hasScreenshot() ? "/v1/audits/" + audit.id() + "/screenshot" : null);
+                audit.hasScreenshot() ? "/v1/audits/" + audit.id() + "/screenshot" : null,
+                audit.hasReflowScreenshot() ? "/v1/audits/" + audit.id() + "/screenshot-320" : null);
+    }
+
+    @GetMapping("/v1/audits/{id}/screenshot-320")
+    ResponseEntity<byte[]> reflowScreenshot(@PathVariable String id) {
+        byte[] jpeg = jobs.reflowScreenshot(parseId(id)).orElseThrow(ApiErrors.NotFound::new);
+        return ResponseEntity.ok()
+                .contentType(MediaType.IMAGE_JPEG)
+                .header(HttpHeaders.CACHE_CONTROL, "private, max-age=86400, immutable")
+                .body(jpeg);
     }
 
     @GetMapping("/v1/audits/{id}/screenshot")

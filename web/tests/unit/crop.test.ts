@@ -8,6 +8,7 @@ import {
   CROP_PADDING,
   cropFor,
   cropLayout,
+  shotFor,
 } from "@/lib/crop";
 import { fixtureJson } from "../fixtures";
 
@@ -98,5 +99,24 @@ describe("cropLayout", () => {
       image: { left: "-25.0000%", top: "-25.0000%", width: "320.0000%", height: "360.0000%" },
       outline: { left: "25.0000%", top: "25.0000%", width: "25.0000%", height: "25.0000%" },
     });
+  });
+});
+
+describe("shotFor", () => {
+  const report = fixtureJson("reflow");
+  const reflow = report.reflow;
+  if (reflow === null) throw new Error("the reflow fixture has a reflow section");
+
+  it("crops a reflow finding from the reflow check's own screenshot, 320 pixels wide", () => {
+    const finding = reflow.failed[0];
+    if (finding === undefined) throw new Error("the reflow fixture has a failure");
+    expect(shotFor(finding, report, "main.jpg", "narrow.jpg")).toEqual({ evidence: reflow.evidence, imageUrl: "narrow.jpg" });
+  });
+
+  it("crops every other finding from the main screenshot", () => {
+    const audit = fixtureJson("audit");
+    const finding = audit.failed[0];
+    if (finding === undefined) throw new Error("the audit fixture has a contrast failure");
+    expect(shotFor(finding, audit, "main.jpg", "narrow.jpg")).toEqual({ evidence: audit.evidence, imageUrl: "main.jpg" });
   });
 });

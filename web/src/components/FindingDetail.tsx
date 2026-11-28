@@ -26,6 +26,7 @@ import {
 } from "@/lib/words";
 import { ColourValue, ElementCode, quoted } from "./Bits";
 import { CopyButton } from "./CopyButton";
+import { shotFor } from "@/lib/crop";
 import { Crop } from "./Crop";
 import { Swatch } from "./Swatch";
 import { Card } from "./Ui";
@@ -34,6 +35,8 @@ interface Props {
   entry: Entry;
   report: Report;
   imageUrl: string | null;
+  /** The reflow check's screenshot, which its findings' boxes are on. */
+  reflowImageUrl: string | null;
   headingRef: RefObject<HTMLHeadingElement | null>;
   /**
    * Controls added after the evidence, such as recording a decision about this finding
@@ -53,7 +56,7 @@ const STATE_WORDS: Record<Entry["state"], string> = {
   exempt: "Measured, but not required",
 };
 
-export function FindingDetail({ entry, report, imageUrl, headingRef, actions, back }: Props) {
+export function FindingDetail({ entry, report, imageUrl, reflowImageUrl, headingRef, actions, back }: Props) {
   const item = entry.item;
   const f = item.finding;
   const about = f.about;
@@ -88,8 +91,12 @@ export function FindingDetail({ entry, report, imageUrl, headingRef, actions, ba
             <p className="detail-summary">{about.summary}</p>
             {/* Where it is, first: in the wide column, so the page around it is drawn large enough to see. */}
             <div className="detail-where">
-              <h3>Where it is on the page</h3>
-              <Crop box={f.box} evidence={report.evidence} imageUrl={imageUrl} subject={subject} />
+              <h3>{f.probe === "reflow" ? "Where it is on the page, 320 pixels wide" : "Where it is on the page"}</h3>
+              <Crop
+                box={f.box}
+                {...shotFor(f, report, imageUrl, reflowImageUrl)}
+                subject={subject}
+              />
             </div>
             {item.kind === "contrast" && <ContrastEvidence entry={entry} />}
             {item.kind === "contrast-review" && <ReviewEvidence entry={entry} />}

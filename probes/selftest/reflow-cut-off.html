@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Reflow fixture: cut off at the edge</title>
+  <style>
+    /* The page hides whatever passes the window's right edge, so it never scrolls sideways:
+       what passes the edge is cut off instead. */
+    html, body { overflow-x: hidden; }
+    body { margin: 0; padding: 0 16px; font: 16px/1.5 sans-serif; background: #fff; color: #111; }
+    .wide { width: 600px; background: #eef; }
+    /* An off-canvas menu waiting past the right edge until it is opened. */
+    .drawer { position: absolute; top: 0; right: 0; width: 280px; transform: translateX(100%); background: #222; color: #fff; }
+  </style>
+</head>
+<body>
+  <!-- Cases for ReflowAuditTest, as in reflow.html. -->
+  <h1>Cut off</h1>
+  <div class="wide" data-case="a 600px box on a page that hides what passes the edge is cut off: failed"
+       data-expect-rule="reflow" data-expect-state="failed">Part of this box can't be seen at 320 pixels.</div>
+  <nav class="drawer" data-case="a closed menu waiting wholly past the hidden edge is not reported"
+       data-expect-none="reflow">Menu</nav>
+</body>
+</html>

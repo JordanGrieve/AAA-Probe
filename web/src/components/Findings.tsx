@@ -52,6 +52,7 @@ import {
 } from "@/lib/words";
 import { ColourValue, ElementCode, quoted } from "./Bits";
 import { CopyButton } from "./CopyButton";
+import { shotFor } from "@/lib/crop";
 import { Crop } from "./Crop";
 import { DecisionStatus } from "./DecisionControl";
 import { Swatch } from "./Swatch";
@@ -86,7 +87,12 @@ export function Findings({ report, page, view, tab, onViewChange }: Props) {
   const counts = tabCounts(report, filters);
   const shown: Tab = tab ?? "failed";
 
-  const evidence = { evidence: report.evidence, imageUrl: page.imageUrl, pageUrl: report.target.requestedUrl };
+  const evidence = {
+    report,
+    imageUrl: page.imageUrl,
+    reflowImageUrl: page.reflowImageUrl,
+    pageUrl: report.target.requestedUrl,
+  };
   const active = counts[shown];
   const status =
     `${TAB_NAMES[shown]}: showing ${filtered ? `${active.shown} of ${active.total}` : `all ${active.total}`}.` +
@@ -242,8 +248,10 @@ function FilterForm({ report, filters, onChange }: { report: Report; filters: Fi
 }
 
 interface EvidenceProps {
-  evidence: Report["evidence"];
+  /** The report's screenshots (evidence, reflow.evidence): shotFor picks the one a finding's box is on. */
+  report: Pick<Report, "evidence" | "reflow">;
   imageUrl: string | null;
+  reflowImageUrl: string | null;
   /** The page as scanned (target.requestedUrl): what decisions are recorded against. */
   pageUrl: string;
 }
@@ -298,8 +306,9 @@ function capitalised(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-function Row({ entry, hidden, evidence, imageUrl, pageUrl }: { entry: Entry; hidden: boolean } & EvidenceProps) {
+function Row({ entry, hidden, report, imageUrl, reflowImageUrl, pageUrl }: { entry: Entry; hidden: boolean } & EvidenceProps) {
   const item = entry.item;
+  const shot = shotFor(item.finding, report, imageUrl, reflowImageUrl);
   const about = item.finding.about;
   const subject = item.kind === "rule" ? `${item.finding.rule} on ${describeElement(item.finding)}` : quoted(item.finding.text);
   const name = item.kind === "rule" ? item.finding.description : quoted(item.finding.text);
@@ -338,7 +347,7 @@ function Row({ entry, hidden, evidence, imageUrl, pageUrl }: { entry: Entry; hid
         </p>
         <RowEvidence entry={entry} />
         <div className="finding-crop">
-          <Crop box={item.finding.box} evidence={evidence} imageUrl={imageUrl} subject={subject} />
+          <Crop box={item.finding.box} evidence={shot.evidence} imageUrl={shot.imageUrl} subject={subject} />
         </div>
       </div>
     </li>
@@ -361,7 +370,7 @@ function RowTile({ entry }: { entry: Entry }) {
   }
 }
 
-const RULE_TILES: Record<RuleProbe, string> = { axe: "</>", keyboard: "⇥", voice: "“ ”" };
+const RULE_TILES: Record<RuleProbe, string> = { axe: "</>", keyboard: "⇥", voice: "“ ”", reflow: "↔" };
 
 function RowEvidence({ entry }: { entry: Entry }) {
   const item = entry.item;

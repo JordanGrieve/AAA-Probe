@@ -45,6 +45,7 @@ function auditBody(changes: Partial<Record<keyof Audit, unknown>> = {}) {
     failure: null,
     report: null,
     screenshot: null,
+    reflowScreenshot: null,
     ...changes,
   };
 }
@@ -287,11 +288,19 @@ describe("screenshotAddress", () => {
 describe("auditViewPage", () => {
   it("is the report checked as a file's would be, with the screenshot from the API", () => {
     const report = fixtureJson("fix-groups");
-    const audit = parseAudit(auditBody({ status: "done", report, screenshot: `/v1/audits/${ID}/screenshot` })) as Audit;
+    const audit = parseAudit(
+      auditBody({
+        status: "done",
+        report,
+        screenshot: `/v1/audits/${ID}/screenshot`,
+        reflowScreenshot: `/v1/audits/${ID}/screenshot-320`,
+      }),
+    ) as Audit;
     expect(auditViewPage(API, audit)).toEqual({
       key: `scan/${ID}`,
       report,
       imageUrl: `${API}/v1/audits/${ID}/screenshot`,
+      reflowImageUrl: `${API}/v1/audits/${ID}/screenshot-320`,
       screenshotProblem: null,
       problem: null,
       unscanned: null,

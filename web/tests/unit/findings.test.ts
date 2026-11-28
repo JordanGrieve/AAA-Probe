@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { findingAnchor } from "@/lib/finding-key";
 import {
   NO_FILTERS,
+  PROBES,
   REASON_ORDER,
   entriesFor,
   findByAnchor,
@@ -24,6 +25,17 @@ function only<T>(items: T[], what: string): T {
 }
 
 describe("entriesFor", () => {
+  it("lists the reflow check's findings, found by the reflow probe", () => {
+    const report = fixtureJson("reflow");
+    const reflow = entriesFor(report).filter((e) => e.probe === "reflow");
+    const reflowSection = report.reflow;
+    if (reflowSection === null) throw new Error("the reflow fixture has a reflow section");
+    expect(reflow.filter((e) => e.state === "failed")).toHaveLength(reflowSection.failed.length);
+    expect(reflow.filter((e) => e.state === "needs-human")).toHaveLength(reflowSection.needsHuman.length);
+    expect(reflow.length).toBeGreaterThan(0);
+    expect(PROBES).toContain("reflow");
+  });
+
   it("lists failed, then needs a human, then exempt, contrast before axe-core", () => {
     const report = fixtureJson("axe");
     const states = entriesFor(report).map((e) => `${e.state}:${e.probe}`);

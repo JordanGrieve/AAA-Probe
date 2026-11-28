@@ -29,7 +29,8 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * The command-line mode of the Probe engine: {@code probe <url>} audits one page and prints
  * the report as JSON on stdout. Errors go to stderr, so stdout is always valid JSON or empty.
- * {@code --screenshot FILE} also writes the evidence screenshot there, which the report names.
+ * {@code --screenshot FILE} also writes the evidence screenshot there, which the report names,
+ * and the reflow check's beside it ({@code page-320.jpg} for {@code page.jpg}).
  *
  * <p>{@code @Component} makes Spring create this class at startup. Because it implements
  * {@link CommandLineRunner}, Spring calls {@link #run(String...)} with the program's arguments

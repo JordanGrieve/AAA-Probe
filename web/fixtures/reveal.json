@@ -1,5 +1,5 @@
 {
-  "schemaVersion" : 2,
+  "schemaVersion" : 3,
   "notice" : "An automated scan can't show a page is accessible. It shows what was measured.",
   "tool" : {
     "name" : "probe",
@@ -9,7 +9,7 @@
     "requestedUrl" : "file:///probe/test-pages/pages/reveal.html",
     "finalUrl" : "file:///probe/test-pages/pages/reveal.html",
     "title" : "Reveal on scroll",
-    "scannedAt" : "2026-11-24T20:09:20.083751700Z"
+    "scannedAt" : "2026-11-28T12:40:47.070670800Z"
   },
   "conditions" : {
     "browser" : "Chromium 156.0.8078.4",
@@ -96,6 +96,21 @@
     },
     "failed" : [ ],
     "needsHuman" : [ ]
+  },
+  "reflow" : {
+    "rulesRun" : [ "reflow" ],
+    "width" : 320,
+    "pageWidth" : 320,
+    "cutOff" : false,
+    "limited" : false,
+    "failed" : [ ],
+    "needsHuman" : [ ],
+    "evidence" : {
+      "file" : "reveal-320.jpg",
+      "width" : 320,
+      "height" : 2940,
+      "clipped" : false
+    }
   },
   "fixGroups" : [ {
     "id" : "contrast-777777-aa",
@@ -434,9 +449,12 @@
       "criterion" : "1.4.10",
       "name" : "Reflow",
       "level" : "AA",
-      "status" : "not-checked",
-      "note" : "A person must view the page 320 CSS pixels wide and check it reads without scrolling in two directions.",
-      "rules" : [ ],
+      "status" : "partly-checked",
+      "note" : "WCAG Checker lays the page out 320 CSS pixels wide and lists what makes it scroll sideways or is cut off at the edge. A person must check that nothing is lost at that width: menus, buttons and content that only work wider, text cut off inside its box, and tables or maps that really need two dimensions.",
+      "rules" : [ {
+        "probe" : "reflow",
+        "rule" : "reflow"
+      } ],
       "failed" : 0,
       "needsHuman" : 0
     }, {

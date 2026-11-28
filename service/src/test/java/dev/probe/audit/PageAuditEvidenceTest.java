@@ -35,7 +35,30 @@ class PageAuditEvidenceTest {
     private static PageAudit audit() {
         return new PageAudit(new PageSettler(), new AxeAudit(new AxeProbe(FixtureCases.JSON)),
                 new ContrastAudit(new ContrastProbe(FixtureCases.JSON)),
-                new InteractionAudit(new InteractionProbe(FixtureCases.JSON)), new PageEvidence());
+                new InteractionAudit(new InteractionProbe(FixtureCases.JSON)), new PageEvidence(),
+                new ReflowAudit(new dev.probe.probes.reflow.ReflowProbe(FixtureCases.JSON), new PageEvidence()));
+    }
+
+    /**
+     * The reflow check runs last, after the main screenshot, so that image shows the page at the
+     * width it was measured; its own screenshot, 320 pixels wide, is written beside it.
+     */
+    @Test
+    void theReflowCheckRunsLastWithItsOwnScreenshotBesideTheMainOne() throws Exception {
+        URI page = PageAuditEvidenceTest.class.getResource("/probes/selftest/reflow.html").toURI();
+        Path file = folder.resolve("page-001.jpg");
+        AuditReport report = new PageLoader().withPage(page, p -> audit().run(p, page, file));
+
+        assertThat(report.evidence().width()).as("the main screenshot is the 1280 pixel page").isEqualTo(1280);
+        assertThat(report.reflow().evidence().file()).isEqualTo("page-001-320.jpg");
+        assertThat(Files.exists(folder.resolve("page-001-320.jpg"))).isTrue();
+        assertThat(report.reflow().failed()).isNotEmpty();
+        assertThat(report.fixGroups()).extracting(AuditReport.FixGroup::id).contains("reflow-rule-reflow");
+        AuditReport.CriterionCoverage reflow = report.coverage().criteria().stream()
+                .filter(c -> c.criterion().equals("1.4.10")).findFirst().orElseThrow();
+        assertThat(reflow.status()).isEqualTo(AuditReport.CoverageStatus.PARTLY_CHECKED);
+        assertThat(reflow.rules()).containsExactly(new AuditReport.CheckedBy("reflow", "reflow"));
+        assertThat(reflow.failed()).isEqualTo(report.reflow().failed().size());
     }
 
     private static URI page() throws Exception {
@@ -48,6 +71,7 @@ class PageAuditEvidenceTest {
         AuditReport report = new PageLoader().withPage(page, p -> audit().run(p, page));
 
         assertThat(report.evidence()).isNull();
+        assertThat(report.reflow().evidence()).isNull();
         assertThat(report.failed()).hasSize(1);
         assertThat(report.failed()).extracting(ContrastFinding::box).containsOnlyNulls();
         assertThat(report.axe().failed()).hasSize(1);

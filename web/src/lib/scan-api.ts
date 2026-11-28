@@ -42,6 +42,11 @@ export interface Audit {
   report: unknown;
   /** The screenshot's path on the API, such as "/v1/audits/<id>/screenshot". */
   screenshot: string | null;
+  /**
+   * The reflow check's screenshot's path, such as "/v1/audits/<id>/screenshot-320". Null for a
+   * scan from before the check, and from a service that doesn't send the field.
+   */
+  reflowScreenshot: string | null;
 }
 
 /**
@@ -148,6 +153,7 @@ export function parseAudit(value: unknown): Audit | null {
   const finishedAt = field(value, "finishedAt");
   const failure = field(value, "failure");
   const screenshot = field(value, "screenshot");
+  const reflowScreenshot = field(value, "reflowScreenshot");
   if (typeof id !== "string" || typeof url !== "string" || typeof createdAt !== "string") return null;
   if (status !== "queued" && status !== "running" && status !== "done" && status !== "failed") return null;
   // A stage this viewer doesn't know is shown as the last one it does rather than refused.
@@ -169,6 +175,7 @@ export function parseAudit(value: unknown): Audit | null {
     failure: parsedFailure,
     report: field(value, "report") ?? null,
     screenshot: typeof screenshot === "string" ? screenshot : null,
+    reflowScreenshot: typeof reflowScreenshot === "string" ? reflowScreenshot : null,
   };
 }
 
@@ -183,7 +190,15 @@ export function failureCode(audit: Audit): FailureCode {
  * anything else (another host, a scheme) is not followed.
  */
 export function screenshotAddress(api: string, audit: Audit): string | null {
-  const path = audit.screenshot;
+  return addressOnApi(api, audit.screenshot);
+}
+
+/** The reflow check's screenshot's full address, by the same rule. */
+export function reflowScreenshotAddress(api: string, audit: Audit): string | null {
+  return addressOnApi(api, audit.reflowScreenshot);
+}
+
+function addressOnApi(api: string, path: string | null): string | null {
   if (path === null || !path.startsWith("/") || path.startsWith("//")) return null;
   return `${api}${path}`;
 }
@@ -199,6 +214,7 @@ export function auditViewPage(api: string, audit: Audit): ViewPage {
     key: `scan/${audit.id}`,
     report: parsed.ok ? parsed.report : null,
     imageUrl,
+    reflowImageUrl: reflowScreenshotAddress(api, audit),
     screenshotProblem: parsed.ok && imageUrl === null ? "The scanner kept no screenshot of this page, so there are no crops." : null,
     problem: parsed.ok ? null : parsed.message,
     unscanned: null,

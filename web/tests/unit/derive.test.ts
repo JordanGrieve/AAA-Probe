@@ -3,27 +3,34 @@ import { countsFor, groupView, groupViews, type ContrastGroupView, type RuleGrou
 import { fixtureJson } from "../fixtures";
 
 describe("countsFor", () => {
-  it("adds contrast, axe-core and the keyboard and voice checks together, per state", () => {
+  it("adds contrast, axe-core, the keyboard and voice checks and the reflow check together, per state", () => {
     expect(countsFor(fixtureJson("audit"))).toEqual({
-      failed: { total: 7, contrast: 7, axe: 0, interaction: 0 },
-      needsHuman: { total: 2, contrast: 2, axe: 0, interaction: 0 },
+      failed: { total: 7, contrast: 7, axe: 0, interaction: 0, reflow: 0 },
+      needsHuman: { total: 2, contrast: 2, axe: 0, interaction: 0, reflow: 0 },
       notTested: { total: 1, contrast: 1 },
       exempt: 1,
       axeRan: true,
       interactionRan: true,
+      reflowRan: true,
     });
     expect(countsFor(fixtureJson("axe"))).toEqual({
-      failed: { total: 5, contrast: 1, axe: 4, interaction: 0 },
-      needsHuman: { total: 1, contrast: 0, axe: 1, interaction: 0 },
+      failed: { total: 5, contrast: 1, axe: 4, interaction: 0, reflow: 0 },
+      needsHuman: { total: 1, contrast: 0, axe: 1, interaction: 0, reflow: 0 },
       notTested: { total: 0, contrast: 0 },
       exempt: 0,
       axeRan: true,
       interactionRan: true,
+      reflowRan: true,
     });
     expect(countsFor(fixtureJson("interaction"))).toMatchObject({
-      failed: { total: 8, contrast: 1, axe: 0, interaction: 7 },
-      needsHuman: { total: 5, contrast: 0, axe: 0, interaction: 5 },
+      failed: { total: 9, contrast: 1, axe: 0, interaction: 7, reflow: 1 },
+      needsHuman: { total: 5, contrast: 0, axe: 0, interaction: 5, reflow: 0 },
     });
+    expect(countsFor(fixtureJson("reflow"))).toMatchObject({
+      failed: { reflow: 2 },
+      needsHuman: { reflow: 2 },
+    });
+    expect(countsFor({ ...fixtureJson("reveal"), reflow: null }).reflowRan).toBe(false);
   });
 
   it("says when axe-core, or the keyboard and voice checks, didn't run", () => {

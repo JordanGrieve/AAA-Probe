@@ -60,6 +60,13 @@ public record Totals(int pages, int unscanned, int failed, int failing, int need
                         .count();
                 needsHuman += report.interaction().needsHuman().size();
             }
+            if (report.reflow() != null) {
+                failed += report.reflow().failed().size();
+                failing += (int) report.reflow().failed().stream()
+                        .filter(f -> failOn.fails(f) && !dismissedKeys.contains(FindingKey.key(f)))
+                        .count();
+                needsHuman += report.reflow().needsHuman().size();
+            }
             dismissed += applied.dismissed().size();
             decided += applied.decided().size();
         }

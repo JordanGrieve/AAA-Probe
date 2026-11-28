@@ -93,7 +93,9 @@ class ReportSchemaTest {
                         "/fixGroups/3/contrast/unavailableFixes/0/reason")),
                 Arguments.of("interaction", "/probes/selftest/interaction.html", List.of("/interaction/failed/0/box",
                         "/interaction/needsHuman/0/about/summary", "/interaction/keyboard/tabOrder/0/box/x",
-                        "/interaction/rulesRun/0", "/fixGroups/0/rule/helpUrl", "/coverage/criteria/0")));
+                        "/interaction/rulesRun/0", "/fixGroups/0/rule/helpUrl", "/coverage/criteria/0")),
+                Arguments.of("reflow", "/probes/selftest/reflow.html", List.of("/reflow/failed/0/box/x",
+                        "/reflow/needsHuman/0/about/summary", "/reflow/evidence/file", "/reflow/pageWidth")));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -254,7 +256,8 @@ class ReportSchemaTest {
         for (String list : List.of("/failed", "/needsHuman", "/exempt")) {
             report.at(list).forEach(f -> checkAbout(f, "text-contrast", list, problems));
         }
-        for (String list : List.of("/axe/failed", "/axe/needsHuman")) {
+        for (String list : List.of("/axe/failed", "/axe/needsHuman", "/interaction/failed", "/interaction/needsHuman",
+                "/reflow/failed", "/reflow/needsHuman")) {
             report.at(list).forEach(f -> checkAbout(f, f.path("rule").asString(), list, problems));
         }
         report.at("/fixGroups").forEach(g -> checkAbout(g,
@@ -283,6 +286,8 @@ class ReportSchemaTest {
         List<JsonNode> failures = new ArrayList<>();
         report.at("/failed").forEach(failures::add);
         report.at("/axe/failed").forEach(failures::add);
+        report.at("/interaction/failed").forEach(failures::add);
+        report.at("/reflow/failed").forEach(failures::add);
         for (JsonNode failure : failures) {
             for (JsonNode criterion : failure.path("criteria")) {
                 JsonNode entry = byNumber.get(criterion.asString());
@@ -312,7 +317,8 @@ class ReportSchemaTest {
 
     /**
      * Writes a validated real report and its screenshot for the viewer's tests, as a pair that
-     * travels together: {@code <name>.json} names {@code <name>.jpg}. The file URL of the page is
+     * travels together: {@code <name>.json} names {@code <name>.jpg} and the reflow check's
+     * {@code <name>-320.jpg}. The file URL of the page is
      * replaced with a fixed one, so the file does not carry this machine's folders.
      */
     private static void writeFixture(String name, String resource, ObjectNode report, Path screenshot)
@@ -322,10 +328,13 @@ class ReportSchemaTest {
         target.put("requestedUrl", url);
         target.put("finalUrl", url);
         assertThat(report.at("/evidence/file").asString()).isEqualTo(name + ".jpg");
+        assertThat(report.at("/reflow/evidence/file").asString()).isEqualTo(name + "-320.jpg");
         assertMatchesSchema(report);
         Files.createDirectories(FIXTURES);
         String json = JSON.writerWithDefaultPrettyPrinter().writeValueAsString(report).replace("\r\n", "\n") + "\n";
         Files.writeString(FIXTURES.resolve(name + ".json"), json, StandardCharsets.UTF_8);
         Files.copy(screenshot, FIXTURES.resolve(name + ".jpg"), StandardCopyOption.REPLACE_EXISTING);
+        Files.copy(screenshot.resolveSibling(name + "-320.jpg"), FIXTURES.resolve(name + "-320.jpg"),
+                StandardCopyOption.REPLACE_EXISTING);
     }
 }

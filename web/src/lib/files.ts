@@ -24,6 +24,11 @@ export interface LoadedPage {
   screenshot: InputFile | null;
   /** Why the screenshot isn't shown, when the report names one. */
   screenshotProblem: string | null;
+  /**
+   * The reflow check's screenshot (report.reflow.evidence), when it was among the files. Without
+   * it the reflow findings have no crops; nothing else is lost, so no problem is reported.
+   */
+  reflowScreenshot: InputFile | null;
   /** Why the report couldn't be read. */
   problem: string | null;
   /** For a results folder's pages with no report: the URL and why it wasn't scanned. */
@@ -135,7 +140,15 @@ export function buildSet(input: InputFile[]): LoadedSet {
     }
     const parsed = parseReportText(text, baseName(file.path));
     if (!parsed.ok) {
-      pages.push({ key, report: null, screenshot: null, screenshotProblem: null, problem: parsed.message, unscanned: null });
+      pages.push({
+        key,
+        report: null,
+        screenshot: null,
+        screenshotProblem: null,
+        reflowScreenshot: null,
+        problem: parsed.message,
+        unscanned: null,
+      });
       continue;
     }
     const report = parsed.report;
@@ -151,7 +164,13 @@ export function buildSet(input: InputFile[]): LoadedSet {
         used.add(screenshot.path);
       }
     }
-    pages.push({ key, report, screenshot, screenshotProblem, problem: null, unscanned: null });
+    const reflowEvidence = report.reflow?.evidence ?? null;
+    const reflowScreenshot =
+      reflowEvidence === null ? null : findScreenshot(files, dirName(file.path), reflowEvidence.file);
+    if (reflowScreenshot !== null) {
+      used.add(reflowScreenshot.path);
+    }
+    pages.push({ key, report, screenshot, screenshotProblem, reflowScreenshot, problem: null, unscanned: null });
   }
 
   // A results folder's pages that have no readable report: a .url with an empty or missing .json.
@@ -173,6 +192,7 @@ export function buildSet(input: InputFile[]): LoadedSet {
       report: null,
       screenshot: null,
       screenshotProblem: null,
+      reflowScreenshot: null,
       problem: null,
       unscanned: {
         url: decode(file.data).trim(),

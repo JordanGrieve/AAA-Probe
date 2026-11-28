@@ -3708,6 +3708,35 @@ a.finding-row:visited {
   outline-style: dashed;
 }
 
+/* The Narrow screen tab's screenshot: drawn at its own size (one image pixel per CSS pixel, up
+   to the column's width), so 320 pixels look like 320; a tall page scrolls inside the box. */
+.reflow-map {
+  margin: var(--space-5) 0;
+}
+
+.reflow-map-scroll {
+  max-height: 80vh;
+  max-width: 100%;
+  overflow: auto;
+  width: fit-content;
+  border-radius: var(--radius-md);
+}
+
+.reflow-map-frame {
+  max-width: 100%;
+}
+
+/* The window's right edge at 320 pixels: what is right of it reached past the edge. */
+.reflow-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--chart-1);
+  pointer-events: none;
+}
+
 .tab-marker-number {
   position: absolute;
   top: -0.7rem;

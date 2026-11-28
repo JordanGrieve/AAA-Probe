@@ -16,14 +16,16 @@ import {
 } from "./words";
 
 export interface Counts {
-  failed: { total: number; contrast: number; axe: number; interaction: number };
-  needsHuman: { total: number; contrast: number; axe: number; interaction: number };
+  failed: { total: number; contrast: number; axe: number; interaction: number; reflow: number };
+  needsHuman: { total: number; contrast: number; axe: number; interaction: number; reflow: number };
   notTested: { total: number; contrast: number };
   exempt: number;
   /** False when axe-core didn't run, so its rules weren't checked at all. */
   axeRan: boolean;
   /** False when the keyboard walk and voice control check didn't run (a report from before they existed). */
   interactionRan: boolean;
+  /** False when the reflow check didn't run (a report from before it existed). */
+  reflowRan: boolean;
 }
 
 export function countsFor(report: Report): Counts {
@@ -31,23 +33,28 @@ export function countsFor(report: Report): Counts {
   const axeHuman = report.axe?.needsHuman.length ?? 0;
   const interactionFailed = report.interaction?.failed.length ?? 0;
   const interactionHuman = report.interaction?.needsHuman.length ?? 0;
+  const reflowFailed = report.reflow?.failed.length ?? 0;
+  const reflowHuman = report.reflow?.needsHuman.length ?? 0;
   return {
     failed: {
-      total: report.failed.length + axeFailed + interactionFailed,
+      total: report.failed.length + axeFailed + interactionFailed + reflowFailed,
       contrast: report.failed.length,
       axe: axeFailed,
       interaction: interactionFailed,
+      reflow: reflowFailed,
     },
     needsHuman: {
-      total: report.needsHuman.length + axeHuman + interactionHuman,
+      total: report.needsHuman.length + axeHuman + interactionHuman + reflowHuman,
       contrast: report.needsHuman.length,
       axe: axeHuman,
       interaction: interactionHuman,
+      reflow: reflowHuman,
     },
     notTested: { total: report.notTested.length, contrast: report.notTested.length },
     exempt: report.exempt.length,
     axeRan: report.axe !== null,
     interactionRan: report.interaction !== null,
+    reflowRan: report.reflow !== null,
   };
 }
 
@@ -142,7 +149,7 @@ export function groupViews(report: Report): GroupView[] {
 }
 
 export function groupView(report: Report, group: FixGroup): GroupView {
-  if (group.kind === "axe-rule" || group.kind === "interaction-rule") {
+  if (group.kind === "axe-rule" || group.kind === "interaction-rule" || group.kind === "reflow-rule") {
     return ruleGroupView(report, group);
   }
   return contrastGroupView(report, group);
@@ -233,7 +240,12 @@ function ruleGroupView(report: Report, group: FixGroup): RuleGroupView {
   if (rule === null) {
     throw new Error(`Fix group ${group.id} is a rule group with no rule details.`);
   }
-  const failed = (group.kind === "axe-rule" ? report.axe?.failed : report.interaction?.failed) ?? [];
+  const failed =
+    (group.kind === "axe-rule"
+      ? report.axe?.failed
+      : group.kind === "reflow-rule"
+        ? report.reflow?.failed
+        : report.interaction?.failed) ?? [];
   const findings = group.findings.map((index): RuleFinding => memberFinding(failed, index, group.id));
   const members = findings.map((finding) => ({
     label: finding.html === "" ? finding.selector : finding.html,
@@ -241,7 +253,8 @@ function ruleGroupView(report: Report, group: FixGroup): RuleGroupView {
     selector: finding.selector,
     anchor: findingAnchor(finding),
   }));
-  const probe: RuleProbe = findings[0]?.probe ?? (group.kind === "axe-rule" ? "axe" : "keyboard");
+  const probe: RuleProbe =
+    findings[0]?.probe ?? (group.kind === "axe-rule" ? "axe" : group.kind === "reflow-rule" ? "reflow" : "keyboard");
   return {
     kind: "rule",
     probe,

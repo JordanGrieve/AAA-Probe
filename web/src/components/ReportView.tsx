@@ -18,6 +18,7 @@ import type { ViewPage } from "@/lib/view-page";
 import { Coverage } from "./Coverage";
 import { DecisionControl } from "./DecisionControl";
 import { FindingDetail } from "./FindingDetail";
+import { ReflowView } from "./ReflowView";
 import { Findings, rowLinkId } from "./Findings";
 import { FixFirstView, fixGroupsOf } from "./FixFirst";
 import { KeyboardView } from "./KeyboardView";
@@ -209,6 +210,7 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, hrefFor, f
             entry={open}
             report={report}
             imageUrl={page.imageUrl}
+            reflowImageUrl={page.reflowImageUrl}
             headingRef={detailHeading}
             back={{
               href: `${hrefFor({ ...view, tab: findingTab })}#${rowLinkId(open.anchor)}`,
@@ -248,6 +250,14 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, hrefFor, f
                 keyboard: hrefFor({ ...view, tab: "needs-human", filters: { ...NO_FILTERS, probe: "keyboard" } }),
                 voice: hrefFor({ ...view, tab: "needs-human", filters: { ...NO_FILTERS, probe: "voice" } }),
               }}
+            />
+          </section>
+          <section id="reflow" className={shownOnScreen("reflow")} aria-labelledby="reflow-heading">
+            <ReflowView
+              report={report}
+              reflowImageUrl={page.reflowImageUrl}
+              failedHref={hrefFor({ ...view, tab: "failed", filters: { ...NO_FILTERS, probe: "reflow" } })}
+              humanHref={hrefFor({ ...view, tab: "needs-human", filters: { ...NO_FILTERS, probe: "reflow" } })}
             />
           </section>
           <section id="coverage" className={`coverage ${shownOnScreen("coverage")}`} aria-labelledby="coverage-heading">

@@ -7,6 +7,8 @@ export interface ViewPage {
   report: Report | null;
   /** An object URL for opened files, or the bundled file's URL for the examples. */
   imageUrl: string | null;
+  /** The reflow check's screenshot (report.reflow.evidence), 320 pixels wide, the same way; null without one. */
+  reflowImageUrl: string | null;
   screenshotProblem: string | null;
   problem: string | null;
   unscanned: LoadedPage["unscanned"];

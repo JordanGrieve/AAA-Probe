@@ -125,14 +125,16 @@ function MeasuredDetail({ counts }: { counts: Counts }) {
       <ul className="measured-detail chart-note">
         <li>
           <strong>Failed:</strong> {plural(counts.failed.contrast, "piece of text", "pieces of text")} below the
-          contrast required, {plural(counts.failed.axe, "element", "elements")} failing an axe-core rule, and{" "}
-          {plural(counts.failed.interaction, "element", "elements")} failing a keyboard or voice control check.
+          contrast required, {plural(counts.failed.axe, "element", "elements")} failing an axe-core rule,{" "}
+          {plural(counts.failed.interaction, "element", "elements")} failing a keyboard or voice control check, and{" "}
+          {plural(counts.failed.reflow, "element", "elements")} running past the edge with the page 320 pixels wide.
         </li>
         <li>
           <strong>Needs a human:</strong> {plural(counts.needsHuman.contrast, "piece of text", "pieces of text")} whose
           contrast a person must judge, {plural(counts.needsHuman.axe, "element", "elements")} axe-core
-          couldn&rsquo;t decide, and {plural(counts.needsHuman.interaction, "element", "elements")} the keyboard and voice
-          control checks leave to a person.
+          couldn&rsquo;t decide, {plural(counts.needsHuman.interaction, "element", "elements")} the keyboard and voice
+          control checks leave to a person, and {plural(counts.needsHuman.reflow, "element", "elements")} the reflow
+          check leaves to a person.
         </li>
         <li>
           <strong>Not tested:</strong> {plural(counts.notTested.contrast, "piece of text", "pieces of text")} the
@@ -144,6 +146,9 @@ function MeasuredDetail({ counts }: { counts: Counts }) {
         <p className="chart-note">
           The keyboard walk and voice control check didn&rsquo;t run: this report is from before WCAG Checker had them.
         </p>
+      )}
+      {counts.reflowRan ? null : (
+        <p className="chart-note">The reflow check didn&rsquo;t run: this report is from before WCAG Checker had it.</p>
       )}
       {counts.exempt > 0 ? (
         <p className="chart-note">
