@@ -116,26 +116,14 @@ test.describe("overview charts", () => {
     );
   });
 
-  test("have a table of the same numbers that opens", async ({ page }) => {
-    const report = fixtureJson("axe");
+  test("have no table toggle repeating numbers the card already prints", async ({ page }) => {
+    // Jordan, 28 Nov 2026: each card prints its numbers beside the drawing, so a "Table: ..."
+    // toggle under it showed the same thing twice. "What each count is made of" stays.
     await page.goto("/example/axe/");
-    const levels = chart(page, "chart-levels");
-    const table = levels.getByRole("table", { name: "Failures by WCAG level" });
-    await expect(table).toBeHidden();
-    await levels.getByText("Table: Failures by WCAG level").click();
-    await expect(table).toBeVisible();
-    await expect(table.getByRole("columnheader")).toHaveText(["Level", "Failures"]);
-    const rows = await table
-      .locator("tbody tr")
-      .evaluateAll((trs) => trs.map((tr) => Array.from(tr.children).map((cell) => cell.textContent?.trim() ?? "")));
-    expect(rows).toEqual(expected(failuresByLevel(report)));
-    // Each row is headed by its label, for screen readers.
-    await expect(table.getByRole("rowheader")).toHaveText(failuresByLevel(report).map((b) => b.label));
-
-    const fixes = chart(page, "chart-fixes");
-    await fixes.getByText("Table: Fixes that clear the most failures").click();
-    await expect(fixes.getByRole("table").getByRole("columnheader")).toHaveText(["Fix", "Level", "Failures it clears"]);
-    await expect(fixes.getByRole("table").locator("tbody tr")).toHaveCount(topFixes(report).bars.length);
+    const charts = page.locator("#at-a-glance");
+    await expect(charts.locator("summary", { hasText: /^Table:/ })).toHaveCount(0);
+    await expect(charts.getByRole("table")).toHaveCount(0);
+    await expect(charts.locator("summary", { hasText: "What each count is made of" })).toHaveCount(1);
   });
 
   test("keep text at 7:1 and bars at 3:1 against what is behind them", async ({ page }) => {
@@ -233,12 +221,15 @@ test.describe("overview charts", () => {
     }
   });
 
-  test("print with their tables open", async ({ page }) => {
+  test("print each chart with its numbers", async ({ page }) => {
     await page.goto("/example/audit/");
     await page.emulateMedia({ media: "print" });
+    const charts = page.locator("#at-a-glance");
     for (const title of CHARTS) {
-      await expect(page.getByRole("table", { name: title })).toBeVisible();
+      await expect(charts.getByRole("heading", { name: title })).toBeVisible();
     }
-    await expect(page.locator("#at-a-glance .bar-fill").first()).toBeVisible();
+    await expect(charts.locator(".bar-fill").first()).toBeVisible();
+    // The numbers are printed beside each drawing, so no table repeats them.
+    await expect(charts.getByRole("table")).toHaveCount(0);
   });
 });

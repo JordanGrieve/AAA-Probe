@@ -66,7 +66,7 @@ test("leaves a control focused above the window clear of the header that comes b
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await expect(page.locator("html")).toHaveAttribute("data-header", "hidden");
     // Focusing it scrolls the page up to it, which brings the header back.
-    const control = page.getByTestId("chart-coverage").locator("summary");
+    const control = page.getByTestId("chart-coverage").getByRole("link", { name: "The coverage table" });
     await control.focus();
     await expect.poll(() => top(page)).toBe(0);
     // Clear of the header and of the report's tab bar under it (which sticks on the wide window).
