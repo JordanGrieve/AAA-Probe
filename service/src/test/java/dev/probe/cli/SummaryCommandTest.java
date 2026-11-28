@@ -204,8 +204,9 @@ class SummaryCommandTest {
         assertThat(totals.failed()).isEqualTo(7);
         assertThat(totals.failing()).isEqualTo(5);
         assertThat(totals.dismissed()).isEqualTo(2);
-        assertThat(totals.needsHuman()).isEqualTo(2);
-        assertThat(totals.needsHumanOpen()).isEqualTo(1);
+        // Two contrast reviews, and two page structure items: audit.html has no level 1 heading and no main landmark.
+        assertThat(totals.needsHuman()).isEqualTo(4);
+        assertThat(totals.needsHumanOpen()).isEqualTo(3);
         assertThat(stdout())
                 .contains("##### Dismissed by your decisions (2)")
                 .contains("##### Decision needs a fresh look: the element changed (1)")
