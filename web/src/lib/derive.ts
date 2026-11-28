@@ -17,7 +17,7 @@ import {
 
 export interface Counts {
   failed: { total: number; contrast: number; axe: number; interaction: number; reflow: number };
-  needsHuman: { total: number; contrast: number; axe: number; interaction: number; reflow: number; structure: number };
+  needsHuman: { total: number; contrast: number; axe: number; interaction: number; reflow: number; structure: number; alt: number };
   notTested: { total: number; contrast: number };
   exempt: number;
   /** False when axe-core didn't run, so its rules weren't checked at all. */
@@ -28,6 +28,8 @@ export interface Counts {
   reflowRan: boolean;
   /** False when the page structure check didn't run (a report from before it existed). */
   structureRan: boolean;
+  /** False when the alt text alerts didn't run (a report from before they existed). */
+  altRan: boolean;
 }
 
 export function countsFor(report: Report): Counts {
@@ -38,6 +40,7 @@ export function countsFor(report: Report): Counts {
   const reflowFailed = report.reflow?.failed.length ?? 0;
   const reflowHuman = report.reflow?.needsHuman.length ?? 0;
   const structureHuman = report.structure?.needsHuman.length ?? 0;
+  const altHuman = report.images?.needsHuman.length ?? 0;
   return {
     failed: {
       total: report.failed.length + axeFailed + interactionFailed + reflowFailed,
@@ -47,12 +50,13 @@ export function countsFor(report: Report): Counts {
       reflow: reflowFailed,
     },
     needsHuman: {
-      total: report.needsHuman.length + axeHuman + interactionHuman + reflowHuman + structureHuman,
+      total: report.needsHuman.length + axeHuman + interactionHuman + reflowHuman + structureHuman + altHuman,
       contrast: report.needsHuman.length,
       axe: axeHuman,
       interaction: interactionHuman,
       reflow: reflowHuman,
       structure: structureHuman,
+      alt: altHuman,
     },
     notTested: { total: report.notTested.length, contrast: report.notTested.length },
     exempt: report.exempt.length,
@@ -60,6 +64,7 @@ export function countsFor(report: Report): Counts {
     interactionRan: report.interaction !== null,
     reflowRan: report.reflow !== null,
     structureRan: report.structure !== null,
+    altRan: report.images !== null,
   };
 }
 

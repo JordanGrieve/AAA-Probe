@@ -64,6 +64,7 @@ public record AuditReport(
         Interaction interaction,
         Reflow reflow,
         Structure structure,
+        Images images,
         List<FixGroup> fixGroups,
         Evidence evidence,
         Coverage coverage) {
@@ -71,38 +72,44 @@ public record AuditReport(
     /**
      * The report shape this engine writes. Must equal {@code schemaVersion} in the schema file.
      * 2 added {@code interaction} and the {@code interaction-rule} fix group, and renamed a fix
-     * group's {@code axeRule} to {@code rule}. 3 added {@code reflow}. 4 added {@code structure}.
+     * group's {@code axeRule} to {@code rule}. 3 added {@code reflow}. 4 added {@code structure}. 5 added {@code images}.
      */
-    public static final int SCHEMA_VERSION = 4;
+    public static final int SCHEMA_VERSION = 5;
+
+    /** The same report with the alt text alerts added. */
+    public AuditReport withImages(Images results) {
+        return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
+                limitations, axe, interaction, reflow, structure, results, fixGroups, evidence, coverage);
+    }
 
     /** The same report with the page structure check's results added. */
     public AuditReport withStructure(Structure results) {
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
-                limitations, axe, interaction, reflow, results, fixGroups, evidence, coverage);
+                limitations, axe, interaction, reflow, results, images, fixGroups, evidence, coverage);
     }
 
     /** The same report with the reflow check's results added. */
     public AuditReport withReflow(Reflow results) {
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
-                limitations, axe, interaction, results, structure, fixGroups, evidence, coverage);
+                limitations, axe, interaction, results, structure, images, fixGroups, evidence, coverage);
     }
 
     /** The same report with the keyboard walk's and voice control checks' results added. */
     public AuditReport withInteraction(Interaction results) {
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
-                limitations, axe, results, reflow, structure, fixGroups, evidence, coverage);
+                limitations, axe, results, reflow, structure, images, fixGroups, evidence, coverage);
     }
 
     /** The same report with axe-core's results added. */
     public AuditReport withAxe(Axe axeResults) {
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
-                limitations, axeResults, interaction, reflow, structure, fixGroups, evidence, coverage);
+                limitations, axeResults, interaction, reflow, structure, images, fixGroups, evidence, coverage);
     }
 
     /** The same report with this coverage in place of its own. */
     public AuditReport withCoverage(Coverage newCoverage) {
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
-                limitations, axe, interaction, reflow, structure, fixGroups, evidence, newCoverage);
+                limitations, axe, interaction, reflow, structure, images, fixGroups, evidence, newCoverage);
     }
 
     /**
@@ -170,7 +177,7 @@ public record AuditReport(
     /** The same report with these fix groups in place of its own. */
     public AuditReport withFixGroups(List<FixGroup> groups) {
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
-                limitations, axe, interaction, reflow, structure, groups, evidence, coverage);
+                limitations, axe, interaction, reflow, structure, images, groups, evidence, coverage);
     }
 
     /**
@@ -184,11 +191,14 @@ public record AuditReport(
                 axe.needsHuman().stream().map(f -> f.withBox(boxes.get(f.selector()))).toList());
         Interaction boxedInteraction = interaction == null ? null : interaction.withBoxes(boxes);
         Structure boxedStructure = structure == null ? null : structure.withBoxes(boxes);
+        Images boxedImages = images == null ? null
+                : new Images(images.rulesRun(), images.imagesChecked(),
+                        images.needsHuman().stream().map(f -> f.withBox(boxes.get(f.selector()))).toList());
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary,
                 failed.stream().map(f -> f.withBox(boxes.get(f.selector()))).toList(),
                 needsHuman.stream().map(h -> h.withBox(boxes.get(h.selector()))).toList(),
                 exempt.stream().map(f -> f.withBox(boxes.get(f.selector()))).toList(),
-                notTested, limitations, boxedAxe, boxedInteraction, reflow, boxedStructure, fixGroups, screenshot, coverage);
+                notTested, limitations, boxedAxe, boxedInteraction, reflow, boxedStructure, boxedImages, fixGroups, screenshot, coverage);
     }
 
     /**
@@ -220,7 +230,7 @@ public record AuditReport(
                 new Settled(settled.scrollSteps(), settled.reachedBottom(), settled.animationsStillRunning(),
                         settled.endlessAnimationsPaused()));
         return new AuditReport(schemaVersion, notice, tool, target, settledConditions, summary, failed, needsHuman, exempt,
-                notTested, limitations, axe, interaction, reflow, structure, fixGroups, evidence, coverage);
+                notTested, limitations, axe, interaction, reflow, structure, images, fixGroups, evidence, coverage);
     }
 
     /**
@@ -381,6 +391,18 @@ public record AuditReport(
                     needsHuman.stream().map(f -> f.withBox(boxes.get(f.selector()))).toList());
         }
     }
+
+    /**
+     * The alt text alerts (WCAG 1.1.1): alt text that is there but may not say what the picture
+     * shows, for a person to look at.
+     *
+     * @param rulesRun the rules that ran, in a fixed order
+     * @param imagesChecked how many pictures shown on the page were read
+     * @param needsHuman alt text that looks like a file name or placeholder, is very long, repeats
+     *     the text beside it, or is empty on a large picture. Never failed: whether alt text is
+     *     right depends on the picture
+     */
+    public record Images(List<String> rulesRun, int imagesChecked, List<RuleFinding> needsHuman) {}
 
     /**
      * One heading in the page's outline.

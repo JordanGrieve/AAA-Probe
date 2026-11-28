@@ -11,7 +11,7 @@ import { bannedWordsIn } from "../wording";
 const API = "http://127.0.0.1:3199";
 // The audits the mock knows from the start.
 const presets = JSON.parse(readFileSync(new URL("../../scripts/mock-api-presets.json", import.meta.url), "utf-8")) as {
-  done: Record<"fix-groups" | "audit" | "axe" | "reveal" | "reflow" | "structure", string>;
+  done: Record<"fix-groups" | "audit" | "axe" | "reveal" | "reflow" | "structure" | "alt", string>;
   running: string;
   failed: Record<"blocked-address" | "load-failed" | "site-blocked" | "timeout" | "internal", string>;
   missing: string;
@@ -327,6 +327,18 @@ test.describe("scan flow", () => {
     await expect(page.locator("#structure").getByRole("link", { name: /^It is a level 4 heading straight after a level 2/ })).toBeVisible();
     await page.getByTestId("structure-counts").getByRole("link").click();
     await expect(page).toHaveURL(/tab=needs-human/);
+  });
+
+  test("lists the alt text alerts in Needs a human, filtered by the alt text check, each with its crop", async ({ page }) => {
+    await page.goto(`/r/?id=${presets.done.alt}&tab=needs-human`);
+    await page.getByLabel("Found by").selectOption({ label: "WCAG Checker's alt text check" });
+    const rows = page.locator("#panel-needs-human .finding-row:visible");
+    await expect(rows).toHaveCount(7);
+    await expect(page.locator("#panel-needs-human")).toContainText("Alt text may not say what the picture shows");
+    await rows.first().click();
+    await expect(page.locator(".detail-where h3")).toHaveText("Where it is on the page");
+    await expect(page.locator(".detail-where img")).toHaveAttribute("src", new RegExp(`/v1/audits/${presets.done.alt}/screenshot$`));
+    await expect(page.getByRole("region").getByText(/^Its alt text is “IMG_1234\.jpg”, a file name/)).toBeVisible();
   });
 
   test("sends a permalink of a scan still running to its progress page", async ({ page }) => {

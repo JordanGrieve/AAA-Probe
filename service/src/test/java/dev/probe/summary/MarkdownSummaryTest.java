@@ -75,6 +75,24 @@ class MarkdownSummaryTest {
                 .doesNotContain("fails the job");
     }
 
+    /** The alt text alerts get their own list, for a person; they never fail the job. */
+    @Test
+    void listsTheAltTextAPersonShouldLookAt() {
+        AuditReport.RuleFinding photo = new AuditReport.RuleFinding("alt", "alt-suspicious", List.of("1.1.1"), "A", null,
+                "Alt text may not say what the picture shows", "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
+                "main > img", "<img alt=\"photo\">", List.of("Its alt text is “photo”, which says there is a picture but not what"
+                        + " it shows."), null, dev.probe.audit.RuleContent.about("alt-suspicious"));
+        AuditReport withImages = report(PAGE, List.of(), List.of(), List.of())
+                .withImages(new AuditReport.Images(List.of("alt-suspicious"), 9, List.of(photo)));
+
+        String summary = render(FailOn.AAA, scanned(withImages));
+
+        assertThat(summary)
+                .contains("#### Alt text: needs a human (1)\n\nProbe read the alt text of 9 pictures shown on the page.")
+                .contains("| `main > img` | Its alt text is “photo”")
+                .doesNotContain("fails the job");
+    }
+
     /** One line per group, in the report's order, above the full lists. */
     @Test
     void showsWhatToFixFirstAboveTheFindings() {
@@ -212,7 +230,7 @@ class MarkdownSummaryTest {
         AuditReport base = report(PAGE, List.of(), List.of(), List.of());
         AuditReport ignored = new AuditReport(base.schemaVersion(), base.notice(), base.tool(), base.target(),
                 new AuditReport.Conditions("Chromium 140.0", 1280, 720, "light", false, "load event", 1, null),
-                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe(), base.interaction(), base.reflow(), base.structure(), base.fixGroups(), base.evidence(), base.coverage());
+                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe(), base.interaction(), base.reflow(), base.structure(), base.images(), base.fixGroups(), base.evidence(), base.coverage());
 
         assertThat(render(FailOn.AAA, scanned(ignored))).contains("light colour scheme (requested, but the page did not see it)");
     }
@@ -221,7 +239,7 @@ class MarkdownSummaryTest {
         AuditReport base = report(PAGE, List.of(), List.of(), List.of());
         return new AuditReport(base.schemaVersion(), base.notice(), base.tool(), base.target(),
                 new AuditReport.Conditions("Chromium 140.0", 1280, 720, "light", true, "load event, a scroll", 1, settled),
-                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe(), base.interaction(), base.reflow(), base.structure(), base.fixGroups(), base.evidence(), base.coverage());
+                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe(), base.interaction(), base.reflow(), base.structure(), base.images(), base.fixGroups(), base.evidence(), base.coverage());
     }
 
     @Test

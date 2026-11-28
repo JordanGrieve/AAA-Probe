@@ -1,5 +1,5 @@
 {
-  "schemaVersion" : 4,
+  "schemaVersion" : 5,
   "notice" : "An automated scan can't show a page is accessible. It shows what was measured.",
   "tool" : {
     "name" : "probe",
@@ -9,7 +9,7 @@
     "requestedUrl" : "file:///probe/test-pages/pages/audit.html",
     "finalUrl" : "file:///probe/test-pages/pages/audit.html",
     "title" : "Audit fixture",
-    "scannedAt" : "2026-11-28T13:28:29.495304200Z"
+    "scannedAt" : "2026-11-28T14:12:33.707300600Z"
   },
   "conditions" : {
     "browser" : "Chromium 156.0.8078.4",
@@ -477,6 +477,11 @@
       }
     } ]
   },
+  "images" : {
+    "rulesRun" : [ "alt-suspicious", "alt-long", "alt-redundant", "alt-decorative-large" ],
+    "imagesChecked" : 0,
+    "needsHuman" : [ ]
+  },
   "fixGroups" : [ {
     "id" : "contrast-777777-aa",
     "kind" : "contrast",
@@ -656,6 +661,18 @@
       }, {
         "probe" : "axe",
         "rule" : "svg-img-alt"
+      }, {
+        "probe" : "alt",
+        "rule" : "alt-suspicious"
+      }, {
+        "probe" : "alt",
+        "rule" : "alt-long"
+      }, {
+        "probe" : "alt",
+        "rule" : "alt-redundant"
+      }, {
+        "probe" : "alt",
+        "rule" : "alt-decorative-large"
       } ],
       "failed" : 0,
       "needsHuman" : 0

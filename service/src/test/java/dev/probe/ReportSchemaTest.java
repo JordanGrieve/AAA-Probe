@@ -97,7 +97,9 @@ class ReportSchemaTest {
                 Arguments.of("reflow", "/probes/selftest/reflow.html", List.of("/reflow/failed/0/box/x",
                         "/reflow/needsHuman/0/about/summary", "/reflow/evidence/file", "/reflow/pageWidth")),
                 Arguments.of("structure", "/probes/selftest/structure.html", List.of("/structure/headings/0/box/x",
-                        "/structure/landmarks/0/role", "/structure/needsHuman/0/about/summary", "/structure/rulesRun/4")));
+                        "/structure/landmarks/0/role", "/structure/needsHuman/0/about/summary", "/structure/rulesRun/4")),
+                Arguments.of("alt", "/probes/selftest/alt.html", List.of("/images/needsHuman/0/box/x",
+                        "/images/needsHuman/0/about/summary", "/images/imagesChecked", "/images/rulesRun/3")));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -259,7 +261,7 @@ class ReportSchemaTest {
             report.at(list).forEach(f -> checkAbout(f, "text-contrast", list, problems));
         }
         for (String list : List.of("/axe/failed", "/axe/needsHuman", "/interaction/failed", "/interaction/needsHuman",
-                "/reflow/failed", "/reflow/needsHuman", "/structure/needsHuman")) {
+                "/reflow/failed", "/reflow/needsHuman", "/structure/needsHuman", "/images/needsHuman")) {
             report.at(list).forEach(f -> checkAbout(f, f.path("rule").asString(), list, problems));
         }
         report.at("/fixGroups").forEach(g -> checkAbout(g,

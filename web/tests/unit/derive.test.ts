@@ -6,23 +6,25 @@ describe("countsFor", () => {
   it("adds contrast, axe-core, the keyboard and voice checks and the reflow check together, per state", () => {
     expect(countsFor(fixtureJson("audit"))).toEqual({
       failed: { total: 7, contrast: 7, axe: 0, interaction: 0, reflow: 0 },
-      needsHuman: { total: 4, contrast: 2, axe: 0, interaction: 0, reflow: 0, structure: 2 },
+      needsHuman: { total: 4, contrast: 2, axe: 0, interaction: 0, reflow: 0, structure: 2, alt: 0 },
       notTested: { total: 1, contrast: 1 },
       exempt: 1,
       axeRan: true,
       interactionRan: true,
       reflowRan: true,
       structureRan: true,
+      altRan: true,
     });
     expect(countsFor(fixtureJson("axe"))).toEqual({
       failed: { total: 5, contrast: 1, axe: 4, interaction: 0, reflow: 0 },
-      needsHuman: { total: 1, contrast: 0, axe: 1, interaction: 0, reflow: 0, structure: 0 },
+      needsHuman: { total: 1, contrast: 0, axe: 1, interaction: 0, reflow: 0, structure: 0, alt: 0 },
       notTested: { total: 0, contrast: 0 },
       exempt: 0,
       axeRan: true,
       interactionRan: true,
       reflowRan: true,
       structureRan: true,
+      altRan: true,
     });
     expect(countsFor(fixtureJson("interaction"))).toMatchObject({
       failed: { total: 9, contrast: 1, axe: 0, interaction: 7, reflow: 1 },
@@ -35,6 +37,8 @@ describe("countsFor", () => {
     expect(countsFor({ ...fixtureJson("reveal"), reflow: null }).reflowRan).toBe(false);
     expect(countsFor(fixtureJson("structure")).needsHuman.structure).toBe(4);
     expect(countsFor({ ...fixtureJson("reveal"), structure: null }).structureRan).toBe(false);
+    expect(countsFor(fixtureJson("alt")).needsHuman.alt).toBe(7);
+    expect(countsFor({ ...fixtureJson("reveal"), images: null }).altRan).toBe(false);
   });
 
   it("says when axe-core, or the keyboard and voice checks, didn't run", () => {

@@ -436,14 +436,14 @@ test.describe("opening files", () => {
 
   test("refuses a report from a newer version of WCAG Checker with a clear message", async ({ page }) => {
     await page.goto("/view/");
-    const newer = { ...fixtureJson("reveal"), schemaVersion: 5 };
+    const newer = { ...fixtureJson("reveal"), schemaVersion: 6 };
     await page.getByLabel("Choose report files or a .zip").setInputFiles({
       name: "page-001.json",
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify(newer)),
     });
     await expect(page.locator(".report .problem")).toContainText(
-      "This report was made by a newer version of WCAG Checker (report format 5). This viewer reads format 4",
+      "This report was made by a newer version of WCAG Checker (report format 6). This viewer reads format 5",
     );
   });
 });

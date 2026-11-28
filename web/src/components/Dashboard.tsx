@@ -134,8 +134,9 @@ function MeasuredDetail({ counts }: { counts: Counts }) {
           contrast a person must judge, {plural(counts.needsHuman.axe, "element", "elements")} axe-core
           couldn&rsquo;t decide, {plural(counts.needsHuman.interaction, "element", "elements")} the keyboard and voice
           control checks leave to a person, {plural(counts.needsHuman.reflow, "element", "elements")} the reflow
-          check leaves to a person, and {plural(counts.needsHuman.structure, "item", "items")} in the page&rsquo;s
-          headings and landmarks for a person to check.
+          check leaves to a person, {plural(counts.needsHuman.structure, "item", "items")} in the page&rsquo;s
+          headings and landmarks for a person to check, and {plural(counts.needsHuman.alt, "picture", "pictures")} whose
+          alt text a person should look at.
         </li>
         <li>
           <strong>Not tested:</strong> {plural(counts.notTested.contrast, "piece of text", "pieces of text")} the
@@ -150,6 +151,9 @@ function MeasuredDetail({ counts }: { counts: Counts }) {
       )}
       {counts.reflowRan ? null : (
         <p className="chart-note">The reflow check didn&rsquo;t run: this report is from before WCAG Checker had it.</p>
+      )}
+      {counts.altRan ? null : (
+        <p className="chart-note">The alt text check didn&rsquo;t run: this report is from before WCAG Checker had it.</p>
       )}
       {counts.structureRan ? null : (
         <p className="chart-note">

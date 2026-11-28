@@ -27,9 +27,10 @@ public class PageAudit {
     private final PageEvidence evidence;
     private final ReflowAudit reflow;
     private final StructureAudit structure;
+    private final AltAudit alt;
 
     public PageAudit(PageSettler settler, AxeAudit axe, ContrastAudit contrast, InteractionAudit interaction,
-            PageEvidence evidence, ReflowAudit reflow, StructureAudit structure) {
+            PageEvidence evidence, ReflowAudit reflow, StructureAudit structure, AltAudit alt) {
         this.settler = settler;
         this.axe = axe;
         this.contrast = contrast;
@@ -37,6 +38,7 @@ public class PageAudit {
         this.evidence = evidence;
         this.reflow = reflow;
         this.structure = structure;
+        this.alt = alt;
     }
 
     /** The reflow check's screenshot, beside the main one: screenshot.jpg's is screenshot-320.jpg. */
@@ -67,6 +69,7 @@ public class PageAudit {
         report = report.withInteraction(interaction.run(page));
         // The headings and landmarks: only read, so anywhere before the screenshot, which boxes them.
         report = report.withStructure(structure.run(page));
+        report = report.withImages(alt.run(page));
         // The screenshot next: the contrast probe has shown the text again, taken its fix
         // colours off and scrolled back to the top, so the image is the page as it was measured.
         if (screenshot != null) {
@@ -101,6 +104,9 @@ public class PageAudit {
             report.structure().headings().forEach(h -> selectors.add(h.selector()));
             report.structure().landmarks().forEach(l -> selectors.add(l.selector()));
             report.structure().needsHuman().forEach(f -> selectors.add(f.selector()));
+        }
+        if (report.images() != null) {
+            report.images().needsHuman().forEach(f -> selectors.add(f.selector()));
         }
         List<String> distinct = selectors.stream().distinct().toList();
 

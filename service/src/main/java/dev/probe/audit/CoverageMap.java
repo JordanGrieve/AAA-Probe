@@ -80,6 +80,13 @@ public final class CoverageMap {
                     }
                 }
             }
+            if (report.images() != null) {
+                for (String rule : report.images().rulesRun()) {
+                    if (RuleContent.about(rule).criteria().contains(c.criterion())) {
+                        rules.add(new CheckedBy(RuleContent.probe(rule), rule));
+                    }
+                }
+            }
             if (report.structure() != null) {
                 for (String rule : report.structure().rulesRun()) {
                     if (RuleContent.about(rule).criteria().contains(c.criterion())) {
@@ -138,6 +145,9 @@ public final class CoverageMap {
         }
         if (report.structure() != null) {
             count += (int) report.structure().needsHuman().stream().filter(f -> f.criteria().contains(criterion)).count();
+        }
+        if (report.images() != null) {
+            count += (int) report.images().needsHuman().stream().filter(f -> f.criteria().contains(criterion)).count();
         }
         return count;
     }

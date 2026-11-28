@@ -20,14 +20,15 @@
     "interaction",
     "reflow",
     "structure",
+    "images",
     "fixGroups",
     "evidence",
     "coverage"
   ],
   "properties": {
     "schemaVersion": {
-      "description": "The version of the report's shape. A change that would break a reader raises it, so a reader built for an older shape can say so instead of showing something wrong. 2 added interaction and the interaction-rule fix group, and renamed a fix group's axeRule to rule. 3 added reflow and the reflow-rule fix group. 4 added structure.",
-      "const": 4
+      "description": "The version of the report's shape. A change that would break a reader raises it, so a reader built for an older shape can say so instead of showing something wrong. 2 added interaction and the interaction-rule fix group, and renamed a fix group's axeRule to rule. 3 added reflow and the reflow-rule fix group. 4 added structure. 5 added images.",
+      "const": 5
     },
     "notice": {
       "description": "What an automated scan can and cannot show, to be displayed with the results.",
@@ -123,6 +124,17 @@
       "oneOf": [
         {
           "$ref": "#/$defs/structure"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "images": {
+      "description": "The alt text alerts; null when they did not run.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/images"
         },
         {
           "type": "null"
@@ -717,6 +729,34 @@
         }
       }
     },
+    "images": {
+      "description": "The alt text alerts (WCAG 1.1.1): alt text that is there but may not say what the picture shows, for a person to look at. Never failed. A picture with no alt at all is axe-core's image-alt.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rulesRun", "imagesChecked", "needsHuman"],
+      "properties": {
+        "rulesRun": {
+          "description": "The alt text rules that ran, in a fixed order.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "imagesChecked": {
+          "description": "How many pictures shown on the page were read.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "needsHuman": {
+          "description": "Alt text that looks like a file name or placeholder, is very long, repeats the text beside it, or is empty on a large picture.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ruleFinding"
+          }
+        }
+      }
+    },
     "heading": {
       "description": "One heading in the page's outline.",
       "type": "object",
@@ -970,7 +1010,7 @@
       "properties": {
         "probe": {
           "description": "The probe that checked it: axe (axe-core), or keyboard or voice (Probe's own).",
-          "enum": ["axe", "keyboard", "voice", "reflow", "structure"]
+          "enum": ["axe", "keyboard", "voice", "reflow", "structure", "alt"]
         },
         "rule": {
           "description": "The rule id: axe-core's, such as image-alt, or Probe's, such as focus-visible.",
@@ -1391,7 +1431,7 @@
       "properties": {
         "probe": {
           "description": "contrast, keyboard or voice (Probe's own) or axe (axe-core).",
-          "enum": ["contrast", "axe", "keyboard", "voice", "reflow", "structure"]
+          "enum": ["contrast", "axe", "keyboard", "voice", "reflow", "structure", "alt"]
         },
         "rule": {
           "description": "The rule's id, as in about.rule.",

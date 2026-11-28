@@ -33,7 +33,7 @@ test.describe("header band", () => {
     await expect(band(page).locator(".band-source")).toHaveText("Report · example");
     await expect(band(page).locator(".address-text")).toHaveText(audit.target.finalUrl);
     await expect(band(page).getByRole("list", { name: "How it was scanned" }).getByRole("listitem")).toHaveText([
-      "28 November 2026, 13:28 UTC",
+      "28 November 2026, 14:12 UTC",
       audit.conditions.browser,
       "1280×720 CSS pixels",
       "Light scheme",

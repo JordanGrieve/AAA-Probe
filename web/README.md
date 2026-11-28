@@ -93,7 +93,7 @@ what happens:
 | Host | What the mock does |
 |---|---|
 | anything else | queued, each stage, then done with the fix-groups report |
-| `audit.test`, `axe.test`, `reveal.test`, `fix-groups.test`, `reflow.test`, `structure.test` | the same, with that fixture |
+| `audit.test`, `axe.test`, `reveal.test`, `fix-groups.test`, `reflow.test`, `structure.test`, `alt.test` | the same, with that fixture |
 | `stuck.test` | stops at Loading page and stays there |
 | `fail-blocked-address.test`, `fail-load-failed.test`, `fail-site-blocked.test`, `fail-timeout.test`, `fail-internal.test` | runs, then fails with that code and the service's message |
 | `invalid-url.test` (or not http/https, or a port) | 400 `invalid-url` |
@@ -264,7 +264,7 @@ For the chosen page:
   report says it is from before the check.
 - **Findings:** three tabs of equal weight, Failed, Needs a human and Not tested, with exempt
   text listed under Failed. Filters: WCAG level (up to A, up to AA, or all), who usually fixes
-  it (`about.owners`), rule and check (contrast, keyboard, voice control, reflow, page structure or axe-core), and how
+  it (`about.owners`), rule and check (contrast, keyboard, voice control, reflow, page structure, alt text or axe-core), and how
   many show. Keyboard and voice findings show what Probe measured and link to W3C's
   Understanding page for the criterion; axe-core's show axe's words and link to Deque's page. Each finding is
   one row and one link to its detail: a sample of its colours (a canvas picture, never page text

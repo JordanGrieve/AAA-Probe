@@ -38,7 +38,8 @@ class ProbeCliTest {
     private final PageAudit audit = new PageAudit(new PageSettler(), new AxeAudit(new AxeProbe(json)),
             new ContrastAudit(new ContrastProbe(json)), new InteractionAudit(new InteractionProbe(json)), new PageEvidence(),
             new dev.probe.audit.ReflowAudit(new dev.probe.probes.reflow.ReflowProbe(json), new PageEvidence()),
-            new dev.probe.audit.StructureAudit(new dev.probe.probes.structure.StructureProbe(json)));
+            new dev.probe.audit.StructureAudit(new dev.probe.probes.structure.StructureProbe(json)),
+            new dev.probe.audit.AltAudit(new dev.probe.probes.alt.AltProbe(json)));
     private final ProbeCli cli = new ProbeCli(new PageLoader(), audit, json, Duration.ofSeconds(120));
 
     private int run(String... args) {
