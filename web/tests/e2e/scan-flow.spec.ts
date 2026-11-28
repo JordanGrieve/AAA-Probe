@@ -41,7 +41,11 @@ async function liveSaid(page: Page): Promise<string[]> {
 function auditRequests(page: Page): string[] {
   const urls: string[] = [];
   page.on("request", (request) => {
-    if (request.method() === "GET" && request.url().startsWith(`${API}/v1/audits/`) && !/\/screenshot(-320)?$/.test(request.url())) {
+    if (
+      request.method() === "GET" &&
+      request.url().startsWith(`${API}/v1/audits/`) &&
+      !/\/screenshot(-320)?$/.test(request.url())
+    ) {
       urls.push(request.url());
     }
   });
@@ -66,6 +70,18 @@ function idFrom(page: Page): string {
 }
 
 test.describe("scan flow", () => {
+  test("the address box doesn't offer the person's own homepage, and shows a whole address as its example", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    for (const name of ["Scan a page", "Scan your page"]) {
+      const box = page.getByRole("form", { name }).getByLabel("Address of the page to scan");
+      await expect(box).toBeEnabled();
+      await expect(box).toHaveAttribute("autocomplete", "off");
+      await expect(box).toHaveAttribute("placeholder", "https://example.com/page");
+    }
+  });
+
   test("submits, shows each stage, then opens the report at its permalink", async ({ page }) => {
     await recordLiveRegion(page);
     const requests = auditRequests(page);
@@ -79,7 +95,12 @@ test.describe("scan flow", () => {
     // The current step is marked in words and with aria-current, not by colour alone.
     const steps = page.getByRole("list", { name: "Progress" }).getByRole("listitem");
     await expect(steps).toHaveCount(4);
-    await expect(steps).toHaveText(["Queued (done)", "Starting browser (done)", "Loading page (now)", "Measuring (next)"]);
+    await expect(steps).toHaveText([
+      "Queued (done)",
+      "Starting browser (done)",
+      "Loading page (now)",
+      "Measuring (next)",
+    ]);
     await expect(page.locator(".scan-steps [aria-current='step']")).toHaveText(/ \(now\)$/);
 
     // Done: the report, its screenshot from the API, and the permalink in the address bar.
@@ -109,14 +130,21 @@ test.describe("scan flow", () => {
     expect(requests).toHaveLength(6);
 
     // The report's tabs and filters live in the address next to the id.
-    await page.getByRole("navigation", { name: "In this report" }).getByRole("link", { name: /^Not tested/ }).click();
+    await page
+      .getByRole("navigation", { name: "In this report" })
+      .getByRole("link", { name: /^Not tested/ })
+      .click();
     await expect(page).toHaveURL(`/r/?id=${id}&tab=not-tested`);
 
     // The permalink opens the same report on a fresh load.
     await page.reload();
     await expect(report).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "In this report" }).getByRole("link", { name: /^Not tested/ })).toHaveAttribute("aria-current", "page");
-    await expect(page.getByTestId("report-band").locator(".band-source")).toHaveText("Report · scanned by WCAG Checker's hosted scanner");
+    await expect(
+      page.getByRole("navigation", { name: "In this report" }).getByRole("link", { name: /^Not tested/ }),
+    ).toHaveAttribute("aria-current", "page");
+    await expect(page.getByTestId("report-band").locator(".band-source")).toHaveText(
+      "Report · scanned by WCAG Checker's hosted scanner",
+    );
     expect(bannedWordsIn(await page.locator("body").innerText(), true)).toEqual([]);
   });
 
@@ -166,7 +194,9 @@ test.describe("scan flow", () => {
 
     await box.fill("https://blocked-address.test/");
     await box.press("Enter");
-    await expect(problem).toHaveText("blocked-address.test points to a private address, which WCAG Checker doesn't scan.");
+    await expect(problem).toHaveText(
+      "blocked-address.test points to a private address, which WCAG Checker doesn't scan.",
+    );
     await expect(box).toBeFocused();
 
     await box.fill("   ");
@@ -215,7 +245,9 @@ test.describe("scan flow", () => {
     );
     await heroBox(page).getByLabel("Address of the page to scan").fill("https://daily-limited.test/");
     await heroBox(page).getByRole("button", { name: "Scan" }).click();
-    await expect(page.locator("#scan-problem")).toHaveText("WCAG Checker has run as many scans as it can today. Try again in 10 hours.");
+    await expect(page.locator("#scan-problem")).toHaveText(
+      "WCAG Checker has run as many scans as it can today. Try again in 10 hours.",
+    );
   });
 
   test("sends a fresh bot check token with every scan, and says so when the check refused one", async ({ page }) => {
@@ -257,7 +289,9 @@ test.describe("scan flow", () => {
 
     // A progress page whose scanner goes away says the same once it has retried.
     await page.goto(`/scan/?id=${presets.running}`);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("The scanner can’t be reached", { timeout: 15_000 });
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("The scanner can’t be reached", {
+      timeout: 15_000,
+    });
     await expect(page.getByRole("link", { name: "open a report file" })).toHaveAttribute("href", "/view/");
     await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   });
@@ -271,14 +305,25 @@ test.describe("scan flow", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Audit fixture" })).not.toBeFocused();
   });
 
-  test("downloads a finished scan's report as a .zip that the viewer opens again, screenshot and all", async ({ page }) => {
+  test("downloads a finished scan's report as a .zip that the viewer opens again, screenshot and all", async ({
+    page,
+  }) => {
     await page.goto(`/r/?id=${presets.done.audit}`);
     const band = page.getByTestId("report-band");
-    const [download] = await Promise.all([page.waitForEvent("download"), band.getByRole("button", { name: "Download report" }).click()]);
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      band.getByRole("button", { name: "Download report" }).click(),
+    ]);
     expect(download.suggestedFilename()).toMatch(/^wcag-checker-[\w.-]+-\d{4}-\d{2}-\d{2}\.zip$/);
-    await expect(band.locator(".download-report [role=status]")).toHaveText("Saved as a .zip. Open it later in Open a report.");
+    await expect(band.locator(".download-report [role=status]")).toHaveText(
+      "Saved as a .zip. Open it later in Open a report.",
+    );
     // Playwright keeps the download under a name of its own: open it under the name it was saved as.
-    const saved = { name: download.suggestedFilename(), mimeType: "application/zip", buffer: readFileSync(await download.path()) };
+    const saved = {
+      name: download.suggestedFilename(),
+      mimeType: "application/zip",
+      buffer: readFileSync(await download.path()),
+    };
 
     await page.goto("/view/");
     await page.getByLabel("Choose report files or a .zip").setInputFiles(saved);
@@ -288,11 +333,17 @@ test.describe("scan flow", () => {
     await expect(page.locator(".notes")).toHaveCount(0);
   });
 
-  test("shows the page 320 pixels wide on the Narrow screen tab, with each finding cropped from that screenshot", async ({ page }) => {
+  test("shows the page 320 pixels wide on the Narrow screen tab, with each finding cropped from that screenshot", async ({
+    page,
+  }) => {
     await page.goto(`/r/?id=${presets.done.reflow}`);
     await page.getByRole("navigation", { name: "In this report" }).getByRole("link", { name: "Narrow screen" }).click();
-    await expect(page.getByRole("heading", { level: 2, name: "Narrow screen: the page 320 pixels wide" })).toBeVisible();
-    await expect(page.getByTestId("reflow-lead")).toHaveText(/^At 320 pixels wide, .* the page was [\d,]+ pixels wide, so it scrolls sideways\.$/);
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Narrow screen: the page 320 pixels wide" }),
+    ).toBeVisible();
+    await expect(page.getByTestId("reflow-lead")).toHaveText(
+      /^At 320 pixels wide, .* the page was [\d,]+ pixels wide, so it scrolls sideways\.$/,
+    );
     const shot = page.getByRole("img", { name: /^Screenshot of the page 320 pixels wide/ });
     await expect(shot).toBeVisible();
     await expect(shot).toHaveAttribute("src", new RegExp(`/v1/audits/${presets.done.reflow}/screenshot-320$`));
@@ -310,26 +361,36 @@ test.describe("scan flow", () => {
   test("downloads the reflow check's screenshot with the report", async ({ page }) => {
     await page.goto(`/r/?id=${presets.done.reflow}`);
     const band = page.getByTestId("report-band");
-    const [download] = await Promise.all([page.waitForEvent("download"), band.getByRole("button", { name: "Download report" }).click()]);
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      band.getByRole("button", { name: "Download report" }).click(),
+    ]);
     const files = Object.keys(unzipSync(new Uint8Array(readFileSync(await download.path())))).sort();
     expect(files).toEqual(["reflow-320.jpg", "reflow.jpg", "report.json"]);
   });
 
   test("shows the page's headings and landmarks on the Page structure tab", async ({ page }) => {
     await page.goto(`/r/?id=${presets.done.structure}`);
-    await page.getByRole("navigation", { name: "In this report" }).getByRole("link", { name: "Page structure" }).click();
+    await page
+      .getByRole("navigation", { name: "In this report" })
+      .getByRole("link", { name: "Page structure" })
+      .click();
     await expect(page.getByRole("heading", { level: 2, name: "Page structure: headings and landmarks" })).toBeVisible();
     await expect(page.getByTestId("structure-lead")).toHaveText("The page has 7 headings and 5 landmarks.");
     const outline = page.getByRole("list", { name: "Headings" });
     await expect(outline.getByRole("listitem").first()).toContainText("H1 Structure fixture");
     await expect(outline).toContainText("(no text)");
     await expect(page.getByRole("list", { name: "Landmarks" }).getByRole("listitem")).toHaveCount(5);
-    await expect(page.locator("#structure").getByRole("link", { name: /^It is a level 4 heading straight after a level 2/ })).toBeVisible();
+    await expect(
+      page.locator("#structure").getByRole("link", { name: /^It is a level 4 heading straight after a level 2/ }),
+    ).toBeVisible();
     await page.getByTestId("structure-counts").getByRole("link").click();
     await expect(page).toHaveURL(/tab=needs-human/);
   });
 
-  test("lists the alt text alerts in Needs a human, filtered by the alt text check, each with its crop", async ({ page }) => {
+  test("lists the alt text alerts in Needs a human, filtered by the alt text check, each with its crop", async ({
+    page,
+  }) => {
     await page.goto(`/r/?id=${presets.done.alt}&tab=needs-human`);
     await page.getByLabel("Found by").selectOption({ label: "WCAG Checker's alt text check" });
     const rows = page.locator("#panel-needs-human .finding-row:visible");
@@ -337,7 +398,10 @@ test.describe("scan flow", () => {
     await expect(page.locator("#panel-needs-human")).toContainText("Alt text may not say what the picture shows");
     await rows.first().click();
     await expect(page.locator(".detail-where h3")).toHaveText("Where it is on the page");
-    await expect(page.locator(".detail-where img")).toHaveAttribute("src", new RegExp(`/v1/audits/${presets.done.alt}/screenshot$`));
+    await expect(page.locator(".detail-where img")).toHaveAttribute(
+      "src",
+      new RegExp(`/v1/audits/${presets.done.alt}/screenshot$`),
+    );
     await expect(page.getByRole("region").getByText(/^Its alt text is “IMG_1234\.jpg”, a file name/)).toBeVisible();
   });
 
@@ -363,7 +427,9 @@ test.describe("scan flow", () => {
     await expect(page.getByTestId("failure-sentence")).toHaveText(SCAN_FAILURES["load-failed"]);
   });
 
-  test("every scan page in the self-audit (.github/scripts/self-audit-urls.txt) shows what it is there for", async ({ page }) => {
+  test("every scan page in the self-audit (.github/scripts/self-audit-urls.txt) shows what it is there for", async ({
+    page,
+  }) => {
     const urls = readFileSync(new URL("../../../.github/scripts/self-audit-urls.txt", import.meta.url), "utf-8");
     const paths = urls
       .split("\n")

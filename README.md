@@ -228,6 +228,9 @@ deliberate change, because results can change between versions.
 
 - `HANDOFF.md` is the brief.
 - `.claude/skills/project-structure` shows where things go.
+- `web/STANDARDS.md` is the website's coding standards: semantic HTML, WCAG 2.2 AAA, design
+  tokens only, reusing components, and which check (git hook or CI) enforces each. It also lists
+  the agent skills in `.claude/skills/` used to review against them.
 - `content/` holds Probe's own words: rule explanations (`rules.json`) and the WCAG 2.2 coverage
   map (`wcag.json`). Edit them like code: the tests check every axe rule has an entry, every
   WCAG 2.2 criterion is listed, statuses agree with the rules, and the wording never claims a

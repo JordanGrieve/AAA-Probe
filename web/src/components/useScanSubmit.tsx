@@ -10,7 +10,7 @@ import { useRef, useState } from "react";
 import { VIEWER_PATH, scanHref } from "@/lib/links";
 import { addressToScan, submitScan } from "@/lib/scan-api";
 import { BOT_CHECK_FAILED, SCAN_UNREACHABLE, rateLimitedText, refusedText } from "@/lib/words";
-import type { BotCheck } from "./useBotCheck";
+import type { BotCheck, BotCheckSlot } from "./useBotCheck";
 
 export type ScanProblem =
   | { kind: "empty" }
@@ -67,6 +67,38 @@ export function useScanSubmit(api: string, botCheck: BotCheck) {
   return { start, problem, busy, answers };
 }
 
+/**
+ * Under a scan button: Cloudflare's bot check (empty unless Cloudflare needs a box ticked,
+ * lib/turnstile.ts), then the alert saying why the scan didn't start. The alert is always in the
+ * page, so screen readers know it before it speaks; `answers` makes the same problem twice a new
+ * paragraph, so it is announced again. Point the control's aria-describedby at `id` when there
+ * is a problem.
+ */
+export function ScanProblemAlert({
+  id,
+  problem,
+  answers,
+  botSlot,
+}: {
+  id: string;
+  problem: ScanProblem | null;
+  answers: number;
+  botSlot: BotCheckSlot;
+}) {
+  return (
+    <>
+      <div ref={botSlot} className="bot-check" />
+      <div role="alert" id={id} className={problem === null ? undefined : "problem scan-problem"}>
+        {problem !== null && (
+          <p key={answers}>
+            <ScanProblemText problem={problem} />
+          </p>
+        )}
+      </div>
+    </>
+  );
+}
+
 /** What went wrong, in words, with somewhere to go when the scanner can't be reached. */
 export function ScanProblemText({ problem }: { problem: ScanProblem }) {
   switch (problem.kind) {
@@ -86,8 +118,8 @@ export function ScanProblemText({ problem }: { problem: ScanProblem }) {
     case "unexpected":
       return (
         <>
-          The scanner gave an answer WCAG Checker couldn&rsquo;t read (HTTP {problem.status}), so the scan didn&rsquo;t start. Try
-          again in a few minutes.
+          The scanner gave an answer WCAG Checker couldn&rsquo;t read (HTTP {problem.status}), so the scan didn&rsquo;t
+          start. Try again in a few minutes.
         </>
       );
   }

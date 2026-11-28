@@ -52,8 +52,25 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # A known vulnerability in what ships to visitors fails the build (the dev tools are only
+      # in this job, so they are left to Dependabot).
+      - name: Audit the shipped dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      # The coding standards (web/STANDARDS.md), the same gates the pre-push hook runs.
+      - name: Formatting (Prettier)
+        run: npm run format:check
+
+      # ESLint: Next's rules, TypeScript's, and jsx-a11y's strict set, with no warnings allowed.
       - name: Lint
         run: npm run lint
+
+      # Stylelint: no raw colour, size, weight, radius or layer outside src/app/tokens.css.
+      - name: Lint the CSS (design tokens only)
+        run: npm run lint:css
+
+      - name: No checks switched off in the code
+        run: npm run check:suppressions
 
       # Generates the types from schema/report.schema.json first, so a schema change the
       # viewer doesn't follow fails here.

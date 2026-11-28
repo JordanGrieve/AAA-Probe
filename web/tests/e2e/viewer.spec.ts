@@ -56,10 +56,9 @@ test.describe("viewer start page", () => {
     await expect(page.getByRole("main")).toContainText("nothing is uploaded");
     await expect(page.getByRole("contentinfo")).toContainText("nothing you open is uploaded");
     await expect(page.getByRole("banner")).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Open a report" })).toHaveAttribute(
-      "href",
-      "/view/",
-    );
+    await expect(
+      page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Open a report" }),
+    ).toHaveAttribute("href", "/view/");
   });
 
   test("every control can be reached and used from the keyboard", async ({ page }) => {
@@ -104,7 +103,17 @@ test.describe("viewer start page", () => {
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Save as PDF" })).toBeFocused();
     const nav = page.getByRole("navigation", { name: "In this report" });
-    for (const name of ["Overview", "What to fix first 4", "Failed 15", "Needs a human 2", "Not tested 0", "Page structure", "Keyboard", "Narrow screen", "Coverage"]) {
+    for (const name of [
+      "Overview",
+      "What to fix first 4",
+      "Failed 15",
+      "Needs a human 2",
+      "Not tested 0",
+      "Page structure",
+      "Keyboard",
+      "Narrow screen",
+      "Coverage",
+    ]) {
       await page.keyboard.press("Tab");
       await expect(nav.getByRole("link", { name, exact: true })).toBeFocused();
     }
@@ -161,7 +170,11 @@ test.describe("example report", () => {
     const report = fixtureJson("audit");
     await expect(page.locator(".report-notice")).toHaveText(report.notice);
     await expect(page.getByTestId("report-band")).not.toContainText("file:");
-    await expect(page.getByTestId("chart-measured").locator(".measured-detail li")).toHaveText([/^Failed: /, /^Needs a human: /, /^Not tested: /]);
+    await expect(page.getByTestId("chart-measured").locator(".measured-detail li")).toHaveText([
+      /^Failed: /,
+      /^Needs a human: /,
+      /^Not tested: /,
+    ]);
     // The counts live in the "What was measured" chart, once; no second set of count cards.
     await expect(page.locator(".count-card")).toHaveCount(0);
     // Only the example here: opening your own reports is the viewer's job (/view/).
@@ -192,7 +205,7 @@ test.describe("example report", () => {
       const item = items.nth(i);
       await expect(item).toHaveAttribute("data-group-id", group.id);
       await expect(item.locator(".fix-meta")).toContainText(`${group.count} failures`);
-      await expect(item.locator(".level-box")).toHaveText(`Level ${group.level}`);
+      await expect(item.getByRole("heading").getByText(`Level ${group.level}`, { exact: true })).toBeVisible();
       for (const fix of group.contrast?.fixes ?? []) {
         await expect(item.locator(".fix-headline")).toContainText(fix.colour);
         await expect(item.locator("code").first()).toHaveText(`color: ${fix.colour};`);
@@ -204,7 +217,9 @@ test.describe("example report", () => {
     await expect(items.nth(0).locator(".unavailable")).toHaveText(/^No shared AA or AAA colour\. No one colour works/);
     await expect(items.nth(1).locator(".fix-headline")).toHaveText("Lighten blue-grey text #9397ab to #abb0c4 (AAA)");
     await expect(items.nth(1)).toContainText("the lowest contrast was 7.04:1");
-    await expect(items.nth(3).locator(".unavailable")).toContainText("No shared AAA colour. A shared colour was computed");
+    await expect(items.nth(3).locator(".unavailable")).toContainText(
+      "No shared AAA colour. A shared colour was computed",
+    );
   });
 
   test("draws each swatch in the report's colours, with the colours written beside it", async ({ page }) => {
@@ -240,16 +255,21 @@ test.describe("example report", () => {
     expect(size!.height).toBeGreaterThanOrEqual(SWATCH_HEIGHT - 1);
     // Right of the chip, where the text is drawn, some pixels are ink-coloured (anti-aliased text
     // is a blend, so look for any pixel well away from the ground).
-    const inked = await now.evaluate((element, left) => {
-      const c = element as HTMLCanvasElement;
-      const scale = c.width / c.clientWidth;
-      const data = c.getContext("2d")!.getImageData(Math.floor(left * scale), 0, c.width - Math.floor(left * scale), c.height).data;
-      let count = 0;
-      for (let i = 0; i < data.length; i += 4) {
-        if (data[i]! > 0x60 && data[i + 2]! > 0x80) count++;
-      }
-      return count;
-    }, SWATCH_CHIP.x * 2 + SWATCH_CHIP.size);
+    const inked = await now.evaluate(
+      (element, left) => {
+        const c = element as HTMLCanvasElement;
+        const scale = c.width / c.clientWidth;
+        const data = c
+          .getContext("2d")!
+          .getImageData(Math.floor(left * scale), 0, c.width - Math.floor(left * scale), c.height).data;
+        let count = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i]! > 0x60 && data[i + 2]! > 0x80) count++;
+        }
+        return count;
+      },
+      SWATCH_CHIP.x * 2 + SWATCH_CHIP.size,
+    );
     expect(inked).toBeGreaterThan(50);
   });
 
@@ -281,7 +301,9 @@ test.describe("example report", () => {
       expect(outline!.width).toBeCloseTo(expected.width * scale, 0);
       expect(outline!.height).toBeCloseTo(expected.height * scale, 0);
       await expect(item.locator(".crop-image")).toHaveJSProperty("complete", true);
-      expect(await item.locator(".crop-image").evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBe(evidence!.width);
+      expect(await item.locator(".crop-image").evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBe(
+        evidence!.width,
+      );
     }
   });
 
@@ -431,7 +453,9 @@ test.describe("opening files", () => {
     });
     await expect(page.locator("#report-heading")).toHaveText("Reveal on scroll");
     await expect(page.locator(".report .problem").first()).toContainText("names its screenshot reveal.jpg");
-    await expect(row(page, fixtureJson("reveal").failed[0]!).locator(".crop-note")).toHaveText(/No crop: the screenshot \(reveal\.jpg\) wasn.t opened/);
+    await expect(row(page, fixtureJson("reveal").failed[0]!).locator(".crop-note")).toHaveText(
+      /No crop: the screenshot \(reveal\.jpg\) wasn.t opened/,
+    );
   });
 
   test("refuses a report from a newer version of WCAG Checker with a clear message", async ({ page }) => {
@@ -445,6 +469,109 @@ test.describe("opening files", () => {
     await expect(page.locator(".report .problem")).toContainText(
       "This report was made by a newer version of WCAG Checker (report format 6). This viewer reads format 5",
     );
+  });
+
+  test("loads no example report's data until an example is asked for", async ({ page }) => {
+    const audit = fixtureJson("audit");
+    const scripts: Promise<string>[] = [];
+    page.on("response", (response) => {
+      if (response.request().resourceType() === "script") scripts.push(response.text());
+    });
+    await page.goto("/view/");
+    await expect(page.getByRole("heading", { name: "Open a report" })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    const holdsExample = async () => (await Promise.all(scripts)).some((text) => text.includes(audit.target.finalUrl));
+    expect(await holdsExample()).toBe(false);
+
+    // Asked for, the examples load then.
+    await page.getByRole("button", { name: "View an example report" }).click();
+    await expect(page.getByRole("navigation", { name: /Pages/ }).getByRole("button").first()).toHaveText(
+      EXAMPLES["fix-groups"],
+    );
+    expect(await holdsExample()).toBe(true);
+  });
+
+  test("a report the viewer can't draw says so, keeps the site around it, and offers a way on", async ({ page }) => {
+    // Passes the file checks (the right fields and lists) but a finding in it is empty.
+    const broken = { ...fixtureJson("audit"), failed: [{}] };
+    await page.goto("/view/");
+    await page.getByLabel("Choose report files or a .zip").setInputFiles({
+      name: "broken.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(broken)),
+    });
+    const heading = page.getByRole("heading", { level: 1 });
+    await expect(heading).toHaveText("This report couldn’t be shown");
+    await expect(heading).toBeFocused();
+    await expect(page.getByRole("banner")).toBeVisible();
+    await expect(page.getByRole("contentinfo")).toBeVisible();
+    expect(bannedWordsIn(await page.locator("main").innerText(), true)).toEqual([]);
+
+    // Trying again starts the viewer afresh, ready for another file.
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByRole("heading", { name: "Open a report" })).toBeVisible();
+    await page.getByLabel("Choose report files or a .zip").setInputFiles({
+      name: "reveal.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(fixtureBytes("reveal.json")),
+    });
+    await expect(page.locator("#report-heading")).toHaveText("Reveal on scroll");
+  });
+
+  test("says it is reading while the files are read, then shows the report", async ({ page }) => {
+    // Hold every file read until the test lets it go, so the reading state can be seen.
+    await page.addInitScript(() => {
+      const read = Blob.prototype.arrayBuffer;
+      let release: () => void = () => {};
+      const held = new Promise<void>((resolve) => (release = resolve));
+      Object.assign(window, { releaseReads: () => release() });
+      Blob.prototype.arrayBuffer = async function (this: Blob) {
+        await held;
+        return read.call(this);
+      };
+    });
+    await page.goto("/view/");
+    const panel = page.locator(".open-panel");
+    await expect(panel).not.toHaveAttribute("aria-busy");
+    await page.getByLabel("Choose report files or a .zip").setInputFiles({
+      name: "reveal.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(fixtureBytes("reveal.json")),
+    });
+    await expect(panel.getByRole("status")).toHaveText("Reading files…");
+    await expect(panel).toHaveAttribute("aria-busy", "true");
+
+    await page.evaluate(() => (window as unknown as { releaseReads: () => void }).releaseReads());
+    await expect(page.locator("#report-heading")).toHaveText("Reveal on scroll");
+    await expect(page.locator(".open-panel")).not.toHaveAttribute("aria-busy");
+    await expect(page.locator(".open-panel").getByRole("status")).toHaveText("");
+  });
+
+  test("keeps the drop zone marked while a drag moves over the parts inside it", async ({ page }) => {
+    await page.goto("/view/");
+    const zone = page.locator(".drop-zone");
+    // What the browser sends as a drag comes in over the zone, then over the hint inside it,
+    // then leaves: entering the hint is a dragleave on the zone, which must not unmark it.
+    const drag = (type: string, target: string, related: string | null) =>
+      page.evaluate(
+        ([kind, on, from]) => {
+          const element = document.querySelector(on)!;
+          const relatedTarget = from === null ? null : document.querySelector(from);
+          element.dispatchEvent(
+            new DragEvent(kind, { bubbles: true, cancelable: true, relatedTarget, dataTransfer: new DataTransfer() }),
+          );
+        },
+        [type, target, related] as const,
+      );
+    await drag("dragenter", ".drop-zone", null);
+    await drag("dragover", ".drop-zone", null);
+    await expect(zone).toHaveClass(/dragging/);
+    await drag("dragenter", ".drop-hint", ".drop-zone");
+    await drag("dragleave", ".drop-zone", ".drop-hint");
+    await expect(zone).toHaveClass(/dragging/);
+    await drag("dragover", ".drop-hint", null);
+    await drag("dragleave", ".drop-hint", null);
+    await expect(zone).not.toHaveClass(/dragging/);
   });
 });
 

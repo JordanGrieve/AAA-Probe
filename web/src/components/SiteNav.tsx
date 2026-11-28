@@ -11,8 +11,10 @@
 // links show as they are, so nothing is out of reach without it.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EXAMPLE_PATH, VIEWER_PATH } from "@/lib/links";
+import { Button, ButtonLink } from "./ui/Button";
+import { useHydrated } from "./useHydrated";
 
 /** True when `path` is the page at `href` or one under it ("/example/" covers "/example/audit/"). */
 export function isCurrent(path: string, href: string): boolean {
@@ -21,18 +23,7 @@ export function isCurrent(path: string, href: string): boolean {
 }
 
 /** Where the links fold behind the Menu button: the same width as in globals.css. */
-const NARROW = "(max-width: 47.99rem)";
-
-const noSubscribe = () => () => {};
-
-/** False in the HTML the server wrote, true once the page's JavaScript has taken over. */
-function useHydrated(): boolean {
-  return useSyncExternalStore(
-    noSubscribe,
-    () => true,
-    () => false,
-  );
-}
+const NARROW = "(width < 48rem)";
 
 export function SiteNav({ scanOn }: { scanOn: boolean }) {
   const path = usePathname() ?? "/";
@@ -55,7 +46,11 @@ export function SiteNav({ scanOn }: { scanOn: boolean }) {
   // closes it, since the links then show in the header.
   useEffect(() => {
     if (!open) return;
-    const behind = [document.querySelector("main"), document.querySelector(".site-footer"), document.querySelector(".skip-link")];
+    const behind = [
+      document.querySelector("main"),
+      document.querySelector(".site-footer"),
+      document.querySelector(".skip-link"),
+    ];
     for (const element of behind) element?.setAttribute("inert", "");
     const root = document.documentElement;
     const overflow = root.style.overflow;
@@ -65,10 +60,19 @@ export function SiteNav({ scanOn }: { scanOn: boolean }) {
       if (!narrow.matches) setOpen(false);
     };
     narrow.addEventListener("change", widened);
+    // Escape closes it from wherever focus is: in the menu, or on the header's logo link,
+    // which stays reachable while it is open.
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      button.current?.focus();
+    };
+    document.addEventListener("keydown", escape);
     return () => {
       for (const element of behind) element?.removeAttribute("inert");
       root.style.overflow = overflow;
       narrow.removeEventListener("change", widened);
+      document.removeEventListener("keydown", escape);
     };
   }, [open]);
 
@@ -84,17 +88,10 @@ export function SiteNav({ scanOn }: { scanOn: boolean }) {
       data-ready={hydrated ? "" : undefined}
       data-open={open ? "" : undefined}
       data-animate={animate ? "" : undefined}
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && open) {
-          setOpen(false);
-          button.current?.focus();
-        }
-      }}
     >
-      <button
+      <Button
         ref={button}
-        type="button"
-        className="button menu-button"
+        className="menu-button"
         aria-expanded={open}
         aria-controls="site-menu"
         onClick={() => {
@@ -104,7 +101,7 @@ export function SiteNav({ scanOn }: { scanOn: boolean }) {
       >
         <span className="menu-icon" aria-hidden="true" />
         Menu
-      </button>
+      </Button>
       <ul className="site-nav" id="site-menu">
         {links.map((link) => (
           <li key={link.href}>
@@ -120,9 +117,9 @@ export function SiteNav({ scanOn }: { scanOn: boolean }) {
         ))}
         {scanOn && (
           <li className="site-nav-cta">
-            <Link href="/#scan-url" className="button button-primary" onClick={() => setOpen(false)}>
+            <ButtonLink href="/#scan-url" variant="primary" onClick={() => setOpen(false)}>
               Scan a page
-            </Link>
+            </ButtonLink>
           </li>
         )}
       </ul>

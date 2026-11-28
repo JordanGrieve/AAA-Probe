@@ -25,7 +25,10 @@ import { DownloadReport } from "./DownloadReport";
 import { ReportView } from "./ReportView";
 import { useViewState } from "./useAddress";
 import { useBotCheck } from "./useBotCheck";
-import { ScanProblemText, useScanSubmit } from "./useScanSubmit";
+import { Button } from "./ui/Button";
+import { Card } from "./ui/Card";
+import { Unavailable } from "./ui/Unavailable";
+import { ScanProblemAlert, useScanSubmit } from "./useScanSubmit";
 
 type Mode = "scan" | "permalink";
 
@@ -43,13 +46,14 @@ export function ScanPage({ api, mode }: { api: string | null; mode: Mode }) {
   if (api === null) {
     return (
       <div className="page page-narrow">
-        <div className="card scan-card scan-card-unavailable">
+        <Card as="div" className="scan-card scan-card-unavailable">
           <h1>Hosted scan</h1>
-          <p className="unavailable">
+          <Unavailable>
             The hosted scan isn&rsquo;t available on this site yet, so there is no scan to show.{" "}
-            <Link href={EXAMPLE_PATH}>See an example report</Link>, or <Link href={VIEWER_PATH}>open a report file</Link>.
-          </p>
-        </div>
+            <Link href={EXAMPLE_PATH}>See an example report</Link>, or{" "}
+            <Link href={VIEWER_PATH}>open a report file</Link>.
+          </Unavailable>
+        </Card>
       </div>
     );
   }
@@ -59,9 +63,9 @@ export function ScanPage({ api, mode }: { api: string | null; mode: Mode }) {
     <Suspense
       fallback={
         <div className="page page-narrow">
-          <div className="card scan-card">
+          <Card as="div" className="scan-card">
             <h1>{mode === "scan" ? "Scanning a page" : "Scan report"}</h1>
-          </div>
+          </Card>
         </div>
       }
     >
@@ -78,17 +82,19 @@ function ScanById({ api, mode }: { api: string; mode: Mode }) {
   if (id === "") {
     return (
       <div className="page page-narrow">
-        <div className="card scan-card scan-card-unavailable">
+        <Card as="div" className="scan-card scan-card-unavailable">
           <h1>No scan named</h1>
-          <p className="unavailable">
-            This address doesn&rsquo;t say which scan to show: it should end in <code>?id=</code> and the scan&rsquo;s id.{" "}
-            <Link href="/">Start a scan on the home page</Link>.
-          </p>
-        </div>
+          <Unavailable>
+            This address doesn&rsquo;t say which scan to show: it should end in <code>?id=</code> and the scan&rsquo;s
+            id. <Link href="/">Start a scan on the home page</Link>.
+          </Unavailable>
+        </Card>
       </div>
     );
   }
-  return <AuditView key={`${id}/${attempt}`} api={api} id={id} mode={mode} onTryAgain={() => setAttempt((n) => n + 1)} />;
+  return (
+    <AuditView key={`${id}/${attempt}`} api={api} id={id} mode={mode} onTryAgain={() => setAttempt((n) => n + 1)} />
+  );
 }
 
 function AuditView({ api, id, mode, onTryAgain }: { api: string; id: string; mode: Mode; onTryAgain: () => void }) {
@@ -136,19 +142,21 @@ function AuditView({ api, id, mode, onTryAgain }: { api: string; id: string; mod
   const live = liveText(state, mode);
   const url = state.kind === "progress" || state.kind === "done" || state.kind === "failed" ? state.audit.url : null;
 
+  const done = state.kind === "done";
   return (
-    <div className={state.kind === "done" ? "scan-page scan-page-done" : "scan-page page page-narrow"}>
-      {/* One wrapper in every state, so the live region below stays the same element and is
-          never remounted: screen readers announce changes to a region they already know. */}
-      <div className={state.kind === "done" ? "scan-result" : `card scan-card scan-card-${state.kind}`}>
-        {state.kind === "done" ? (
-          <ScanReport audit={state.audit} page={state.page} headingRef={heading} api={api} />
-        ) : (
+    <div className={done ? "scan-page scan-page-done" : "scan-page page page-narrow"}>
+      {done && <ScanReport audit={state.audit} page={state.page} headingRef={heading} api={api} />}
+      {/* The card is the same element in every state, so the live region in it is never
+          remounted: screen readers announce changes to a region they already know. Once the scan
+          is done the report is drawn above it, and the card is visually hidden: it holds only the
+          live region, for screen readers. */}
+      <Card as="div" className={done ? "scan-card visually-hidden" : `scan-card scan-card-${state.kind}`}>
+        {!done && (
           <h1 ref={heading} tabIndex={-1}>
             {headingText(state, mode)}
           </h1>
         )}
-        {url !== null && state.kind !== "done" && (
+        {url !== null && !done && (
           <p className="scan-url">
             Page: <span className="url">{url}</span>
           </p>
@@ -162,7 +170,7 @@ function AuditView({ api, id, mode, onTryAgain }: { api: string; id: string; mod
           {live}
         </p>
         <Body state={state} api={api} id={id} onTryAgain={onTryAgain} />
-      </div>
+      </Card>
     </div>
   );
 }
@@ -226,49 +234,30 @@ function Body({ state, api, id, onTryAgain }: { state: State; api: string; id: s
       return <Failed audit={state.audit} api={api} />;
     case "not-found":
       return (
-        <p className="unavailable">
-          The scanner has no scan with this id. The link may be mistyped or cut short, or the scan may be more than 30 days old: the scanner keeps each scan for 30 days.{" "}
-          <Link href="/">Start a new scan</Link>.
-        </p>
+        <Unavailable>
+          The scanner has no scan with this id. The link may be mistyped or cut short, or the scan may be more than 30
+          days old: the scanner keeps each scan for 30 days. <Link href="/">Start a new scan</Link>.
+        </Unavailable>
       );
     case "unreachable":
       return (
-        <>
-          <p className="unavailable">
-            {SCAN_UNREACHABLE} It may be down for a moment, so try again in a few minutes. Meanwhile you can{" "}
-            <Link href={VIEWER_PATH}>open a report file</Link> you already have.
-          </p>
-          <p>
-            <button type="button" className="button" onClick={onTryAgain}>
-              Try again
-            </button>
-          </p>
-        </>
+        <Unavailable action={<Button onClick={onTryAgain}>Try again</Button>}>
+          {SCAN_UNREACHABLE} It may be down for a moment, so try again in a few minutes. Meanwhile you can{" "}
+          <Link href={VIEWER_PATH}>open a report file</Link> you already have.
+        </Unavailable>
       );
     case "gave-up":
       return (
-        <>
-          <p className="unavailable">
-            The scanner hasn&rsquo;t finished after ten minutes, so this page has stopped asking. The scanner stops any scan
-            that runs much longer than two minutes, so something has gone wrong.
-          </p>
-          <p>
-            <button type="button" className="button" onClick={onTryAgain}>
-              Check again
-            </button>
-          </p>
-        </>
+        <Unavailable action={<Button onClick={onTryAgain}>Check again</Button>}>
+          The scanner hasn&rsquo;t finished after ten minutes, so this page has stopped asking. The scanner stops any
+          scan that runs much longer than two minutes, so something has gone wrong.
+        </Unavailable>
       );
     case "unexpected":
       return (
-        <>
-          <p className="unavailable">The scanner answered with something WCAG Checker couldn&rsquo;t read (HTTP {state.status}).</p>
-          <p>
-            <button type="button" className="button" onClick={onTryAgain}>
-              Try again
-            </button>
-          </p>
-        </>
+        <Unavailable action={<Button onClick={onTryAgain}>Try again</Button>}>
+          The scanner answered with something WCAG Checker couldn&rsquo;t read (HTTP {state.status}).
+        </Unavailable>
       );
   }
 }
@@ -280,7 +269,11 @@ function Steps({ current }: { current: number }) {
       {SCAN_STEPS.map((label, index) => {
         const status = index < current ? "done" : index === current ? "now" : "waiting";
         return (
-          <li key={label} className={`scan-step scan-step-${status}`} aria-current={status === "now" ? "step" : undefined}>
+          <li
+            key={label}
+            className={`scan-step scan-step-${status}`}
+            aria-current={status === "now" ? "step" : undefined}
+          >
             {/* A shape for each status (a tick, a ring, an empty circle); the words say it too. */}
             <span className="scan-step-marker" aria-hidden="true" />
             <span className="scan-step-label">{label}</span>{" "}
@@ -305,7 +298,9 @@ function Failed({ audit, api }: { audit: Audit; api: string }) {
         </p>
       )}
       <ScanAgain api={api} url={audit.url}>
-        <Link href="/">Scan a different address</Link>
+        <Link className="target-link" href="/">
+          Scan a different address
+        </Link>
       </ScanAgain>
     </>
   );
@@ -318,26 +313,17 @@ function ScanAgain({ api, url, children }: { api: string; url: string; children?
   return (
     <div className="scan-again">
       <p className="scan-actions">
-        <button
-          type="button"
-          className="button button-primary"
+        <Button
+          variant="primary"
           aria-disabled={busy ? true : undefined}
           aria-describedby={problem === null ? undefined : "scan-again-problem"}
           onClick={() => void start(url)}
         >
           {busy ? "Starting the scan…" : "Scan again"}
-        </button>
+        </Button>
         {children}
       </p>
-      {/* Cloudflare's bot check: empty unless Cloudflare needs a box ticked (lib/turnstile.ts). */}
-      <div ref={botSlot} className="bot-check" />
-      <div role="alert" id="scan-again-problem" className={problem === null ? undefined : "scan-problem"}>
-        {problem !== null && (
-          <p key={answers}>
-            <ScanProblemText problem={problem} />
-          </p>
-        )}
-      </div>
+      <ScanProblemAlert id="scan-again-problem" problem={problem} answers={answers} botSlot={botSlot} />
     </div>
   );
 }

@@ -1,9 +1,74 @@
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import jsxA11y from "eslint-plugin-jsx-a11y";
+
+// eslint-config-next registers the jsx-a11y plugin already but turns on only six of its rules,
+// as warnings. This turns on its strict set, as errors (STANDARDS.md, "Accessibility in code").
+// The plugin is not registered a second time: only its rules are taken.
+const a11yStrict = {
+  files: ["src/**/*.tsx"],
+  rules: {
+    ...jsxA11y.flatConfigs.strict.rules,
+    // As in the plugin's recommended set: a <canvas> may be an image (the colour swatches are,
+    // with a label naming both colours).
+    "jsx-a11y/no-interactive-element-to-noninteractive-role": [
+      "error",
+      { tr: ["none", "presentation"], canvas: ["img"] },
+    ],
+    // A region that scrolls takes focus so a keyboard can scroll it (2.1.1): a wide table, a
+    // tall screenshot. Each is a named role="region".
+    "jsx-a11y/no-noninteractive-tabindex": ["error", { tags: [], roles: ["tabpanel", "region"] }],
+    // As in the recommended set: only click and key handlers make an element interactive. Drag
+    // and drop on the drop zone is extra; its buttons and file inputs do the same job.
+    "jsx-a11y/no-static-element-interactions": [
+      "error",
+      {
+        allowExpressionValues: true,
+        handlers: ["onClick", "onMouseDown", "onMouseUp", "onKeyPress", "onKeyDown", "onKeyUp"],
+      },
+    ],
+  },
+};
+
+// The classes the shared components draw (STANDARDS.md, "Components: reuse before writing"): a
+// button, a card or a tag written by hand skips the component, so its props, its native element
+// and its fixes stop reaching that copy. They are refused as a word of a className, in a string or
+// a template, anywhere but the component that owns them. The old names (pill, state-tag,
+// level-box, rule-tile) are refused too, so they don't come back.
+const OWNED_CLASS =
+  "/(^|\\s)(button|button-primary|button-small|button-large|card|tag|tag-[a-z-]+|state-tag|pill|level-box|rule-tile)(\\s|$)/";
+const ownedClasses = {
+  files: ["src/**/*.tsx"],
+  ignores: ["src/components/ui/Button.tsx", "src/components/ui/Card.tsx", "src/components/ui/Tag.tsx"],
+  rules: {
+    "no-restricted-syntax": [
+      "error",
+      {
+        selector: `JSXAttribute[name.name="className"] Literal[value=${OWNED_CLASS}]`,
+        message:
+          "Use the component that owns this class (Button, ButtonLink, Card, Tag, StateTag, LevelTag in src/components/ui/).",
+      },
+      {
+        selector: `JSXAttribute[name.name="className"] TemplateElement[value.raw=${OWNED_CLASS}]`,
+        message:
+          "Use the component that owns this class (Button, ButtonLink, Card, Tag, StateTag, LevelTag in src/components/ui/).",
+      },
+    ],
+  },
+};
 
 const config = [
   ...nextVitals,
   ...nextTs,
+  a11yStrict,
+  ownedClasses,
+  {
+    rules: {
+      // The site is a static export (next.config.ts, output: "export"): next/image's optimiser
+      // doesn't run, and the screenshots it shows are blob: and API addresses. <img> is right.
+      "@next/next/no-img-element": "off",
+    },
+  },
   {
     ignores: [
       ".next/**",

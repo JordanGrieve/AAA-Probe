@@ -7,7 +7,11 @@
 import { groupClears, groupViews, type GroupView } from "@/lib/derive";
 import { criterionLabel, plural, ruleHelpLinkText } from "@/lib/words";
 import { CopyButton } from "./CopyButton";
-import { Swatch } from "./Swatch";
+import { Swatch, SwatchPair } from "./Swatch";
+import { Tag, LevelTag } from "./ui/Tag";
+import { ButtonLink } from "./ui/Button";
+import { Card } from "./ui/Card";
+import { Unavailable } from "./ui/Unavailable";
 
 export function FixFirstView({ groups, problem }: { groups: GroupView[]; problem: string | null }) {
   return (
@@ -30,9 +34,9 @@ export function FixFirstView({ groups, problem }: { groups: GroupView[]; problem
           </p>
           <ol className="fix-groups">
             {groups.map((group) => (
-              <li key={group.id} className="fix-group card" data-group-id={group.id}>
+              <Card as="li" key={group.id} className="fix-group" data-group-id={group.id}>
                 <GroupCard group={group} />
-              </li>
+              </Card>
             ))}
           </ol>
         </>
@@ -54,47 +58,25 @@ function GroupCard({ group }: { group: GroupView }) {
   return (
     <>
       <div className="fix-group-samples">
-        {group.kind === "contrast" ? <SampleTiles group={group} /> : <span className="rule-tile" aria-hidden="true">{group.level ?? "?"}</span>}
+        {group.kind === "contrast" ? (
+          group.now[0] !== undefined && <SwatchPair now={group.now[0]} fixed={group.fixes[0]?.swatches[0]} />
+        ) : (
+          <Tag tone="accent" size="tile" aria-hidden="true">
+            {group.level ?? "?"}
+          </Tag>
+        )}
       </div>
       <div className="fix-group-body">
         <h3>
-          <span className="fix-headline">{group.headline}</span>{" "}
-          <span className="level-box">
-            <span className="visually-hidden">Level </span>
-            {group.level ?? "not given"}
-          </span>
+          <span className="fix-headline">{group.headline}</span> <LevelTag level={group.level ?? "not given"} />
         </h3>
         <p className="fix-meta">
-          {group.affected} · {groupClears(group) ? "clears" : "holds"} {plural(group.count, "failure", "failures")} · WCAG{" "}
-          {group.criteria.map(criterionLabel).join(" and ")}
+          {group.affected} · {groupClears(group) ? "clears" : "holds"} {plural(group.count, "failure", "failures")} ·
+          WCAG {group.criteria.map(criterionLabel).join(" and ")}
         </p>
         {group.kind === "contrast" ? <ContrastGroup group={group} /> : <RuleGroup group={group} />}
         <Members group={group} />
       </div>
-    </>
-  );
-}
-
-/** Now, then the first fix, as small "Aa" tiles on the first background: pictures, named for screen readers. */
-function SampleTiles({ group }: { group: Extract<GroupView, { kind: "contrast" }> }) {
-  const now = group.now[0];
-  const after = group.fixes[0]?.swatches[0];
-  if (now === undefined) return null;
-  return (
-    <>
-      <span data-role="now-tile">
-        <Swatch {...now} size="small" />
-      </span>
-      {after !== undefined && (
-        <>
-          <span className="fix-card-arrow" aria-hidden="true">
-            →
-          </span>
-          <span data-role="fix-tile">
-            <Swatch {...after} size="small" />
-          </span>
-        </>
-      )}
     </>
   );
 }
@@ -104,13 +86,14 @@ function ContrastGroup({ group }: { group: Extract<GroupView, { kind: "contrast"
     <>
       {group.fixes.map((fix) => (
         <p key={fix.level} className="css-line group-fix" data-level={fix.level}>
-          <code>{fix.css}</code> <CopyButton text={fix.css} label="Copy CSS" context={`${fix.level} colour for ${group.ink}`} />
+          <code>{fix.css}</code>{" "}
+          <CopyButton text={fix.css} label="Copy CSS" context={`${fix.level} colour for ${group.ink}`} />
         </p>
       ))}
       {group.unavailable.map((gap) => (
-        <p key={gap.levels} className="unavailable">
+        <Unavailable key={gap.levels}>
           No shared {gap.levels} colour. {gap.reason}
-        </p>
+        </Unavailable>
       ))}
       <details className="fix-more">
         <summary>Colours and ratios</summary>
@@ -168,9 +151,9 @@ function Members({ group }: { group: GroupView }) {
   if (only !== undefined) {
     return (
       <p className="fix-links">
-        <a href={`#${only.anchor}`} className="button button-small">
+        <ButtonLink href={`#${only.anchor}`} size="small">
           See it<span className="visually-hidden">: {only.element}</span>
-        </a>
+        </ButtonLink>
       </p>
     );
   }

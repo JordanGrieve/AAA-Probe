@@ -1,23 +1,23 @@
 // What the overview shows, worked out from a report. Pure functions, tested in tests/unit.
 // Nothing here adds to the report's findings or ranks them differently: the engine ranks fix
 // groups, and the viewer shows them in its order.
+import { colourName, lighter } from "./colour";
 import { describeElement, elementCounts } from "./element";
 import { findingAnchor } from "./finding-key";
 import type { ContrastFinding, FixGroup, Report, RuleFinding } from "./report";
-import {
-  colourCode,
-  colourName,
-  formatRatio,
-  lighter,
-  probeLabel,
-  type RuleProbe,
-  truncate,
-  unavailableGroupFixReason,
-} from "./words";
+import { colourCode, formatRatio, probeLabel, type RuleProbe, truncate, unavailableGroupFixReason } from "./words";
 
 export interface Counts {
   failed: { total: number; contrast: number; axe: number; interaction: number; reflow: number };
-  needsHuman: { total: number; contrast: number; axe: number; interaction: number; reflow: number; structure: number; alt: number };
+  needsHuman: {
+    total: number;
+    contrast: number;
+    axe: number;
+    interaction: number;
+    reflow: number;
+    structure: number;
+    alt: number;
+  };
   notTested: { total: number; contrast: number };
   exempt: number;
   /** False when axe-core didn't run, so its rules weren't checked at all. */
@@ -176,7 +176,10 @@ function contrastGroupView(report: Report, group: FixGroup): ContrastGroupView {
   const onGround = (ground: string) => {
     const here = members.filter((m) => m.ground === ground);
     const worst = here.reduce<ContrastFinding | null>((w, m) => (w === null || m.ratio < w.ratio ? m : w), null);
-    return { ratio: worst === null ? null : formatRatio(worst.ratio), text: worst?.text.trim() || members[0]?.text.trim() || "Sample text" };
+    return {
+      ratio: worst === null ? null : formatRatio(worst.ratio),
+      text: worst?.text.trim() || members[0]?.text.trim() || "Sample text",
+    };
   };
   const now = contrast.grounds.map((ground): Swatch => {
     const { ratio, text } = onGround(ground);
@@ -187,9 +190,13 @@ function contrastGroupView(report: Report, group: FixGroup): ContrastGroupView {
     level: fix.level,
     colour: fix.colour,
     css: `color: ${fix.colour};`,
-    swatches: contrast.grounds.map(
-      (ground): Swatch => ({ ink: fix.colour, ground, title: `${fix.level} fix`, ratio: null, text: onGround(ground).text }),
-    ),
+    swatches: contrast.grounds.map((ground): Swatch => ({
+      ink: fix.colour,
+      ground,
+      title: `${fix.level} fix`,
+      ratio: null,
+      text: onGround(ground).text,
+    })),
     verified:
       group.count === 1
         ? `Verified: applied and measured again in the page, the contrast was ${formatRatio(fix.measuredWorstRatio)}.`

@@ -105,10 +105,12 @@ describe("submitScan", () => {
   });
 
   it("is started with the id on 202 (queued) and on 200 (the same address, scanned recently)", async () => {
-    expect(await submitScan(API, "https://example.com/", answering(202, { id: ID, status: "queued" }).fetchFn)).toEqual({
-      kind: "started",
-      id: ID,
-    });
+    expect(await submitScan(API, "https://example.com/", answering(202, { id: ID, status: "queued" }).fetchFn)).toEqual(
+      {
+        kind: "started",
+        id: ID,
+      },
+    );
     expect(await submitScan(API, "https://example.com/", answering(200, { id: ID, status: "done" }).fetchFn)).toEqual({
       kind: "started",
       id: ID,
@@ -146,7 +148,11 @@ describe("submitScan", () => {
   });
 
   it("is rate-limited on 429, with which limit and Retry-After in seconds", async () => {
-    const limited = answering(429, { error: "rate-limited", message: "Too many scans.", limit: "address" }, { "Retry-After": "30" });
+    const limited = answering(
+      429,
+      { error: "rate-limited", message: "Too many scans.", limit: "address" },
+      { "Retry-After": "30" },
+    );
     expect(await submitScan(API, "https://example.com/", limited.fetchFn)).toEqual({
       kind: "rate-limited",
       limit: "address",
@@ -172,12 +178,17 @@ describe("submitScan", () => {
   });
 
   it("is a bot check refusal on 403 bot-check-failed, with the service's message", async () => {
-    const refused = answering(403, { error: "bot-check-failed", message: "WCAG Checker couldn't confirm that a person started this scan." });
+    const refused = answering(403, {
+      error: "bot-check-failed",
+      message: "WCAG Checker couldn't confirm that a person started this scan.",
+    });
     expect(await submitScan(API, "https://example.com/", refused.fetchFn)).toEqual({
       kind: "bot-check",
       message: "WCAG Checker couldn't confirm that a person started this scan.",
     });
-    expect(await submitScan(API, "https://example.com/", answering(403, { error: "bot-check-failed" }).fetchFn)).toEqual({
+    expect(
+      await submitScan(API, "https://example.com/", answering(403, { error: "bot-check-failed" }).fetchFn),
+    ).toEqual({
       kind: "bot-check",
       message: null,
     });
@@ -208,12 +219,18 @@ describe("getAudit", () => {
   });
 
   it("is the audit on 200", async () => {
-    const result = await getAudit(API, ID, answering(200, auditBody({ status: "running", stage: "loading-page" })).fetchFn);
+    const result = await getAudit(
+      API,
+      ID,
+      answering(200, auditBody({ status: "running", stage: "loading-page" })).fetchFn,
+    );
     expect(result).toEqual({ kind: "audit", audit: { ...auditBody(), status: "running", stage: "loading-page" } });
   });
 
   it("is not-found on 404, unreachable when the request fails, unexpected otherwise", async () => {
-    expect(await getAudit(API, ID, answering(404, { error: "not-found", message: "x" }).fetchFn)).toEqual({ kind: "not-found" });
+    expect(await getAudit(API, ID, answering(404, { error: "not-found", message: "x" }).fetchFn)).toEqual({
+      kind: "not-found",
+    });
     expect(await getAudit(API, ID, failing)).toEqual({ kind: "unreachable" });
     expect(await getAudit(API, ID, answering(503, "").fetchFn)).toEqual({ kind: "unexpected", status: 503 });
     expect(await getAudit(API, ID, answering(200, { id: ID }).fetchFn)).toEqual({ kind: "unexpected", status: 200 });
@@ -240,7 +257,10 @@ describe("parseAudit", () => {
 
   it("shows a stage it doesn't know as the last one, and a failure without a body as internal", () => {
     expect(parseAudit(auditBody({ status: "running", stage: "warming-up" }))?.stage).toBe("measuring");
-    expect(parseAudit(auditBody({ status: "failed", failure: null }))?.failure).toEqual({ code: "internal", message: "" });
+    expect(parseAudit(auditBody({ status: "failed", failure: null }))?.failure).toEqual({
+      code: "internal",
+      message: "",
+    });
   });
 });
 
@@ -257,7 +277,8 @@ describe("failureCode", () => {
 });
 
 describe("progressStep", () => {
-  const step = (status: string, stage: string | null) => progressStep(parseAudit(auditBody({ status, stage })) as Audit);
+  const step = (status: string, stage: string | null) =>
+    progressStep(parseAudit(auditBody({ status, stage })) as Audit);
 
   it("is 0 queued, 1 starting the browser (or claimed with no stage yet), 2 loading, 3 measuring, 4 finished", () => {
     expect(step("queued", null)).toBe(0);

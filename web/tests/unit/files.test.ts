@@ -6,7 +6,10 @@ import { fixtureBytes, fixtureJson, fixtureText } from "../fixtures";
 /** A fixture report renamed the way a results folder names it, with its screenshot renamed to match. */
 function resultsPage(fixture: "audit" | "axe" | "reveal" | "fix-groups", base: string): Record<string, Uint8Array> {
   const report = fixtureJson(fixture);
-  const renamed = { ...report, evidence: report.evidence === null ? null : { ...report.evidence, file: `${base}.jpg` } };
+  const renamed = {
+    ...report,
+    evidence: report.evidence === null ? null : { ...report.evidence, file: `${base}.jpg` },
+  };
   return {
     [`${base}.url`]: strToU8(`${report.target.requestedUrl}\n`),
     [`${base}.exit`]: strToU8("0\n"),
@@ -23,8 +26,8 @@ function entry(files: Record<string, Uint8Array>, name: string): Uint8Array {
 }
 
 describe("buildSet", () => {
-  it("pairs a report with its reflow screenshot too, when it was opened", () => {
-    const set = buildSet([
+  it("pairs a report with its reflow screenshot too, when it was opened", async () => {
+    const set = await buildSet([
       { path: "reflow.json", data: fixtureBytes("reflow.json") },
       { path: "reflow.jpg", data: fixtureBytes("reflow.jpg") },
       { path: "reflow-320.jpg", data: fixtureBytes("reflow-320.jpg") },
@@ -33,8 +36,8 @@ describe("buildSet", () => {
     expect(set.notes).toEqual([]);
   });
 
-  it("opens a report without its reflow screenshot, with no crops for those findings", () => {
-    const set = buildSet([
+  it("opens a report without its reflow screenshot, with no crops for those findings", async () => {
+    const set = await buildSet([
       { path: "reflow.json", data: fixtureBytes("reflow.json") },
       { path: "reflow.jpg", data: fixtureBytes("reflow.jpg") },
     ]);
@@ -42,8 +45,8 @@ describe("buildSet", () => {
     expect(set.pages[0]?.reflowScreenshot).toBeNull();
   });
 
-  it("pairs a report with the screenshot it names", () => {
-    const set = buildSet([
+  it("pairs a report with the screenshot it names", async () => {
+    const set = await buildSet([
       { path: "reveal.json", data: fixtureBytes("reveal.json") },
       { path: "reveal.jpg", data: fixtureBytes("reveal.jpg") },
     ]);
@@ -56,14 +59,14 @@ describe("buildSet", () => {
     expect(page?.screenshotProblem).toBeNull();
   });
 
-  it("says when the screenshot the report names wasn't opened", () => {
-    const set = buildSet([{ path: "audit.json", data: fixtureBytes("audit.json") }]);
+  it("says when the screenshot the report names wasn't opened", async () => {
+    const set = await buildSet([{ path: "audit.json", data: fixtureBytes("audit.json") }]);
     expect(set.pages[0]?.screenshot).toBeNull();
     expect(set.pages[0]?.screenshotProblem).toContain("names its screenshot audit.jpg");
   });
 
-  it("prefers the screenshot in the report's own folder", () => {
-    const set = buildSet([
+  it("prefers the screenshot in the report's own folder", async () => {
+    const set = await buildSet([
       { path: "run-a/page-001.json", data: entry(resultsPage("audit", "page-001"), "page-001.json") },
       { path: "run-b/page-001.jpg", data: fixtureBytes("axe.jpg") },
       { path: "run-a/page-001.jpg", data: fixtureBytes("audit.jpg") },
@@ -71,16 +74,16 @@ describe("buildSet", () => {
     expect(set.pages[0]?.screenshot?.path).toBe("run-a/page-001.jpg");
   });
 
-  it("lists a report from a newer version of WCAG Checker as a page that can't be read, with the reason", () => {
+  it("lists a report from a newer version of WCAG Checker as a page that can't be read, with the reason", async () => {
     const newer = JSON.stringify({ ...fixtureJson("reveal"), schemaVersion: 7 });
-    const set = buildSet([{ path: "new.json", data: strToU8(newer) }]);
+    const set = await buildSet([{ path: "new.json", data: strToU8(newer) }]);
     expect(set.pages).toHaveLength(1);
     expect(set.pages[0]?.report).toBeNull();
     expect(set.pages[0]?.problem).toContain("made by a newer version of WCAG Checker (report format 7)");
   });
 
-  it("notes files no report names, and says when there are no reports", () => {
-    const set = buildSet([{ path: "holiday.jpg", data: fixtureBytes("axe.jpg") }]);
+  it("notes files no report names, and says when there are no reports", async () => {
+    const set = await buildSet([{ path: "holiday.jpg", data: fixtureBytes("axe.jpg") }]);
     expect(set.pages).toEqual([]);
     expect(set.notes).toEqual([
       "Left out 1 file that no report names: holiday.jpg.",
@@ -98,8 +101,8 @@ describe("a results folder's zip", () => {
   };
   const zip = zipSync({ ...resultsPage("audit", "page-001"), ...unscanned, ...resultsPage("axe", "page-010") });
 
-  it("opens every page, in scan order, with unscanned pages and why", () => {
-    const set = buildSet([{ path: "probe-reports.zip", data: zip }]);
+  it("opens every page, in scan order, with unscanned pages and why", async () => {
+    const set = await buildSet([{ path: "probe-reports.zip", data: zip }]);
     expect(set.notes).toEqual([]);
     expect(set.pages.map((p) => p.key)).toEqual(["page-001", "page-002", "page-010"]);
 
@@ -116,28 +119,28 @@ describe("a results folder's zip", () => {
     expect(third?.screenshot?.path).toBe("page-010.jpg");
   });
 
-  it("finds pages inside a folder in the zip, and skips macOS's extra files", () => {
+  it("finds pages inside a folder in the zip, and skips macOS's extra files", async () => {
     const nested = zipSync({
       "probe-reports/": {},
       "probe-reports/page-001.json": entry(resultsPage("reveal", "page-001"), "page-001.json"),
       "probe-reports/page-001.jpg": fixtureBytes("reveal.jpg"),
       "__MACOSX/probe-reports/._page-001.json": strToU8("junk"),
     });
-    const set = buildSet([{ path: "download.zip", data: nested }]);
+    const set = await buildSet([{ path: "download.zip", data: nested }]);
     expect(set.notes).toEqual([]);
     expect(set.pages).toHaveLength(1);
     expect(set.pages[0]?.key).toBe("probe-reports/page-001");
     expect(set.pages[0]?.screenshot?.path).toBe("probe-reports/page-001.jpg");
   });
 
-  it("says when a zip can't be opened", () => {
-    const { files, notes } = expandZips([{ path: "broken.zip", data: strToU8("this is not a zip") }]);
+  it("says when a zip can't be opened", async () => {
+    const { files, notes } = await expandZips([{ path: "broken.zip", data: strToU8("this is not a zip") }]);
     expect(files).toEqual([]);
     expect(notes).toEqual([expect.stringContaining("broken.zip couldn't be opened as a zip")]);
   });
 
-  it("keeps files that aren't zips as they are", () => {
+  it("keeps files that aren't zips as they are", async () => {
     const file: InputFile = { path: "reveal.json", data: strToU8(fixtureText("reveal")) };
-    expect(expandZips([file])).toEqual({ files: [file], notes: [] });
+    expect(await expandZips([file])).toEqual({ files: [file], notes: [] });
   });
 });

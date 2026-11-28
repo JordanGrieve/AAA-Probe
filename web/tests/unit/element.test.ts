@@ -18,7 +18,9 @@ describe("selectorParts", () => {
 
 describe("describeElement", () => {
   it("names contrast findings by their tag and the text WCAG Checker measured", () => {
-    expect(describeElement({ selector: "html > body > p:nth-of-type(1)", text: "Grey 777" })).toBe("paragraph “Grey 777”");
+    expect(describeElement({ selector: "html > body > p:nth-of-type(1)", text: "Grey 777" })).toBe(
+      "paragraph “Grey 777”",
+    );
     expect(describeElement({ selector: "html > body > button", text: "Disabled" })).toBe("button “Disabled”");
     expect(describeElement({ selector: "html > body > p:nth-of-type(8) > span", text: "Subtle gradient" })).toBe(
       "text “Subtle gradient”",
@@ -30,7 +32,9 @@ describe("describeElement", () => {
     expect(describeElement({ selector: "body > footer > div > p", text: "Copyright 2026" })).toBe(
       "paragraph “Copyright 2026” in footer",
     );
-    expect(describeElement({ selector: "header > nav > ul > li > a", text: "Portfolio" })).toBe("link “Portfolio” in navigation");
+    expect(describeElement({ selector: "header > nav > ul > li > a", text: "Portfolio" })).toBe(
+      "link “Portfolio” in navigation",
+    );
     expect(describeElement({ selector: "nav a.card > span", text: "Read" })).toBe("text “Read” in a link");
   });
 
@@ -47,9 +51,15 @@ describe("describeElement", () => {
   });
 
   it("prefers aria-label and alt, decodes entities and honours a role", () => {
-    expect(describeElement({ selector: "a", html: '<a href="/" aria-label="Home page"><svg></svg></a>' })).toBe("link “Home page”");
-    expect(describeElement({ selector: "img", html: '<img src="x.png" alt="Fish &amp; chips">' })).toBe("image “Fish & chips”");
-    expect(describeElement({ selector: "div", html: '<div role="button" tabindex="0">Open</div>' })).toBe("button “Open”");
+    expect(describeElement({ selector: "a", html: '<a href="/" aria-label="Home page"><svg></svg></a>' })).toBe(
+      "link “Home page”",
+    );
+    expect(describeElement({ selector: "img", html: '<img src="x.png" alt="Fish &amp; chips">' })).toBe(
+      "image “Fish & chips”",
+    );
+    expect(describeElement({ selector: "div", html: '<div role="button" tabindex="0">Open</div>' })).toBe(
+      "button “Open”",
+    );
     expect(describeElement({ selector: "div", html: '<div role="heading" aria-level="3">News</div>' })).toBe(
       "heading level 3 “News”",
     );
@@ -66,7 +76,13 @@ describe("describeElement", () => {
   it("describes every finding in the example reports in words, with no verdict", () => {
     for (const name of ["audit", "axe", "fix-groups", "reveal"] as const) {
       const report = fixtureJson(name);
-      const all = [...report.failed, ...report.needsHuman, ...report.exempt, ...(report.axe?.failed ?? []), ...(report.axe?.needsHuman ?? [])];
+      const all = [
+        ...report.failed,
+        ...report.needsHuman,
+        ...report.exempt,
+        ...(report.axe?.failed ?? []),
+        ...(report.axe?.needsHuman ?? []),
+      ];
       expect(all.length, name).toBeGreaterThan(0);
       for (const finding of all) {
         const words = describeElement(finding);

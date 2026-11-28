@@ -5,6 +5,7 @@
 // after every answer from the API the widget is reset for a fresh one. With no site key there is
 // no widget and every scan goes without a token.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { tokenWaits } from "@/lib/token-wait";
 import { TURNSTILE_SCRIPT, TURNSTILE_SITE_KEY, loadTurnstile } from "@/lib/turnstile";
 
 /** How long a scan waits for a token before going without one (the API then says what failed). */
@@ -28,16 +29,14 @@ export function useBotCheck(
   const [container, slot] = useState<HTMLDivElement | null>(null);
   const widget = useRef<string | null>(null);
   const current = useRef<string | null>(null);
-  const waiting = useRef<((token: string | null) => void)[]>([]);
+  // The scans waiting for a token: each timer is cleared when the token comes, and a scan that
+  // gave up waiting is taken off the list (lib/token-wait.ts).
+  const [waits] = useState(() => tokenWaits(TOKEN_WAIT_MS));
   // True once the script failed to load or the widget failed, until a token comes after all:
   // a scan then goes at once without one rather than waiting.
   const failed = useRef(false);
 
-  const answer = useCallback((token: string | null) => {
-    const resolvers = waiting.current;
-    waiting.current = [];
-    for (const resolve of resolvers) resolve(token);
-  }, []);
+  const answer = useCallback((token: string | null) => waits.answer(token), [waits]);
 
   useEffect(() => {
     if (siteKey === null || container === null) return;
@@ -86,11 +85,8 @@ export function useBotCheck(
     if (siteKey === null) return Promise.resolve(null);
     if (current.current !== null) return Promise.resolve(current.current);
     if (failed.current) return Promise.resolve(null);
-    return new Promise((resolve) => {
-      waiting.current.push(resolve);
-      setTimeout(() => resolve(null), TOKEN_WAIT_MS);
-    });
-  }, [siteKey]);
+    return waits.wait();
+  }, [siteKey, waits]);
 
   const reset = useCallback(() => {
     current.current = null;

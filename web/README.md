@@ -2,10 +2,13 @@
 
 A static Next.js site that opens Probe's reports in the browser. Styled in design direction A
 (light, indigo accent, chosen 22 November 2026): one stylesheet, `src/app/globals.css`, built
-on CSS custom properties (its section 1, "Tokens": colours with their contrast ratios noted,
-type scale, spacing, radius, shadows), and a few shared pieces in `src/components/Ui.tsx`
-(`Card`, `Pill` for counts, `PageHeader`) with button classes (`.button`, `.button-primary`,
-`.button-small`, `.button-large`). Plain CSS, no UI framework.
+on the design tokens in `src/app/tokens.css` (CSS custom properties: colours with their
+contrast ratios noted, type scale, spacing, radius, shadows, layers; Stylelint refuses raw
+values anywhere else, see [STANDARDS.md](STANDARDS.md)), and a small component library: the
+primitives in `src/components/ui/` (`Button` and `ButtonLink`, `Card`, `Tag` with `StateTag` and
+`LevelTag`, `Bar`, `FilterSelect` and `ClearFilters`, `ConfirmDialog`, `Unavailable`, `PageHeader`), which alone write the button,
+card and tag classes (ESLint refuses them anywhere else), and the report's own pieces beside them
+(STANDARDS.md, "Components: reuse before writing", lists each). Plain CSS, no UI framework.
 
 The mark (`components/BrandMark.tsx`: a lens with a measuring tip, white on the indigo) sits beside the name in the header and footer; the same drawing is the favicon (`src/app/icon.svg`, with `favicon.ico` and `apple-icon.png` made from it). The wordmark is Sora 800, loaded with `next/font`, which downloads it at build time and serves it from the site itself: a visit makes no request to another site (`tests/e2e/brand.spec.ts` checks).
 
@@ -26,7 +29,7 @@ Below 48rem the links fold behind a "Menu" button (a disclosure with `aria-expan
 
 | Address | What |
 |---|---|
-| `/` | The landing page (milestone H1, `components/LandingSections.tsx`): the scan box beside a small dashboard of an example report (its donut, failures by level and top fix, from the example with the most kinds of result); what Probe measures, three rows each beside a real picture from that report (the crop of its narrowest contrast failure, the now and fix tiles of its first failure with an AA and an AAA fix, the donut); what it can't tell you (the notice, one bar of every criterion and the counts, the not-checked count largest); the ways to use it (scan a page, or open a report file from the command-line tool), each with a button; questions; and a second scan box at the end (ids prefixed `scan-again`, form named "Scan your page"). |
+| `/` | The landing page (milestone H1, `components/LandingSections.tsx`): the scan box beside a small dashboard of an example report (its donut, failures by level and top fix, from the example with the most kinds of result); what Probe measures, three rows each beside a real picture from that report (the crop of its narrowest contrast failure, the now and fix tiles of its first failure with an AA and an AAA fix, the donut); what it can't tell you (the notice, one bar of every criterion and the counts, the not-checked count largest); the ways to use it (scan a page, or open a report file from the command-line tool), each with a button; questions (`components/FaqList.tsx`: each an h3 with the button that shows its answer inside it); and a second scan box at the end (ids prefixed `scan-again`, form named "Scan your page"). |
 | `/view/` | The report viewer: open a report, a folder of them or a `.zip` of them. |
 | `/example/`, `/example/<name>/` | The viewer with the bundled example reports open. |
 | `/scan/?id=<id>` | A hosted scan's progress, then its report (milestone H2). |
@@ -142,9 +145,13 @@ Node 22 or newer, from this folder:
 | Develop (http://localhost:3000) | `npm run dev` |
 | Build the static site into `out/` | `npm run build` |
 | Serve the build (http://127.0.0.1:3000) | `npm run serve` |
-| Lint | `npm run lint` |
+| Format (Prettier; `format:check` only checks) | `npm run format` |
+| Lint (ESLint, jsx-a11y strict, no warnings) | `npm run lint` |
+| Lint the CSS (design tokens only) | `npm run lint:css` |
+| No checks switched off in the code | `npm run check:suppressions` |
 | Type check | `npm run typecheck` |
 | Unit tests (Vitest) | `npm test` |
+| All of the above, as the pre-push hook runs them | `npm run check` |
 | Build with the hosted scan on, against the mock API, into `out-scan/` | `npm run build:scan` |
 | The mock API (http://127.0.0.1:3199) | `npm run mock-api` |
 | Browser tests (Playwright, on both builds) | `npm run build` and `npm run build:scan`, then `npx playwright install chromium` once, then `npm run test:e2e` |
@@ -339,19 +346,23 @@ No score, no badge, no percentage, never "compliant" or "passes" (HANDOFF §10).
 src/app/            pages: / (landing), /view/, /example/, /example/<name>/, /scan/, /r/
 src/components/     ScanBox (the landing page's URL box), ScanPage (/scan/ and /r/: progress,
                     report, failure), useScanSubmit (starting a scan, and its problems),
-                    ReportView (a report: band, tabs, views), ReportHeader (the band),
+                    ReportView (a report: band, tabs, views), ReportHeader (the band, and the
+                    one-line CompactReportHeader),
                     ReportTabs (the tab bar), Overview (sentence, counts, conditions),
                     KeyboardView (the Keyboard tab: tab order on the screenshot and listed),
                     ReflowView (the Narrow screen tab: the page 320 pixels wide),
                     StructureView (the Page structure tab: headings and landmarks),
                     Dashboard (the overview's charts), FixFirst (what to fix first),
-                    Ui (Card, Pill, PageHeader),
+                    EvidenceList (a check's elements, finding links, count links),
+                    ScreenshotMap (a screenshot with elements outlined), FixCard,
+                    ui/ (Button, ButtonLink, Card, Tag, Bar, FilterSelect, ConfirmDialog, Unavailable, PageHeader),
                     Viewer (state), OpenPanel, Findings (the three lists, filters),
                     FindingDetail, Coverage, Swatch, Crop, CopyButton, useAddress (the URL as state),
                     DecisionControl (one finding's decision), DecisionsPanel (counts, download)
 src/lib/            plain logic, unit tested: report (parse and version check), files (pairing
-                    files into pages, zips), derive (counts, fix group display), crop, words
-                    (all wording, colours in words), element (an element in plain words),
+                    files into pages, zips), derive (counts, fix group display), crop (and where
+                    a box sits on a screenshot), words (all wording, colours in words), colour
+                    (reading and naming hex colours), element (an element in plain words),
                     finding-key, findings (list and filters), url-state (tab and filters in the
                     address), overview (the header's and overview's words), markdown, coverage, print,
                     charts (the numbers behind the charts), scan-api (the hosted scanner's API
@@ -366,17 +377,22 @@ scripts/mock-api.mjs  the hosted scanner's API, faked (Node only); mock-api-pres
 scripts/build-scan.mjs  the build with NEXT_PUBLIC_PROBE_API set, into out-scan/
 ```
 
+The coding standards, and which check enforces each, are in [STANDARDS.md](STANDARDS.md).
+`npm ci` installs two git hooks (`.husky/`): before a commit, ESLint and Stylelint on the staged
+files; before a push, `npm run check`.
+
 ## Dependencies
 
 Runtime: `next`, `react`, `react-dom`, and `fflate` (unzipping a `.zip` of reports in the
 browser; small, no dependencies). Development: TypeScript (6, as typescript-eslint doesn't
-support 7 yet), ESLint with `eslint-config-next`, `json-schema-to-typescript`, Vitest and
-Playwright.
+support 7 yet), ESLint with `eslint-config-next` and `eslint-plugin-jsx-a11y`, Stylelint with
+`stylelint-declaration-strict-value`, Husky and lint-staged, `json-schema-to-typescript`, Vitest
+and Playwright.
 
 ## CI
 
-`.github/workflows/web.yml` runs on changes to `web/`, `schema/` or itself: install, lint, type
-check, unit tests, both builds (`out/`, and `out-scan/` with the mock API), browser tests, then
+`.github/workflows/web.yml` runs on changes to `web/`, `schema/` or itself: install, an audit of
+the shipped dependencies, lint, CSS lint, the suppressions check, type check, unit tests, both builds (`out/`, and `out-scan/` with the mock API), browser tests, then
 serves `out/`, `out-scan/` and the mock API and scans them with Probe's command-line tool from
 the same commit at `--fail-on AAA` (`.github/scripts/self-audit.sh`, with the URLs in
 `.github/scripts/self-audit-urls.txt`) on the landing page, the viewer's start page, every example page, each tab, filtered views,

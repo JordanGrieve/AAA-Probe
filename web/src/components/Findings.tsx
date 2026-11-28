@@ -31,6 +31,7 @@ import {
   type TabCount,
 } from "@/lib/findings";
 import { describeElement, elementNoun } from "@/lib/element";
+import { keyedTexts } from "@/lib/list-keys";
 import type { NotTested, Report } from "@/lib/report";
 import type { ViewState } from "@/lib/url-state";
 import type { ViewPage } from "@/lib/view-page";
@@ -49,6 +50,7 @@ import {
   ruleFoundHeading,
   type RuleProbe,
   ruleUndecided,
+  TAB_LABELS,
 } from "@/lib/words";
 import { ColourValue, ElementCode, quoted } from "./Bits";
 import { CopyButton } from "./CopyButton";
@@ -56,6 +58,9 @@ import { shotFor } from "@/lib/crop";
 import { Crop } from "./Crop";
 import { DecisionStatus } from "./DecisionControl";
 import { Swatch } from "./Swatch";
+import { Tag, LevelTag } from "./ui/Tag";
+import { Card } from "./ui/Card";
+import { ClearFilters, FilterSelect, LevelFilter } from "./ui/FilterSelect";
 
 interface Props {
   report: Report;
@@ -64,13 +69,19 @@ interface Props {
   /** The findings tab showing, or null when the report shows another tab (this part is then hidden on screen). */
   tab: Tab | null;
   onViewChange: (next: ViewState) => void;
+  /** Says something in the report's one live region (ReportView), so nothing is said twice. */
+  onAnnounce: (message: string) => void;
 }
 
-export const TAB_NAMES: Record<Tab, string> = {
-  failed: "Failed",
-  "needs-human": "Needs a human",
-  "not-tested": "Not tested",
-};
+/** What the line beside the filters says, and what is announced when the list or its filters change. */
+export function findingsStatus(report: Report, filters: Filters, tab: Tab): string {
+  const filtered = anyFilter(filters);
+  const active = tabCounts(report, filters)[tab];
+  return (
+    `${TAB_LABELS[tab]}: showing ${filtered ? `${active.shown} of ${active.total}` : `all ${active.total}`}.` +
+    (filtered ? ` ${filterWords(filters)}` : "")
+  );
+}
 
 /**
  * The id of a row's link to its detail. The detail's "Back" link points here, so the browser
@@ -80,7 +91,7 @@ export function rowLinkId(anchor: string): string {
   return `row-${anchor}`;
 }
 
-export function Findings({ report, page, view, tab, onViewChange }: Props) {
+export function Findings({ report, page, view, tab, onViewChange, onAnnounce }: Props) {
   const entries = entriesFor(report);
   const filters = view.filters;
   const filtered = anyFilter(filters);
@@ -93,23 +104,27 @@ export function Findings({ report, page, view, tab, onViewChange }: Props) {
     reflowImageUrl: page.reflowImageUrl,
     pageUrl: report.target.requestedUrl,
   };
-  const active = counts[shown];
-  const status =
-    `${TAB_NAMES[shown]}: showing ${filtered ? `${active.shown} of ${active.total}` : `all ${active.total}`}.` +
-    (filtered ? ` ${filterWords(filters)}` : "");
+
+  function changeFilters(next: Filters) {
+    onViewChange({ ...view, filters: next });
+    onAnnounce(findingsStatus(report, next, shown));
+  }
 
   return (
-    <section id="findings" aria-labelledby="findings-heading" className={tab === null ? "findings screen-hidden" : "findings"}>
+    <section
+      id="findings"
+      aria-labelledby="findings-heading"
+      className={tab === null ? "findings screen-hidden" : "findings"}
+    >
       <h2 id="findings-heading" tabIndex={-1} className="screen-only">
-        {TAB_NAMES[shown]}
+        {TAB_LABELS[shown]}
       </h2>
       {page.screenshotProblem !== null && <p className="problem">{page.screenshotProblem}</p>}
 
       <div className="findings-tools screen-only">
-        <FilterForm report={report} filters={filters} onChange={(next) => onViewChange({ ...view, filters: next })} />
-        <p className="filter-status" role="status">
-          {status}
-        </p>
+        <FilterForm report={report} filters={filters} onChange={changeFilters} />
+        {/* Announced by the report's live region (onAnnounce), not here, so it is said once. */}
+        <p className="filter-status">{findingsStatus(report, filters, shown)}</p>
       </div>
 
       {TABS.map((each) => (
@@ -120,7 +135,7 @@ export function Findings({ report, page, view, tab, onViewChange }: Props) {
           data-tab={each}
         >
           <h2 className="print-only">
-            {TAB_NAMES[each]} ({counts[each].total})
+            {TAB_LABELS[each]} ({counts[each].total})
           </h2>
           {each === "not-tested" ? (
             <NotTestedPanel items={report.notTested} filters={filters} />
@@ -128,7 +143,11 @@ export function Findings({ report, page, view, tab, onViewChange }: Props) {
             <EntryList
               entries={entries.filter((e) => e.state === each)}
               filters={filters}
-              empty={each === "failed" ? "Nothing on this page is in the failed list." : "Nothing on this page needs a human decision."}
+              empty={
+                each === "failed"
+                  ? "Nothing on this page is in the failed list."
+                  : "Nothing on this page needs a human decision."
+              }
               {...evidence}
             />
           )}
@@ -166,7 +185,15 @@ function filterWords(filters: Filters): string {
   return `Filtered to ${parts.join(", ")}.`;
 }
 
-function FilterForm({ report, filters, onChange }: { report: Report; filters: Filters; onChange: (next: Filters) => void }) {
+function FilterForm({
+  report,
+  filters,
+  onChange,
+}: {
+  report: Report;
+  filters: Filters;
+  onChange: (next: Filters) => void;
+}) {
   const rules = ruleOptions(report);
   if (filters.rule !== null && !rules.some((r) => r.rule === filters.rule)) {
     rules.push({ rule: filters.rule, count: 0 });
@@ -174,75 +201,33 @@ function FilterForm({ report, filters, onChange }: { report: Report; filters: Fi
   return (
     <form className="filters" aria-label="Filter the findings" onSubmit={(event) => event.preventDefault()}>
       <div className="filter-fields">
-        <div className="field">
-          <label htmlFor="filter-level">WCAG level</label>
-          <select
-            id="filter-level"
-            value={filters.level ?? ""}
-            onChange={(event) => onChange({ ...filters, level: event.currentTarget.value === "" ? null : (event.currentTarget.value as "A" | "AA") })}
-          >
-            <option value="">{levelLimitLabel(null)}</option>
-            <option value="AA">{levelLimitLabel("AA")}</option>
-            <option value="A">{levelLimitLabel("A")}</option>
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="filter-owner">Usually fixed by</label>
-          <select
-            id="filter-owner"
-            value={filters.owner ?? ""}
-            onChange={(event) =>
-              onChange({ ...filters, owner: event.currentTarget.value === "" ? null : (event.currentTarget.value as Filters["owner"]) })
-            }
-          >
-            <option value="">Anyone</option>
-            {OWNERS.map((owner) => (
-              <option key={owner} value={owner}>
-                {ownerLabel(owner)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="filter-rule">Rule</label>
-          <select
-            id="filter-rule"
-            value={filters.rule ?? ""}
-            onChange={(event) => onChange({ ...filters, rule: event.currentTarget.value === "" ? null : event.currentTarget.value })}
-          >
-            <option value="">All rules</option>
-            {rules.map(({ rule, count }) => (
-              <option key={rule} value={rule}>
-                {rule} ({count})
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="filter-probe">Found by</label>
-          <select
-            id="filter-probe"
-            value={filters.probe ?? ""}
-            onChange={(event) =>
-              onChange({ ...filters, probe: event.currentTarget.value === "" ? null : (event.currentTarget.value as Filters["probe"]) })
-            }
-          >
-            <option value="">Any check</option>
-            {PROBES.map((probe) => (
-              <option key={probe} value={probe}>
-                {probeLabel(probe)}
-              </option>
-            ))}
-          </select>
-        </div>
+        <LevelFilter id="filter-level" value={filters.level} onChange={(level) => onChange({ ...filters, level })} />
+        <FilterSelect
+          id="filter-owner"
+          label="Usually fixed by"
+          anyLabel="Anyone"
+          options={OWNERS.map((owner) => ({ value: owner, label: ownerLabel(owner) }))}
+          value={filters.owner}
+          onChange={(owner) => onChange({ ...filters, owner })}
+        />
+        <FilterSelect
+          id="filter-rule"
+          label="Rule"
+          anyLabel="All rules"
+          options={rules.map(({ rule, count }) => ({ value: rule, label: `${rule} (${count})` }))}
+          value={filters.rule}
+          onChange={(rule) => onChange({ ...filters, rule })}
+        />
+        <FilterSelect
+          id="filter-probe"
+          label="Found by"
+          anyLabel="Any check"
+          options={PROBES.map((probe) => ({ value: probe, label: probeLabel(probe) }))}
+          value={filters.probe}
+          onChange={(probe) => onChange({ ...filters, probe })}
+        />
+        <ClearFilters active={anyFilter(filters)} onClear={() => onChange(NO_FILTERS)} />
       </div>
-      {anyFilter(filters) && (
-        <p>
-          <button type="button" className="button" onClick={() => onChange(NO_FILTERS)}>
-            Clear the filters
-          </button>
-        </p>
-      )}
     </form>
   );
 }
@@ -256,7 +241,12 @@ interface EvidenceProps {
   pageUrl: string;
 }
 
-function EntryList({ entries, filters, empty, ...evidence }: { entries: Entry[]; filters: Filters; empty: string } & EvidenceProps) {
+function EntryList({
+  entries,
+  filters,
+  empty,
+  ...evidence
+}: { entries: Entry[]; filters: Filters; empty: string } & EvidenceProps) {
   if (entries.length === 0) {
     return <p>{empty}</p>;
   }
@@ -264,11 +254,11 @@ function EntryList({ entries, filters, empty, ...evidence }: { entries: Entry[];
   return (
     <>
       {shown === 0 && <p className="screen-only">None of these match the filters.</p>}
-      <ol className="findings-list card">
+      <Card as="ol" className="findings-list">
         {entries.map((e) => (
           <Row key={e.key} entry={e} hidden={!matches(e, filters)} {...evidence} />
         ))}
-      </ol>
+      </Card>
     </>
   );
 }
@@ -292,11 +282,15 @@ function measured(entry: Entry): { value: string; against: string } {
     case "rule": {
       const f = item.finding;
       if (f.probe !== "axe") {
-        return { value: f.probe === "keyboard" ? "keyboard walk" : "voice control", against: entry.state === "needs-human" ? "a person decides" : "measured" };
+        return {
+          value: f.probe === "keyboard" ? "keyboard walk" : "voice control",
+          against: entry.state === "needs-human" ? "a person decides" : "measured",
+        };
       }
       return {
         value: "axe-core",
-        against: entry.state === "needs-human" ? "couldn't decide" : f.impact === null ? "rule failed" : `${f.impact} impact`,
+        against:
+          entry.state === "needs-human" ? "couldn't decide" : f.impact === null ? "rule failed" : `${f.impact} impact`,
       };
     }
   }
@@ -306,11 +300,19 @@ function capitalised(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-function Row({ entry, hidden, report, imageUrl, reflowImageUrl, pageUrl }: { entry: Entry; hidden: boolean } & EvidenceProps) {
+function Row({
+  entry,
+  hidden,
+  report,
+  imageUrl,
+  reflowImageUrl,
+  pageUrl,
+}: { entry: Entry; hidden: boolean } & EvidenceProps) {
   const item = entry.item;
   const shot = shotFor(item.finding, report, imageUrl, reflowImageUrl);
   const about = item.finding.about;
-  const subject = item.kind === "rule" ? `${item.finding.rule} on ${describeElement(item.finding)}` : quoted(item.finding.text);
+  const subject =
+    item.kind === "rule" ? `${item.finding.rule} on ${describeElement(item.finding)}` : quoted(item.finding.text);
   const name = item.kind === "rule" ? item.finding.description : quoted(item.finding.text);
   const kind =
     item.kind === "rule"
@@ -331,10 +333,7 @@ function Row({ entry, hidden, report, imageUrl, reflowImageUrl, pageUrl }: { ent
           <span className="finding-value">{measure.value}</span>
           <span className="finding-against">{measure.against}</span>
         </span>
-        <span className="level-box">
-          <span className="visually-hidden">Level </span>
-          {entry.level}
-        </span>
+        <LevelTag level={entry.level} className="finding-level" />
         <span className="finding-chevron" aria-hidden="true" />
       </a>
       {entry.state !== "exempt" && <DecisionStatus page={pageUrl} finding={item.finding} state={entry.state} />}
@@ -362,15 +361,44 @@ function RowTile({ entry }: { entry: Entry }) {
   const item = entry.item;
   switch (item.kind) {
     case "contrast":
-      return <Swatch ink={item.finding.ink} ground={item.finding.ground} title="Now" ratio={null} text={item.finding.text} size="small" />;
+      return (
+        <Swatch
+          ink={item.finding.ink}
+          ground={item.finding.ground}
+          title="Now"
+          ratio={null}
+          text={item.finding.text}
+          size="small"
+        />
+      );
     case "contrast-review":
-      return <Swatch ink={item.finding.ink} ground={item.finding.worstGround} title="Now" ratio={null} text={item.finding.text} size="small" />;
+      return (
+        <Swatch
+          ink={item.finding.ink}
+          ground={item.finding.worstGround}
+          title="Now"
+          ratio={null}
+          text={item.finding.text}
+          size="small"
+        />
+      );
     case "rule":
-      return <span className="rule-tile">{RULE_TILES[item.finding.probe]}</span>;
+      return (
+        <Tag tone="accent" size="tile">
+          {RULE_TILES[item.finding.probe]}
+        </Tag>
+      );
   }
 }
 
-const RULE_TILES: Record<RuleProbe, string> = { axe: "</>", keyboard: "⇥", voice: "“ ”", reflow: "↔", structure: "H", alt: "Alt" };
+const RULE_TILES: Record<RuleProbe, string> = {
+  axe: "</>",
+  keyboard: "⇥",
+  voice: "“ ”",
+  reflow: "↔",
+  structure: "H",
+  alt: "Alt",
+};
 
 function RowEvidence({ entry }: { entry: Entry }) {
   const item = entry.item;
@@ -386,7 +414,8 @@ function RowEvidence({ entry }: { entry: Entry }) {
               : contrastProblem(f)}
           </p>
           <p>
-            Text <ColourValue colour={f.ink} /> on background <ColourValue colour={f.ground} /> (the worst pixel behind it).
+            Text <ColourValue colour={f.ink} /> on background <ColourValue colour={f.ground} /> (the worst pixel behind
+            it).
           </p>
           {f.fixes.length > 0 && (
             <ul className="fixes">
@@ -408,8 +437,8 @@ function RowEvidence({ entry }: { entry: Entry }) {
           <p>{humanReviewReason(f)}</p>
           <p>
             Text <ColourValue colour={f.ink} /> on background <ColourValue colour={f.worstGround} /> at the worst pixel:{" "}
-            {formatRatio(f.worstRatio)} there, {formatRatio(f.bestRatio)} at the best; required {formatRequired(f.requiredAa)}{" "}
-            (AA), {formatRequired(f.requiredAaa)} (AAA).
+            {formatRatio(f.worstRatio)} there, {formatRatio(f.bestRatio)} at the best; required{" "}
+            {formatRequired(f.requiredAa)} (AA), {formatRequired(f.requiredAaa)} (AAA).
           </p>
         </>
       );
@@ -426,8 +455,8 @@ function RowEvidence({ entry }: { entry: Entry }) {
             <>
               <p>{ruleFoundHeading(f.probe)}:</p>
               <ul>
-                {f.messages.map((m, i) => (
-                  <li key={i}>{m}</li>
+                {keyedTexts(f.messages).map(({ key, text }) => (
+                  <li key={key}>{text}</li>
                 ))}
               </ul>
             </>
@@ -460,9 +489,9 @@ function NotTestedPanel({ items, filters }: { items: NotTested[]; filters: Filte
       {notTestedByReason(items).map((group) => {
         const groupHidden = !group.items.some((item) => notTestedMatches(item, filters));
         return (
-          <section
+          <Card
             key={group.reason}
-            className={groupHidden ? "reason-group card screen-hidden" : "reason-group card"}
+            className={groupHidden ? "reason-group screen-hidden" : "reason-group"}
             aria-labelledby={`reason-${group.reason}`}
             data-reason={group.reason}
           >
@@ -473,11 +502,12 @@ function NotTestedPanel({ items, filters }: { items: NotTested[]; filters: Filte
             <ul className="not-tested-items">
               {group.items.map((item) => (
                 <li key={item.selector} className={notTestedMatches(item, filters) ? undefined : "screen-hidden"}>
-                  {describeElement({ selector: item.selector, text: item.text })} <code className="selector">{item.selector}</code>
+                  {describeElement({ selector: item.selector, text: item.text })}{" "}
+                  <code className="selector">{item.selector}</code>
                 </li>
               ))}
             </ul>
-          </section>
+          </Card>
         );
       })}
     </>

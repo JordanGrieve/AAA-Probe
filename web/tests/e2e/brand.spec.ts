@@ -16,9 +16,11 @@ test.describe("brand", () => {
 
   test("links a favicon, an SVG icon and an Apple touch icon, and each is served", async ({ page, request }) => {
     await page.goto("/");
-    const icons = await page.locator('link[rel="icon"], link[rel="apple-touch-icon"]').evaluateAll((links) =>
-      links.map((l) => ({ rel: l.getAttribute("rel"), type: l.getAttribute("type"), href: l.getAttribute("href")! })),
-    );
+    const icons = await page
+      .locator('link[rel="icon"], link[rel="apple-touch-icon"]')
+      .evaluateAll((links) =>
+        links.map((l) => ({ rel: l.getAttribute("rel"), type: l.getAttribute("type"), href: l.getAttribute("href")! })),
+      );
     expect(icons.map((i) => `${i.rel} ${i.type}`).sort()).toEqual([
       "apple-touch-icon image/png",
       "icon image/svg+xml",
@@ -31,7 +33,10 @@ test.describe("brand", () => {
     }
   });
 
-  test("draws the wordmark in Sora, from the site itself, with no request to another site", async ({ page, baseURL }) => {
+  test("draws the wordmark in Sora, from the site itself, with no request to another site", async ({
+    page,
+    baseURL,
+  }) => {
     const elsewhere: string[] = [];
     page.on("request", (r) => {
       if (!r.url().startsWith(baseURL!) && !r.url().startsWith("data:")) elsewhere.push(r.url());

@@ -3,7 +3,7 @@
 // Worked out from what the report already has: the selector, the HTML axe-core gives, and the
 // text Probe measured. Nothing is looked up in the page. The selector and HTML stay available
 // behind "Show code" for developers. Tested in tests/unit/element.test.ts.
-import { truncate } from "./words";
+import { plural, truncate } from "./words";
 
 export interface ElementFacts {
   selector: string;
@@ -192,7 +192,9 @@ function parseHtml(html: string): StartTag | null {
     const name = (match[1] ?? "").toLowerCase();
     attributes.set(name, decode(match[2] ?? match[3] ?? match[4] ?? ""));
   }
-  const text = decode(html.slice(start[0].length).replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
+  const text = decode(html.slice(start[0].length).replace(/<[^>]*>/g, " "))
+    .replace(/\s+/g, " ")
+    .trim();
   return { tag: (start[1] ?? "").toLowerCase(), attributes, text };
 }
 
@@ -283,7 +285,7 @@ export function elementCounts(list: ElementFacts[]): string {
   }
   const phrases = [...counts.entries()]
     .sort((a, b) => b[1] - a[1])
-    .map(([noun, n]) => `${n} ${n === 1 ? noun : pluralNoun(noun)}`);
+    .map(([noun, n]) => plural(n, noun, pluralNoun(noun)));
   const last = phrases.pop();
   if (last === undefined) return "";
   return phrases.length === 0 ? last : `${phrases.join(", ")} and ${last}`;

@@ -33,7 +33,9 @@ describe("coverageSummary", () => {
 
   it("leads with one honest line, in counts, never a percentage", () => {
     const text = coverageSummaryText(coverageSummary(fixtureJson("audit").coverage));
-    expect(text).toBe("Automated checks looked at 34 of 86 WCAG 2.2 criteria at least in part. The other 52 need a person.");
+    expect(text).toBe(
+      "Automated checks looked at 34 of 86 WCAG 2.2 criteria at least in part. The other 52 need a person.",
+    );
     expect(bannedWordsIn(text, true)).toEqual([]);
   });
 
@@ -41,7 +43,9 @@ describe("coverageSummary", () => {
     const coverage = fixtureJson("audit").coverage;
     const changed = {
       ...coverage,
-      criteria: coverage.criteria.map((c) => (c.criterion === "1.2.1" ? { ...c, status: "partly-checked" as const } : c)),
+      criteria: coverage.criteria.map((c) =>
+        c.criterion === "1.2.1" ? { ...c, status: "partly-checked" as const } : c,
+      ),
     };
     expect(coverageSummary(changed)).toMatchObject({ looked: 35, needPerson: 51, total: 86 });
   });
@@ -51,7 +55,9 @@ describe("coverage filters", () => {
   const criteria = fixtureJson("audit").coverage.criteria;
 
   it("filter by status and by level, up to the level chosen", () => {
-    expect(criteria.filter((c) => coverageMatches(c, { status: "obsolete", level: null })).map((c) => c.criterion)).toEqual(["4.1.1"]);
+    expect(
+      criteria.filter((c) => coverageMatches(c, { status: "obsolete", level: null })).map((c) => c.criterion),
+    ).toEqual(["4.1.1"]);
     const levelA = criteria.filter((c) => coverageMatches(c, { status: null, level: "A" }));
     expect(levelA.length).toBeGreaterThan(0);
     expect(levelA.every((c) => c.level === "A")).toBe(true);

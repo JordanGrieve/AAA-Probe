@@ -14,19 +14,8 @@
 // Not printed: the printout has every view, one after another.
 import { useEffect, useRef, type MouseEvent } from "react";
 import { REPORT_TABS, type ReportTab } from "@/lib/url-state";
-import { Pill } from "./Ui";
-
-export const TAB_LABELS: Record<ReportTab, string> = {
-  overview: "Overview",
-  "fix-first": "What to fix first",
-  failed: "Failed",
-  "needs-human": "Needs a human",
-  "not-tested": "Not tested",
-  structure: "Page structure",
-  keyboard: "Keyboard",
-  reflow: "Narrow screen",
-  coverage: "Coverage",
-};
+import { TAB_LABELS } from "@/lib/words";
+import { Tag } from "./ui/Tag";
 
 interface Props {
   current: ReportTab;
@@ -77,7 +66,11 @@ export function ReportTabs({ current, counts, hrefFor, onSelect }: Props) {
                 <span className="report-tab-label" data-text={TAB_LABELS[tab]}>
                   {TAB_LABELS[tab]}
                 </span>
-                {count !== undefined && <Pill tone={count > 0 ? "accent" : "neutral"}>{count}</Pill>}
+                {count !== undefined && (
+                  <Tag tone={count > 0 ? "accent" : "neutral"} size="medium">
+                    {count}
+                  </Tag>
+                )}
               </a>
             </li>
           );

@@ -38,13 +38,15 @@ test("numbers each stop on the screenshot, as a picture the list repeats in word
   await page.goto("/example/keyboard/?tab=keyboard");
   const map = page.locator(".tab-map");
   await expect(map.getByRole("img")).toHaveAttribute("alt", /each tab stop outlined and numbered/);
-  const markers = map.locator(".tab-marker");
+  // The outlines are decoration (aria-hidden), with no role or name to find them by.
+  const markers = map.locator(".screenshot-marker");
   await expect(markers).toHaveCount(stops.filter((s) => s.box !== null).length);
   await expect(markers.first().locator("..")).toHaveAttribute("aria-hidden", "true");
-  await expect(map.locator(".tab-marker-failed")).not.toHaveCount(0);
+  await expect(map.locator(".screenshot-marker-failed")).not.toHaveCount(0);
 
   // Each outline sits on its element: stop 5's box, scaled to the drawn picture.
-  const frame = (await map.locator(".tab-map-frame").boundingBox())!;
+  // The screenshot fills the frame the outlines are placed in.
+  const frame = (await map.getByRole("img").boundingBox())!;
   const five = stops.find((s) => s.index === 5)!;
   const marker = (await markers.filter({ hasText: /^5$/ }).boundingBox())!;
   const scale = frame.width / report.evidence!.width;
@@ -67,7 +69,13 @@ test("links to the keyboard and voice findings in the Failed and Needs a human l
 test("says so when a report is from before the keyboard walk", async ({ page }) => {
   const { interaction, ...rest } = report;
   expect(interaction).not.toBeNull();
-  const old = { ...rest, schemaVersion: 1, fixGroups: report.fixGroups.filter((g) => g.kind !== "interaction-rule").map(({ rule, ...g }) => ({ ...g, axeRule: rule })) };
+  const old = {
+    ...rest,
+    schemaVersion: 1,
+    fixGroups: report.fixGroups
+      .filter((g) => g.kind !== "interaction-rule")
+      .map(({ rule, ...g }) => ({ ...g, axeRule: rule })),
+  };
   await page.goto("/view/");
   await page.getByLabel("Choose report files or a .zip").setInputFiles({
     name: "old.json",
@@ -76,7 +84,9 @@ test("says so when a report is from before the keyboard walk", async ({ page }) 
   });
   await expect(page.locator("#report-heading")).toHaveText(report.target.title);
   await nav(page).getByRole("link", { name: "Keyboard" }).click();
-  await expect(page.getByTestId("keyboard-walk")).toContainText("from before WCAG Checker walked pages with the keyboard");
+  await expect(page.getByTestId("keyboard-walk")).toContainText(
+    "from before WCAG Checker walked pages with the keyboard",
+  );
   await expect(page.getByRole("list", { name: "Tab order" })).toHaveCount(0);
 });
 

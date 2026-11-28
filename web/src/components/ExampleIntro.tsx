@@ -1,8 +1,9 @@
 // The introduction above a bundled example report (design B): what the example is, the ways to
 // get a report of your own, and an illustration of a site design (labelled as one). It holds the page's h1; the report's
-// own header (ReportHeader, compact) is one line under it.
-import Link from "next/link";
+// own header (CompactReportHeader) is one line under it.
+
 import { VIEWER_PATH } from "@/lib/links";
+import { ButtonLink } from "./ui/Button";
 
 export function ExampleIntro() {
   return (
@@ -10,18 +11,18 @@ export function ExampleIntro() {
       <div className="page example-intro-inner">
         <div className="example-intro-text">
           <p className="eyebrow">Example report</p>
-          <h1 id="example-heading">See what a scan shows</h1>
+          <h1 id="example-heading" className="display-heading">
+            See what a scan shows
+          </h1>
           <p className="lead">
             A scan of a demo page built to show each kind of result: what failed, with a fix checked in the page, what a
             person must judge, and what wasn&rsquo;t tested.
           </p>
           <div className="button-row">
-            <Link href="/#scan-url" className="button button-primary">
+            <ButtonLink href="/#scan-url" variant="primary">
               Scan your own page
-            </Link>
-            <Link href={VIEWER_PATH} className="button">
-              Open a report file
-            </Link>
+            </ButtonLink>
+            <ButtonLink href={VIEWER_PATH}>Open a report file</ButtonLink>
           </div>
         </div>
         {/* An illustration, not the scanned page: the caption says so, and the report below is the
@@ -33,7 +34,6 @@ export function ExampleIntro() {
             <span className="shot-dot" />
             <span className="shot-host">steller</span>
           </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             className="shot-image"
             src="/demo/steller.webp"

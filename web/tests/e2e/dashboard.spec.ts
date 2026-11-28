@@ -2,7 +2,14 @@
 // real reports. The numbers are checked against lib/charts.ts, which tests/unit/charts.test.ts
 // checks against the fixtures.
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { coverageBars, failuresByLevel, failuresByPrinciple, measuredBars, topFixes, type Bar } from "../../src/lib/charts";
+import {
+  coverageBars,
+  failuresByLevel,
+  failuresByPrinciple,
+  measuredBars,
+  topFixes,
+  type Bar,
+} from "../../src/lib/charts";
 import { countsFor } from "../../src/lib/derive";
 import { fixtureJson } from "../fixtures";
 import { contrast } from "../contrast";
@@ -23,16 +30,17 @@ function chart(page: Page, id: string): Locator {
 
 /** The label and number of each row or key entry, as shown. */
 async function shown(chartLocator: Locator, selector: string): Promise<[string, string][]> {
-  return chartLocator.locator(selector).evaluateAll((items) =>
-    items.map((item) => [
-      item.querySelector(".bar-label, .key-label")?.textContent?.trim() ?? "",
-      item.querySelector(".bar-value")?.textContent?.trim() ?? "",
-    ]),
-  );
+  return chartLocator
+    .locator(selector)
+    .evaluateAll((items) =>
+      items.map((item) => [
+        item.querySelector(".bar-label, .key-label")?.textContent?.trim() ?? "",
+        item.querySelector(".bar-value")?.textContent?.trim() ?? "",
+      ]),
+    );
 }
 
 const expected = (bars: Bar[]) => bars.map((b): [string, string] => [b.label, String(b.value)]);
-
 
 test.describe("overview charts", () => {
   test("lead the overview, five of them, each with a heading", async ({ page }) => {
@@ -54,7 +62,9 @@ test.describe("overview charts", () => {
       await page.goto(path);
       expect(await shown(chart(page, "chart-measured"), ".chart-key li"), name).toEqual(expected(measuredBars(report)));
       expect(await shown(chart(page, "chart-levels"), ".bar-row"), name).toEqual(expected(failuresByLevel(report)));
-      expect(await shown(chart(page, "chart-principles"), ".bar-row"), name).toEqual(expected(failuresByPrinciple(report)));
+      expect(await shown(chart(page, "chart-principles"), ".bar-row"), name).toEqual(
+        expected(failuresByPrinciple(report)),
+      );
       // The fix cards are rows too: the change is the label, the failures it clears the value.
       expect(await shown(chart(page, "chart-fixes"), ".bar-row"), name).toEqual(expected(topFixes(report).bars));
       expect(await shown(chart(page, "chart-coverage"), ".bar-row"), name).toEqual(
@@ -115,9 +125,9 @@ test.describe("overview charts", () => {
     await levels.getByText("Table: Failures by WCAG level").click();
     await expect(table).toBeVisible();
     await expect(table.getByRole("columnheader")).toHaveText(["Level", "Failures"]);
-    const rows = await table.locator("tbody tr").evaluateAll((trs) =>
-      trs.map((tr) => Array.from(tr.children).map((cell) => cell.textContent?.trim() ?? "")),
-    );
+    const rows = await table
+      .locator("tbody tr")
+      .evaluateAll((trs) => trs.map((tr) => Array.from(tr.children).map((cell) => cell.textContent?.trim() ?? "")));
     expect(rows).toEqual(expected(failuresByLevel(report)));
     // Each row is headed by its label, for screen readers.
     await expect(table.getByRole("rowheader")).toHaveText(failuresByLevel(report).map((b) => b.label));
@@ -132,11 +142,16 @@ test.describe("overview charts", () => {
     await page.goto("/example/fix-groups/");
     const dashboard = page.locator("#at-a-glance");
     // The charts are white cards on the page's pale ground: check against both.
-    const card = await dashboard.locator(".chart").first().evaluate((el) => getComputedStyle(el).backgroundColor);
+    const card = await dashboard
+      .locator(".chart")
+      .first()
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
     const ground = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
     expect(card).toBe("rgb(255, 255, 255)");
 
-    const texts = await dashboard.locator(".bar-label, .bar-value, .key-label, .chart-note, h4, .fix-card-why, .fix-card-unit").all();
+    const texts = await dashboard
+      .locator(".bar-label, .bar-value, .key-label, .chart-note, h4, .fix-card-why, .fix-card-unit")
+      .all();
     expect(texts.length).toBeGreaterThan(20);
     for (const text of texts) {
       const colour = await text.evaluate((el) => getComputedStyle(el).color);
@@ -145,7 +160,10 @@ test.describe("overview charts", () => {
     const lead = await dashboard.locator(".section-lead").evaluate((el) => getComputedStyle(el).color);
     expect(contrast(lead, ground), "the lead on the page's ground").toBeGreaterThanOrEqual(7);
 
-    const track = await dashboard.locator(".bar-track").first().evaluate((el) => getComputedStyle(el).backgroundColor);
+    const track = await dashboard
+      .locator(".bar-track")
+      .first()
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
     const fills = await dashboard.locator(".bar-fill").all();
     expect(fills.length).toBeGreaterThan(0);
     for (const fill of fills) {
@@ -162,7 +180,10 @@ test.describe("overview charts", () => {
     const ring = await donut.locator(".donut-track").evaluate((el) => getComputedStyle(el).stroke);
     // Only parts above 0 are drawn: each in its own result's colour (donut-arc-1 is Failed).
     const arcs = await donut.locator(".donut-arc").evaluateAll((all) =>
-      all.map((el) => ({ part: Number(/donut-arc-(\d)/.exec(el.getAttribute("class") ?? "")?.[1]), stroke: getComputedStyle(el).stroke })),
+      all.map((el) => ({
+        part: Number(/donut-arc-(\d)/.exec(el.getAttribute("class") ?? "")?.[1]),
+        stroke: getComputedStyle(el).stroke,
+      })),
     );
     expect(arcs.length).toBeGreaterThan(0);
     for (const { part, stroke } of arcs) {
@@ -176,7 +197,12 @@ test.describe("overview charts", () => {
     // The key repeats each part's colour beside its name and count, solid too.
     const samples = await chart(page, "chart-measured")
       .locator(".key-sample")
-      .evaluateAll((all) => all.map((el) => ({ colour: getComputedStyle(el).backgroundColor, image: getComputedStyle(el).backgroundImage })));
+      .evaluateAll((all) =>
+        all.map((el) => ({
+          colour: getComputedStyle(el).backgroundColor,
+          image: getComputedStyle(el).backgroundImage,
+        })),
+      );
     expect(samples).toEqual(solid.map((colour) => ({ colour, image: "none" })));
   });
 

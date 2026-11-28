@@ -23,13 +23,21 @@ describe("overviewSentence", () => {
 
   it("says each zero in words, never as a result", () => {
     const all = overviewSentence({ failed: 0, needsHuman: 0, notTested: 0 });
-    expect(all).toBe("Nothing WCAG Checker measured failed. Nothing needs a person to judge, and every piece of text found was measured.");
+    expect(all).toBe(
+      "Nothing WCAG Checker measured failed. Nothing needs a person to judge, and every piece of text found was measured.",
+    );
     expect(bannedWordsIn(all, true)).toEqual([]);
   });
 
   it("matches the example report's counts", () => {
     const counts = countsFor(fixtureJson("audit"));
-    expect(overviewSentence({ failed: counts.failed.total, needsHuman: counts.needsHuman.total, notTested: counts.notTested.total })).toBe(
+    expect(
+      overviewSentence({
+        failed: counts.failed.total,
+        needsHuman: counts.needsHuman.total,
+        notTested: counts.notTested.total,
+      }),
+    ).toBe(
       "WCAG Checker found 7 failures in what it measured. 4 findings need a person to judge, and 1 piece of text wasn't tested, with its reason.",
     );
   });
@@ -55,7 +63,9 @@ describe("criteriaLine", () => {
 describe("the header's words", () => {
   it("says where the report came from", () => {
     expect(reportSource("example/audit")).toBe("Report · example");
-    expect(reportSource("scan/00000000-0000-4000-8000-000000000001")).toBe("Report · scanned by WCAG Checker's hosted scanner");
+    expect(reportSource("scan/00000000-0000-4000-8000-000000000001")).toBe(
+      "Report · scanned by WCAG Checker's hosted scanner",
+    );
     expect(reportSource("page-001")).toBe("Report · opened from a file, in this browser");
   });
 

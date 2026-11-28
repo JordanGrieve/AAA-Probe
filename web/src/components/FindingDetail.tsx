@@ -7,6 +7,7 @@
 import type { ReactNode, RefObject } from "react";
 import { describeElement } from "@/lib/element";
 import type { Entry } from "@/lib/findings";
+import { keyedTexts } from "@/lib/list-keys";
 import { findingMarkdown, findingTitle, githubIssue, type PageContext } from "@/lib/markdown";
 import type { Report } from "@/lib/report";
 import {
@@ -29,7 +30,9 @@ import { CopyButton } from "./CopyButton";
 import { shotFor } from "@/lib/crop";
 import { Crop } from "./Crop";
 import { Swatch } from "./Swatch";
-import { Card } from "./Ui";
+import { StateTag } from "./ui/Tag";
+import { Card } from "./ui/Card";
+import { Unavailable } from "./ui/Unavailable";
 
 interface Props {
   entry: Entry;
@@ -66,13 +69,14 @@ export function FindingDetail({ entry, report, imageUrl, reflowImageUrl, heading
     scannedAt: report.target.scannedAt,
     notice: report.notice,
   };
-  const subject = item.kind === "rule" ? `${item.finding.rule} on ${describeElement(item.finding)}` : quoted(item.finding.text);
+  const subject =
+    item.kind === "rule" ? `${item.finding.rule} on ${describeElement(item.finding)}` : quoted(item.finding.text);
   const criteria = item.kind === "contrast-review" ? about.criteria : item.finding.criteria;
 
   return (
     <section className="detail print-hidden" aria-labelledby={entry.anchor} data-key={entry.key}>
       <p>
-        <a href={back.href} className="back-link" onClick={back.onClick}>
+        <a href={back.href} className="target-link back-link" onClick={back.onClick}>
           <span aria-hidden="true">{"← "}</span>
           Back to {back.label}
         </a>
@@ -80,9 +84,9 @@ export function FindingDetail({ entry, report, imageUrl, reflowImageUrl, heading
       <div className="detail-columns">
         <div className="detail-main">
           <Card as="div" className="detail-card detail-card-main">
-            <p className={`state-tag state-${entry.state}`}>
+            <StateTag as="p" state={entry.state}>
               {STATE_WORDS[entry.state]} · level {entry.level}
-            </p>
+            </StateTag>
             {/* The fragment's target is the heading itself, which can take focus: following the link
                 lands on it, rather than the browser dropping focus on a target it can't focus. */}
             <h2 id={entry.anchor} className="detail-heading" ref={headingRef} tabIndex={-1}>
@@ -92,11 +96,7 @@ export function FindingDetail({ entry, report, imageUrl, reflowImageUrl, heading
             {/* Where it is, first: in the wide column, so the page around it is drawn large enough to see. */}
             <div className="detail-where">
               <h3>{f.probe === "reflow" ? "Where it is on the page, 320 pixels wide" : "Where it is on the page"}</h3>
-              <Crop
-                box={f.box}
-                {...shotFor(f, report, imageUrl, reflowImageUrl)}
-                subject={subject}
-              />
+              <Crop box={f.box} {...shotFor(f, report, imageUrl, reflowImageUrl)} subject={subject} />
             </div>
             {item.kind === "contrast" && <ContrastEvidence entry={entry} />}
             {item.kind === "contrast-review" && <ReviewEvidence entry={entry} />}
@@ -115,23 +115,30 @@ export function FindingDetail({ entry, report, imageUrl, reflowImageUrl, heading
               <div>
                 <dt>WCAG</dt>
                 <dd>
-                  {criteria.length === 0 ? "No criterion given" : criteria.map(criterionLabel).join(" and ")}; level {entry.level}
+                  {criteria.length === 0 ? "No criterion given" : criteria.map(criterionLabel).join(" and ")}; level{" "}
+                  {entry.level}
                 </dd>
               </div>
               <div>
                 <dt>Rule</dt>
                 <dd>
-                  <code>{about.rule}</code>, {item.kind === "rule" ? `checked by ${probeLabel(item.finding.probe)}` : "WCAG Checker's contrast check"}
+                  <code>{about.rule}</code>,{" "}
+                  {item.kind === "rule"
+                    ? `checked by ${probeLabel(item.finding.probe)}`
+                    : "WCAG Checker's contrast check"}
                 </dd>
               </div>
             </dl>
           </Card>
-
         </div>
 
         <div className="detail-side">
           {/* Decisions slot: a control for recording a decision about this finding goes here. */}
-          {actions !== undefined && <Card as="div" className="detail-card detail-actions">{actions}</Card>}
+          {actions !== undefined && (
+            <Card as="div" className="detail-card detail-actions">
+              {actions}
+            </Card>
+          )}
 
           <Card as="div" className="detail-card">
             <h3>Share this finding</h3>
@@ -236,18 +243,19 @@ function ContrastEvidence({ entry }: { entry: Entry }) {
           {f.fixes.map((fix) => (
             <div key={fix.level} className="group-fix" data-level={fix.level}>
               <p>
-                {fix.level}: text {colourWords(fix.colour)} reaches {formatRatio(fix.measuredRatio)}, measured again in the
-                page with the colour applied.
+                {fix.level}: text {colourWords(fix.colour)} reaches {formatRatio(fix.measuredRatio)}, measured again in
+                the page with the colour applied.
               </p>
               <p className="css-line">
-                <code>{fix.css}</code> <CopyButton text={fix.css} label="Copy CSS" context={`${fix.level} fix for ${subject}`} />
+                <code>{fix.css}</code>{" "}
+                <CopyButton text={fix.css} label="Copy CSS" context={`${fix.level} fix for ${subject}`} />
               </p>
             </div>
           ))}
           {f.unavailableFixes.map((gap) => (
-            <p key={gap.level} className="unavailable">
+            <Unavailable key={gap.level}>
               No {gap.level} fix shown. {unavailableFixReason(gap.reason)}
-            </p>
+            </Unavailable>
           ))}
         </>
       )}
@@ -328,8 +336,8 @@ function RuleEvidence({ entry }: { entry: Entry }) {
         <>
           <h3>{ruleFoundHeading(f.probe)}</h3>
           <ul>
-            {f.messages.map((m, i) => (
-              <li key={i}>{m}</li>
+            {keyedTexts(f.messages).map(({ key, text }) => (
+              <li key={key}>{text}</li>
             ))}
           </ul>
         </>
@@ -337,8 +345,8 @@ function RuleEvidence({ entry }: { entry: Entry }) {
       {f.html === "" && <p>{axe ? "axe-core" : "WCAG Checker"} gave no HTML for this element.</p>}
       <p>
         WCAG Checker doesn&rsquo;t compute a fix for this rule.{" "}
-        {axe ? "axe-core’s page describes the rule" : "W3C’s page explains the criterion"}: guidance, not a computed fix.{" "}
-        <a href={f.helpUrl}>{ruleHelpLinkText(f.probe, f.rule)}</a>
+        {axe ? "axe-core’s page describes the rule" : "W3C’s page explains the criterion"}: guidance, not a computed
+        fix. <a href={f.helpUrl}>{ruleHelpLinkText(f.probe, f.rule)}</a>
       </p>
     </>
   );

@@ -37,7 +37,6 @@ export function Crop({ box, evidence, imageUrl, subject }: Props) {
     <figure className="crop">
       <div className="crop-frame" style={{ aspectRatio: layout.aspectRatio, maxWidth: `${layout.shownWidth}px` }}>
         {/* A plain img: the screenshot is a local file or object URL, with no optimiser to go through. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           className="crop-image"
           src={imageUrl}

@@ -1,7 +1,9 @@
 // Formatting and plain-language wording, kept apart from the components so it can be tested.
 // HANDOFF §10: no verdict words (tests/wording.ts lists them). tests/unit/wording.test.ts scans
 // this folder for them.
+import { OPAQUE, colourName, parseHexColour } from "./colour";
 import type { FailureCode, RateLimit } from "./scan-api";
+import type { ReportTab } from "./url-state";
 import type { ContrastFinding, HumanReview, NotTested } from "./report";
 
 /**
@@ -20,8 +22,18 @@ export function formatRequired(required: number): string {
 }
 
 const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
 ];
 
 /**
@@ -51,96 +63,6 @@ export function colourCode(hex: string): string {
   return `${colour.hex} at opacity ${colour.alpha.toFixed(2)}`;
 }
 
-/** An alpha this close to 1 is drawn as solid. */
-const OPAQUE = 0.995;
-
-export interface HexColour {
-  /** The colour without its alpha, as "#rrggbb", lower case. */
-  hex: string;
-  r: number;
-  g: number;
-  b: number;
-  /** 0 to 1. */
-  alpha: number;
-}
-
-/** "#rgb", "#rgba", "#rrggbb" or "#rrggbbaa", or null for anything else. */
-export function parseHexColour(text: string): HexColour | null {
-  const match = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(text.trim());
-  if (match === null) return null;
-  let digits = (match[1] ?? "").toLowerCase();
-  if (digits.length <= 4) {
-    digits = [...digits].map((d) => d + d).join("");
-  }
-  const byte = (i: number) => parseInt(digits.slice(i, i + 2), 16);
-  return {
-    hex: `#${digits.slice(0, 6)}`,
-    r: byte(0),
-    g: byte(2),
-    b: byte(4),
-    alpha: digits.length === 8 ? byte(6) / 255 : 1,
-  };
-}
-
-/** Hue, saturation and lightness (HSL, each 0 to 1 except hue in degrees): enough to name a colour. */
-function hsl({ r, g, b }: HexColour): { h: number; s: number; l: number } {
-  const [rr, gg, bb] = [r / 255, g / 255, b / 255];
-  const max = Math.max(rr, gg, bb);
-  const min = Math.min(rr, gg, bb);
-  const l = (max + min) / 2;
-  const d = max - min;
-  if (d === 0) return { h: 0, s: 0, l };
-  const s = d / (1 - Math.abs(2 * l - 1));
-  let h: number;
-  if (max === rr) h = ((gg - bb) / d + 6) % 6;
-  else if (max === gg) h = (bb - rr) / d + 2;
-  else h = (rr - gg) / d + 4;
-  return { h: h * 60, s, l };
-}
-
-const HUES: [upTo: number, name: string][] = [
-  [15, "red"],
-  [45, "orange"],
-  [70, "yellow"],
-  [165, "green"],
-  [195, "teal"],
-  [240, "blue"],
-  [275, "violet"],
-  [300, "purple"],
-  [340, "pink"],
-  [360, "red"],
-];
-
-/**
- * A rough everyday name for a colour, from its hue, saturation and lightness: "blue-grey",
- * "very dark blue-grey", "white". `short` leaves out how light or dark it is ("blue-grey").
- * Alpha is ignored here; colourWords says it. Null when the text isn't a hex colour.
- */
-export function colourName(hex: string, short = false): string | null {
-  const colour = parseHexColour(hex);
-  if (colour === null) return null;
-  const { h, s, l } = hsl(colour);
-  if (l <= 0.06) return "black";
-  if (l >= 0.97) return "white";
-  if (s < 0.1) {
-    if (short) return "grey";
-    if (l < 0.2) return "very dark grey";
-    if (l < 0.38) return "dark grey";
-    if (l < 0.68) return "grey";
-    if (l < 0.85) return "light grey";
-    return "very light grey";
-  }
-  let hue = HUES.find(([upTo]) => h < upTo)?.[1] ?? "red";
-  if (hue === "orange" && l < 0.4) hue = "brown";
-  const base = s < 0.3 ? `${hue}-grey` : hue;
-  if (short) return base;
-  if (l < 0.2) return `very dark ${base}`;
-  if (l < 0.38) return `dark ${base}`;
-  if (l >= 0.85) return `very light ${base}`;
-  if (l >= 0.68) return `light ${base}`;
-  return base;
-}
-
 /** How see-through a colour with this alpha is, in words. */
 function opacityWords(alpha: number): string {
   if (alpha < 0.15) return "almost invisible";
@@ -167,16 +89,6 @@ export function colourWords(hex: string): string {
   return `${solid} at opacity ${colour.alpha.toFixed(2)}, ${opacityWords(colour.alpha)}`;
 }
 
-/** Whether `to` is lighter than `from` (HSL lightness), for "Lighten" or "Darken"; null if either isn't a colour or they are as light. */
-export function lighter(from: string, to: string): boolean | null {
-  const a = parseHexColour(from);
-  const b = parseHexColour(to);
-  if (a === null || b === null) return null;
-  const la = hsl(a).l;
-  const lb = hsl(b).l;
-  return la === lb ? null : lb > la;
-}
-
 /** Text cut to about `max` characters at a word boundary, with an ellipsis when cut. */
 export function truncate(text: string, max: number): string {
   const clean = text.replace(/\s+/g, " ").trim();
@@ -193,8 +105,17 @@ export function criterionLabel(criterion: string): string {
   return criterion;
 }
 
+/** "1 failure", "2 failures": the count and the word that goes with it. */
 export function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
+  return `${count} ${pluralWord(count, one, many)}`;
+}
+
+/**
+ * The word alone that goes with a count, for a number drawn apart from its word ("12" big, then
+ * "findings") or a verb or pronoun that agrees with it ("is"/"are", "it"/"them").
+ */
+export function pluralWord(count: number, one: string, many: string): string {
+  return count === 1 ? one : many;
 }
 
 /** What a contrast failure means, in one sentence with its numbers. */
@@ -269,7 +190,8 @@ export const NOT_TESTED_REASONS: Record<NotTested["reason"], { title: string; ex
   },
   "scan-limit-reached": {
     title: "Scan limit reached",
-    explanation: "WCAG Checker's screenshot budget for this page ran out before it got here. Scanning the page again in parts would reach it.",
+    explanation:
+      "WCAG Checker's screenshot budget for this page ran out before it got here. Scanning the page again in parts would reach it.",
   },
   "no-ground-pixels": {
     title: "Too small to sample",
@@ -374,11 +296,6 @@ export function ruleFoundHeading(probe: RuleProbe): string {
   return probe === "axe" ? "What axe-core found" : "What WCAG Checker measured";
 }
 
-/** Where the element's HTML in a rule finding came from. */
-export function ruleHtmlSource(probe: RuleProbe): string {
-  return probe === "axe" ? "as axe-core gave it" : "as WCAG Checker read it from the page";
-}
-
 /** Why a contrast finding has no fix at a level. */
 export function unavailableFixReason(reason: ContrastFinding["unavailableFixes"][number]["reason"]): string {
   switch (reason) {
@@ -428,6 +345,26 @@ export const PRINCIPLE_NAMES: Record<"1" | "2" | "3" | "4", string> = {
 // --- The hosted scan (components/ScanBox.tsx, components/ScanPage.tsx) ---
 
 /** The progress list's steps, in order (lib/scan-api.ts progressStep gives the current one). */
+/** The report's tabs (components/ReportTabs.tsx), and each findings list's heading. */
+export const TAB_LABELS: Record<ReportTab, string> = {
+  overview: "Overview",
+  "fix-first": "What to fix first",
+  failed: "Failed",
+  "needs-human": "Needs a human",
+  "not-tested": "Not tested",
+  structure: "Page structure",
+  keyboard: "Keyboard",
+  reflow: "Narrow screen",
+  coverage: "Coverage",
+};
+
+/** Which list a finding is in, as its tag says it (components/ui/Tag.tsx, StateTag). */
+export const STATE_LABELS: Record<"failed" | "needs-human" | "exempt", string> = {
+  failed: "Failed",
+  "needs-human": "Needs a human",
+  exempt: "Measured, but not required",
+};
+
 export const SCAN_STEPS = ["Queued", "Starting browser", "Loading page", "Measuring"] as const;
 
 /** What each failure code means, in one plain sentence (FRONTEND-PLAN §5, "Errors"). */
@@ -463,7 +400,8 @@ export function rateLimitedText(seconds: number | null, limit: RateLimit = "addr
 }
 
 /** The scan box's answer when the bot check (lib/turnstile.ts) refused a scan with no message. */
-export const BOT_CHECK_FAILED = "WCAG Checker couldn't confirm that a person started this scan. Reload the page and try again.";
+export const BOT_CHECK_FAILED =
+  "WCAG Checker couldn't confirm that a person started this scan. Reload the page and try again.";
 
 /** The scan box's answer to a 400 that came without a message of its own. */
 export function refusedText(code: "invalid-url" | "blocked-address"): string {

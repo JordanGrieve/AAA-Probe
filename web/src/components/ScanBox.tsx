@@ -11,7 +11,8 @@ import Link from "next/link";
 import { useRef } from "react";
 import { EXAMPLE_PATH } from "@/lib/links";
 import { useBotCheck } from "./useBotCheck";
-import { ScanProblemText, isAddressProblem, useScanSubmit } from "./useScanSubmit";
+import { Button } from "./ui/Button";
+import { ScanProblemAlert, isAddressProblem, useScanSubmit } from "./useScanSubmit";
 
 /**
  * `id` prefixes the box's ids, so the page can have a second box (the landing page's closing
@@ -19,7 +20,15 @@ import { ScanProblemText, isAddressProblem, useScanSubmit } from "./useScanSubmi
  * page" link goes to #scan-url. `name` is the form's name, so two boxes aren't two forms with
  * the same name.
  */
-export function ScanBox({ api, id = "scan", name = "Scan a page" }: { api: string | null; id?: string; name?: string }) {
+export function ScanBox({
+  api,
+  id = "scan",
+  name = "Scan a page",
+}: {
+  api: string | null;
+  id?: string;
+  name?: string;
+}) {
   if (api === null) {
     return (
       <form className="scan-box scan-box-off" aria-label={name} onSubmit={(event) => event.preventDefault()}>
@@ -32,15 +41,15 @@ export function ScanBox({ api, id = "scan", name = "Scan a page" }: { api: strin
             name="url"
             type="url"
             inputMode="url"
-            autoComplete="url"
+            autoComplete="off"
             spellCheck={false}
-            placeholder="https://"
+            placeholder="https://example.com/page"
             disabled
             aria-describedby={`${id}-coming`}
           />
-          <button type="submit" className="button button-primary button-large" disabled>
+          <Button type="submit" variant="primary" size="large" disabled>
             Scan
-          </button>
+          </Button>
         </div>
         <p id={`${id}-coming`} className="scan-coming">
           The hosted scan is coming. Until then, <Link href={EXAMPLE_PATH}>see an example report</Link> to find out what
@@ -81,25 +90,17 @@ function LiveScanBox({ api, id, name }: { api: string; id: string; name: string 
           name="url"
           type="url"
           inputMode="url"
-          autoComplete="url"
+          autoComplete="off"
           spellCheck={false}
-          placeholder="https://"
+          placeholder="https://example.com/page"
           aria-invalid={addressProblem ? true : undefined}
           aria-describedby={problem === null ? `${id}-hint` : `${id}-problem ${id}-hint`}
         />
-        <button type="submit" className="button button-primary button-large" aria-disabled={busy ? true : undefined}>
+        <Button type="submit" variant="primary" size="large" aria-disabled={busy ? true : undefined}>
           {busy ? "Starting the scan…" : "Scan"}
-        </button>
+        </Button>
       </div>
-      {/* Cloudflare's bot check: empty unless Cloudflare needs a box ticked (lib/turnstile.ts). */}
-      <div ref={botSlot} className="bot-check" />
-      <div role="alert" id={`${id}-problem`} className={problem === null ? undefined : "scan-problem"}>
-        {problem !== null && (
-          <p key={answers}>
-            <ScanProblemText problem={problem} />
-          </p>
-        )}
-      </div>
+      <ScanProblemAlert id={`${id}-problem`} problem={problem} answers={answers} botSlot={botSlot} />
       <p id={`${id}-hint`} className="scan-hint">
         Free. No sign-up. About 30 seconds. Only the address you type is sent. The page must be public, and the report
         opens here when it&rsquo;s done.

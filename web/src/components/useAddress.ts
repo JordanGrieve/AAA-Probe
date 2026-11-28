@@ -3,7 +3,7 @@
 // The page's address as React state: the query (the report's tab, the filters) and the fragment
 // (the open finding). The address is the only copy of that state, so a shared link, Back and
 // Forward, and a link to #finding-... all show the same thing. See lib/url-state.ts.
-import { useMemo, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { fragmentOf, parseViewState, serializeViewState, type ViewState } from "@/lib/url-state";
 
 const CHANGED = "probe:address-changed";
@@ -41,7 +41,7 @@ export type ViewChange = (next: ViewState, fragment?: string | null) => void;
  * changes them, and one that writes a link to a view. `keep` are query parameters that are not
  * part of the view and must stay, such as a hosted scan's id.
  */
-export function useViewState(keep: readonly [string, string][] = []): {
+export function useViewState(keep: readonly [string, string][] = KEEP_NOTHING): {
   view: ViewState;
   fragment: string | null;
   changeView: ViewChange;
@@ -49,18 +49,23 @@ export function useViewState(keep: readonly [string, string][] = []): {
 } {
   const address = useAddress();
   const view = useMemo(() => parseViewState(address.search), [address.search]);
-  return {
-    view,
-    fragment: fragmentOf(address.hash),
-    changeView: (next, fragment) =>
+  // The same functions from one render to the next (while `keep` is the same array: memoise it),
+  // so effects and children that depend on them don't run again for nothing.
+  const changeView = useCallback<ViewChange>(
+    (next, fragment) =>
       replaceAddress(
         serializeViewState(next, keep),
         fragment === undefined ? window.location.hash : fragment === null ? "" : `#${fragment}`,
       ),
-    // A query on its own links to this same page; "./" is this page with no query at all.
-    hrefFor: (next) => serializeViewState(next, keep) || "./",
-  };
+    [keep],
+  );
+  // A query on its own links to this same page; "./" is this page with no query at all.
+  const hrefFor = useCallback((next: ViewState) => serializeViewState(next, keep) || "./", [keep]);
+  return { view, fragment: fragmentOf(address.hash), changeView, hrefFor };
 }
+
+/** No query parameters to keep: one array for every render, so the callbacks above stay the same. */
+const KEEP_NOTHING: readonly [string, string][] = [];
 
 /** Replaces the query and fragment without adding a history entry (filters change often). */
 export function replaceAddress(search: string, hash: string): void {

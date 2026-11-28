@@ -141,6 +141,35 @@ export function cropLayout(crop: Crop, image: Size): CropLayout {
   };
 }
 
+/** Where a box sits on a screenshot, in percentages of the screenshot's width and height. */
+export interface MarkerPlace {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Where an element's box sits on the whole screenshot (not a crop), as percentages of its width
+ * and height, so a mark drawn there stays on the element however wide the picture is drawn: the
+ * Keyboard tab's tab stops, the Narrow screen tab's elements (components/ScreenshotMap.tsx). The
+ * box is cut at the screenshot's edges. Null when there is no box or it lies outside.
+ */
+export function markerPlace(box: Rect | null, image: Size | null): MarkerPlace | null {
+  if (box === null || image === null || image.width <= 0 || image.height <= 0) return null;
+  if (box.x >= image.width || box.y >= image.height || box.x + box.width <= 0 || box.y + box.height <= 0) return null;
+  const left = Math.max(0, box.x);
+  const top = Math.max(0, box.y);
+  const right = Math.min(image.width, box.x + box.width);
+  const bottom = Math.min(image.height, box.y + box.height);
+  return {
+    left: (left / image.width) * 100,
+    top: (top / image.height) * 100,
+    width: ((right - left) / image.width) * 100,
+    height: ((bottom - top) / image.height) * 100,
+  };
+}
+
 function percent(fraction: number): string {
   return `${(fraction * 100).toFixed(4)}%`;
 }

@@ -2,6 +2,8 @@
 # Shell scripts must keep LF or bash (and Linux CI) cannot run them.
 mvnw text eol=lf
 *.sh text eol=lf
+# The git hooks are shell scripts without an extension.
+web/.husky/* text eol=lf
 # Files that go into the Linux container keep LF on every checkout too. A Windows checkout would
 # otherwise give them CRLF, which breaks the Maven wrapper's checksum and the proxy's flags.
 service/.mvn/wrapper/maven-wrapper.properties text eol=lf

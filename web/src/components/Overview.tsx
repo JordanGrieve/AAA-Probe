@@ -8,16 +8,40 @@ import type { Report } from "@/lib/report";
 import { limitationText, plural } from "@/lib/words";
 import { Dashboard } from "./Dashboard";
 import { DecisionCounts, DecisionsPanel } from "./DecisionsPanel";
-import { Card } from "./Ui";
+import { Card } from "./ui/Card";
 
 export function Overview({ report }: { report: Report }) {
   const counts = countsFor(report);
   const summary = coverageSummary(report.coverage);
   const stats = [
-    { key: "failed", value: counts.failed.total, label: "Failed", note: "Below the level required", pattern: "pattern-1" },
-    { key: "needs-human", value: counts.needsHuman.total, label: "Needs a human", note: "Automation couldn't decide", pattern: "pattern-2" },
-    { key: "not-tested", value: counts.notTested.total, label: "Not tested", note: "Skipped, each with a reason", pattern: "pattern-3" },
-    { key: "for-a-person", value: summary.needPerson, label: "Criteria for a person", note: "Only a person can test them", pattern: "pattern-empty" },
+    {
+      key: "failed",
+      value: counts.failed.total,
+      label: "Failed",
+      note: "Below the level required",
+      pattern: "pattern-1",
+    },
+    {
+      key: "needs-human",
+      value: counts.needsHuman.total,
+      label: "Needs a human",
+      note: "Automation couldn't decide",
+      pattern: "pattern-2",
+    },
+    {
+      key: "not-tested",
+      value: counts.notTested.total,
+      label: "Not tested",
+      note: "Skipped, each with a reason",
+      pattern: "pattern-3",
+    },
+    {
+      key: "for-a-person",
+      value: summary.needPerson,
+      label: "Criteria for a person",
+      note: "Only a person can test them",
+      pattern: "pattern-empty",
+    },
   ];
   return (
     <>
@@ -25,21 +49,30 @@ export function Overview({ report }: { report: Report }) {
         Overview
       </h2>
       <p className="overview-sentence" data-testid="overview-sentence">
-        {overviewSentence({ failed: counts.failed.total, needsHuman: counts.needsHuman.total, notTested: counts.notTested.total })}
+        {overviewSentence({
+          failed: counts.failed.total,
+          needsHuman: counts.needsHuman.total,
+          notTested: counts.notTested.total,
+        })}
       </p>
       <p className="overview-criteria" data-testid="overview-criteria">
         {criteriaLine(summary)}
       </p>
       <ul className="stat-cards" aria-label="Counts">
         {stats.map((stat) => (
-          <li key={stat.key} className={stat.key === "for-a-person" ? "stat-card card stat-card-heavy" : "stat-card card"} data-key={stat.key}>
+          <Card
+            as="li"
+            key={stat.key}
+            className={stat.key === "for-a-person" ? "stat-card stat-card-heavy" : "stat-card"}
+            data-key={stat.key}
+          >
             <span className="stat-value">{stat.value}</span>{" "}
             <span className="stat-label">
               <span className={`key-sample ${stat.pattern}`} aria-hidden="true" />
               {stat.label}
             </span>{" "}
             <span className="stat-note">{stat.note}</span>
-          </li>
+          </Card>
         ))}
       </ul>
       <DecisionCounts report={report} />
@@ -55,12 +88,16 @@ function Conditions({ report }: { report: Report }) {
   const notInside = [
     ...report.limitations.map((l) => limitationText(l.kind, l.count)),
     ...(report.axe !== null && report.axe.framesNotChecked > 0
-      ? [`${plural(report.axe.framesNotChecked, "frame", "frames")} axe-core couldn't reach, so their content wasn't checked against its rules.`]
+      ? [
+          `${plural(report.axe.framesNotChecked, "frame", "frames")} axe-core couldn't reach, so their content wasn't checked against its rules.`,
+        ]
       : []),
   ];
   return (
-    <Card labelledBy="conditions-heading" className="conditions">
-      <h3 id="conditions-heading">How the page was scanned</h3>
+    // A section under its heading, not named: a named section is a landmark, and the overview's
+    // cards are found by their headings.
+    <Card className="conditions">
+      <h3>How the page was scanned</h3>
       <dl className="facts">
         <div>
           <dt>Address</dt>
@@ -145,7 +182,9 @@ function SettledText({ settled }: { settled: Report["conditions"]["settled"] }) 
     settled.scrollSteps === 0
       ? "The page fitted in the window, so there was nothing to scroll."
       : `Scrolled ${plural(settled.scrollSteps, "screen", "screens")} down and back to the top` +
-        (settled.reachedBottom ? ", reaching the bottom." : ", but stopped before the bottom: reveals further down may not have run."),
+        (settled.reachedBottom
+          ? ", reaching the bottom."
+          : ", but stopped before the bottom: reveals further down may not have run."),
   ];
   if (settled.animationsStillRunning > 0) {
     lines.push(
@@ -153,7 +192,9 @@ function SettledText({ settled }: { settled: Report["conditions"]["settled"] }) 
     );
   }
   if (settled.endlessAnimationsPaused > 0) {
-    lines.push(`${plural(settled.endlessAnimationsPaused, "endless animation was", "endless animations were")} paused where it was.`);
+    lines.push(
+      `${plural(settled.endlessAnimationsPaused, "endless animation was", "endless animations were")} paused where it was.`,
+    );
   }
   return <>{lines.join(" ")}</>;
 }

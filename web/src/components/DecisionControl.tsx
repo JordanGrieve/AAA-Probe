@@ -3,7 +3,7 @@
 // "Your decision" on one finding: what was decided (and whether it still applies), and a form
 // to record or change it. Self-contained: give it the page, the finding and which list it is
 // in. Decisions are kept in this browser until downloaded (DecisionsPanel), never sent anywhere.
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useId, useRef, useState } from "react";
 import { recordDecision, removeDecision, useDecisionState } from "@/lib/decision-store";
 import {
   CHOICES,
@@ -12,10 +12,12 @@ import {
   decisionWords,
   type FindingState,
   makeDecision,
+  noteProblem,
   statusFor,
   today,
 } from "@/lib/decisions";
 import { type AnyFinding, findingKey, fingerprint } from "@/lib/finding-key";
+import { Button } from "./ui/Button";
 
 interface Props {
   /** The page as it was scanned: the report's target.requestedUrl. */
@@ -32,8 +34,14 @@ export function DecisionControl({ page, finding, state }: Props) {
   const [choice, setChoice] = useState<DecisionKind | null>(null);
   const [note, setNote] = useState("");
   const [by, setBy] = useState("");
-  const [problem, setProblem] = useState<string | null>(null);
+  // Each problem belongs to its own control: the choices' to the group, the note's to the note.
+  const [choiceProblem, setChoiceProblem] = useState<string | null>(null);
+  const [noteError, setNoteError] = useState<string | null>(null);
   const [saved, setSaved] = useState("");
+  const firstChoice = useRef<HTMLInputElement>(null);
+  const noteField = useRef<HTMLTextAreaElement>(null);
+  // Where focus goes when Remove decision, which had it, goes: this line stays.
+  const savedLine = useRef<HTMLParagraphElement>(null);
 
   function onToggle(isOpen: boolean) {
     setOpen(isOpen);
@@ -43,30 +51,35 @@ export function DecisionControl({ page, finding, state }: Props) {
       setChoice(offered && status !== null ? status.decision.decision : null);
       setNote(status?.decision.note ?? "");
       setBy(status?.decision.by ?? "");
-      setProblem(null);
+      setChoiceProblem(null);
+      setNoteError(null);
       setSaved("");
     }
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setChoiceProblem(choice === null ? "Choose a decision." : null);
+    setNoteError(noteProblem(note));
+    // Focus goes to the first control that needs changing; its description says what is wrong.
     if (choice === null) {
-      setProblem("Choose a decision.");
+      firstChoice.current?.focus();
       return;
     }
     const made = makeDecision({ page, finding, decision: choice, note, by, date: today() });
     if (typeof made === "string") {
-      setProblem(made);
+      setNoteError(made);
+      noteField.current?.focus();
       return;
     }
     recordDecision(made);
-    setProblem(null);
     setSaved("Saved in this browser. Download the decisions file to keep it.");
   }
 
   function onRemove() {
     removeDecision(page, findingKey(finding));
     setSaved("Decision removed.");
+    savedLine.current?.focus();
   }
 
   return (
@@ -77,54 +90,65 @@ export function DecisionControl({ page, finding, state }: Props) {
       <details className="decision-form screen-only" open={open} onToggle={(e) => onToggle(e.currentTarget.open)}>
         <summary>{status === null ? "Record a decision" : "Change your decision"}</summary>
         <form onSubmit={onSubmit} noValidate>
-          <fieldset>
+          <fieldset aria-describedby={choiceProblem !== null ? `${id}-choice-problem` : undefined}>
             <legend>Decision</legend>
-            {CHOICES[state].map((c) => (
-              <div key={c.value} className="choice">
+            {choiceProblem !== null && (
+              <p id={`${id}-choice-problem`} className="problem">
+                {choiceProblem}
+              </p>
+            )}
+            {CHOICES[state].map((c, index) => (
+              // The whole row is the label, so there is no gap between the button and its words.
+              <label key={c.value} htmlFor={`${id}-${c.value}`} className="choice">
                 <input
+                  ref={index === 0 ? firstChoice : undefined}
                   type="radio"
                   id={`${id}-${c.value}`}
                   name={`${id}-decision`}
                   value={c.value}
                   checked={choice === c.value}
-                  onChange={() => setChoice(c.value)}
+                  onChange={() => {
+                    setChoice(c.value);
+                    setChoiceProblem(null);
+                  }}
                 />
-                <label htmlFor={`${id}-${c.value}`}>{c.label}</label>
-              </div>
+                <span>{c.label}</span>
+              </label>
             ))}
           </fieldset>
           <div className="field">
             <label htmlFor={`${id}-note`}>Note (required): why, what you checked and what you saw</label>
             <textarea
+              ref={noteField}
               id={`${id}-note`}
               value={note}
               required
-              aria-invalid={problem !== null && note.trim() === "" ? true : undefined}
-              aria-describedby={problem !== null ? `${id}-problem` : undefined}
+              aria-invalid={noteError !== null ? true : undefined}
+              aria-describedby={noteError !== null ? `${id}-note-problem` : undefined}
               rows={3}
               onChange={(e) => setNote(e.currentTarget.value)}
             />
+            {noteError !== null && (
+              <p id={`${id}-note-problem`} className="problem">
+                {noteError}
+              </p>
+            )}
           </div>
           <div className="field">
             <label htmlFor={`${id}-by`}>Your name (optional)</label>
-            <input id={`${id}-by`} type="text" value={by} autoComplete="name" onChange={(e) => setBy(e.currentTarget.value)} />
+            <input
+              id={`${id}-by`}
+              type="text"
+              value={by}
+              autoComplete="name"
+              onChange={(e) => setBy(e.currentTarget.value)}
+            />
           </div>
-          {problem !== null && (
-            <p id={`${id}-problem`} className="problem" role="alert">
-              {problem}
-            </p>
-          )}
           <p className="decision-buttons">
-            <button type="submit" className="button">
-              Save decision
-            </button>
-            {status !== null && (
-              <button type="button" className="button" onClick={onRemove}>
-                Remove decision
-              </button>
-            )}
+            <Button type="submit">Save decision</Button>
+            {status !== null && <Button onClick={onRemove}>Remove decision</Button>}
           </p>
-          <p role="status" className="small">
+          <p role="status" className="small" ref={savedLine} tabIndex={-1}>
             {saved}
           </p>
         </form>
@@ -161,8 +185,8 @@ function DecisionLine({ status, state, now }: { status: DecisionStatus | null; s
     return (
       <div className="decision-line recheck">
         <p>
-          <strong>Re-check: this element changed since the decision.</strong> Your decision ({decisionWords(d.decision)},{" "}
-          {who}) isn&rsquo;t applied until you look again and record it anew.
+          <strong>Re-check: this element changed since the decision.</strong> Your decision ({decisionWords(d.decision)}
+          , {who}) isn&rsquo;t applied until you look again and record it anew.
         </p>
         <p>
           Recorded against <code>{d.fingerprint}</code>, now <code>{now}</code>.

@@ -2,12 +2,16 @@
 
 // Ways to open reports: choose files, choose a folder, drop either, or open the example.
 // The drop area is for pointer users; the two file inputs inside it do the same from the
-// keyboard, so dropping is never the only way.
-import { useState, type DragEvent } from "react";
+// keyboard, so dropping is never the only way. While files are read (a large .zip takes a
+// moment) the panel says so, in a status line, and is marked busy.
+import { useRef, useState, type DragEvent } from "react";
 import type { InputFile } from "@/lib/files";
+import { Button } from "./ui/Button";
+import { Card } from "./ui/Card";
 
 interface Props {
-  onFiles: (files: InputFile[]) => void;
+  /** Resolves once the files are open: until then the panel says it is reading. */
+  onFiles: (files: InputFile[]) => Promise<void>;
   onExample: () => void;
   onError: (message: string) => void;
   /** A report is already showing: a smaller panel, headed "Open another report". */
@@ -16,42 +20,63 @@ interface Props {
 
 export function OpenPanel({ onFiles, onExample, onError, compact = false }: Props) {
   const [dragging, setDragging] = useState(false);
+  const [busy, setBusy] = useState(false);
+  // A drag over the zone's own parts (the hint, the fields) leaves the zone and enters the part:
+  // count entries and leaves, so the mark stays until the drag has left the zone itself.
+  const dragDepth = useRef(0);
 
-  async function read(list: File[]) {
+  /** Reads the files and opens them, saying so while it works. */
+  async function open(gather: () => Promise<InputFile[]>, problem: string) {
+    setBusy(true);
     try {
-      const files = await Promise.all(
-        list.map(async (file) => ({
-          path: file.webkitRelativePath === "" ? file.name : file.webkitRelativePath,
-          data: new Uint8Array(await file.arrayBuffer()),
-        })),
-      );
-      onFiles(files);
+      await onFiles(await gather());
     } catch (error) {
-      onError(`The files couldn't be read: ${error instanceof Error ? error.message : String(error)}`);
+      onError(`${problem}: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      setBusy(false);
     }
   }
 
-  async function onDrop(event: DragEvent<HTMLDivElement>) {
+  function read(list: File[]) {
+    return open(
+      () =>
+        Promise.all(
+          list.map(async (file) => ({
+            path: file.webkitRelativePath === "" ? file.name : file.webkitRelativePath,
+            data: new Uint8Array(await file.arrayBuffer()),
+          })),
+        ),
+      "The files couldn't be read",
+    );
+  }
+
+  function onDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
+    dragDepth.current = 0;
     setDragging(false);
-    try {
-      const files = await droppedFiles(event.dataTransfer);
-      onFiles(files);
-    } catch (error) {
-      onError(`The dropped files couldn't be read: ${error instanceof Error ? error.message : String(error)}`);
-    }
+    const transfer = event.dataTransfer;
+    return open(() => droppedFiles(transfer), "The dropped files couldn't be read");
   }
 
   const controls = (
     <>
       <div
         className={dragging ? "drop-zone dragging" : "drop-zone"}
+        onDragEnter={(event) => {
+          event.preventDefault();
+          dragDepth.current += 1;
+          setDragging(true);
+        }}
         onDragOver={(event) => {
+          // Needed for the drop to be allowed at all.
           event.preventDefault();
           setDragging(true);
         }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={onDrop}
+        onDragLeave={() => {
+          dragDepth.current = Math.max(0, dragDepth.current - 1);
+          if (dragDepth.current === 0) setDragging(false);
+        }}
+        onDrop={(event) => void onDrop(event)}
       >
         <p className="drop-hint">Drop files, a folder or a .zip here, or use the buttons below.</p>
         <div className="file-field">
@@ -84,16 +109,18 @@ export function OpenPanel({ onFiles, onExample, onError, compact = false }: Prop
         </div>
       </div>
       <p>
-        <button type="button" className="button" onClick={onExample}>
-          View an example report
-        </button>
+        <Button onClick={onExample}>View an example report</Button>
       </p>
     </>
   );
 
   // With a report showing, the controls fold away so the report comes first; one click opens them.
   return (
-    <section className={compact ? "open-panel card compact" : "open-panel card"} aria-labelledby="open-heading">
+    <Card
+      className={compact ? "open-panel compact" : "open-panel"}
+      aria-labelledby="open-heading"
+      aria-busy={busy ? true : undefined}
+    >
       {/* With a report showing, its title is the page's h1 and comes first among the headings, so
           this panel, above it, is named by a plain line rather than a heading. */}
       {compact ? (
@@ -106,8 +133,8 @@ export function OpenPanel({ onFiles, onExample, onError, compact = false }: Prop
       {compact ? (
         <>
           <p>
-            Reports, a folder of them or a <code>.zip</code> of them, and your <code>probe-decisions.json</code>.
-            Read here in your browser: nothing is uploaded.
+            Reports, a folder of them or a <code>.zip</code> of them, and your <code>probe-decisions.json</code>. Read
+            here in your browser: nothing is uploaded.
           </p>
           <details className="open-more">
             <summary>Choose files to open</summary>
@@ -118,15 +145,18 @@ export function OpenPanel({ onFiles, onExample, onError, compact = false }: Prop
         <>
           <p>
             Open a report you downloaded from a scan (the <code>.zip</code> its Download report button saves), or a WCAG
-            Checker report (<code>.json</code>) together with the screenshot it names (<code>.jpg</code>), a folder of them,
-            or a <code>.zip</code> of them. Add your <code>probe-decisions.json</code>, with
-            the reports or on its own, to see the decisions already made. Everything is read here in your browser:
-            nothing is uploaded.
+            Checker report (<code>.json</code>) together with the screenshot it names (<code>.jpg</code>), a folder of
+            them, or a <code>.zip</code> of them. Add your <code>probe-decisions.json</code>, with the reports or on its
+            own, to see the decisions already made. Everything is read here in your browser: nothing is uploaded.
           </p>
           {controls}
         </>
       )}
-    </section>
+      {/* Outside the folded controls, so it is heard (and seen) however the panel is shown. */}
+      <p role="status" className="small open-status">
+        {busy ? "Reading files…" : ""}
+      </p>
+    </Card>
   );
 }
 
@@ -137,7 +167,10 @@ async function droppedFiles(transfer: DataTransfer): Promise<InputFile[]> {
     .filter((entry): entry is FileSystemEntry => entry !== null);
   if (entries.length === 0) {
     return Promise.all(
-      Array.from(transfer.files).map(async (file) => ({ path: file.name, data: new Uint8Array(await file.arrayBuffer()) })),
+      Array.from(transfer.files).map(async (file) => ({
+        path: file.name,
+        data: new Uint8Array(await file.arrayBuffer()),
+      })),
     );
   }
   const out: InputFile[] = [];

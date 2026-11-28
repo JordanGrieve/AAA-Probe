@@ -22,10 +22,18 @@ test.describe("landing page", () => {
     // The note is the box's description, so a screen reader hears why it is switched off.
     await expect(box).toHaveAccessibleDescription(/^The hosted scan is coming\./);
     await expect(form.getByRole("link", { name: "see an example report" })).toHaveAttribute("href", "/example/");
+    // The page to scan isn't the person's own homepage (autocomplete "url"), and the example shows a whole address.
+    await expect(box).toHaveAttribute("autocomplete", "off");
+    await expect(box).toHaveAttribute("placeholder", "https://example.com/page");
   });
 
-  for (const path of ["/scan/?id=00000000-0000-4000-8000-000000000001", "/r/?id=00000000-0000-4000-8000-000000000001"]) {
-    test(`says the hosted scan isn't available at ${path.split("?")[0]}, and links to the example`, async ({ page }) => {
+  for (const path of [
+    "/scan/?id=00000000-0000-4000-8000-000000000001",
+    "/r/?id=00000000-0000-4000-8000-000000000001",
+  ]) {
+    test(`says the hosted scan isn't available at ${path.split("?")[0]}, and links to the example`, async ({
+      page,
+    }) => {
       const requests: string[] = [];
       page.on("request", (request) => requests.push(request.url()));
       await page.goto(path);
@@ -38,7 +46,9 @@ test.describe("landing page", () => {
     });
   }
 
-  test("says what WCAG Checker measures, what it can't tell you, the ways to use it, and answers questions", async ({ page }) => {
+  test("says what WCAG Checker measures, what it can't tell you, the ways to use it, and answers questions", async ({
+    page,
+  }) => {
     await page.goto("/");
     await expect(page.getByRole("main").getByRole("heading", { level: 2 })).toHaveText([
       "What WCAG Checker measures",
@@ -111,13 +121,21 @@ test.describe("landing page", () => {
     const [checked, partly, notChecked] = coverageBars(coverage).bars.map((b) => b.value) as [number, number, number];
     await page.goto("/");
     const limits = page.getByRole("region", { name: "What it can’t tell you" });
-    await expect(limits.locator(".limits-title")).toHaveText(`WCAG 2.2 at levels A, AA and AAA: ${summary.total} criteria`);
+    await expect(limits.locator(".limits-title")).toHaveText(
+      `WCAG 2.2 at levels A, AA and AAA: ${summary.total} criteria`,
+    );
     await expect(limits.locator(".limits-sub")).toHaveText("4.1.1 is obsolete, so it is left out.");
-    await expect(limits.locator(".coverage-stat .bar-value")).toHaveText([String(checked), String(partly), String(notChecked)]);
+    await expect(limits.locator(".coverage-stat .bar-value")).toHaveText([
+      String(checked),
+      String(partly),
+      String(notChecked),
+    ]);
     await expect(limits.locator(".coverage-stat-name")).toHaveText(["Checked", "Partly checked", "Not checked"]);
     // The bar's parts are as long as their counts, out of every criterion.
     const bar = await limits.getByTestId("coverage-bar").evaluate((el) => el.clientWidth);
-    const parts = await limits.locator(".coverage-bar .coverage-seg").evaluateAll((all) => all.map((el) => el.getBoundingClientRect().width));
+    const parts = await limits
+      .locator(".coverage-bar .coverage-seg")
+      .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().width));
     [checked, partly, notChecked].forEach((n, i) => {
       expect(parts[i], `part ${i}`).toBeCloseTo((bar * n) / summary.total, 0);
     });
@@ -126,7 +144,10 @@ test.describe("landing page", () => {
     const solid = ["rgb(21, 128, 61)", "rgb(163, 84, 10)", "rgb(185, 28, 28)"];
     for (const selector of [".coverage-bar .coverage-seg", ".coverage-key"]) {
       const inks = await limits.locator(selector).evaluateAll((all) =>
-        all.map((el) => ({ colour: getComputedStyle(el).backgroundColor, image: getComputedStyle(el).backgroundImage })),
+        all.map((el) => ({
+          colour: getComputedStyle(el).backgroundColor,
+          image: getComputedStyle(el).backgroundImage,
+        })),
       );
       expect(inks, selector).toEqual(solid.map((colour) => ({ colour, image: "none" })));
     }
@@ -134,9 +155,11 @@ test.describe("landing page", () => {
       expect(contrast(ink, "rgb(255, 255, 255)"), ink).toBeGreaterThanOrEqual(3);
     }
     // A white line between neighbouring parts, so they never rely on telling two colours apart.
-    const edges = await limits.locator(".coverage-bar .coverage-seg").evaluateAll((all) =>
-      all.slice(1).map((el) => `${getComputedStyle(el).borderLeftWidth} ${getComputedStyle(el).borderLeftColor}`),
-    );
+    const edges = await limits
+      .locator(".coverage-bar .coverage-seg")
+      .evaluateAll((all) =>
+        all.slice(1).map((el) => `${getComputedStyle(el).borderLeftWidth} ${getComputedStyle(el).borderLeftColor}`),
+      );
     expect(edges).toEqual(["2px rgb(255, 255, 255)", "2px rgb(255, 255, 255)"]);
   });
 
@@ -158,18 +181,28 @@ test.describe("landing page", () => {
   test("answers questions in place, the first open, each question a heading", async ({ page }) => {
     await page.goto("/");
     const faq = page.getByRole("region", { name: "Before you scan" });
-    const questions = faq.locator("details");
+    const questions = faq.getByRole("heading", { level: 3 });
     await expect(questions).toHaveCount(6);
-    await expect(questions.first()).toHaveAttribute("open", "");
-    await expect(questions.first().locator("p")).toHaveText(
+    // Each question is a heading with a button in it (no heading inside a <summary>, which some
+    // screen readers drop), and the button says whether its answer shows.
+    await expect(faq.locator("summary")).toHaveCount(0);
+    const first = questions.first().getByRole("button");
+    await expect(first).toHaveAttribute("aria-expanded", "true");
+    const firstAnswer = page.locator(`#${await first.getAttribute("aria-controls")}`);
+    await expect(firstAnswer).toHaveText(
       "No. It means nothing WCAG Checker measured failed. 52 of the 86 WCAG 2.2 criteria need a person, and every report lists each one with what to look at.",
     );
-    const second = questions.nth(1);
-    await expect(second.locator("p")).toBeHidden();
-    await second.getByRole("heading", { name: "What does a person still need to check?" }).click();
-    await expect(second.locator("p")).toBeVisible();
+    const second = faq.getByRole("button", { name: "What does a person still need to check?" });
+    const secondAnswer = page.locator(`#${await second.getAttribute("aria-controls")}`);
+    await expect(second).toHaveAttribute("aria-expanded", "false");
+    await expect(secondAnswer).toBeHidden();
+    await second.click();
+    await expect(second).toHaveAttribute("aria-expanded", "true");
+    await expect(secondAnswer).toBeVisible();
+    await second.click();
+    await expect(secondAnswer).toBeHidden();
     // The plus and minus are drawn by CSS and aren't part of the question.
-    await expect(faq.getByRole("heading", { level: 3 })).toHaveText([
+    await expect(questions).toHaveText([
       "Does a clean scan mean there is nothing left to fix?",
       "What does a person still need to check?",
       "Is the page I scan stored?",
@@ -217,17 +250,25 @@ test.describe("landing page", () => {
     const title = "Demo page";
     const top = topFixes(report).bars[0]!;
     await page.goto("/");
-    await expect(page.locator(".hero .eyebrow")).toHaveText("Free WCAG 2.2 accessibility checker");
+    const hero = page.getByRole("region", {
+      name: "Check a web page against WCAG 2.2, and see how to fix what fails.",
+    });
+    await expect(hero.getByText("Free WCAG 2.2 accessibility checker", { exact: true })).toBeVisible();
     const preview = page.getByRole("complementary", { name: title });
+    await expect(preview.getByText("Example report", { exact: true })).toBeVisible();
     await expect(preview.getByTestId("donut")).toBeVisible();
-    await expect(preview.locator(".donut-total")).toHaveText(String(measuredBars(report).reduce((n, b) => n + b.value, 0)));
+    await expect(preview.locator(".donut-total")).toHaveText(
+      String(measuredBars(report).reduce((n, b) => n + b.value, 0)),
+    );
     await expect(preview.locator(".chart-key li")).toHaveText(measuredBars(report).map((b) => `${b.label} ${b.value}`));
     const levels = preview.getByRole("group", { name: "Failures by WCAG level" });
     await expect(levels.locator(".bar-row")).toHaveText(failuresByLevel(report).map((b) => `${b.label}${b.value}`));
     const fix = preview.getByRole("group", { name: "Fix that clears the most" });
     await expect(fix.locator(".preview-fix-title")).toHaveText(top.label);
     await expect(fix.locator(".preview-fix-why")).toHaveText(top.group.affected);
-    await expect(fix.locator(".preview-fix-count")).toHaveText(`${top.value} ${top.value === 1 ? "failure it clears" : "failures it clears"}`);
+    await expect(fix.locator(".preview-fix-count")).toHaveText(
+      `${top.value} ${top.value === 1 ? "failure it clears" : "failures it clears"}`,
+    );
     await preview.getByRole("link", { name: "Open the example report" }).click();
     await expect(page).toHaveURL(/\/example\/$/);
     await expect(page.locator("#report-heading")).toHaveText(title);
@@ -259,8 +300,17 @@ test.describe("landing page", () => {
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
         const el = node.parentElement;
-        if (el === null || (node.textContent ?? "").trim() === "" || el.closest("[aria-hidden='true'], .visually-hidden, .skip-link") !== null) continue;
-        out.push({ text: (node.textContent ?? "").trim().slice(0, 40), colour: getComputedStyle(el).color, ground: behind(el) });
+        if (
+          el === null ||
+          (node.textContent ?? "").trim() === "" ||
+          el.closest("[aria-hidden='true'], .visually-hidden, .skip-link") !== null
+        )
+          continue;
+        out.push({
+          text: (node.textContent ?? "").trim().slice(0, 40),
+          colour: getComputedStyle(el).color,
+          ground: behind(el),
+        });
       }
       return out;
     });

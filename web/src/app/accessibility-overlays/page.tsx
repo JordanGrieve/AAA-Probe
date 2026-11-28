@@ -6,7 +6,12 @@ const TITLE = "Why we don’t recommend accessibility overlays and widgets";
 const DESCRIPTION =
   "Accessibility overlays and widgets don’t change the code underneath. What the evidence says, how to work alongside one you already have, and how to remove it.";
 
-export const metadata: Metadata = pageMetadata({ path: OVERLAYS_PATH, title: TITLE, description: DESCRIPTION, type: "article" });
+export const metadata: Metadata = pageMetadata({
+  path: OVERLAYS_PATH,
+  title: TITLE,
+  description: DESCRIPTION,
+  type: "article",
+});
 
 /** When the page's facts were last checked against their sources. */
 const CHECKED = "2026-11-25";
@@ -85,7 +90,9 @@ export default function Overlays() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA).replaceAll("<", "\\u003c") }}
       />
       <p className="eyebrow">Accessibility overlays</p>
-      <h1 id="overlays-heading">{TITLE}</h1>
+      <h1 id="overlays-heading" className="display-heading">
+        {TITLE}
+      </h1>
       <p className="lead">
         An accessibility overlay (also sold as a widget, toolbar or plugin) is a script added to a site that puts a
         button on every page and tries to repair problems as the page loads. It changes what one browser shows. It
@@ -103,8 +110,8 @@ export default function Overlays() {
             People who need them have them set up already.
           </li>
           <li>
-            <strong>Guessing isn&rsquo;t fixing.</strong> A script can guess a label for a button or a description for an
-            image, but it can&rsquo;t know what the page means. A wrong guess is read out as if it were right.
+            <strong>Guessing isn&rsquo;t fixing.</strong> A script can guess a label for a button or a description for
+            an image, but it can&rsquo;t know what the page means. A wrong guess is read out as if it were right.
           </li>
           <li>
             <strong>It can get in the way.</strong> Overlays that change the page for screen readers can clash with the
@@ -139,8 +146,8 @@ export default function Overlays() {
             ).
           </li>
           <li>
-            More than 1,000 of the US digital accessibility lawsuits filed in 2024, about a quarter of them, were against
-            sites with an accessibility widget installed (<Cite source={USABLENET} />
+            More than 1,000 of the US digital accessibility lawsuits filed in 2024, about a quarter of them, were
+            against sites with an accessibility widget installed (<Cite source={USABLENET} />
             ).
           </li>
           <li>
@@ -155,16 +162,16 @@ export default function Overlays() {
         <p>Removing an overlay can wait on a contract or a decision. Until then:</p>
         <ol>
           <li>
-            <strong>Test the page as most visitors get it,</strong> with the overlay closed. That is what a screen reader,
-            a keyboard and a search engine meet.
+            <strong>Test the page as most visitors get it,</strong> with the overlay closed. That is what a screen
+            reader, a keyboard and a search engine meet.
           </li>
           <li>
             <strong>Fix problems in the site&rsquo;s own code,</strong> as if the overlay weren&rsquo;t there. Its
             repairs don&rsquo;t count towards fixing anything.
           </li>
           <li>
-            <strong>Check it doesn&rsquo;t get in the way:</strong> tab through the page with it closed and open, and try
-            a screen reader. The overlay&rsquo;s button should be reachable by keyboard and labelled.
+            <strong>Check it doesn&rsquo;t get in the way:</strong> tab through the page with it closed and open, and
+            try a screen reader. The overlay&rsquo;s button should be reachable by keyboard and labelled.
           </li>
           <li>
             <strong>Don&rsquo;t point to it as proof.</strong> Your accessibility statement should describe the site,
@@ -198,8 +205,8 @@ export default function Overlays() {
             page without it.
           </li>
           <li>
-            <strong>Keep going:</strong> check new pages and components as they are built, and ask disabled people to try
-            the site.
+            <strong>Keep going:</strong> check new pages and components as they are built, and ask disabled people to
+            try the site.
           </li>
         </ol>
         <p>

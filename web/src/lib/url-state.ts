@@ -11,7 +11,18 @@
 // filters and no tab opens the Failed list (the findings' first tab then), one with only
 // coverage filters opens Coverage, and the old report navigation's fragments (#coverage-heading and the
 // rest) choose their tab (tabForFragment).
-import { NO_FILTERS, OWNERS, PROBES, TABS, anyFilter, type Filters, type Owner, type Probe, type Tab } from "./findings";
+import { isOneOf } from "./one-of";
+import {
+  NO_FILTERS,
+  OWNERS,
+  PROBES,
+  TABS,
+  anyFilter,
+  type Filters,
+  type Owner,
+  type Probe,
+  type Tab,
+} from "./findings";
 
 export type CoverageStatus = "checked" | "partly-checked" | "not-checked" | "obsolete";
 export const COVERAGE_STATUSES: readonly CoverageStatus[] = ["checked", "partly-checked", "not-checked", "obsolete"];
@@ -24,11 +35,19 @@ export interface CoverageFilters {
 
 /** The report's tabs, in the order the tab bar shows them. Three of them are the findings lists. */
 export type ReportTab = "overview" | "fix-first" | Tab | "structure" | "keyboard" | "reflow" | "coverage";
-export const REPORT_TABS: readonly ReportTab[] = ["overview", "fix-first", ...TABS, "structure", "keyboard", "reflow", "coverage"];
+export const REPORT_TABS: readonly ReportTab[] = [
+  "overview",
+  "fix-first",
+  ...TABS,
+  "structure",
+  "keyboard",
+  "reflow",
+  "coverage",
+];
 
 /** Whether a tab is one of the three findings lists (Failed, Needs a human, Not tested). */
 export function isFindingsTab(tab: ReportTab): tab is Tab {
-  return (TABS as readonly string[]).includes(tab);
+  return isOneOf(tab, TABS);
 }
 
 export interface ViewState {
@@ -37,7 +56,7 @@ export interface ViewState {
   coverage: CoverageFilters;
 }
 
-const NO_COVERAGE_FILTERS: CoverageFilters = { status: null, level: null };
+export const NO_COVERAGE_FILTERS: CoverageFilters = { status: null, level: null };
 
 export const DEFAULT_VIEW: ViewState = {
   tab: "overview",
@@ -48,7 +67,7 @@ export const DEFAULT_VIEW: ViewState = {
 const LEVEL_LIMITS = ["A", "AA"] as const;
 
 function oneOf<T extends string>(value: string | null, allowed: readonly T[]): T | null {
-  return value !== null && (allowed as readonly string[]).includes(value) ? (value as T) : null;
+  return isOneOf(value, allowed) ? value : null;
 }
 
 /**

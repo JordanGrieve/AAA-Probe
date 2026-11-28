@@ -48,6 +48,8 @@ describe("wording", () => {
   });
 
   it("allows the report's own notice, which says a scan can't show a page is accessible", () => {
-    expect(bannedWordsIn("An automated scan can't show a page is accessible. It shows what was measured.", true)).toEqual([]);
+    expect(
+      bannedWordsIn("An automated scan can't show a page is accessible. It shows what was measured.", true),
+    ).toEqual([]);
   });
 });

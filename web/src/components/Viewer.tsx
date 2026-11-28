@@ -4,28 +4,30 @@
 // browser tab; files are read with the File API and never sent anywhere.
 import { useEffect, useRef, useState } from "react";
 import { openDecisions, showPages } from "@/lib/decision-store";
-import { examplePage, examplePages } from "@/lib/example";
 import { buildSet, type InputFile } from "@/lib/files";
 import { findByAnchor } from "@/lib/findings";
 import { pageLabel, type ViewPage } from "@/lib/view-page";
+import { plural } from "@/lib/words";
 import { ExampleIntro } from "./ExampleIntro";
 import { OpenPanel } from "./OpenPanel";
 import { ReportView } from "./ReportView";
 import { replaceAddress, useViewState } from "./useAddress";
 
 interface Props {
-  /** Show one of the bundled example reports, under an introduction, instead of opening files. */
-  example: boolean;
-  /** Which example, by name (see EXAMPLE_NAMES); DEFAULT_EXAMPLE when not given. */
-  examplePage?: string;
+  /**
+   * One of the bundled example reports to show instead of opening files (lib/example.ts, read
+   * by the example pages when the site is built), or null for the viewer. Given as data, so
+   * the viewer's own code carries no example: /view/ loads them only when asked (openExample).
+   */
+  example: ViewPage | null;
+  /** /example/ itself introduces its example (design B); /example/<name>/ shows the report alone. */
+  intro?: boolean;
 }
 
-export function Viewer({ example, examplePage: exampleName }: Props) {
+export function Viewer({ example, intro = false }: Props) {
   // An example page shows one report, so a first look isn't a choice between test pages.
-  const [pages, setPages] = useState<ViewPage[] | null>(() => (example ? [examplePage(exampleName)] : null));
+  const [pages, setPages] = useState<ViewPage[] | null>(() => (example === null ? null : [example]));
   const [selected, setSelected] = useState(0);
-  // /example/ itself introduces its example (design B); /example/<name>/ shows the report alone.
-  const intro = example && exampleName === undefined;
   const [notes, setNotes] = useState<string[]>([]);
   const [status, setStatus] = useState("");
   // Counts the times files were opened; each one moves focus to the report.
@@ -62,12 +64,12 @@ export function Viewer({ example, examplePage: exampleName }: Props) {
     setPages(next);
     const firstReport = next.findIndex((p) => p.report !== null);
     setSelected(firstReport < 0 ? 0 : firstReport);
-    setStatus(next.length === 1 ? "Opened 1 page." : `Opened ${next.length} pages.`);
+    setStatus(`Opened ${plural(next.length, "page", "pages")}.`);
     setOpened((count) => count + 1);
   }
 
-  function openFiles(files: InputFile[]) {
-    const set = buildSet(files);
+  async function openFiles(files: InputFile[]) {
+    const set = await buildSet(files);
     // A decisions file opened on its own applies to the reports already open.
     if (set.pages.length === 0 && (set.decisions !== null || set.decisionsProblem !== null) && pages !== null) {
       openDecisions(set.decisions, set.decisionsProblem, requestedUrls(pages));
@@ -108,7 +110,8 @@ export function Viewer({ example, examplePage: exampleName }: Props) {
     show(next, set.notes);
   }
 
-  function openExample() {
+  async function openExample() {
+    const { examplePages } = await import("@/lib/example");
     show(examplePages(), []);
   }
 
@@ -116,7 +119,10 @@ export function Viewer({ example, examplePage: exampleName }: Props) {
   const { view, fragment, changeView, hrefFor } = useViewState();
 
   // A link to a finding on another of the opened pages shows that page.
-  const linkedPage = fragment === null || pages === null ? -1 : pages.findIndex((p) => p.report !== null && findByAnchor(p.report, fragment) !== null);
+  const linkedPage =
+    fragment === null || pages === null
+      ? -1
+      : pages.findIndex((p) => p.report !== null && findByAnchor(p.report, fragment) !== null);
   const shown = linkedPage >= 0 ? linkedPage : selected;
   const page = pages?.[shown] ?? null;
 
@@ -132,52 +138,54 @@ export function Viewer({ example, examplePage: exampleName }: Props) {
     <div className="viewer">
       {intro && <ExampleIntro />}
       <div className={`page page-wide viewer-top print-hidden${intro ? " viewer-top-example" : ""}`}>
-      {page === null && <h1 className="viewer-title">{example ? "Example report" : "WCAG Checker report viewer"}</h1>}
-      {/* The example page shows only the examples; opening your own reports is /view/'s job. */}
-      {!example && (
-        <OpenPanel
-          compact={pages !== null}
-          onFiles={openFiles}
-          onExample={openExample}
-          onError={(message) => show([], [message])}
-        />
-      )}
+        {page === null && (
+          <h1 className="viewer-title">{example !== null ? "Example report" : "WCAG Checker report viewer"}</h1>
+        )}
+        {/* The example page shows only the examples; opening your own reports is /view/'s job. */}
+        {example === null && (
+          <OpenPanel
+            compact={pages !== null}
+            onFiles={openFiles}
+            onExample={() => void openExample()}
+            onError={(message) => show([], [message])}
+          />
+        )}
 
-      <p role="status" className="visually-hidden">
-        {status}
-      </p>
-      {notes.length > 0 && (
-        <div className="notes" role={pages === null ? "alert" : undefined}>
-          <p className="notes-title">About the files opened</p>
-          <ul>
-            {notes.map((note) => (
-              <li key={note}>{note}</li>
-            ))}
-          </ul>
-        </div>
-      )}
+        <p role="status" className="visually-hidden">
+          {status}
+        </p>
+        {notes.length > 0 && (
+          <div className="notes" role={pages === null ? "alert" : undefined}>
+            <p className="notes-title">About the files opened</p>
+            <ul>
+              {notes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+          </div>
+        )}
 
-      {pages !== null && pages.length > 1 && (
-        <nav className="page-list" aria-labelledby="page-list-heading">
-          <p id="page-list-heading" className="page-list-title">
-            Pages ({pages.length})
-          </p>
-          <ol>
-            {pages.map((p, index) => (
-              <li key={p.key}>
-                <button
-                  type="button"
-                  aria-current={index === shown ? "true" : undefined}
-                  onClick={() => choosePage(index)}
-                >
-                  {pageLabel(p)}
-                </button>
-                {p.report !== null && <span className="page-url">{p.report.target.finalUrl}</span>}
-              </li>
-            ))}
-          </ol>
-        </nav>
-      )}
+        {pages !== null && pages.length > 1 && (
+          <nav className="page-list" aria-labelledby="page-list-heading">
+            <p id="page-list-heading" className="page-list-title">
+              Pages ({pages.length})
+            </p>
+            <ol>
+              {pages.map((p, index) => (
+                <li key={p.key}>
+                  <button
+                    type="button"
+                    aria-current={index === shown ? "true" : undefined}
+                    onClick={() => choosePage(index)}
+                  >
+                    {pageLabel(p)}
+                  </button>
+                  {p.report !== null && <span className="page-url">{p.report.target.finalUrl}</span>}
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
       </div>
 
       {page !== null && (
@@ -185,7 +193,7 @@ export function Viewer({ example, examplePage: exampleName }: Props) {
           key={page.key}
           page={page}
           headingRef={reportHeading}
-          example={intro}
+          header={intro ? "compact" : "full"}
           view={view}
           onViewChange={changeView}
           hrefFor={hrefFor}

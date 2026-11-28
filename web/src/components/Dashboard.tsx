@@ -7,7 +7,6 @@
 import type { ReactNode } from "react";
 import {
   DONUT_CIRCUMFERENCE,
-  barLength,
   barTotal,
   coverageBars,
   donutArcs,
@@ -18,10 +17,12 @@ import {
   type Bar,
   type TopFixes,
 } from "@/lib/charts";
-import { countsFor, type Counts, type GroupView } from "@/lib/derive";
+import { countsFor, type Counts } from "@/lib/derive";
 import type { Report } from "@/lib/report";
-import { levelsWords, plural, probeLabel } from "@/lib/words";
-import { Swatch } from "./Swatch";
+import { levelsWords, plural, pluralWord } from "@/lib/words";
+import { FixCard } from "./FixCard";
+import { Bar as BarDrawing } from "./ui/Bar";
+import { Card } from "./ui/Card";
 
 export function Dashboard({ report }: { report: Report }) {
   const measured = measuredBars(report);
@@ -34,7 +35,11 @@ export function Dashboard({ report }: { report: Report }) {
       </h3>
       <p className="section-lead">Counts of what this scan measured, drawn from the report. They are not a grade.</p>
       <div className="charts">
-        <Chart id="chart-measured" title="What was measured" table={{ head: ["Result", "Findings"], rows: rowsOf(measured) }}>
+        <Chart
+          id="chart-measured"
+          title="What was measured"
+          table={{ head: ["Result", "Findings"], rows: rowsOf(measured) }}
+        >
           <Donut bars={measured} />
           <p className="chart-note">
             Counts, not a grade. Needs a human and Not tested are as much a part of the result as Failed.
@@ -52,8 +57,11 @@ export function Dashboard({ report }: { report: Report }) {
           <BarList bars={coverage.bars} />
           <p className="chart-note">
             Of {plural(barTotal(coverage.bars), "criterion", "criteria")} at {levelsWords(coverage.levels)}.
-            {coverage.obsolete > 0 ? ` ${plural(coverage.obsolete, "obsolete criterion is", "obsolete criteria are")} left out.` : ""}{" "}
-            Not checked means only a person can test it. <a href="#coverage-heading">The coverage table</a> lists each one.
+            {coverage.obsolete > 0
+              ? ` ${plural(coverage.obsolete, "obsolete criterion is", "obsolete criteria are")} left out.`
+              : ""}{" "}
+            Not checked means only a person can test it. <a href="#coverage-heading">The coverage table</a> lists each
+            one.
           </p>
         </Chart>
 
@@ -96,12 +104,12 @@ export function Donut({ bars }: { bars: Bar[] }) {
             text, WCAG Checker's own scan couldn't tell its background from the ring's). */}
         <p className="donut-middle" aria-hidden="true">
           <span className="donut-total">{total}</span>
-          <span className="donut-unit">{total === 1 ? "finding" : "findings"}</span>
+          <span className="donut-unit">{pluralWord(total, "finding", "findings")}</span>
         </p>
       </div>
       <div className="donut-key">
         <p className="donut-sum">
-          <span className="bar-value">{total}</span> {total === 1 ? "finding" : "findings"} in all
+          <span className="bar-value">{total}</span> {pluralWord(total, "finding", "findings")} in all
         </p>
         <ul className="chart-key">
           {bars.map((bar, i) => (
@@ -131,19 +139,21 @@ function MeasuredDetail({ counts }: { counts: Counts }) {
         </li>
         <li>
           <strong>Needs a human:</strong> {plural(counts.needsHuman.contrast, "piece of text", "pieces of text")} whose
-          contrast a person must judge, {plural(counts.needsHuman.axe, "element", "elements")} axe-core
-          couldn&rsquo;t decide, {plural(counts.needsHuman.interaction, "element", "elements")} the keyboard and voice
-          control checks leave to a person, {plural(counts.needsHuman.reflow, "element", "elements")} the reflow
-          check leaves to a person, {plural(counts.needsHuman.structure, "item", "items")} in the page&rsquo;s
-          headings and landmarks for a person to check, and {plural(counts.needsHuman.alt, "picture", "pictures")} whose
-          alt text a person should look at.
+          contrast a person must judge, {plural(counts.needsHuman.axe, "element", "elements")} axe-core couldn&rsquo;t
+          decide, {plural(counts.needsHuman.interaction, "element", "elements")} the keyboard and voice control checks
+          leave to a person, {plural(counts.needsHuman.reflow, "element", "elements")} the reflow check leaves to a
+          person, {plural(counts.needsHuman.structure, "item", "items")} in the page&rsquo;s headings and landmarks for
+          a person to check, and {plural(counts.needsHuman.alt, "picture", "pictures")} whose alt text a person should
+          look at.
         </li>
         <li>
           <strong>Not tested:</strong> {plural(counts.notTested.contrast, "piece of text", "pieces of text")} the
           contrast check skipped, each with a reason.
         </li>
       </ul>
-      {counts.axeRan ? null : <p className="chart-note">axe-core didn&rsquo;t run, so its rules weren&rsquo;t checked at all.</p>}
+      {counts.axeRan ? null : (
+        <p className="chart-note">axe-core didn&rsquo;t run, so its rules weren&rsquo;t checked at all.</p>
+      )}
       {counts.interactionRan ? null : (
         <p className="chart-note">
           The keyboard walk and voice control check didn&rsquo;t run: this report is from before WCAG Checker had them.
@@ -153,7 +163,9 @@ function MeasuredDetail({ counts }: { counts: Counts }) {
         <p className="chart-note">The reflow check didn&rsquo;t run: this report is from before WCAG Checker had it.</p>
       )}
       {counts.altRan ? null : (
-        <p className="chart-note">The alt text check didn&rsquo;t run: this report is from before WCAG Checker had it.</p>
+        <p className="chart-note">
+          The alt text check didn&rsquo;t run: this report is from before WCAG Checker had it.
+        </p>
       )}
       {counts.structureRan ? null : (
         <p className="chart-note">
@@ -231,7 +243,9 @@ function FixesChart({ report, failed }: { report: Report; failed: number }) {
   } catch (error) {
     return (
       <Chart id="chart-fixes" title="Fixes that clear the most failures" table={null} wide>
-        <p className="problem">This chart can&rsquo;t be drawn: {error instanceof Error ? error.message : String(error)}</p>
+        <p className="problem">
+          This chart can&rsquo;t be drawn: {error instanceof Error ? error.message : String(error)}
+        </p>
       </Chart>
     );
   }
@@ -239,7 +253,7 @@ function FixesChart({ report, failed }: { report: Report; failed: number }) {
   if (top.more > 0) notes.push(`${plural(top.more, "more fix clears", "more fixes clear")} fewer.`);
   if (top.noSingleFix > 0) {
     notes.push(
-      `${plural(top.noSingleFix, "group of failures has", "groups of failures have")} no one change that clears ${top.noSingleFix === 1 ? "it" : "them"}: see What to fix first.`,
+      `${plural(top.noSingleFix, "group of failures has", "groups of failures have")} no one change that clears ${pluralWord(top.noSingleFix, "it", "them")}: see What to fix first.`,
     );
   }
   return (
@@ -263,50 +277,11 @@ function FixesChart({ report, failed }: { report: Report; failed: number }) {
         </ol>
       )}
       <p className="chart-note">
-        Most failures cleared first. <a href="#fix-first-heading">What to fix first</a> lists every fix in WCAG Checker&rsquo;s
-        order, level A first, with the CSS to copy.
+        Most failures cleared first. <a href="#fix-first-heading">What to fix first</a> lists every fix in WCAG
+        Checker&rsquo;s order, level A first, with the CSS to copy.
         {notes.length > 0 ? ` ${notes.join(" ")}` : ""}
       </p>
     </Chart>
-  );
-}
-
-/** One fix as a card: before and after samples, the change, what it touches, and how many failures it clears. */
-function FixCard({ bar, largest }: { bar: TopFixes["bars"][number]; largest: number }) {
-  const group: GroupView = bar.group;
-  return (
-    <li className="fix-card bar-row" data-key={bar.key}>
-      <div className="fix-card-samples">
-        {group.kind === "contrast" && group.now[0] !== undefined && group.fixes[0]?.swatches[0] !== undefined ? (
-          <>
-            <Swatch {...group.now[0]} size="small" />
-            <span className="fix-card-arrow" aria-hidden="true">
-              →
-            </span>
-            <Swatch {...group.fixes[0].swatches[0]} size="small" />
-          </>
-        ) : (
-          <span className="fix-card-rule" aria-hidden="true">
-            {group.level ?? "?"}
-          </span>
-        )}
-      </div>
-      <div className="fix-card-text">
-        <p className="fix-card-title bar-label">{bar.label}</p>
-        <p className="fix-card-why">
-          {group.affected}
-          {group.kind === "contrast" ? " · verified in the page" : ` · ${probeLabel(group.probe)} rule ${group.rule}`} · level {bar.level}
-        </p>
-      </div>
-      <p className="fix-card-count">
-        <span className="bar-value">{bar.value}</span>
-        <span className="fix-card-unit">{bar.value === 1 ? "failure it clears" : "failures it clears"}</span>
-      </p>
-      {/* Kept for the bar's length, against the largest: a thin bar along the card's foot. */}
-      <span className="fix-card-bar" aria-hidden="true">
-        <span className="bar-fill" style={{ width: `${barLength(bar.value, largest) * 100}%` }} />
-      </span>
-    </li>
   );
 }
 
@@ -334,7 +309,7 @@ function Chart({
   children: ReactNode;
 }) {
   return (
-    <section className={wide ? "chart card chart-wide" : "chart card"} aria-labelledby={`${id}-heading`} data-testid={id}>
+    <Card className={wide ? "chart chart-wide" : "chart"} aria-labelledby={`${id}-heading`} data-testid={id}>
       <h4 id={`${id}-heading`}>{title}</h4>
       {children}
       {table !== null && (
@@ -366,7 +341,7 @@ function Chart({
           </div>
         </details>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -378,9 +353,7 @@ export function BarList({ bars }: { bars: Bar[] }) {
       {bars.map((bar) => (
         <li key={bar.key} className="bar-row" data-key={bar.key}>
           <span className="bar-label">{bar.label}</span>
-          <span className="bar-track" aria-hidden="true">
-            {bar.value > 0 && <span className="bar-fill" style={{ width: `${barLength(bar.value, largest) * 100}%` }} />}
-          </span>
+          <BarDrawing value={bar.value} largest={largest} />
           <span className="bar-value">{bar.value}</span>
         </li>
       ))}

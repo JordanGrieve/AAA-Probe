@@ -6,9 +6,9 @@
 // command-line tool once per page writes it) holds, per page:
 //   page-001.url  page-001.exit  page-001.json  page-001.err  page-001.jpg
 // A single scan run by hand is usually just a report and the screenshot it names.
-import { unzipSync } from "fflate";
 import { type Decision, isDecisionsFileName, parseDecisionsText } from "./decisions";
 import { parseReportText, type Report } from "./report";
+import { plural, pluralWord } from "./words";
 
 export interface InputFile {
   /** The path as given: a bare name for chosen files, "folder/name" from a folder or a zip. */
@@ -51,8 +51,12 @@ export const MAX_ZIP_ENTRY_BYTES = 100 * 1024 * 1024;
 const MAX_ERROR_CHARS = 300;
 const KNOWN_EXTENSIONS = new Set(["json", "jpg", "jpeg", "png", "url", "exit", "err"]);
 
-/** Opens every .zip among the files, keeping the other files as they are. */
-export function expandZips(files: InputFile[]): { files: InputFile[]; notes: string[] } {
+/**
+ * Opens every .zip among the files, keeping the other files as they are. The zip code (fflate)
+ * is loaded with the first .zip, not with the page, and unzips off the main thread where the
+ * browser can (fflate's async unzip uses workers), so a large zip doesn't freeze the page.
+ */
+export async function expandZips(files: InputFile[]): Promise<{ files: InputFile[]; notes: string[] }> {
   const out: InputFile[] = [];
   const notes: string[] = [];
   for (const file of files) {
@@ -63,17 +67,28 @@ export function expandZips(files: InputFile[]): { files: InputFile[]; notes: str
     const tooBig: string[] = [];
     let entries: Record<string, Uint8Array>;
     try {
-      entries = unzipSync(file.data, {
-        filter: (entry) => {
-          if (entry.name.endsWith("/") || isHiddenPath(entry.name) || !KNOWN_EXTENSIONS.has(extension(entry.name))) {
-            return false;
-          }
-          if (entry.originalSize > MAX_ZIP_ENTRY_BYTES) {
-            tooBig.push(entry.name);
-            return false;
-          }
-          return true;
-        },
+      const { unzip } = await import("fflate");
+      entries = await new Promise<Record<string, Uint8Array>>((resolve, reject) => {
+        unzip(
+          file.data,
+          {
+            filter: (entry) => {
+              if (
+                entry.name.endsWith("/") ||
+                isHiddenPath(entry.name) ||
+                !KNOWN_EXTENSIONS.has(extension(entry.name))
+              ) {
+                return false;
+              }
+              if (entry.originalSize > MAX_ZIP_ENTRY_BYTES) {
+                tooBig.push(entry.name);
+                return false;
+              }
+              return true;
+            },
+          },
+          (error, unzipped) => (error === null ? resolve(unzipped) : reject(error)),
+        );
       });
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
@@ -98,8 +113,8 @@ export function expandZips(files: InputFile[]): { files: InputFile[]; notes: str
 }
 
 /** Groups files into pages: each report with its screenshot, and a results folder's unscanned pages. */
-export function buildSet(input: InputFile[]): LoadedSet {
-  const { files, notes } = expandZips(input);
+export async function buildSet(input: InputFile[]): Promise<LoadedSet> {
+  const { files, notes } = await expandZips(input);
   const filesByPath = new Map(files.map((f) => [f.path, f]));
   const used = new Set<string>();
   const pages: LoadedPage[] = [];
@@ -121,7 +136,7 @@ export function buildSet(input: InputFile[]): LoadedSet {
   if (extraDecisionFiles.length > 0) {
     notes.push(
       `Only one decisions file is read at a time, so ${extraDecisionFiles.map((f) => f.path).join(", ")} ` +
-        `${extraDecisionFiles.length === 1 ? "was" : "were"} left out. ${decisionFile?.path ?? ""} was used.`,
+        `${pluralWord(extraDecisionFiles.length, "was", "were")} left out. ${decisionFile?.path ?? ""} was used.`,
     );
     extraDecisionFiles.forEach((f) => used.add(f.path));
   }
@@ -210,11 +225,13 @@ export function buildSet(input: InputFile[]): LoadedSet {
 
   const ignored = files.filter((f) => !used.has(f.path)).map((f) => f.path);
   if (ignored.length > 0) {
-    notes.push(`Left out ${ignored.length === 1 ? "1 file" : `${ignored.length} files`} that no report names: ${ignored.join(", ")}.`);
+    notes.push(`Left out ${plural(ignored.length, "file", "files")} that no report names: ${ignored.join(", ")}.`);
   }
   // A decisions file on its own is fine: it applies to the reports already open.
   if (pages.length === 0 && decisionFile === undefined) {
-    notes.push("No WCAG Checker reports were found. Open the .json report (and its screenshot), a folder of them, or a .zip of them.");
+    notes.push(
+      "No WCAG Checker reports were found. Open the .json report (and its screenshot), a folder of them, or a .zip of them.",
+    );
   }
   if (decisionsProblem !== null) {
     notes.push(`${decisionsProblem} The decisions in it aren't shown; fix the file and open it again.`);

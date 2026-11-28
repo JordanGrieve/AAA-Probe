@@ -1,0 +1,15 @@
+# Built or generated: never edited by hand.
+.next/
+out/
+out-scan/
+node_modules/
+src/generated/
+test-results/
+playwright-report/
+next-env.d.ts
+package-lock.json
+# Written by the engine's tests (ReportSchemaTest -Dprobe.writeFixtures=true): formatting them
+# here would only make the next regeneration show a diff.
+fixtures/
+# Prose: line breaks in Markdown are written by hand.
+*.md

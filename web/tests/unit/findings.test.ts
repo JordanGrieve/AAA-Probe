@@ -64,7 +64,10 @@ describe("entriesFor", () => {
     const report = fixtureJson("audit");
     const entries = entriesFor(report);
     expect(entries).toHaveLength(
-      report.failed.length + report.needsHuman.length + report.exempt.length + (report.structure?.needsHuman.length ?? 0),
+      report.failed.length +
+        report.needsHuman.length +
+        report.exempt.length +
+        (report.structure?.needsHuman.length ?? 0),
     );
     const first = entries[0];
     expect(first?.key).toBe(`text-contrast|${report.failed[0]?.selector}`);
@@ -93,8 +96,12 @@ describe("findingLevel", () => {
 
   it("is AA for a contrast review whose worst pixel is below the AA ratio, otherwise AAA", () => {
     const review = fixtureJson("audit").needsHuman[0]!;
-    expect(findingLevel({ kind: "contrast-review", state: "needs-human", finding: { ...review, worstRatio: 4.4 } })).toBe("AA");
-    expect(findingLevel({ kind: "contrast-review", state: "needs-human", finding: { ...review, worstRatio: 5 } })).toBe("AAA");
+    expect(
+      findingLevel({ kind: "contrast-review", state: "needs-human", finding: { ...review, worstRatio: 4.4 } }),
+    ).toBe("AA");
+    expect(findingLevel({ kind: "contrast-review", state: "needs-human", finding: { ...review, worstRatio: 5 } })).toBe(
+      "AAA",
+    );
   });
 
   it("is the rule's own level for axe-core", () => {
@@ -114,7 +121,13 @@ describe("filters", () => {
 
   it("filters by owner", () => {
     expect(shown({ owner: "design" })).toEqual(["text-contrast"]);
-    expect(shown({ owner: "content" })).toEqual(["button-name", "image-alt", "image-alt", "label", "identical-links-same-purpose"]);
+    expect(shown({ owner: "content" })).toEqual([
+      "button-name",
+      "image-alt",
+      "image-alt",
+      "label",
+      "identical-links-same-purpose",
+    ]);
     expect(shown({ owner: "development" })).toEqual(["button-name", "image-alt", "image-alt", "label"]);
   });
 
@@ -130,7 +143,12 @@ describe("filters", () => {
   it("filters by rule and by probe", () => {
     expect(shown({ rule: "image-alt" })).toEqual(["image-alt", "image-alt"]);
     expect(shown({ probe: "contrast" })).toEqual(["text-contrast"]);
-    expect(shown({ probe: "axe", owner: "content", level: "A" })).toEqual(["button-name", "image-alt", "image-alt", "label"]);
+    expect(shown({ probe: "axe", owner: "content", level: "A" })).toEqual([
+      "button-name",
+      "image-alt",
+      "image-alt",
+      "label",
+    ]);
   });
 
   it("applies only the rule and probe filters to not-tested items", () => {

@@ -7,6 +7,7 @@ import { useState } from "react";
 import { VIEWER_PATH } from "@/lib/links";
 import { reportZip } from "@/lib/report-download";
 import type { ViewPage } from "@/lib/view-page";
+import { Button } from "./ui/Button";
 
 type State = "idle" | "working" | "done" | "no-screenshot" | "failed";
 
@@ -49,16 +50,17 @@ export function DownloadReport({ page }: { page: ViewPage }) {
 
   return (
     <span className="download-report">
-      <button type="button" className="button" aria-disabled={state === "working" ? true : undefined} onClick={() => void download()}>
+      <Button aria-disabled={state === "working" ? true : undefined} onClick={() => void download()}>
         {state === "working" ? "Preparing the download…" : "Download report"}
-      </button>
+      </Button>
       <span role="status" className={state === "idle" || state === "working" ? "visually-hidden" : "copy-status"}>
         {state === "done" && (
           <>
             Saved as a .zip. Open it later in <Link href={VIEWER_PATH}>Open a report</Link>.
           </>
         )}
-        {state === "no-screenshot" && "Saved the report without its screenshot, which couldn't be fetched, so it opens with no crops."}
+        {state === "no-screenshot" &&
+          "Saved the report without its screenshot, which couldn't be fetched, so it opens with no crops."}
         {state === "failed" && "The report couldn't be saved. Try again."}
       </span>
     </span>

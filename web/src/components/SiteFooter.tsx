@@ -16,13 +16,13 @@ interface FooterLink {
 function Group({ id, title, links }: { id: string; title: string; links: FooterLink[] }) {
   return (
     <div className="footer-group">
-      <h2 className="footer-group-title" id={id}>
+      <h2 className="eyebrow eyebrow-muted eyebrow-small footer-group-title" id={id}>
         {title}
       </h2>
       <ul aria-labelledby={id}>
         {links.map((link) => (
           <li key={link.href}>
-            <Link href={link.href} className="footer-link">
+            <Link href={link.href} className="target-link footer-link">
               {link.label}
             </Link>
           </li>
@@ -54,8 +54,8 @@ export function SiteFooter({ scanOn }: { scanOn: boolean }) {
               <span className="brand-name">{SITE_NAME}</span>
             </p>
             <p className="footer-blurb">
-              Measures a page against WCAG 2.2 at levels A, AA and AAA, checks every fix in the page before
-              suggesting it, and lists what still needs a person.
+              Measures a page against WCAG 2.2 at levels A, AA and AAA, checks every fix in the page before suggesting
+              it, and lists what still needs a person.
             </p>
           </div>
           <nav className="footer-groups" aria-label="Footer">
@@ -66,7 +66,9 @@ export function SiteFooter({ scanOn }: { scanOn: boolean }) {
         <div className="footer-bar">
           {/* Straight apostrophe: the wording check allows exactly the report's own notice. The
               "i" is drawn by CSS, so it isn't read out. */}
-          <p className="footer-notice">{"An automated scan can't show a page is accessible. It shows what was measured."}</p>
+          <p className="footer-notice">
+            {"An automated scan can't show a page is accessible. It shows what was measured."}
+          </p>
           <p className="footer-privacy">{privacyText(scanOn, TURNSTILE_SITE_KEY !== null)}</p>
         </div>
       </div>

@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   NOT_TESTED_REASONS,
   colourCode,
-  colourName,
   colourWords,
-  parseHexColour,
+  plural,
+  pluralWord,
   truncate,
   formatRatio,
   formatScanDate,
@@ -38,23 +38,35 @@ describe("the hosted scan's wording", () => {
     expect(rateLimitedText(1)).toBe("Too many scans have been started from your address. Try again in 1 second.");
     expect(rateLimitedText(0)).toBe("Too many scans have been started from your address. Try again in 1 second.");
     expect(rateLimitedText(600)).toBe("Too many scans have been started from your address. Try again in 10 minutes.");
-    expect(rateLimitedText(null)).toBe("Too many scans have been started from your address. Try again in a few minutes.");
+    expect(rateLimitedText(null)).toBe(
+      "Too many scans have been started from your address. Try again in a few minutes.",
+    );
     expect(rateLimitedText(5400)).toBe("Too many scans have been started from your address. Try again in 90 minutes.");
     expect(rateLimitedText(5401)).toBe("Too many scans have been started from your address. Try again in 2 hours.");
   });
 
   it("says which limit refused a scan, and that a day's limit lasts until tomorrow", () => {
-    expect(rateLimitedText(7200, "site")).toBe("This site has been scanned as many times as WCAG Checker allows in a day. Try again in 2 hours.");
-    expect(rateLimitedText(36000, "daily")).toBe("WCAG Checker has run as many scans as it can today. Try again in 10 hours.");
+    expect(rateLimitedText(7200, "site")).toBe(
+      "This site has been scanned as many times as WCAG Checker allows in a day. Try again in 2 hours.",
+    );
+    expect(rateLimitedText(36000, "daily")).toBe(
+      "WCAG Checker has run as many scans as it can today. Try again in 10 hours.",
+    );
     expect(rateLimitedText(60, "busy")).toBe("WCAG Checker is busy with other scans. Try again in 60 seconds.");
-    expect(rateLimitedText(null, "site")).toBe("This site has been scanned as many times as WCAG Checker allows in a day. Try again tomorrow.");
-    expect(rateLimitedText(null, "daily")).toBe("WCAG Checker has run as many scans as it can today. Try again tomorrow.");
+    expect(rateLimitedText(null, "site")).toBe(
+      "This site has been scanned as many times as WCAG Checker allows in a day. Try again tomorrow.",
+    );
+    expect(rateLimitedText(null, "daily")).toBe(
+      "WCAG Checker has run as many scans as it can today. Try again tomorrow.",
+    );
     for (const limit of RATE_LIMITS) expect(bannedWordsIn(rateLimitedText(3600, limit), true)).toEqual([]);
     expect(bannedWordsIn(BOT_CHECK_FAILED, true)).toEqual([]);
   });
 
   it("never promises no third-party requests once the scan form loads Cloudflare's bot check", () => {
-    expect(privacyText(false, false)).toBe("No analytics or third-party requests, and nothing you open is uploaded: reports stay in your browser.");
+    expect(privacyText(false, false)).toBe(
+      "No analytics or third-party requests, and nothing you open is uploaded: reports stay in your browser.",
+    );
     expect(privacyText(true, false)).toMatch(/^No analytics or third-party requests, .* only the address you type\.$/);
     const withBotCheck = privacyText(true, true);
     expect(withBotCheck).not.toContain("third-party");
@@ -142,45 +154,6 @@ describe("colourCode", () => {
   });
 });
 
-describe("parseHexColour", () => {
-  it("reads 3, 4, 6 and 8 digits, and nothing else", () => {
-    expect(parseHexColour("#FFF")).toEqual({ hex: "#ffffff", r: 255, g: 255, b: 255, alpha: 1 });
-    expect(parseHexColour("#0008")?.alpha).toBeCloseTo(0x88 / 255, 5);
-    expect(parseHexColour("#9397ab")).toEqual({ hex: "#9397ab", r: 0x93, g: 0x97, b: 0xab, alpha: 1 });
-    expect(parseHexColour("#ffffff7e")?.alpha).toBeCloseTo(126 / 255, 5);
-    for (const bad of ["", "#12", "#12345", "9397ab", "rgb(1, 2, 3)", "#ggg"]) {
-      expect(parseHexColour(bad), bad).toBeNull();
-    }
-  });
-});
-
-describe("colourName", () => {
-  it("names greys by how light they are, and black and white", () => {
-    expect(colourName("#000000")).toBe("black");
-    expect(colourName("#ffffff")).toBe("white");
-    expect(colourName("#777777")).toBe("grey");
-    expect(colourName("#333333")).toBe("dark grey");
-    expect(colourName("#bbbbbb")).toBe("light grey");
-    expect(colourName("#eeeeee")).toBe("very light grey");
-  });
-
-  it("names colours by hue, with how light or dark and how greyish they are", () => {
-    expect(colourName("#ff0000")).toBe("red");
-    expect(colourName("#9397ab")).toBe("blue-grey");
-    expect(colourName("#151825")).toBe("very dark blue-grey");
-    expect(colourName("#3730a3")).toBe("violet");
-    expect(colourName("#00407a")).toBe("dark blue");
-    expect(colourName("#7a3d00")).toBe("dark brown");
-    expect(colourName("#9184d9")).toBe("light violet");
-  });
-
-  it("leaves out the lightness when asked for a short name", () => {
-    expect(colourName("#151825", true)).toBe("blue-grey");
-    expect(colourName("#333333", true)).toBe("grey");
-    expect(colourName("#ffffff", true)).toBe("white");
-  });
-});
-
 describe("colourWords", () => {
   it("writes the name first and keeps the exact value for developers", () => {
     expect(colourWords("#9397ab")).toBe("blue-grey (#9397ab)");
@@ -216,6 +189,21 @@ describe("colourWords", () => {
         expect(colourWords(colour), colour).toMatch(/^[a-z][a-z -]* \(#[0-9a-f]{6}\)/);
       }
     }
+  });
+});
+
+describe("plural and pluralWord", () => {
+  it("writes the count with the word that goes with it", () => {
+    expect(plural(1, "failure", "failures")).toBe("1 failure");
+    expect(plural(0, "failure", "failures")).toBe("0 failures");
+    expect(plural(2, "failure", "failures")).toBe("2 failures");
+  });
+
+  it("gives the word alone, for a number drawn apart from it or a verb that agrees with it", () => {
+    expect(pluralWord(1, "finding", "findings")).toBe("finding");
+    expect(pluralWord(0, "finding", "findings")).toBe("findings");
+    expect(pluralWord(3, "is", "are")).toBe("are");
+    expect(pluralWord(1, "it", "them")).toBe("it");
   });
 });
 

@@ -2,8 +2,8 @@
 // (Probe's keyboard walk), each stop with its findings. Pure functions, tested in
 // tests/unit/keyboard.test.ts.
 import { entriesFor, type Entry } from "./findings";
-import type { Evidence, Interaction, Report, TabStop } from "./report";
-import { plural } from "./words";
+import type { Interaction, Report, TabStop } from "./report";
+import { plural, pluralWord } from "./words";
 
 export interface StopView {
   index: number;
@@ -68,27 +68,5 @@ export function walkSentence(interaction: Interaction | null): string {
 export function framesSentence(interaction: Interaction | null): string | null {
   if (interaction === null || interaction.keyboard.framesEntered === 0) return null;
   const n = interaction.keyboard.framesEntered;
-  return `Tab went into ${plural(n, "frame", "frames")}; the stops inside ${n === 1 ? "it" : "them"} aren't listed or checked.`;
-}
-
-/**
- * Where a stop's box sits on the screenshot, as percentages of its width and height, so it
- * stays in place however wide the picture is drawn. Null when it has no box or lies outside.
- */
-export function markerPlace(
-  box: TabStop["box"],
-  evidence: Evidence | null,
-): { left: number; top: number; width: number; height: number } | null {
-  if (box === null || evidence === null || evidence.width <= 0 || evidence.height <= 0) return null;
-  if (box.x >= evidence.width || box.y >= evidence.height || box.x + box.width <= 0 || box.y + box.height <= 0) return null;
-  const left = Math.max(0, box.x);
-  const top = Math.max(0, box.y);
-  const right = Math.min(evidence.width, box.x + box.width);
-  const bottom = Math.min(evidence.height, box.y + box.height);
-  return {
-    left: (left / evidence.width) * 100,
-    top: (top / evidence.height) * 100,
-    width: ((right - left) / evidence.width) * 100,
-    height: ((bottom - top) / evidence.height) * 100,
-  };
+  return `Tab went into ${plural(n, "frame", "frames")}; the stops inside ${pluralWord(n, "it", "them")} aren't listed or checked.`;
 }

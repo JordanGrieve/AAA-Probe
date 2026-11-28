@@ -7,6 +7,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteNav } from "@/components/SiteNav";
 import { scanApiBase } from "@/lib/scan-api";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
+import "./tokens.css";
 import "./globals.css";
 
 // The wordmark's typeface. next/font downloads it when the site is built and serves it from
@@ -25,6 +26,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   colorScheme: "light",
+  // The site header's white (--color-surface), for the browser's own toolbar where it takes one.
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

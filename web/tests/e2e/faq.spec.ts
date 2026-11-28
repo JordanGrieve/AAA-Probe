@@ -1,36 +1,58 @@
 // The landing page's questions open and shut with a slide (their height) and a fade, and the
-// plus turns into a minus; with reduced motion they open at once (2.3.3).
-import { expect, test, type Page } from "@playwright/test";
+// plus turns into a minus; with reduced motion they open at once (2.3.3). Nothing slides as
+// the page loads: only once a question is used.
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const question = (page: Page) =>
-  page.getByRole("region", { name: "Before you scan" }).locator("details").nth(1);
-const contentTransition = (page: Page) =>
-  question(page).evaluate((d) => getComputedStyle(d, "::details-content").transitionDuration);
+  page.getByRole("region", { name: "Before you scan" }).getByRole("heading", { level: 3 }).nth(1).getByRole("button");
+
+async function answerOf(page: Page, button: Locator): Promise<Locator> {
+  return page.locator(`#${await button.getAttribute("aria-controls")}`);
+}
+
+const height = (locator: Locator) => locator.evaluate((el) => el.getBoundingClientRect().height);
 
 test("slides an answer open and shut, part-way first", async ({ page }) => {
   await page.goto("/");
-  expect(await contentTransition(page)).toMatch(/0\.3s/);
-  await question(page).locator("summary").click();
-  // Caught part-way: taller than shut, not yet its full height.
-  const early = await question(page).evaluate((d) => d.getBoundingClientRect().height);
+  const button = question(page);
+  const answer = await answerOf(page, button);
+  await expect(answer).toBeHidden();
+  await button.click();
+  expect(await answer.evaluate((el) => getComputedStyle(el).transitionDuration)).toMatch(/0\.3s/);
+  // Caught part-way: not yet its full height.
+  const early = await height(answer);
   await page.waitForTimeout(450);
-  const full = await question(page).evaluate((d) => d.getBoundingClientRect().height);
-  const summary = await question(page).locator("summary").evaluate((s) => s.getBoundingClientRect().height);
+  const full = await height(answer);
   expect(early).toBeLessThan(full);
-  expect(full).toBeGreaterThan(summary + 20);
-  await expect(question(page).locator("p")).toBeVisible();
+  expect(full).toBeGreaterThan(20);
+  await expect(answer).toBeVisible();
 
-  await question(page).locator("summary").click();
-  await expect.poll(() => question(page).evaluate((d) => d.getBoundingClientRect().height)).toBeLessThan(summary + 4);
-  await expect(question(page)).not.toHaveAttribute("open");
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(answer).toBeHidden();
 });
 
 test("opens an answer at once with reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  expect(await contentTransition(page)).toMatch(/^0s/);
-  await question(page).locator("summary").click();
-  const right = await question(page).evaluate((d) => d.getBoundingClientRect().height);
+  const button = question(page);
+  const answer = await answerOf(page, button);
+  await button.click();
+  expect(await answer.evaluate((el) => getComputedStyle(el).transitionDuration)).toMatch(/^0s/);
+  const right = await height(answer);
   await page.waitForTimeout(450);
-  expect(await question(page).evaluate((d) => d.getBoundingClientRect().height)).toBe(right);
+  expect(await height(answer)).toBe(right);
+});
+
+test("shows every answer until the page's JavaScript runs", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("/");
+  const faq = page.getByRole("region", { name: "Before you scan" });
+  const buttons = faq.getByRole("heading", { level: 3 }).getByRole("button");
+  await expect(buttons).toHaveCount(6);
+  for (const button of await buttons.all()) {
+    await expect(await answerOf(page, button)).toBeVisible();
+  }
+  await context.close();
 });

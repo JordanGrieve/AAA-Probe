@@ -17,20 +17,20 @@ describe("reportZip", () => {
     expect(files["audit.jpg"]).toEqual(screenshot);
   });
 
-  it("opens in the viewer as the same report, with its screenshot", () => {
+  it("opens in the viewer as the same report, with its screenshot", async () => {
     const zip = reportZip(report, screenshot);
-    const set = buildSet([{ path: zip.name, data: zip.data }]);
+    const set = await buildSet([{ path: zip.name, data: zip.data }]);
     expect(set.pages).toHaveLength(1);
     expect(set.pages[0]?.report).toEqual(report);
     expect(set.pages[0]?.screenshot?.data).toEqual(screenshot);
     expect(set.pages[0]?.screenshotProblem).toBeNull();
   });
 
-  it("holds the reflow screenshot too, and opens with it", () => {
+  it("holds the reflow screenshot too, and opens with it", async () => {
     const reflow = fixtureJson("reflow");
     const zip = reportZip(reflow, fixtureBytes("reflow.jpg"), fixtureBytes("reflow-320.jpg"));
     expect(Object.keys(unzipSync(zip.data)).sort()).toEqual(["reflow-320.jpg", "reflow.jpg", "report.json"]);
-    const set = buildSet([{ path: zip.name, data: zip.data }]);
+    const set = await buildSet([{ path: zip.name, data: zip.data }]);
     expect(set.pages[0]?.reflowScreenshot?.data).toEqual(fixtureBytes("reflow-320.jpg"));
   });
 
@@ -41,7 +41,10 @@ describe("reportZip", () => {
 
 describe("reportZipName", () => {
   it("names the download by the page's host and the day it was scanned", () => {
-    const web = { ...report(), target: { ...report().target, finalUrl: "https://www.example.com/shop/", scannedAt: "2026-11-25T18:00:00Z" } };
+    const web = {
+      ...report(),
+      target: { ...report().target, finalUrl: "https://www.example.com/shop/", scannedAt: "2026-11-25T18:00:00Z" },
+    };
     expect(reportZipName(web)).toBe("wcag-checker-www.example.com-2026-11-25.zip");
   });
 

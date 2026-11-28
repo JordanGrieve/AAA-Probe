@@ -14,20 +14,22 @@ import { NO_FILTERS, findByAnchor, tabCounts } from "@/lib/findings";
 import { printMarginCss } from "@/lib/print";
 import type { Report } from "@/lib/report";
 import { TAB_HEADINGS, isFindingsTab, tabForFragment, type ReportTab, type ViewState } from "@/lib/url-state";
+import { TAB_LABELS } from "@/lib/words";
 import type { ViewPage } from "@/lib/view-page";
 import { Coverage } from "./Coverage";
 import { DecisionControl } from "./DecisionControl";
 import { FindingDetail } from "./FindingDetail";
 import { ReflowView } from "./ReflowView";
 import { StructureView } from "./StructureView";
-import { Findings, rowLinkId } from "./Findings";
+import { Findings, findingsStatus, rowLinkId } from "./Findings";
 import { FixFirstView, fixGroupsOf } from "./FixFirst";
 import { KeyboardView } from "./KeyboardView";
 import { Overview } from "./Overview";
-import { ReportHeader } from "./ReportHeader";
-import { ReportTabs, TAB_LABELS } from "./ReportTabs";
+import { CompactReportHeader, ReportHeader } from "./ReportHeader";
+import { ReportTabs } from "./ReportTabs";
 import type { ViewChange } from "./useAddress";
-import { Card, PageHeader } from "./Ui";
+import { Card } from "./ui/Card";
+import { PageHeader } from "./ui/PageHeader";
 
 /** How much of a newly chosen view must show above the bottom of the window, in CSS pixels. */
 const MIN_VIEW_SHOWN = 160;
@@ -43,8 +45,8 @@ interface Props {
   fragment: string | null;
   /** More buttons for the header, after Copy link and Print (a hosted scan's Scan again). */
   actions?: ReactNode;
-  /** A bundled example under its introduction (ExampleIntro): the header is one line. */
-  example?: boolean;
+  /** "compact": a bundled example under its introduction (ExampleIntro), the header in one line. */
+  header?: "full" | "compact";
 }
 
 export function ReportView(props: Props) {
@@ -52,11 +54,17 @@ export function ReportView(props: Props) {
   if (page.unscanned !== null) {
     return (
       <article className="report report-simple page" aria-labelledby="report-heading">
-        <PageHeader headingId="report-heading" headingRef={headingRef} level={1} kicker="Not scanned: " title={page.unscanned.url} />
+        <PageHeader
+          headingId="report-heading"
+          headingRef={headingRef}
+          level={1}
+          kicker="Not scanned: "
+          title={page.unscanned.url}
+        />
         <Card className="card-problem">
           <p>
-            WCAG Checker couldn&rsquo;t scan this page (exit code {page.unscanned.exitCode}), so there is no report
-            for it. What WCAG Checker said:
+            WCAG Checker couldn&rsquo;t scan this page (exit code {page.unscanned.exitCode}), so there is no report for
+            it. What WCAG Checker said:
           </p>
           <pre className="code-block">{page.unscanned.error}</pre>
         </Card>
@@ -74,7 +82,17 @@ export function ReportView(props: Props) {
   return <LoadedReport {...props} report={page.report} />;
 }
 
-function LoadedReport({ report, page, headingRef, view, onViewChange, hrefFor, fragment, actions, example = false }: Props & { report: Report }) {
+function LoadedReport({
+  report,
+  page,
+  headingRef,
+  view,
+  onViewChange,
+  hrefFor,
+  fragment,
+  actions,
+  header = "full",
+}: Props & { report: Report }) {
   const open = fragment === null ? null : findByAnchor(report, fragment);
   const openAnchor = open?.anchor ?? null;
   // An open finding shows under its own list's tab; exempt text is listed under Failed.
@@ -118,8 +136,15 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, hrefFor, f
   useEffect(() => {
     if (openAnchor !== null) {
       lastOpen.current = openAnchor;
-      detailHeading.current?.focus();
-      return;
+      // Show the detail from its top, Back link and all: the page's scroll padding keeps it clear
+      // of the sticky header and tab bar. Scrolling to the heading alone (as focusing it, or the
+      // browser following the link to it, would) leaves the Back link under the bar, so the
+      // heading takes focus without scrolling, and the detail is scrolled to in the next frame,
+      // after the browser's own scroll to the link's target.
+      const heading = detailHeading.current;
+      heading?.focus({ preventScroll: true });
+      const frame = requestAnimationFrame(() => heading?.closest(".detail")?.scrollIntoView({ block: "start" }));
+      return () => cancelAnimationFrame(frame);
     }
     const previous = lastOpen.current;
     lastOpen.current = null;
@@ -145,7 +170,9 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, hrefFor, f
     let opened: HTMLDetailsElement[] = [];
     const before = () => {
       // Not the decision forms: they are screen-only controls, and opening one resets it.
-      opened = Array.from(document.querySelectorAll<HTMLDetailsElement>(".report details:not([open]):not(.decision-form)"));
+      opened = Array.from(
+        document.querySelectorAll<HTMLDetailsElement>(".report details:not([open]):not(.decision-form)"),
+      );
       opened.forEach((d) => (d.open = true));
     };
     const after = () => {
@@ -163,7 +190,8 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, hrefFor, f
   /** Shows a tab, closing any open finding; focus stays on the tab chosen. */
   function selectTab(next: ReportTab) {
     onViewChange({ ...view, tab: next }, null);
-    setAnnounced(`Showing ${TAB_LABELS[next]}.`);
+    // One message: a findings list says how many of it show (as the line beside its filters does).
+    setAnnounced(isFindingsTab(next) ? findingsStatus(report, view.filters, next) : `Showing ${TAB_LABELS[next]}.`);
     // Start the new view at its top, just under the bar: when scrolled past it (the tab bar
     // stuck), rather than part-way down; and when it starts too near the bottom of the window to
     // see (a short window, a tall report header), so choosing a tab always shows something new.
@@ -192,15 +220,23 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, hrefFor, f
     <article className="report" aria-labelledby="report-heading">
       {/* The printed sheets' running header and footer (lib/print.ts escapes the report's text). */}
       <style>{printMarginCss(report.target.finalUrl, report.target.scannedAt)}</style>
-      <ReportHeader
-        report={report}
-        pageKey={page.key}
-        imageUrl={page.imageUrl}
-        headingRef={headingRef}
-        actions={actions}
-        compact={example}
+      {header === "compact" ? (
+        <CompactReportHeader report={report} pageKey={page.key} headingRef={headingRef} actions={actions} />
+      ) : (
+        <ReportHeader
+          report={report}
+          pageKey={page.key}
+          imageUrl={page.imageUrl}
+          headingRef={headingRef}
+          actions={actions}
+        />
+      )}
+      <ReportTabs
+        current={tab}
+        counts={counts}
+        hrefFor={(name) => hrefFor({ ...view, tab: name })}
+        onSelect={selectTab}
       />
-      <ReportTabs current={tab} counts={counts} hrefFor={(name) => hrefFor({ ...view, tab: name })} onSelect={selectTab} />
       <p role="status" className="visually-hidden">
         {announced}
       </p>
@@ -225,7 +261,12 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, hrefFor, f
               // Exempt text isn't failed or for a human, so there is nothing to decide.
               open.state === "exempt" ? undefined : (
                 // Keyed by the finding, so moving to another finding starts a fresh form.
-                <DecisionControl key={open.key} page={report.target.requestedUrl} finding={open.item.finding} state={open.state} />
+                <DecisionControl
+                  key={open.key}
+                  page={report.target.requestedUrl}
+                  finding={open.item.finding}
+                  state={open.state}
+                />
               )
             }
           />
@@ -238,7 +279,14 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, hrefFor, f
           <section id="fix-first" className={shownOnScreen("fix-first")} aria-labelledby="fix-first-heading">
             <FixFirstView groups={fixGroups.groups} problem={fixGroups.problem} />
           </section>
-          <Findings report={report} page={page} view={view} tab={isFindingsTab(tab) ? tab : null} onViewChange={onViewChange} />
+          <Findings
+            report={report}
+            page={page}
+            view={view}
+            tab={isFindingsTab(tab) ? tab : null}
+            onViewChange={onViewChange}
+            onAnnounce={setAnnounced}
+          />
           <section id="structure" className={shownOnScreen("structure")} aria-labelledby="structure-heading">
             <StructureView
               report={report}
@@ -268,7 +316,11 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, hrefFor, f
             />
           </section>
           <section id="coverage" className={`coverage ${shownOnScreen("coverage")}`} aria-labelledby="coverage-heading">
-            <Coverage coverage={report.coverage} filters={view.coverage} onChange={(coverage) => onViewChange({ ...view, coverage })} />
+            <Coverage
+              coverage={report.coverage}
+              filters={view.coverage}
+              onChange={(coverage) => onViewChange({ ...view, coverage })}
+            />
           </section>
         </div>
       </div>

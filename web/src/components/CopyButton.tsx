@@ -1,12 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Button } from "./ui/Button";
 
 type CopyState = "idle" | "copied" | "failed";
 
 function useCopy(): [CopyState, (text: string) => void] {
   const [state, setState] = useState<CopyState>("idle");
   function copy(text: string) {
+    // Empty the status first, so a second copy puts "Copied." in again and is announced again
+    // (a live region speaks when its text changes, not when it is set to the same words).
+    setState("idle");
     if (navigator.clipboard === undefined) {
       setState("failed");
       return;
@@ -33,9 +37,9 @@ export function CopyButton({ text, label, context }: { text: string; label: stri
   return (
     <span className="copy">
       {/* The name screen readers hear starts with the visible label (WCAG 2.5.3) and adds which item it is for. */}
-      <button type="button" className="button button-small" aria-label={`${label}, ${context}`} onClick={() => copy(text)}>
+      <Button size="small" aria-label={`${label}, ${context}`} onClick={() => copy(text)}>
         {label}
-      </button>
+      </Button>
       <CopyStatus state={state} />
     </span>
   );
@@ -60,9 +64,8 @@ export function CopyLinkButton() {
   }, [shown]);
   return (
     <span className="copy">
-      <button
-        type="button"
-        className={copied ? "button button-copied" : "button"}
+      <Button
+        className={copied ? "button-copied" : undefined}
         onClick={() => {
           copy(window.location.href);
           setShown((n) => n + 1);
@@ -76,9 +79,13 @@ export function CopyLinkButton() {
         ) : (
           "Copy link"
         )}
-      </button>
+      </Button>
       <span role="status" className={state === "failed" ? "copy-status" : "visually-hidden"}>
-        {state === "failed" ? "Couldn't copy: select the address bar and copy it by hand." : copied ? "Link copied." : ""}
+        {state === "failed"
+          ? "Couldn't copy: select the address bar and copy it by hand."
+          : copied
+            ? "Link copied."
+            : ""}
       </span>
     </span>
   );
@@ -87,7 +94,14 @@ export function CopyLinkButton() {
 function TickIcon() {
   return (
     <svg className="copied-tick" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M5 12.5l4.5 4.5L19 7.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

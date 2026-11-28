@@ -1,7 +1,8 @@
 /*
  * Probe's one stylesheet: design direction A (light, indigo accent), chosen 22 November 2026.
  *
- * 1. Tokens: colours, type, spacing, radius, shadows. Change a value here, not in a rule.
+ * 1. Tokens: colours, type, spacing, radius, shadows, layers, in tokens.css. Change a value
+ *    there, not in a rule: stylelint refuses raw colours, sizes and weights here.
  * 2. Base elements.
  * 3. Components: buttons, cards, pills, page header, notice, forms.
  * 4. Site frame: header, footer, page widths.
@@ -14,87 +15,6 @@
  * noted beside the tokens. Primary controls are at least 44 by 44 CSS pixels (2.5.5).
  */
 
-/* ---------- 1. Tokens ---------- */
-:root {
-  color-scheme: light;
-
-  /* Colour */
-  --color-bg: #f5f6fa;            /* page */
-  --color-surface: #ffffff;       /* cards */
-  --color-sunken: #eef0f5;        /* tracks, code, quiet fills */
-  --color-text: #111827;          /* 17.7:1 on white, 16.2:1 on --color-bg, 15.1:1 on --color-sunken */
-  --color-muted: #374151;         /* 10.3:1 on white, 9.5:1 on --color-bg, 8.8:1 on --color-sunken */
-  --color-line: #d6d9e3;          /* decorative edges of cards only, never the only boundary of a control */
-  --color-control: #6b7280;       /* control borders: 4.8:1 on white, 4.4:1 on --color-bg */
-  --color-accent: #3730a3;        /* 10.8:1 on white, 9.9:1 on --color-bg */
-  --color-accent-strong: #2a2482;  /* hover on the accent */
-  --color-accent-ink: #ffffff;    /* text on the accent: 10.8:1 */
-  --color-accent-soft: #eceafd;   /* --color-accent on it 9.1:1, --color-text 15.4:1 */
-  --color-link: #3730a3;
-  --color-notice-bg: #fff6d6;     /* --color-notice-ink on it 16.4:1 */
-  --color-notice-ink: #1f1a00;
-  --color-problem-bg: #fdf0ef;    /* --color-text on it 16.0:1 */
-  --color-problem-edge: #9b1c1c;  /* 7.6:1 on white: the edge of a problem, with its words */
-  --color-mark: #a1006b;          /* the outline on screenshot crops, with a white ring: 7.7:1 on white */
-  --color-focus: #3730a3;
-
-  /* Chart parts: each at least 3:1 on white and on --color-sunken, each with its own pattern */
-  /* Status colours, always solid: green good, orange needs attention, red bad. Grey is neither
-     (not tested, only a person). Every chart names each colour beside it with its count. */
-  --chart-1: #b91c1c;             /* Failed, red: 6.5:1 on white */
-  --chart-2: #a3540a;             /* Needs a human, orange: 5.4:1 on white */
-  --chart-3: #4b5563;             /* Not tested, grey: 7.6:1 on white */
-  --chart-good: #15803d;          /* Checked, green: 5.0:1 on white */
-  /* Coverage, how far automation reached each criterion, in the results' own colours: green
-     checked, orange partly checked, red only a person (the same red and orange as the donut). */
-  --chart-partly: var(--chart-2);
-  --chart-person: var(--chart-1);
-
-  /* Type */
-  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, "Cascadia Code", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
-  --text-xs: 0.8125rem;
-  --text-sm: 0.875rem;
-  --text-md: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.375rem;
-  --text-2xl: 1.75rem;
-  --text-3xl: clamp(1.875rem, 1.2rem + 2.6vw, 2.875rem);
-  --leading: 1.55;
-  --leading-tight: 1.2;
-  --weight-normal: 400;
-  --weight-medium: 600;
-  --weight-bold: 700;
-  --weight-heavy: 800;
-
-  /* Space */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-7: 2rem;
-  --space-8: 3rem;
-  --space-9: 4rem;
-
-  /* Shape */
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-pill: 999px;
-  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.06);
-  --shadow-md: 0 4px 14px rgba(17, 24, 39, 0.08);
-  --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.12);
-
-  /* Layout */
-  --page-max: 78rem;
-  --page-narrow: 46rem;
-  --target: 44px;                 /* 2.5.5 */
-  --header-h: 4rem;               /* the site header's height, kept clear when it sticks */
-}
-
 /* ---------- 2. Base ---------- */
 *,
 *::before,
@@ -104,7 +24,7 @@
 
 html {
   font-family: var(--font-sans);
-  font-size: 100%;
+  font-size: var(--text-root);
   line-height: var(--leading);
   color: var(--color-text);
   background: var(--color-bg);
@@ -112,9 +32,11 @@ html {
   text-size-adjust: 100%;
 }
 
+/* Words break only when one is wider than its line (break-word doesn't shrink a box's smallest
+   width, as anywhere would); addresses, selectors and code may break anywhere (below). */
 body {
   margin: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -124,8 +46,17 @@ main {
   flex: 1 0 auto;
 }
 
+/* The skip link's landing point. A click inside main focuses it too, which needs no ring; from
+   the keyboard (:focus-visible) a ring shows where the skip went, drawn just inside main's edge:
+   outside it, it would sit past the window's sides and under the sticky header. */
 main:focus {
   outline: none;
+}
+
+main[tabindex="-1"]:focus-visible {
+  outline: var(--border-medium) solid var(--color-focus);
+  outline-offset: calc(-1 * var(--border-medium));
+  box-shadow: none;
 }
 
 h1,
@@ -135,7 +66,7 @@ h4,
 h5 {
   line-height: var(--leading-tight);
   margin: var(--space-6) 0 var(--space-3);
-  letter-spacing: -0.01em;
+  letter-spacing: var(--tracking-tight);
 }
 
 h1 {
@@ -182,13 +113,19 @@ code,
 pre,
 .url {
   font-family: var(--font-mono);
-  font-size: 0.92em;
+  font-size: var(--text-code);
+}
+
+/* Addresses and code have no spaces to break at: they may break anywhere. */
+code,
+.url {
+  overflow-wrap: anywhere;
 }
 
 code {
   background: var(--color-sunken);
   padding: 0.05em 0.3em;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
 
 .code-block {
@@ -197,21 +134,29 @@ code {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   border-radius: var(--radius-sm);
-  border-left: 4px solid var(--color-control);
+  border-left: var(--border-thick) solid var(--color-control);
   margin: 0 0 var(--space-3);
 }
 
 /* Focus: a 3px ring with a white gap, on every control (2.4.7, 2.4.13). */
 :focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 2px var(--color-surface);
+  outline: var(--border-thick) solid var(--color-focus);
+  outline-offset: var(--focus-gap);
+  box-shadow: 0 0 0 var(--focus-gap) var(--color-surface);
+}
+
+/* A state drawn with an edge inside the border (--inner-edge: Copy link once copied, the page
+   list's current page) keeps that edge when focused, with the ring's white gap outside it. */
+:focus-visible:is(.button.button-copied, .page-list button[aria-current="true"]) {
+  box-shadow:
+    var(--inner-edge),
+    0 0 0 var(--focus-gap) var(--color-surface);
 }
 
 /* Headings and panels that take focus from script or a link: the same ring. */
 [tabindex="-1"]:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 4px;
+  outline: var(--border-thick) solid var(--color-focus);
+  outline-offset: calc(var(--focus-gap) * 2);
 }
 
 /* Above the sticky header and the menu (z-index 40 at most), so nothing covers it once focused (2.4.11). */
@@ -219,11 +164,11 @@ code {
   position: absolute;
   left: var(--space-4);
   top: -100rem;
-  z-index: 50;
+  z-index: var(--layer-skip-link);
   background: var(--color-surface);
   color: var(--color-link);
   padding: var(--space-2) var(--space-4);
-  border: 2px solid var(--color-accent);
+  border: var(--border-medium) solid var(--color-accent);
   border-radius: var(--radius-md);
   font-weight: var(--weight-bold);
 }
@@ -265,14 +210,14 @@ summary {
   font-weight: var(--weight-medium);
   color: var(--color-text);
   background: var(--color-surface);
-  border: 1px solid var(--color-control);
+  border: var(--border-thin) solid var(--color-control);
   border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-4);
   min-height: var(--target);
   min-width: var(--target);
   cursor: pointer;
   text-decoration: none;
-  line-height: 1.3;
+  line-height: var(--leading-snug);
 }
 
 a.button {
@@ -302,6 +247,18 @@ a.button.button-primary {
   background: var(--color-accent-strong);
 }
 
+/* Pressed: a deeper ground while the pointer or key is held down, so a press shows it took. */
+.button:active:not(:disabled, [aria-disabled="true"]),
+.page-list button:active,
+input[type="file"]::file-selector-button:active,
+summary:active {
+  background: var(--color-pressed);
+}
+
+.button.button-primary:active:not(:disabled, [aria-disabled="true"]) {
+  background: var(--color-accent-pressed);
+}
+
 .button-small {
   padding: var(--space-1) var(--space-3);
   font-size: var(--text-sm);
@@ -312,13 +269,26 @@ a.button.button-primary {
   font-size: var(--text-lg);
 }
 
-/* Switched off until the hosted scan is live: dashed borders and the note say so, not colour. */
+/* Switched off until the hosted scan is live: dashed borders and the note say so, not colour.
+   The border is wider than a button's by --edge-extra; the padding is less by as much, so the
+   button's size, and its words, stay where they would be switched on. */
 .button:disabled,
 .button.button-primary:disabled {
+  --edge-extra: calc(var(--border-medium) - var(--border-thin));
+
   color: var(--color-text);
   background: var(--color-sunken);
-  border: 2px dashed var(--color-control);
+  border: var(--border-medium) dashed var(--color-control);
+  padding: calc(var(--space-2) - var(--edge-extra)) calc(var(--space-4) - var(--edge-extra));
   cursor: not-allowed;
+}
+
+.button.button-small:disabled {
+  padding: calc(var(--space-1) - var(--edge-extra)) calc(var(--space-3) - var(--edge-extra));
+}
+
+.button.button-large:disabled {
+  padding: calc(var(--space-3) - var(--edge-extra)) calc(var(--space-6) - var(--edge-extra));
 }
 
 .button[aria-disabled="true"] {
@@ -330,6 +300,42 @@ a.button.button-primary {
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: flex-start;
+}
+
+/* A link standing on its own (in a list of links, after a paragraph): at least 44px each way
+   (2.5.5), however short its words ("Home"). */
+.target-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  min-width: var(--target);
+}
+
+/* A page's large heading: the landing page's, the example's, the 404 page's, an article's. */
+.display-heading {
+  font-size: var(--text-3xl);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-tight);
+  margin: 0 0 var(--space-4);
+}
+
+/* Small capitals above a heading or a group of links: a plain line, no box around it. In the
+   accent above a page's heading; muted (and smaller) inside a card or the footer. */
+.eyebrow {
+  margin: 0 0 var(--space-3);
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.eyebrow-muted {
+  color: var(--color-muted);
+}
+
+.eyebrow-small {
+  font-size: var(--text-xs);
 }
 
 /* A disclosure's summary is a control too: a quiet button with a turning marker. */
@@ -349,8 +355,8 @@ summary::before {
   content: "";
   width: 0.5em;
   height: 0.5em;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
+  border-right: var(--border-medium) solid currentColor;
+  border-bottom: var(--border-medium) solid currentColor;
   transform: rotate(-45deg);
   flex: none;
 }
@@ -362,7 +368,7 @@ details[open] > summary::before {
 /* Cards: white, a light edge, 12px corners. */
 .card {
   background: var(--color-surface);
-  border: 1px solid var(--color-line);
+  border: var(--border-thin) solid var(--color-line);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
   box-shadow: var(--shadow-sm);
@@ -376,8 +382,20 @@ details[open] > summary::before {
   margin-bottom: 0;
 }
 
-/* Count pills: a number, never a grade. */
-.pill {
+/* Tags (components/ui/Tag.tsx): a number or a few words in a small shape. The size is the
+   shape, the tone the colours; the words always say it, and a count is never a grade. */
+.tag-small {
+  display: inline-block;
+  padding: 0 0.45em;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-heavy);
+  line-height: var(--leading);
+  vertical-align: 0.1em;
+  white-space: nowrap;
+}
+
+.tag-medium {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -387,29 +405,55 @@ details[open] > summary::before {
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
-  line-height: 1.5;
+  line-height: var(--leading);
 }
 
-.pill-accent {
+.tag-large {
+  display: inline-block;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.tag-tile,
+.tag-tile-large {
+  display: inline-grid;
+  place-items: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-heavy);
+}
+
+/* In a fix card: the sign at the card's own text size, with more room either side. */
+.tag-tile-large {
+  padding: 0 var(--space-2);
+  font-size: inherit;
+}
+
+.tag-accent {
   background: var(--color-accent-soft);
   color: var(--color-accent);
 }
 
-.pill-neutral {
+.tag-neutral {
   background: var(--color-surface);
   color: var(--color-muted);
-  border: 1px solid var(--color-line);
+  border: var(--border-thin) solid var(--color-line);
 }
 
-.tag {
-  display: inline-block;
-  padding: 0.1em 0.55em;
-  border-radius: var(--radius-sm);
+.tag-quiet {
   background: var(--color-sunken);
+}
+
+.tag-outline {
+  background: var(--color-surface);
   color: var(--color-text);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
-  letter-spacing: 0.02em;
+  border: var(--border-thin) solid var(--color-text);
 }
 
 /* Page header: heading and facts on the left, actions on the right, wrapping when narrow. */
@@ -433,14 +477,10 @@ details[open] > summary::before {
   font-weight: var(--weight-heavy);
 }
 
+/* The eyebrow inside the heading, on its own line. */
 .page-kicker {
   display: block;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  color: var(--color-muted);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  margin-bottom: var(--space-1);
+  margin: 0 0 var(--space-1);
 }
 
 .page-meta {
@@ -456,15 +496,11 @@ details[open] > summary::before {
   flex: 0 1 auto;
 }
 
-.meta-sep {
-  padding: 0 0.4em;
-}
-
 /* The notice: what an automated scan can and can't show. Bold, a thick edge, a pale ground. */
 .notice {
   background: var(--color-notice-bg);
   color: var(--color-notice-ink);
-  border-left: 6px solid var(--color-text);
+  border-left: var(--border-edge) solid var(--color-text);
   border-radius: var(--radius-sm);
   padding: var(--space-3) var(--space-4);
   font-size: var(--text-lg);
@@ -475,7 +511,7 @@ details[open] > summary::before {
 .problem,
 .unavailable,
 .failure-sentence {
-  border-left: 6px solid var(--color-problem-edge);
+  border-left: var(--border-edge) solid var(--color-problem-edge);
   background: var(--color-problem-bg);
   border-radius: var(--radius-sm);
   padding: var(--space-3) var(--space-4);
@@ -497,7 +533,7 @@ details[open] > summary::before {
   grid-template-columns: minmax(8rem, 13rem) 1fr;
   gap: var(--space-1) var(--space-4);
   padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: var(--border-thin) solid var(--color-line);
 }
 
 .facts > div:last-child {
@@ -514,7 +550,7 @@ details[open] > summary::before {
 
 .facts dd ul {
   margin: 0;
-  padding-left: 1.25rem;
+  padding-left: var(--space-5);
 }
 
 /* Forms. */
@@ -535,11 +571,37 @@ input[type="url"] {
   font: inherit;
   color: var(--color-text);
   background: var(--color-surface);
-  border: 1px solid var(--color-control);
+  border: var(--border-thin) solid var(--color-control);
   border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-3);
   min-height: var(--target);
   max-width: 100%;
+}
+
+/* Chrome draws its own arrow a few pixels from the border, ignoring the padding, so the select
+   draws its arrow itself: two half-squares of --color-text making a downward triangle, inset
+   from the right by the same --space-3 as the text on the left, with room kept for it. */
+select {
+  --arrow: 5px;
+  appearance: none;
+  padding-right: calc(var(--space-3) * 2 + var(--arrow) * 2);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--color-text) 50%),
+    linear-gradient(135deg, var(--color-text) 50%, transparent 50%);
+  background-position:
+    calc(100% - var(--space-3) - var(--arrow)) 50%,
+    calc(100% - var(--space-3)) 50%;
+  background-size: var(--arrow) var(--arrow);
+  background-repeat: no-repeat;
+}
+
+/* In Windows' high contrast themes the gradient's colour isn't the theme's: use the system's own
+   arrow, drawn in the theme's colours. */
+@media (forced-colors: active) {
+  select {
+    appearance: auto;
+    background-image: none;
+  }
 }
 
 input[type="file"] {
@@ -555,7 +617,7 @@ input[type="file"]::file-selector-button {
 /* ---------- 4. Site frame ---------- */
 .site-header {
   background: var(--color-surface);
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: var(--border-thin) solid var(--color-line);
 }
 
 /* The header sticks to the top, sliding away as the page scrolls down and back as soon as it
@@ -564,7 +626,7 @@ input[type="file"]::file-selector-button {
    much of it (1.4.10). Where it sticks, the page keeps its height clear when it scrolls to a
    link or a focused control (--header-now, measured), so nothing focused is hidden under it
    (2.4.11, 2.4.12); focus inside the header brings it back. */
-@media (min-height: 25rem) {
+@media (height >= 25rem) {
   html {
     scroll-padding-top: calc(var(--header-now, var(--header-h)) + var(--space-4));
   }
@@ -572,7 +634,7 @@ input[type="file"]::file-selector-button {
   .site-header {
     position: sticky;
     top: 0;
-    z-index: 20;
+    z-index: var(--layer-header);
     box-shadow: var(--shadow-sm);
     transition: top 0.25s ease;
   }
@@ -586,7 +648,7 @@ input[type="file"]::file-selector-button {
   }
 }
 
-@media (min-width: 56rem) {
+@media (width >= 56rem) {
   .site-header-inner {
     min-height: var(--header-h);
   }
@@ -643,8 +705,8 @@ a.brand:visited {
 /* The wordmark: Sora, self-hosted by next/font, falling back to the site's own sans. */
 .brand-name {
   font-family: var(--font-brand), var(--font-sans);
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-weight: var(--weight-heavy);
+  letter-spacing: var(--tracking-tight);
 }
 
 .site-nav {
@@ -697,12 +759,6 @@ a.site-nav-link:visited {
   background: var(--color-accent);
 }
 
-/* A link to another site: a small arrow after it, drawn by CSS and left out of its name. */
-.site-nav-away::after {
-  content: "↗" / "";
-  font-size: 0.85em;
-}
-
 .site-nav-cta {
   margin-left: var(--space-3);
 }
@@ -727,7 +783,7 @@ a.site-nav-link:visited {
   width: 1.125rem;
   height: 2px;
   background: currentColor;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
 }
 
 .menu-icon::before,
@@ -738,7 +794,7 @@ a.site-nav-link:visited {
   width: 100%;
   height: 2px;
   background: currentColor;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
 }
 
 .menu-icon::before {
@@ -763,7 +819,7 @@ a.site-nav-link:visited {
   transform: rotate(-45deg);
 }
 
-@media (max-width: 47.99rem) {
+@media (width < 48rem) {
   .site-nav-wrap[data-ready] .menu-button {
     display: inline-flex;
   }
@@ -773,7 +829,7 @@ a.site-nav-link:visited {
   .site-name,
   .site-nav-wrap[data-ready] .menu-button {
     position: relative;
-    z-index: 40;
+    z-index: var(--layer-menu-button);
   }
 
   /* The panel covers the whole window and slides in from the right. Shut, it waits off to the
@@ -782,7 +838,7 @@ a.site-nav-link:visited {
   .site-nav-wrap[data-ready] .site-nav {
     position: fixed;
     inset: 0;
-    z-index: 30;
+    z-index: var(--layer-nav);
     flex-direction: column;
     flex-wrap: nowrap;
     align-items: stretch;
@@ -821,7 +877,7 @@ a.site-nav-link:visited {
 
   /* Each link slides in a moment after the one before it. */
   .site-nav-wrap[data-ready] .site-nav > li {
-    border-bottom: 1px solid var(--color-line);
+    border-bottom: var(--border-thin) solid var(--color-line);
     opacity: 0;
     /* Within the panel's side padding (1.25rem), so the slide never overflows it. */
     transform: translateX(1rem);
@@ -899,7 +955,7 @@ a.site-nav-link:visited {
    with the notice and the privacy promise. */
 .site-footer {
   background: var(--color-surface);
-  border-top: 1px solid var(--color-line);
+  border-top: var(--border-thin) solid var(--color-line);
   margin-top: var(--space-9);
   color: var(--color-muted);
 }
@@ -947,11 +1003,6 @@ a.site-nav-link:visited {
 
 .footer-group-title {
   margin: 0 0 var(--space-2);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-muted);
 }
 
 .footer-group ul {
@@ -960,11 +1011,8 @@ a.site-nav-link:visited {
   padding: 0;
 }
 
-/* Each link at least 44px tall (2.5.5). */
+/* Each link at least 44px tall (2.5.5): .target-link. */
 .footer-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target);
   color: var(--color-text);
   font-weight: var(--weight-medium);
   text-decoration: none;
@@ -985,7 +1033,7 @@ a.footer-link:visited {
   align-items: center;
   gap: var(--space-3) var(--space-6);
   padding-top: var(--space-4);
-  border-top: 1px solid var(--color-line);
+  border-top: var(--border-thin) solid var(--color-line);
 }
 
 /* The notice, with an "i" drawn by CSS (left out of what is read), as on the report page. */
@@ -1004,10 +1052,12 @@ a.footer-link:visited {
   flex: none;
   width: 1.25rem;
   height: 1.25rem;
-  border: 2px solid var(--color-accent);
-  border-radius: 50%;
+  border: var(--border-medium) solid var(--color-accent);
+  border-radius: var(--radius-round);
   color: var(--color-accent);
-  font: 800 0.75rem/1 Georgia, serif;
+  font:
+    800 0.75rem/1 Georgia,
+    serif;
 }
 
 .footer-privacy {
@@ -1015,7 +1065,7 @@ a.footer-link:visited {
   max-width: 36rem;
 }
 
-@media (max-width: 48rem) {
+@media (width < 48rem) {
   .footer-top {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1032,7 +1082,7 @@ a.footer-link:visited {
 /* ---------- 5. Landing page ---------- */
 .hero {
   background: var(--color-surface);
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: var(--border-thin) solid var(--color-line);
   padding: var(--space-9) 0;
 }
 
@@ -1043,21 +1093,8 @@ a.footer-link:visited {
   align-items: center;
 }
 
-/* A plain line of small capitals in the accent above the headline: no box around it. */
-.eyebrow {
-  margin: 0 0 var(--space-3);
-  color: var(--color-accent);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.hero h1 {
-  font-size: var(--text-3xl);
-  line-height: 1.12;
-  letter-spacing: -0.02em;
-  margin: var(--space-4) 0 var(--space-4);
+.hero .display-heading {
+  margin-top: var(--space-4);
 }
 
 .lead {
@@ -1086,7 +1123,7 @@ a.footer-link:visited {
   gap: var(--space-2);
   padding: var(--space-2);
   background: var(--color-surface);
-  border: 2px solid var(--color-control);
+  border: var(--border-medium) solid var(--color-control);
   border-radius: var(--radius-lg);
 }
 
@@ -1113,7 +1150,7 @@ a.footer-link:visited {
 
 /* The field sits inside the frame: the frame shows focus, so the field's own ring is inset. */
 .scan-row input:focus-visible {
-  outline-offset: -2px;
+  outline-offset: calc(var(--focus-gap) * -1);
   box-shadow: none;
 }
 
@@ -1135,9 +1172,11 @@ a.footer-link:visited {
   }
 }
 
+/* An address to change: the frame's edge a pixel thicker, drawn inside its border so nothing
+   moves, in the problem's colour, with the words under the box. */
 .scan-row-invalid {
-  border-width: 3px;
   border-color: var(--color-problem-edge);
+  box-shadow: inset 0 0 0 calc(var(--border-thick) - var(--border-medium)) var(--color-problem-edge);
 }
 
 .scan-box-off .scan-row {
@@ -1156,13 +1195,9 @@ a.footer-link:visited {
   color: var(--color-muted);
 }
 
-/* A refused address, too many scans, the scanner down: a thick edge and the words, not colour. */
+/* A refused address, too many scans, the scanner down: a .problem under the box. */
 .scan-problem {
   margin-top: var(--space-3);
-  border-left: 6px solid var(--color-problem-edge);
-  background: var(--color-problem-bg);
-  border-radius: var(--radius-sm);
-  padding: var(--space-3) var(--space-4);
   font-weight: var(--weight-medium);
 }
 
@@ -1197,8 +1232,8 @@ a.footer-link:visited {
   content: "";
   width: 0.4em;
   height: 0.75em;
-  border-right: 3px solid var(--color-accent);
-  border-bottom: 3px solid var(--color-accent);
+  border-right: var(--border-thick) solid var(--color-accent);
+  border-bottom: var(--border-thick) solid var(--color-accent);
   transform: rotate(45deg) translateY(-0.1em);
   flex: none;
 }
@@ -1211,14 +1246,6 @@ a.footer-link:visited {
 
 .preview p {
   margin: 0;
-}
-
-.preview-kicker {
-  font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--color-muted);
 }
 
 .preview .preview-title {
@@ -1235,7 +1262,7 @@ a.footer-link:visited {
 /* The dashboard in miniature: white panels on the page's grey, as a report's overview. */
 .preview-head {
   padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: var(--border-thin) solid var(--color-line);
 }
 
 .preview-board {
@@ -1252,7 +1279,7 @@ a.footer-link:visited {
   min-width: 0;
   padding: var(--space-4);
   background: var(--color-surface);
-  border: 1px solid var(--color-line);
+  border: var(--border-thin) solid var(--color-line);
   border-radius: var(--radius-md);
 }
 
@@ -1316,7 +1343,7 @@ a.footer-link:visited {
 
 .preview-fix-title {
   font-weight: var(--weight-bold);
-  line-height: 1.3;
+  line-height: var(--leading-snug);
 }
 
 .preview-fix-why {
@@ -1330,7 +1357,7 @@ a.footer-link:visited {
   font-weight: var(--weight-medium);
   color: var(--color-muted);
   max-width: 6rem;
-  line-height: 1.25;
+  line-height: var(--leading-tight);
 }
 
 .preview-fix-count .bar-value {
@@ -1344,9 +1371,6 @@ a.footer-link:visited {
 }
 
 .preview-link a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target);
   font-weight: var(--weight-bold);
 }
 
@@ -1354,16 +1378,18 @@ a.footer-link:visited {
   padding: var(--space-9) 0;
 }
 
+/* A white band across the window, a line above and below: the landing page's light sections, and
+   a report's header (ReportHeader.tsx). */
 .band-white {
   background: var(--color-surface);
-  border-top: 1px solid var(--color-line);
-  border-bottom: 1px solid var(--color-line);
+  border-top: var(--border-thin) solid var(--color-line);
+  border-bottom: var(--border-thin) solid var(--color-line);
 }
 
 .band h2 {
-  font-size: clamp(1.75rem, 1.4rem + 1vw, 2.125rem);
-  line-height: 1.15;
-  letter-spacing: -0.01em;
+  font-size: var(--text-section);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-tight);
   margin: 0 0 var(--space-3);
 }
 
@@ -1423,9 +1449,6 @@ a.footer-link:visited {
 }
 
 .more-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target);
   font-weight: var(--weight-bold);
 }
 
@@ -1439,7 +1462,7 @@ a.footer-link:visited {
   margin: 0;
   min-width: 0;
   background: var(--color-surface);
-  border: 1px solid var(--color-line);
+  border: var(--border-thin) solid var(--color-line);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-lg);
   padding: var(--space-6);
@@ -1520,7 +1543,7 @@ a.footer-link:visited {
   flex: none;
   width: 1.5rem;
   height: 1.5rem;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--color-accent);
   color: var(--color-accent-ink);
   font-size: var(--text-sm);
@@ -1534,7 +1557,7 @@ a.footer-link:visited {
   margin: var(--space-8) 0 0;
   padding: var(--space-4) var(--space-5);
   background: var(--color-surface);
-  border: 1px solid var(--color-line);
+  border: var(--border-thin) solid var(--color-line);
   border-radius: var(--radius-lg);
   color: var(--color-muted);
 }
@@ -1558,8 +1581,8 @@ a.footer-link:visited {
   max-width: 26ch;
   font-size: var(--text-2xl);
   font-weight: var(--weight-bold);
-  line-height: 1.25;
-  letter-spacing: -0.01em;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
   color: var(--color-text);
 }
 
@@ -1596,7 +1619,7 @@ a.footer-link:visited {
   display: flex;
   height: 3rem;
   margin-top: var(--space-4);
-  border: 1px solid var(--color-control);
+  border: var(--border-thin) solid var(--color-control);
   border-radius: var(--radius-md);
   overflow: hidden;
   background: var(--color-surface);
@@ -1623,7 +1646,7 @@ a.footer-link:visited {
 
 /* A white line between the parts, so neighbouring colours never have to tell apart by contrast. */
 .coverage-bar .coverage-seg + .coverage-seg {
-  border-left: 2px solid var(--color-surface);
+  border-left: var(--border-medium) solid var(--color-surface);
 }
 
 .limits-visual .coverage-scale {
@@ -1650,24 +1673,24 @@ a.footer-link:visited {
   gap: var(--space-1);
   padding: var(--space-4);
   background: var(--color-surface);
-  border: 1px solid var(--color-line);
+  border: var(--border-thin) solid var(--color-line);
   border-radius: var(--radius-lg);
 }
 
 .coverage-stat .bar-value {
   text-align: left;
-  font-size: 2.5rem;
-  line-height: 1;
-  letter-spacing: -0.02em;
+  font-size: var(--text-figure-lg);
+  line-height: var(--leading-none);
+  letter-spacing: var(--tracking-tight);
 }
 
 /* The criteria only a person can test: the point of the section, so the biggest. */
 .coverage-stat-main {
-  border: 2px solid var(--color-text);
+  border: var(--border-medium) solid var(--color-text);
 }
 
 .coverage-stat-main .bar-value {
-  font-size: 3.25rem;
+  font-size: var(--text-figure-xl);
 }
 
 .coverage-stat-name {
@@ -1682,13 +1705,13 @@ a.footer-link:visited {
   flex: none;
   width: 0.9rem;
   height: 0.9rem;
-  border: 1px solid var(--color-control);
-  border-radius: 3px;
+  border: var(--border-thin) solid var(--color-control);
+  border-radius: var(--radius-xs);
 }
 
 .coverage-stat-note {
   font-size: var(--text-sm);
-  line-height: 1.4;
+  line-height: var(--leading-snug);
   color: var(--color-muted);
 }
 
@@ -1738,7 +1761,7 @@ a.footer-link:visited {
 .way .way-useful {
   margin-top: auto;
   padding-top: var(--space-4);
-  border-top: 1px solid var(--color-line);
+  border-top: var(--border-thin) solid var(--color-line);
   font-size: var(--text-sm);
 }
 
@@ -1748,32 +1771,6 @@ a.footer-link:visited {
 
 .way-button {
   align-self: flex-start;
-}
-
-.snippet {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-}
-
-.snippet-code {
-  justify-self: stretch;
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  overflow-x: auto;
-  background: var(--color-text);
-  color: #f3f4f6; /* 15.9:1 on --color-text */
-  border-radius: var(--radius-md);
-  font-size: var(--text-sm);
-  line-height: 1.6;
-}
-
-.snippet-code code {
-  background: none;
-  color: inherit;
-  padding: 0;
-  font-size: inherit;
 }
 
 /* Questions: each opens in place. */
@@ -1791,13 +1788,19 @@ a.footer-link:visited {
 
 .faq-item {
   background: var(--color-surface);
-  border: 1px solid var(--color-line);
+  border: var(--border-thin) solid var(--color-line);
   border-radius: var(--radius-lg);
   padding: 0 var(--space-5);
 }
 
-/* The whole question is the control, so it drops the site's button look for disclosures. */
-.faq-item summary {
+/* The question is a heading (components/FaqList.tsx) and the whole of it is the button, which
+   takes the heading's type rather than a button's look. */
+.faq-question {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.faq-question button {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1808,31 +1811,20 @@ a.footer-link:visited {
   padding: var(--space-2) 0;
   border: 0;
   background: none;
-  font-size: var(--text-md);
+  font: inherit;
+  letter-spacing: inherit;
+  color: var(--color-text);
   text-align: left;
   cursor: pointer;
-  list-style: none;
 }
 
-.faq-item summary:hover {
-  background: none;
-}
-
-.faq-item summary:hover h3 {
+.faq-question button:hover {
   text-decoration: underline;
-}
-
-.faq-item summary::before {
-  content: none;
-}
-
-.faq-item summary::-webkit-details-marker {
-  display: none;
 }
 
 /* Plus when shut, minus when open: two bars drawn by CSS (so not part of the question's name).
    Opening turns it half a turn as the upright bar shrinks away. */
-.faq-item summary::after {
+.faq-question button::after {
   content: "";
   flex: none;
   width: 1rem;
@@ -1840,52 +1832,54 @@ a.footer-link:visited {
   background:
     linear-gradient(var(--color-accent), var(--color-accent)) center / 100% 2px no-repeat,
     linear-gradient(var(--color-accent), var(--color-accent)) center / 2px 100% no-repeat;
-  transition:
-    transform 0.3s ease,
-    background-size 0.3s ease;
 }
 
-.faq-item[open] summary::after {
+.faq-question button[aria-expanded="true"]::after {
   transform: rotate(180deg);
   background-size:
     100% 2px,
     2px 0;
 }
 
-/* The answer opens and shuts by sliding its height, and fades in. ::details-content and
-   interpolate-size (animating to "auto") are newer CSS: a browser without them opens the answer
-   at once, as before. With reduced motion, nothing slides (2.3.3). */
-.faq-item {
+/* The answer opens and shuts by sliding its height, and fades in, once a question has been used
+   (.faq-moving), so nothing moves as the page loads. interpolate-size (sliding to "auto"),
+   @starting-style and a transition on display are newer CSS: a browser without them opens the
+   answer at once. The site-wide reduced-motion rule stops the slide (2.3.3). */
+.faq-list {
   interpolate-size: allow-keywords;
 }
 
-.faq-item::details-content {
-  block-size: 0;
+.faq-answer {
   overflow: clip;
+}
+
+.faq-answer[hidden] {
+  display: none;
+  block-size: 0;
   opacity: 0;
+}
+
+.faq-moving .faq-answer {
   transition:
     block-size 0.3s ease,
     opacity 0.3s ease,
-    content-visibility 0.3s allow-discrete;
+    display 0.3s allow-discrete;
 }
 
-.faq-item[open]::details-content {
-  block-size: auto;
-  opacity: 1;
+.faq-moving .faq-question button::after {
+  transition:
+    transform 0.3s ease,
+    background-size 0.3s ease;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .faq-item::details-content {
-    transition: none;
+@starting-style {
+  .faq-moving .faq-answer {
+    block-size: 0;
+    opacity: 0;
   }
 }
 
-.faq-item summary h3 {
-  margin: 0;
-  font-size: var(--text-md);
-}
-
-.faq-item p {
+.faq-answer p {
   margin: 0 0 var(--space-5);
   color: var(--color-muted);
 }
@@ -1918,7 +1912,7 @@ a.footer-link:visited {
   border-radius: var(--radius-lg);
 }
 
-@media (max-width: 56rem) {
+@media (width < 56rem) {
   .measure-row,
   .limits,
   .faq,
@@ -1941,7 +1935,7 @@ a.footer-link:visited {
   }
 }
 
-@media (max-width: 30rem) {
+@media (width < 30rem) {
   /* The tiles wrap here, so an arrow could start a line: their labels say the order. */
   .measure-swatches li + li::before {
     content: none;
@@ -1970,6 +1964,11 @@ a.footer-link:visited {
   padding: var(--space-4) var(--space-5);
 }
 
+/* "Reading files…" while a large .zip opens: empty (and taking no room) the rest of the time. */
+.open-status {
+  margin: 0;
+}
+
 .open-panel.compact h2 {
   font-size: var(--text-lg);
 }
@@ -1991,7 +1990,7 @@ a.footer-link:visited {
 }
 
 .drop-zone {
-  border: 2px dashed var(--color-control);
+  border: var(--border-medium) dashed var(--color-control);
   border-radius: var(--radius-md);
   padding: var(--space-4);
   margin-bottom: var(--space-4);
@@ -2001,7 +2000,8 @@ a.footer-link:visited {
 /* Dragging over: a solid thicker border and a tinted ground, not colour alone. */
 .drop-zone.dragging {
   border-style: solid;
-  border-width: 4px;
+  /* The extra pixel of edge is drawn inside the border, so the zone's contents don't move. */
+  box-shadow: inset 0 0 0 calc(var(--border-thick) - var(--border-medium)) var(--color-control);
   background: var(--color-accent-soft);
 }
 
@@ -2021,7 +2021,7 @@ a.footer-link:visited {
 }
 
 .notes {
-  border-left: 6px solid var(--color-control);
+  border-left: var(--border-edge) solid var(--color-control);
   background: var(--color-surface);
   border-radius: var(--radius-sm);
   padding: var(--space-3) var(--space-4);
@@ -2055,8 +2055,13 @@ a.footer-link:visited {
 }
 
 /* The page on show: a thick indigo edge and bold text, not colour alone. */
+/* The thick edge is the border plus an edge drawn inside it (--inner-edge), so the words don't
+   move when the page on show changes. */
 .page-list button[aria-current="true"] {
-  border: 3px solid var(--color-accent);
+  --inner-edge: inset 0 0 0 calc(var(--border-thick) - var(--border-thin)) var(--color-accent);
+
+  border-color: var(--color-accent);
+  box-shadow: var(--inner-edge);
   background: var(--color-accent-soft);
   font-weight: var(--weight-heavy);
 }
@@ -2096,12 +2101,6 @@ a.footer-link:visited {
   margin-top: var(--space-6);
 }
 
-.report-band {
-  background: var(--color-surface);
-  border-top: 1px solid var(--color-line);
-  border-bottom: 1px solid var(--color-line);
-}
-
 .report-band-inner {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -2129,9 +2128,9 @@ a.footer-link:visited {
   grid-area: title;
   margin: 0;
   font-family: var(--font-brand, var(--font-sans));
-  font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.25rem);
+  font-size: var(--text-section);
   font-weight: var(--weight-heavy);
-  line-height: 1.15;
+  line-height: var(--leading-display);
 }
 
 .band-address {
@@ -2228,7 +2227,7 @@ a.footer-link:visited {
   gap: var(--space-3);
   margin: var(--space-5) 0 0;
   padding-top: var(--space-4);
-  border-top: 1px solid var(--color-line);
+  border-top: var(--border-thin) solid var(--color-line);
   font-weight: var(--weight-bold);
   color: var(--color-text);
 }
@@ -2247,7 +2246,7 @@ a.footer-link:visited {
   max-width: 34rem;
   overflow: hidden;
   background: var(--color-surface);
-  border: 1px solid var(--color-line);
+  border: var(--border-thin) solid var(--color-line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
 }
@@ -2255,10 +2254,10 @@ a.footer-link:visited {
 .shot-bar {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   background: var(--color-sunken);
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: var(--border-thin) solid var(--color-line);
 }
 
 /* The window buttons in macOS colours: close, minimise, zoom. Decoration only (hidden from
@@ -2267,17 +2266,17 @@ a.footer-link:visited {
   flex: none;
   width: 10px;
   height: 10px;
-  border-radius: 50%;
-  background: #ff5f57;
-  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.15);
+  border-radius: var(--radius-round);
+  background: var(--color-dot-close);
+  box-shadow: inset 0 0 0 0.5px var(--color-dot-edge);
 }
 
 .shot-dot:nth-child(2) {
-  background: #febc2e;
+  background: var(--color-dot-minimise);
 }
 
 .shot-dot:nth-child(3) {
-  background: #28c840;
+  background: var(--color-dot-zoom);
 }
 
 .shot-host {
@@ -2288,7 +2287,7 @@ a.footer-link:visited {
   white-space: nowrap;
   overflow-wrap: normal;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--text-2xs);
   color: var(--color-muted);
 }
 
@@ -2300,7 +2299,7 @@ a.footer-link:visited {
   object-position: top;
 }
 
-@media (min-width: 56rem) {
+@media (width >= 56rem) {
   .report-band-full.has-shot .report-band-inner {
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.85fr);
     grid-template-areas:
@@ -2324,7 +2323,7 @@ a.footer-link:visited {
    alone). Two columns on narrow windows, so nothing scrolls sideways at 320px. */
 .report-tabs {
   background: var(--color-surface);
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: var(--border-thin) solid var(--color-line);
 }
 
 .report-tabs-list {
@@ -2343,7 +2342,7 @@ a.footer-link:visited {
   gap: var(--space-2);
   min-height: 3rem;
   padding: var(--space-2) var(--space-3);
-  border-bottom: 3px solid transparent;
+  border-bottom: var(--border-thick) solid transparent;
   color: var(--color-text);
   font-weight: var(--weight-medium);
   text-decoration: none;
@@ -2364,6 +2363,18 @@ a.report-tab[aria-current="page"] {
   border-bottom-color: var(--color-accent);
 }
 
+/* Forced colours draw a transparent border in the theme's text colour, which would put a line
+   under every tab: the others take the ground's colour, and the current tab the highlight's. */
+@media (forced-colors: active) {
+  .report-tab {
+    border-bottom-color: Canvas;
+  }
+
+  a.report-tab[aria-current="page"] {
+    border-bottom-color: Highlight;
+  }
+}
+
 /* The current tab's label is heavier, so wider. Each label reserves its heavy width up front with
    a hidden, zero-height copy in the same grid column, so choosing a tab moves no other tab (no
    layout shift). Generated content that is visibility: hidden isn't read out. */
@@ -2381,7 +2392,7 @@ a.report-tab[aria-current="page"] {
   pointer-events: none;
 }
 
-@media (min-width: 48rem) {
+@media (width >= 48rem) {
   .report-tabs-list {
     display: flex;
     flex-wrap: wrap;
@@ -2400,11 +2411,11 @@ a.report-tab[aria-current="page"] {
    scrolls, and up to the top while the header is slid away. The page's scroll padding then keeps
    both clear of whatever a link or focus scrolls to (2.4.11): --tabs-now is the bar's measured
    height (components/ReportTabs.tsx). */
-@media (min-width: 48rem) and (min-height: 25rem) {
+@media (width >= 48rem) and (height >= 25rem) {
   .report-tabs {
     position: sticky;
     top: var(--header-now, var(--header-h));
-    z-index: 15;
+    z-index: var(--layer-tabs);
     box-shadow: var(--shadow-sm);
     transition: top 0.25s ease;
   }
@@ -2481,9 +2492,9 @@ a.report-tab[aria-current="page"] {
 }
 
 .stat-value {
-  font-size: 2.125rem;
+  font-size: var(--text-figure);
   font-weight: var(--weight-heavy);
-  line-height: 1;
+  line-height: var(--leading-none);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2502,13 +2513,13 @@ a.report-tab[aria-current="page"] {
 
 /* The criteria only a person can test: the point of the row, so the heaviest edge. */
 .stat-card-heavy {
-  border: 2px solid var(--color-text);
+  border: var(--border-medium) solid var(--color-text);
 }
 
 /* Empty, as the criteria nobody's automation reached: white with a control-coloured edge. */
 .pattern-empty {
-  background: #ffffff;
-  border: 2px solid var(--color-control);
+  background: var(--color-surface);
+  border: var(--border-medium) solid var(--color-control);
 }
 
 /* A chart with nothing to draw because nothing failed: a plain 0 in a ring, and the words. */
@@ -2529,8 +2540,8 @@ a.report-tab[aria-current="page"] {
   place-items: center;
   width: 2rem;
   height: 2rem;
-  border: 2px solid var(--color-control);
-  border-radius: 50%;
+  border: var(--border-medium) solid var(--color-control);
+  border-radius: var(--radius-round);
   background: var(--color-surface);
   color: var(--color-text);
   font-weight: var(--weight-heavy);
@@ -2596,35 +2607,7 @@ a.report-tab[aria-current="page"] {
   color: var(--color-muted);
 }
 
-/* A level, in a small outlined box: its letters say it, not its colour. */
-.level-box {
-  display: inline-block;
-  padding: 0 0.45em;
-  border: 1px solid var(--color-text);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-heavy);
-  line-height: 1.5;
-  vertical-align: 0.1em;
-  white-space: nowrap;
-}
-
-.rule-tile {
-  display: inline-grid;
-  place-items: center;
-  min-width: 40px;
-  height: 40px;
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-md);
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-heavy);
-}
-
-@media (max-width: 30rem) {
+@media (width < 30rem) {
   .fix-group {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2652,7 +2635,7 @@ a.report-tab[aria-current="page"] {
 .swatch-arrow {
   font-size: var(--text-xl);
   font-weight: var(--weight-bold);
-  line-height: 72px;
+  line-height: var(--swatch-height);
 }
 
 .swatch {
@@ -2666,9 +2649,9 @@ a.report-tab[aria-current="page"] {
   display: block;
   width: 248px;
   max-width: 100%;
-  height: 72px;
+  height: var(--swatch-height);
   border-radius: var(--radius-md);
-  outline: 1px solid var(--color-control);
+  outline: var(--border-thin) solid var(--color-control);
 }
 
 .swatch-label {
@@ -2707,7 +2690,7 @@ a.report-tab[aria-current="page"] {
 
 .members ul {
   margin-top: var(--space-3);
-  padding-left: 1.25rem;
+  padding-left: var(--space-5);
 }
 
 .members li {
@@ -2719,8 +2702,8 @@ a.report-tab[aria-current="page"] {
   width: 1em;
   height: 1em;
   vertical-align: -0.15em;
-  border: 1px solid var(--color-control);
-  border-radius: 3px;
+  border: var(--border-thin) solid var(--color-control);
+  border-radius: var(--radius-xs);
 }
 
 .selector {
@@ -2740,9 +2723,11 @@ a.report-tab[aria-current="page"] {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  --inner-edge: inset 0 0 0 var(--border-thin) var(--color-accent);
+
   color: var(--color-accent);
   border-color: var(--color-accent);
-  box-shadow: inset 0 0 0 1px var(--color-accent);
+  box-shadow: var(--inner-edge);
   font-weight: var(--weight-bold);
 }
 
@@ -2773,7 +2758,7 @@ a.report-tab[aria-current="page"] {
   align-items: start;
 }
 
-@media (min-width: 80rem) {
+@media (width >= 80rem) {
   .charts {
     grid-template-columns: 1.15fr 1fr 1fr;
   }
@@ -2802,7 +2787,7 @@ a.report-tab[aria-current="page"] {
 }
 
 .measured-detail {
-  padding-left: 1.25rem;
+  padding-left: var(--space-5);
   margin-top: var(--space-3);
 }
 
@@ -2831,7 +2816,7 @@ a.report-tab[aria-current="page"] {
   display: block;
   height: 1rem;
   background: var(--color-sunken);
-  border: 1px solid var(--color-control);
+  border: var(--border-thin) solid var(--color-control);
   border-radius: var(--radius-pill);
   overflow: hidden;
 }
@@ -2907,7 +2892,7 @@ a.report-tab[aria-current="page"] {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  line-height: 1.05;
+  line-height: var(--leading-none);
   pointer-events: none;
 }
 
@@ -2954,7 +2939,16 @@ a.report-tab[aria-current="page"] {
   flex: none;
   width: 1.1rem;
   height: 1.1rem;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
+}
+
+/* Forced colours drop background colours, which is all a key is: keep its own colours, with an
+   edge in the theme's text colour so it shows on any ground. */
+@media (forced-colors: active) {
+  .key-sample {
+    forced-color-adjust: none;
+    border: var(--border-thin) solid CanvasText;
+  }
 }
 
 /* Each part's solid colour, beside its name and count. */
@@ -2989,7 +2983,7 @@ a.report-tab[aria-current="page"] {
   align-items: center;
   margin: 0;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-line);
+  border: var(--border-thin) solid var(--color-line);
   border-radius: var(--radius-md);
 }
 
@@ -3003,20 +2997,14 @@ a.report-tab[aria-current="page"] {
   grid-area: samples;
 }
 
-.fix-card-arrow {
-  font-weight: var(--weight-bold);
+/* The small "Aa" tiles of SwatchPair (Swatch.tsx): each tile's box is the tile, with no line of
+   text around it, so the arrow between them sits at their middle. */
+.swatch-pair-tile {
+  display: flex;
 }
 
-.fix-card-rule {
-  display: inline-grid;
-  place-items: center;
-  min-width: 40px;
-  height: 40px;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-md);
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
-  font-weight: var(--weight-heavy);
+.swatch-pair-arrow {
+  font-weight: var(--weight-bold);
 }
 
 .fix-card .fix-card-text {
@@ -3042,7 +3030,7 @@ a.report-tab[aria-current="page"] {
   grid-area: count;
   margin: 0;
   text-align: right;
-  line-height: 1.2;
+  line-height: var(--leading-tight);
 }
 
 .fix-card-count .bar-value {
@@ -3066,7 +3054,7 @@ a.report-tab[aria-current="page"] {
   overflow: hidden;
 }
 
-@media (max-width: 30rem) {
+@media (width < 30rem) {
   .fix-cards .fix-card {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
@@ -3103,7 +3091,7 @@ a.report-tab[aria-current="page"] {
 
 .data-table th,
 .data-table td {
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: var(--border-thin) solid var(--color-line);
   padding: var(--space-2);
   text-align: left;
   vertical-align: top;
@@ -3119,21 +3107,43 @@ a.report-tab[aria-current="page"] {
 
 /* ---------- 8. Findings and the finding detail ---------- */
 .decision-counts {
-  border-left: 6px solid var(--color-control);
+  border-left: var(--border-edge) solid var(--color-control);
   background: var(--color-surface);
   border-radius: var(--radius-sm);
   padding: var(--space-3) var(--space-4);
 }
 
-/* Filters: the selects in a row on the page's ground, how many show beside them. */
+/* Filters: the selects in a row on the page's ground, how many show under them. */
 .filters {
   margin: 0 0 var(--space-4);
 }
 
+/* Each select at least wide enough for the longest first option ("All levels (A, AA and AAA)")
+   with the arrow beside it, so none cuts its words short; with less room, one to a line. */
 .filter-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
   gap: var(--space-3) var(--space-4);
+}
+
+.filter-fields > .field {
+  flex: 1 1 15rem;
+  margin: 0;
+}
+
+/* Clear the filters: always at the end of the row, its own width, so nothing moves when a
+   filter is chosen. Switched off (aria-disabled), its border is dashed and it doesn't react to
+   the pointer; its words stay. */
+.filter-fields > .filter-clear {
+  flex: 0 0 auto;
+}
+
+.button.filter-clear-button[aria-disabled="true"] {
+  border-style: dashed;
+  color: var(--color-muted);
+  background: var(--color-surface);
+  cursor: not-allowed;
 }
 
 /* A select is as wide as its longest option: let each field (and the select, at max-width
@@ -3163,8 +3173,10 @@ a.report-tab[aria-current="page"] {
   margin-bottom: var(--space-4);
 }
 
+/* The filters take the whole row and the count goes under them, so a longer count never
+   squeezes the filters into another layout. */
 .findings-tools .filters {
-  flex: 1 1 36rem;
+  flex: 1 1 100%;
   min-width: 0;
   margin: 0;
 }
@@ -3190,7 +3202,7 @@ a.report-tab[aria-current="page"] {
 }
 
 .finding + .finding {
-  border-top: 1px solid var(--color-line);
+  border-top: var(--border-thin) solid var(--color-line);
 }
 
 .finding-row {
@@ -3245,7 +3257,7 @@ a.finding-row:visited {
   grid-area: measure;
 }
 
-.finding-row .level-box {
+.finding-row .finding-level {
   grid-area: level;
   justify-self: end;
 }
@@ -3271,8 +3283,8 @@ a.finding-row:visited {
   width: 0.55rem;
   height: 0.55rem;
   margin-right: var(--space-1);
-  border-right: 2px solid var(--color-accent);
-  border-bottom: 2px solid var(--color-accent);
+  border-right: var(--border-medium) solid var(--color-accent);
+  border-bottom: var(--border-medium) solid var(--color-accent);
   transform: rotate(-45deg);
 }
 
@@ -3290,14 +3302,14 @@ a.finding-row:visited {
 }
 
 .fixes {
-  padding-left: 1.25rem;
+  padding-left: var(--space-5);
 }
 
 .fixes li {
   margin-bottom: var(--space-2);
 }
 
-@media (max-width: 40rem) {
+@media (width < 48rem) {
   .finding-row {
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
@@ -3329,13 +3341,12 @@ a.finding-row:visited {
 }
 
 .not-tested-items {
-  padding-left: 1.25rem;
+  padding-left: var(--space-5);
 }
 
 .not-tested-items .selector {
   font-size: var(--text-xs);
 }
-
 
 /* The element in words, and its code behind "Show code". */
 .element {
@@ -3389,7 +3400,7 @@ a.finding-row:visited {
   border-radius: var(--radius-md);
   /* An outline, not a border: aspect-ratio sizes the border box, so a border would squash
      the crop vertically and the element's outline would drift off its box. */
-  outline: 1px solid var(--color-control);
+  outline: var(--border-thin) solid var(--color-control);
   margin: 1px 0 var(--space-2);
   background: var(--color-sunken);
 }
@@ -3404,10 +3415,10 @@ a.finding-row:visited {
   position: absolute;
   /* Drawn outside the element's box, with a white ring in the gap, so it shows on any page
      (3:1 on white and on dark) and never covers the text it points at. */
-  outline: 3px solid var(--color-mark);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 2px #ffffff;
-  border-radius: 2px;
+  outline: var(--border-thick) solid var(--color-mark);
+  outline-offset: var(--focus-gap);
+  box-shadow: 0 0 0 2px var(--color-ring);
+  border-radius: var(--radius-xs);
   pointer-events: none;
 }
 
@@ -3451,17 +3462,14 @@ a.finding-row:visited {
 }
 
 /* The finding and where it is on the page in the wide column; your decision and sharing beside. */
-@media (min-width: 64rem) {
+@media (width >= 64rem) {
   .detail-columns {
     grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
   }
 }
 
 .back-link {
-  display: inline-flex;
-  align-items: center;
   gap: 0.35em;
-  min-height: var(--target);
   font-weight: var(--weight-bold);
 }
 
@@ -3483,21 +3491,6 @@ a.finding-row:visited {
   margin-top: 0;
 }
 
-.state-tag {
-  display: inline-block;
-  margin: 0;
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  background: var(--color-sunken);
-}
-
-.state-failed {
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
-}
-
 .evidence-lead {
   font-size: var(--text-lg);
 }
@@ -3512,7 +3505,7 @@ a.finding-row:visited {
 }
 
 /* Words beside the picture where there is room; under it on a narrow window (320px, 1.4.10). */
-@media (min-width: 36rem) {
+@media (width >= 30rem) {
   .swatch-pair-detail .swatch {
     flex-direction: row;
     align-items: center;
@@ -3535,7 +3528,7 @@ a.finding-row:visited {
   width: 248px;
   max-width: 100%;
   text-align: center;
-  line-height: 1.2;
+  line-height: var(--leading-tight);
   transform: rotate(90deg);
 }
 
@@ -3585,7 +3578,6 @@ a.finding-row:visited {
   font-weight: var(--weight-bold);
 }
 
-
 .coverage-summary {
   font-size: var(--text-lg);
   font-weight: var(--weight-bold);
@@ -3597,7 +3589,7 @@ a.finding-row:visited {
 
 .coverage .table-scroll {
   background: var(--color-surface);
-  border: 1px solid var(--color-line);
+  border: var(--border-thin) solid var(--color-line);
   border-radius: var(--radius-lg);
 }
 
@@ -3616,7 +3608,7 @@ a.finding-row:visited {
 
 .coverage-table th,
 .coverage-table td {
-  border-top: 1px solid var(--color-line);
+  border-top: var(--border-thin) solid var(--color-line);
   padding: var(--space-2) var(--space-3);
   text-align: left;
   vertical-align: top;
@@ -3649,7 +3641,7 @@ a.finding-row:visited {
 
 .coverage-table ul {
   margin: 0;
-  padding-left: 1.1rem;
+  padding-left: var(--space-5);
 }
 
 /* ---------- 9a. Keyboard: the order Tab takes ---------- */
@@ -3666,28 +3658,22 @@ a.finding-row:visited {
   list-style: none;
 }
 
-.keyboard-counts a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target);
-}
-
 /* The page's screenshot with each stop outlined and numbered. The picture is drawn at the
    column's width; the outlines sit in percentages of it, so they stay on their elements. */
 .tab-map {
   margin: var(--space-5) 0;
 }
 
-.tab-map-frame {
+.screenshot-map {
   position: relative;
   width: 100%;
   max-width: 44rem;
-  outline: 1px solid var(--color-control);
+  outline: var(--border-thin) solid var(--color-control);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
 
-.tab-map-image {
+.screenshot-map-image {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -3696,15 +3682,17 @@ a.finding-row:visited {
 }
 
 /* Like the finding's crop outline: accent with a white ring, so it shows on light and dark pages. */
-.tab-marker {
+.screenshot-marker {
   position: absolute;
-  outline: 2px solid var(--color-mark);
-  box-shadow: 0 0 0 1px #ffffff, inset 0 0 0 1px #ffffff;
-  border-radius: 2px;
+  outline: var(--border-medium) solid var(--color-mark);
+  box-shadow:
+    0 0 0 1px var(--color-ring),
+    inset 0 0 0 1px var(--color-ring);
+  border-radius: var(--radius-xs);
   pointer-events: none;
 }
 
-.tab-marker-failed {
+.screenshot-marker-failed {
   outline-style: dashed;
 }
 
@@ -3722,7 +3710,7 @@ a.finding-row:visited {
   border-radius: var(--radius-md);
 }
 
-.reflow-map-frame {
+.screenshot-map-actual {
   max-width: 100%;
 }
 
@@ -3735,7 +3723,7 @@ a.finding-row:visited {
 
 .structure-heading {
   padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--color-control);
+  border-bottom: var(--border-thin) solid var(--color-control);
 }
 
 .structure-heading:last-child {
@@ -3749,7 +3737,7 @@ a.finding-row:visited {
   border-radius: var(--radius-pill);
   background: var(--color-accent);
   color: var(--color-accent-ink);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   text-align: center;
 }
 
@@ -3764,98 +3752,92 @@ a.finding-row:visited {
   pointer-events: none;
 }
 
-.tab-marker-number {
+.screenshot-marker-number {
   position: absolute;
   top: -0.7rem;
   left: -0.7rem;
-  min-width: 1.4rem;
-  height: 1.4rem;
-  padding: 0 0.25rem;
+  min-width: var(--marker-size);
+  height: var(--marker-size);
+  padding: 0 var(--space-1);
   border-radius: var(--radius-pill);
   background: var(--color-accent);
   color: var(--color-accent-ink);
-  box-shadow: 0 0 0 2px #ffffff;
-  font-size: 0.75rem;
+  box-shadow: 0 0 0 2px var(--color-ring);
+  font-size: var(--text-2xs);
   font-weight: var(--weight-bold);
-  line-height: 1.4rem;
+  line-height: var(--marker-size);
   text-align: center;
 }
 
-.tab-order {
+.evidence-list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.tab-stop {
+.evidence-item {
   display: flex;
   gap: var(--space-3);
   align-items: flex-start;
   padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: var(--border-thin) solid var(--color-line);
 }
 
-.tab-stop:last-child {
+.evidence-item:last-child {
   border-bottom: 0;
 }
 
-.tab-stop-number {
+.evidence-number {
   flex: none;
-  min-width: 2rem;
-  height: 2rem;
+  min-width: var(--step-size);
+  height: var(--step-size);
   border-radius: var(--radius-pill);
   background: var(--color-accent);
   color: var(--color-accent-ink);
   font-weight: var(--weight-bold);
-  line-height: 2rem;
+  line-height: var(--step-size);
   text-align: center;
 }
 
-.tab-stop-body {
+.evidence-body {
   min-width: 0;
 }
 
-.tab-stop-body p {
+.evidence-body p {
   margin: 0;
 }
 
-.tab-stop-name {
+.evidence-name {
   font-weight: var(--weight-bold);
 }
 
-.tab-stop-role {
+.evidence-note {
   font-weight: var(--weight-normal);
   color: var(--color-muted);
 }
 
-.tab-stop-selector {
+.evidence-selector {
   margin-top: var(--space-1) !important;
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
 
-.tab-stop-findings {
+.finding-links {
   margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
 }
 
-.tab-stop-findings li {
+.finding-links li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
 
-.tab-stop-findings a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target);
-}
-
 /* ---------- 10. Decisions ---------- */
 .decision {
-  border-top: 1px solid var(--color-line);
+  border-top: var(--border-thin) solid var(--color-line);
   margin-top: var(--space-4);
   padding-top: var(--space-3);
 }
@@ -3866,7 +3848,7 @@ a.finding-row:visited {
 
 /* A decision that no longer applies: a thick border and a heading word, not colour alone. */
 .decision-line.recheck {
-  border-left: 6px solid var(--color-text);
+  border-left: var(--border-edge) solid var(--color-text);
   padding-left: var(--space-3);
 }
 
@@ -3879,7 +3861,7 @@ a.finding-row:visited {
 }
 
 .decision-form fieldset {
-  border: 1px solid var(--color-control);
+  border: var(--border-thin) solid var(--color-control);
   border-radius: var(--radius-md);
   margin: 0 0 var(--space-4);
   padding: var(--space-2) var(--space-4);
@@ -3900,12 +3882,23 @@ a.finding-row:visited {
   width: 100%;
 }
 
+/* The whole row is the label: a click anywhere on it, the gap included, picks the choice. */
 .choice {
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
   min-height: var(--target);
   padding: var(--space-1) 0;
+  cursor: pointer;
+}
+
+.decision-form fieldset .problem {
+  margin: var(--space-2) 0;
+}
+
+.decision-form .field .problem {
+  margin: var(--space-2) 0 0;
+  max-width: 40rem;
 }
 
 .choice input[type="radio"] {
@@ -3924,6 +3917,38 @@ a.finding-row:visited {
 
 .no-longer-found li {
   margin-bottom: var(--space-2);
+}
+
+/* Dialogs (components/ui/ConfirmDialog.tsx): a card over a dimmed page, the question first. */
+.confirm-dialog {
+  max-width: min(32rem, calc(100vw - var(--space-7)));
+  padding: var(--space-6);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--border-thin) solid var(--color-control);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+/* Centred in the window: a card's "last child has no bottom margin" rule mustn't reach it. */
+dialog.confirm-dialog:modal {
+  margin: auto;
+}
+
+.confirm-dialog::backdrop {
+  background: var(--color-backdrop);
+}
+
+.confirm-title {
+  margin-top: 0;
+  font-size: var(--text-xl);
+}
+
+.confirm-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-5) 0 0;
 }
 
 /* ---------- 11. Hosted scan ---------- */
@@ -3959,7 +3984,7 @@ a.finding-row:visited {
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-line);
+  border: var(--border-thin) solid var(--color-line);
   border-radius: var(--radius-md);
 }
 
@@ -3972,8 +3997,8 @@ a.finding-row:visited {
   flex: none;
   width: 1.5rem;
   height: 1.5rem;
-  border-radius: 50%;
-  border: 2px solid var(--color-control);
+  border-radius: var(--radius-round);
+  border: var(--border-medium) solid var(--color-control);
   display: inline-grid;
   place-items: center;
 }
@@ -3987,26 +4012,26 @@ a.finding-row:visited {
   content: "";
   width: 0.35rem;
   height: 0.65rem;
-  border-right: 2px solid #ffffff;
-  border-bottom: 2px solid #ffffff;
+  border-right: var(--border-medium) solid var(--color-accent-ink);
+  border-bottom: var(--border-medium) solid var(--color-accent-ink);
   transform: rotate(45deg) translate(-1px, -1px);
 }
 
 .scan-step-now {
-  border: 2px solid var(--color-accent);
+  border: var(--border-medium) solid var(--color-accent);
   background: var(--color-accent-soft);
   font-weight: var(--weight-heavy);
 }
 
 .scan-step-now .scan-step-marker {
-  border: 3px solid var(--color-accent);
+  border: var(--border-thick) solid var(--color-accent);
 }
 
 .scan-step-now .scan-step-marker::after {
   content: "";
   width: 0.5rem;
   height: 0.5rem;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--color-accent);
 }
 
@@ -4025,26 +4050,20 @@ a.finding-row:visited {
   gap: var(--space-3) var(--space-5);
 }
 
-.scan-actions a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target);
-}
-
 .scan-card-failed,
 .scan-card-not-found,
 .scan-card-unreachable,
 .scan-card-gave-up,
 .scan-card-unexpected {
-  border-top: 6px solid var(--color-problem-edge);
+  border-top: var(--border-edge) solid var(--color-problem-edge);
 }
 
 .scan-card-unavailable {
-  border-top: 6px solid var(--color-control);
+  border-top: var(--border-edge) solid var(--color-control);
 }
 
 /* ---------- Narrow windows (320px is 400% zoom of 1280px: 1.4.10) ---------- */
-@media (max-width: 56rem) {
+@media (width < 56rem) {
   .hero {
     padding: var(--space-7) 0;
   }
@@ -4055,7 +4074,7 @@ a.finding-row:visited {
   }
 }
 
-@media (max-width: 30rem) {
+@media (width < 30rem) {
   .site-header-inner,
   .site-footer-inner,
   .container,
@@ -4092,11 +4111,12 @@ a.finding-row:visited {
   }
 
   .swatch-arrow {
-    line-height: 1.5;
+    line-height: var(--leading);
   }
 }
 
-/* Nothing here animates; this keeps it that way for anything a browser might add. */
+/* With reduced motion, nothing moves: the menu's slide, the questions' slide, the header's
+   slide and anything a browser might add all stop here, in one place (2.3.3). */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -4132,8 +4152,8 @@ a.finding-row:visited {
 
 @media print {
   html {
-    font-size: 10.5pt;
-    background: #ffffff;
+    font-size: var(--text-print);
+    background: var(--color-surface);
   }
 
   body {
@@ -4175,7 +4195,7 @@ a.finding-row:visited {
   /* The header band whole, whatever tab is showing: a plain block on white, its screenshot small. */
   .report-band {
     border: 0;
-    border-bottom: 1px solid #6b7280;
+    border-bottom: var(--border-thin) solid var(--color-control);
   }
 
   .report-band-inner {
@@ -4186,7 +4206,7 @@ a.finding-row:visited {
   .band-shot {
     max-width: 90mm;
     box-shadow: none;
-    border-color: #6b7280;
+    border-color: var(--color-control);
     break-inside: avoid;
   }
 
@@ -4203,7 +4223,7 @@ a.finding-row:visited {
   .filters,
   .coverage .table-scroll {
     box-shadow: none;
-    border-color: #6b7280;
+    border-color: var(--color-control);
   }
 
   /* Backgrounds that carry meaning (the notice, colour chips, the charts) print as shown. */
@@ -4219,7 +4239,7 @@ a.finding-row:visited {
   .bar-fill,
   .donut,
   .key-sample,
-  .pill,
+  .tag-medium,
   .scan-step-marker {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
@@ -4296,13 +4316,13 @@ a.finding-row:visited {
 
   .coverage-table {
     min-width: 0;
-    font-size: 8.5pt;
+    font-size: var(--text-print-sm);
     table-layout: fixed;
   }
 
   .coverage-table th,
   .coverage-table td {
-    padding: 0.25rem 0.35rem;
+    padding: var(--space-1) var(--space-2);
   }
 
   .coverage-table .col-criterion {
@@ -4340,13 +4360,6 @@ a.finding-row:visited {
   padding-bottom: var(--space-9);
 }
 
-.article h1 {
-  font-size: var(--text-3xl);
-  line-height: 1.12;
-  letter-spacing: -0.02em;
-  margin: 0 0 var(--space-4);
-}
-
 .article h2 {
   margin-top: var(--space-8);
 }
@@ -4370,6 +4383,16 @@ a.finding-row:visited {
   font-size: var(--text-sm);
 }
 
+/* ---------- A page that couldn't be drawn (app/error.tsx): its heading, why, and the ways on ---------- */
+.error-page {
+  padding-top: var(--space-8);
+  padding-bottom: var(--space-8);
+}
+
+.error-page > p {
+  max-width: var(--page-narrow);
+}
+
 /* ---------- The 404 page: a big 404 with the logo's lens as the 0, centred ---------- */
 .not-found {
   padding-top: var(--space-9);
@@ -4385,22 +4408,15 @@ a.finding-row:visited {
   margin: 0 0 var(--space-5);
   color: var(--color-accent);
   font-family: var(--font-brand), var(--font-sans);
-  font-size: clamp(5rem, 3.5rem + 7vw, 9rem);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.04em;
+  font-size: var(--text-giant);
+  font-weight: var(--weight-heavy);
+  line-height: var(--leading-none);
+  letter-spacing: var(--tracking-tighter);
 }
 
 .not-found-lens {
   width: 0.9em;
   height: 0.9em;
-}
-
-.not-found h1 {
-  font-size: var(--text-3xl);
-  line-height: 1.12;
-  letter-spacing: -0.02em;
-  margin: 0 0 var(--space-4);
 }
 
 .not-found .lead {
@@ -4425,12 +4441,6 @@ a.finding-row:visited {
   padding: 0;
 }
 
-.not-found-links a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target);
-}
-
 /* ---------- An example report's introduction (components/ExampleIntro.tsx, design B) ---------- */
 /* On an example page the viewer's own controls are only its status line: no space for them. */
 .viewer-top-example {
@@ -4439,7 +4449,7 @@ a.finding-row:visited {
 
 .example-intro {
   background: var(--color-surface);
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: var(--border-thin) solid var(--color-line);
 }
 
 .example-intro-inner {
@@ -4449,13 +4459,6 @@ a.finding-row:visited {
   align-items: center;
   padding-top: var(--space-8);
   padding-bottom: var(--space-8);
-}
-
-.example-intro h1 {
-  font-size: var(--text-3xl);
-  line-height: 1.12;
-  letter-spacing: -0.02em;
-  margin: 0 0 var(--space-4);
 }
 
 .example-intro .lead {
@@ -4469,7 +4472,7 @@ a.finding-row:visited {
   max-width: none;
 }
 
-@media (min-width: 56rem) {
+@media (width >= 56rem) {
   .example-intro-inner {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--space-8);
@@ -4516,7 +4519,7 @@ a.finding-row:visited {
 
 .example-intro-caption {
   padding: var(--space-2) var(--space-3);
-  border-top: 1px solid var(--color-line);
+  border-top: var(--border-thin) solid var(--color-line);
   font-size: var(--text-sm);
   color: var(--color-muted);
 }
