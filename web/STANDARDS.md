@@ -77,16 +77,46 @@ shorthand or not, and any other breakpoint or `min-width`/`max-width` media quer
 - Before writing markup, look for the component that already draws it (`src/components/`), and
   for the helper that already computes it (`src/lib/`; the `reuse-first` skill says where to
   look).
-- The shared pieces are in `src/components/Ui.tsx` (`Card`, `Pill`, `PageHeader`) and
-  `CopyButton`, `Swatch`, `Crop`, `FixCard`. Use them instead of writing their classes by hand.
 - One component per idea. If the same markup appears a second time, make it a component.
 - No inline `style={{…}}` except for values only known at run time (a bar's width, a marker's
   position).
 - No boolean props that switch a component between two different layouts: make two components
-  that share their parts (the `vercel-composition-patterns` skill).
+  that share their parts, or give it an explicit variant (the `vercel-composition-patterns`
+  skill). Components keep the native element (`<button>`, `<a>`, `<select>`, `<label for>`) and
+  pass `aria-*` and other props on to it.
 
-Checked in review (the `code-review-and-quality` and `vercel-composition-patterns` skills).
-The component library work in "Next steps" turns more of this into lint rules.
+The small primitives are in `src/components/ui/`:
+
+| Component | For |
+|---|---|
+| `Button` | An action: a `<button>`, `variant` default or primary, `size` small, default or large |
+| `ButtonLink` | Going somewhere, drawn as a button: `next/link` for the site's own paths, `<a>` for a fragment or another site |
+| `Card` | A white card, as the element that means it (`as` section, div, aside, article, ol, ul, li) |
+| `Tag` | A number or a few words in a small shape: `tone` accent, neutral, quiet or outline, `size` small, medium, large, tile or tile-large (not "badge": the wording check refuses the word) |
+| `StateTag`, `LevelTag` | Which list a finding is in ("Failed", "Needs a human"); a WCAG level in a box, with "Level" for screen readers |
+| `Bar`, `StackedBar` | One count as a fill against the largest; the coverage of every criterion as parts of one bar |
+| `FilterSelect`, `LevelFilter` | A labelled filter whose first option is no filter; the WCAG level filter |
+| `Unavailable` | Something that can't be shown or done, said plainly, with what to do instead |
+| `PageHeader` | A page's heading with an optional kicker, facts and actions |
+
+And beside them in `src/components/`, the report's own pieces:
+
+| Component | For |
+|---|---|
+| `EvidenceList`, `EvidenceItem`, `EvidenceNote` | A check's elements in a card: tab stops, elements past the edge, landmarks |
+| `FindingLinks`, `CountLinks` | Links to findings with their state tags; a check's counts as links to its lists |
+| `ScreenshotMap` | A whole screenshot with elements outlined (and numbered), `size` fit or actual |
+| `SwatchPair`, `Swatch` | The now and fix "Aa" tiles with an arrow; one colour sample |
+| `FixCard`, `FixSamples` | A fix that clears failures, as the overview's card; its samples, also in the landing page's preview |
+| `ReportHeader`, `CompactReportHeader` | A report's header band; the one-line one under an example's introduction (they share the buttons, `ReportActions`) |
+| `ScanProblemAlert` | Why a scan didn't start, under a scan button, with Cloudflare's bot check slot |
+| `Crop`, `CopyButton`, `CopyLinkButton` | A finding's crop of the screenshot; copying text or the page's link |
+
+Checked by ESLint (`eslint.config.mjs`, `no-restricted-syntax`): a className that writes
+`button`, `button-primary`, `button-small`, `button-large`, `card`, `tag` or `tag-…` (or the
+old `pill`, `state-tag`, `level-box`, `rule-tile`), in a string or a template, fails anywhere
+but the component that owns it (`ui/Button.tsx`, `ui/Card.tsx`, `ui/Tag.tsx`). The rest is
+checked in review (the `code-review-and-quality` and `vercel-composition-patterns` skills).
 
 ## TypeScript and React
 
@@ -138,10 +168,4 @@ Skills run with the same permissions as the agent, so read a new skill before us
 
 Found by the review of 28 November 2026 and not yet done:
 
-1. **Component library.** Buttons are written by hand 29 times with no `Button` component;
-   `Card` is bypassed 13 times; the state tag, the evidence list, the screenshot with markers,
-   the filter select and the colour-sample pair are each built 3 or 4 times. Make each one a
-   component, then add an ESLint rule that refuses the hand-written classes outside it.
-2. **Duplicate CSS.** 8 groups of identical rule blocks (the large page headings, the 44px
-   link targets, the small capital labels).
-3. **Dead code.** knip, for about 40 exports used only in their own file or in tests.
+1. **Dead code.** knip, for about 40 exports used only in their own file or in tests.

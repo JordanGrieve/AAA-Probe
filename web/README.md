@@ -4,9 +4,11 @@ A static Next.js site that opens Probe's reports in the browser. Styled in desig
 (light, indigo accent, chosen 22 November 2026): one stylesheet, `src/app/globals.css`, built
 on the design tokens in `src/app/tokens.css` (CSS custom properties: colours with their
 contrast ratios noted, type scale, spacing, radius, shadows, layers; Stylelint refuses raw
-values anywhere else, see [STANDARDS.md](STANDARDS.md)), and a few shared pieces in `src/components/Ui.tsx`
-(`Card`, `Pill` for counts, `PageHeader`) with button classes (`.button`, `.button-primary`,
-`.button-small`, `.button-large`). Plain CSS, no UI framework.
+values anywhere else, see [STANDARDS.md](STANDARDS.md)), and a small component library: the
+primitives in `src/components/ui/` (`Button` and `ButtonLink`, `Card`, `Tag` with `StateTag` and
+`LevelTag`, `Bar`, `FilterSelect`, `Unavailable`, `PageHeader`), which alone write the button,
+card and tag classes (ESLint refuses them anywhere else), and the report's own pieces beside them
+(STANDARDS.md, "Components: reuse before writing", lists each). Plain CSS, no UI framework.
 
 The mark (`components/BrandMark.tsx`: a lens with a measuring tip, white on the indigo) sits beside the name in the header and footer; the same drawing is the favicon (`src/app/icon.svg`, with `favicon.ico` and `apple-icon.png` made from it). The wordmark is Sora 800, loaded with `next/font`, which downloads it at build time and serves it from the site itself: a visit makes no request to another site (`tests/e2e/brand.spec.ts` checks).
 
@@ -344,19 +346,23 @@ No score, no badge, no percentage, never "compliant" or "passes" (HANDOFF §10).
 src/app/            pages: / (landing), /view/, /example/, /example/<name>/, /scan/, /r/
 src/components/     ScanBox (the landing page's URL box), ScanPage (/scan/ and /r/: progress,
                     report, failure), useScanSubmit (starting a scan, and its problems),
-                    ReportView (a report: band, tabs, views), ReportHeader (the band),
+                    ReportView (a report: band, tabs, views), ReportHeader (the band, and the
+                    one-line CompactReportHeader),
                     ReportTabs (the tab bar), Overview (sentence, counts, conditions),
                     KeyboardView (the Keyboard tab: tab order on the screenshot and listed),
                     ReflowView (the Narrow screen tab: the page 320 pixels wide),
                     StructureView (the Page structure tab: headings and landmarks),
                     Dashboard (the overview's charts), FixFirst (what to fix first),
-                    Ui (Card, Pill, PageHeader),
+                    EvidenceList (a check's elements, finding links, count links),
+                    ScreenshotMap (a screenshot with elements outlined), FixCard,
+                    ui/ (Button, ButtonLink, Card, Tag, Bar, FilterSelect, Unavailable, PageHeader),
                     Viewer (state), OpenPanel, Findings (the three lists, filters),
                     FindingDetail, Coverage, Swatch, Crop, CopyButton, useAddress (the URL as state),
                     DecisionControl (one finding's decision), DecisionsPanel (counts, download)
 src/lib/            plain logic, unit tested: report (parse and version check), files (pairing
-                    files into pages, zips), derive (counts, fix group display), crop, words
-                    (all wording, colours in words), element (an element in plain words),
+                    files into pages, zips), derive (counts, fix group display), crop (and where
+                    a box sits on a screenshot), words (all wording, colours in words), colour
+                    (reading and naming hex colours), element (an element in plain words),
                     finding-key, findings (list and filters), url-state (tab and filters in the
                     address), overview (the header's and overview's words), markdown, coverage, print,
                     charts (the numbers behind the charts), scan-api (the hosted scanner's API
