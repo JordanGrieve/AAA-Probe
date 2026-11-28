@@ -7,6 +7,7 @@
 import type { ReactNode, RefObject } from "react";
 import { describeElement } from "@/lib/element";
 import type { Entry } from "@/lib/findings";
+import { keyedTexts } from "@/lib/list-keys";
 import { findingMarkdown, findingTitle, githubIssue, type PageContext } from "@/lib/markdown";
 import type { Report } from "@/lib/report";
 import {
@@ -335,8 +336,8 @@ function RuleEvidence({ entry }: { entry: Entry }) {
         <>
           <h3>{ruleFoundHeading(f.probe)}</h3>
           <ul>
-            {f.messages.map((m, i) => (
-              <li key={i}>{m}</li>
+            {keyedTexts(f.messages).map(({ key, text }) => (
+              <li key={key}>{text}</li>
             ))}
           </ul>
         </>

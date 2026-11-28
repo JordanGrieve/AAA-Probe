@@ -3,6 +3,7 @@
 // comes from NEXT_PUBLIC_PROBE_API at build time; until that is set the scan box says the hosted
 // scan is coming. Every answer is turned into a plain result here, so the components never read
 // status codes or guess at JSON.
+import { isOneOf } from "./one-of";
 import { checkReport } from "./report";
 import type { ViewPage } from "./view-page";
 
@@ -120,7 +121,7 @@ export async function submitScan(
     const limit = field(body, "limit");
     return {
       kind: "rate-limited",
-      limit: RATE_LIMITS.includes(limit as RateLimit) ? (limit as RateLimit) : "address",
+      limit: isOneOf(limit, RATE_LIMITS) ? limit : "address",
       retryAfterSeconds: retryAfterSeconds(response.headers.get("Retry-After"), Date.now()),
     };
   }
@@ -167,8 +168,7 @@ export function parseAudit(value: unknown): Audit | null {
   if (typeof id !== "string" || typeof url !== "string" || typeof createdAt !== "string") return null;
   if (status !== "queued" && status !== "running" && status !== "done" && status !== "failed") return null;
   // A stage this viewer doesn't know is shown as the last one it does rather than refused.
-  const knownStage =
-    stage === null || stage === undefined ? null : STAGES.includes(stage as Stage) ? (stage as Stage) : "measuring";
+  const knownStage = stage === null || stage === undefined ? null : isOneOf(stage, STAGES) ? stage : "measuring";
   let parsedFailure: Audit["failure"] = null;
   if (failure !== null && failure !== undefined) {
     const code = field(failure, "code");
@@ -196,7 +196,7 @@ export function parseAudit(value: unknown): Audit | null {
 /** The failure code, or "internal" for one this viewer doesn't know. */
 export function failureCode(audit: Audit): FailureCode {
   const code = audit.failure?.code;
-  return FAILURE_CODES.includes(code as FailureCode) ? (code as FailureCode) : "internal";
+  return isOneOf(code, FAILURE_CODES) ? code : "internal";
 }
 
 /**

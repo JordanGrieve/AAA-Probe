@@ -471,6 +471,53 @@ test.describe("opening files", () => {
     );
   });
 
+  test("loads no example report's data until an example is asked for", async ({ page }) => {
+    const audit = fixtureJson("audit");
+    const scripts: Promise<string>[] = [];
+    page.on("response", (response) => {
+      if (response.request().resourceType() === "script") scripts.push(response.text());
+    });
+    await page.goto("/view/");
+    await expect(page.getByRole("heading", { name: "Open a report" })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    const holdsExample = async () => (await Promise.all(scripts)).some((text) => text.includes(audit.target.finalUrl));
+    expect(await holdsExample()).toBe(false);
+
+    // Asked for, the examples load then.
+    await page.getByRole("button", { name: "View an example report" }).click();
+    await expect(page.getByRole("navigation", { name: /Pages/ }).getByRole("button").first()).toHaveText(
+      EXAMPLES["fix-groups"],
+    );
+    expect(await holdsExample()).toBe(true);
+  });
+
+  test("a report the viewer can't draw says so, keeps the site around it, and offers a way on", async ({ page }) => {
+    // Passes the file checks (the right fields and lists) but a finding in it is empty.
+    const broken = { ...fixtureJson("audit"), failed: [{}] };
+    await page.goto("/view/");
+    await page.getByLabel("Choose report files or a .zip").setInputFiles({
+      name: "broken.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(broken)),
+    });
+    const heading = page.getByRole("heading", { level: 1 });
+    await expect(heading).toHaveText("This report couldn’t be shown");
+    await expect(heading).toBeFocused();
+    await expect(page.getByRole("banner")).toBeVisible();
+    await expect(page.getByRole("contentinfo")).toBeVisible();
+    expect(bannedWordsIn(await page.locator("main").innerText(), true)).toEqual([]);
+
+    // Trying again starts the viewer afresh, ready for another file.
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByRole("heading", { name: "Open a report" })).toBeVisible();
+    await page.getByLabel("Choose report files or a .zip").setInputFiles({
+      name: "reveal.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(fixtureBytes("reveal.json")),
+    });
+    await expect(page.locator("#report-heading")).toHaveText("Reveal on scroll");
+  });
+
   test("says it is reading while the files are read, then shows the report", async ({ page }) => {
     // Hold every file read until the test lets it go, so the reading state can be seen.
     await page.addInitScript(() => {

@@ -296,11 +296,6 @@ export function ruleFoundHeading(probe: RuleProbe): string {
   return probe === "axe" ? "What axe-core found" : "What WCAG Checker measured";
 }
 
-/** Where the element's HTML in a rule finding came from. */
-export function ruleHtmlSource(probe: RuleProbe): string {
-  return probe === "axe" ? "as axe-core gave it" : "as WCAG Checker read it from the page";
-}
-
 /** Why a contrast finding has no fix at a level. */
 export function unavailableFixReason(reason: ContrastFinding["unavailableFixes"][number]["reason"]): string {
   switch (reason) {

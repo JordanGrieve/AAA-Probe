@@ -4378,6 +4378,15 @@ a.finding-row:visited {
   font-size: var(--text-sm);
 }
 
+/* ---------- A page that couldn't be drawn (app/error.tsx): its heading, why, and the ways on ---------- */
+.error-page {
+  padding-bottom: var(--space-8);
+}
+
+.error-page > p {
+  max-width: var(--page-narrow);
+}
+
 /* ---------- The 404 page: a big 404 with the logo's lens as the 0, centred ---------- */
 .not-found {
   padding-top: var(--space-9);

@@ -38,11 +38,16 @@ function contrastFailures(report: Report): ContrastFinding[] {
  * on the screenshot, so its crop is drawn large enough to read.
  */
 export function measuredExample(report: Report): ContrastFinding | null {
-  const withBox = contrastFailures(report).filter((f) => f.box !== null && f.box !== undefined);
-  return withBox.reduce<ContrastFinding | null>(
-    (best, f) => (best === null || f.box!.width < best.box!.width ? f : best),
-    null,
-  );
+  return contrastFailures(report)
+    .filter(hasBox)
+    .reduce<Boxed | null>((best, f) => (best === null || f.box.width < best.box.width ? f : best), null);
+}
+
+/** A contrast finding with its place on the screenshot. */
+type Boxed = ContrastFinding & { box: NonNullable<ContrastFinding["box"]> };
+
+function hasBox(f: ContrastFinding): f is Boxed {
+  return f.box !== null && f.box !== undefined;
 }
 
 /** The finding the "every fix checked" row shows: the first contrast failure with an AA and an AAA fix. */

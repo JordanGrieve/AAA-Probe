@@ -4,7 +4,6 @@
 // browser tab; files are read with the File API and never sent anywhere.
 import { useEffect, useRef, useState } from "react";
 import { openDecisions, showPages } from "@/lib/decision-store";
-import { examplePage, examplePages } from "@/lib/example";
 import { buildSet, type InputFile } from "@/lib/files";
 import { findByAnchor } from "@/lib/findings";
 import { pageLabel, type ViewPage } from "@/lib/view-page";
@@ -15,18 +14,20 @@ import { ReportView } from "./ReportView";
 import { replaceAddress, useViewState } from "./useAddress";
 
 interface Props {
-  /** Show one of the bundled example reports, under an introduction, instead of opening files. */
-  example: boolean;
-  /** Which example, by name (see EXAMPLE_NAMES); DEFAULT_EXAMPLE when not given. */
-  examplePage?: string;
+  /**
+   * One of the bundled example reports to show instead of opening files (lib/example.ts, read
+   * by the example pages when the site is built), or null for the viewer. Given as data, so
+   * the viewer's own code carries no example: /view/ loads them only when asked (openExample).
+   */
+  example: ViewPage | null;
+  /** /example/ itself introduces its example (design B); /example/<name>/ shows the report alone. */
+  intro?: boolean;
 }
 
-export function Viewer({ example, examplePage: exampleName }: Props) {
+export function Viewer({ example, intro = false }: Props) {
   // An example page shows one report, so a first look isn't a choice between test pages.
-  const [pages, setPages] = useState<ViewPage[] | null>(() => (example ? [examplePage(exampleName)] : null));
+  const [pages, setPages] = useState<ViewPage[] | null>(() => (example === null ? null : [example]));
   const [selected, setSelected] = useState(0);
-  // /example/ itself introduces its example (design B); /example/<name>/ shows the report alone.
-  const intro = example && exampleName === undefined;
   const [notes, setNotes] = useState<string[]>([]);
   const [status, setStatus] = useState("");
   // Counts the times files were opened; each one moves focus to the report.
@@ -109,7 +110,8 @@ export function Viewer({ example, examplePage: exampleName }: Props) {
     show(next, set.notes);
   }
 
-  function openExample() {
+  async function openExample() {
+    const { examplePages } = await import("@/lib/example");
     show(examplePages(), []);
   }
 
@@ -136,13 +138,15 @@ export function Viewer({ example, examplePage: exampleName }: Props) {
     <div className="viewer">
       {intro && <ExampleIntro />}
       <div className={`page page-wide viewer-top print-hidden${intro ? " viewer-top-example" : ""}`}>
-        {page === null && <h1 className="viewer-title">{example ? "Example report" : "WCAG Checker report viewer"}</h1>}
+        {page === null && (
+          <h1 className="viewer-title">{example !== null ? "Example report" : "WCAG Checker report viewer"}</h1>
+        )}
         {/* The example page shows only the examples; opening your own reports is /view/'s job. */}
-        {!example && (
+        {example === null && (
           <OpenPanel
             compact={pages !== null}
             onFiles={openFiles}
-            onExample={openExample}
+            onExample={() => void openExample()}
             onError={(message) => show([], [message])}
           />
         )}

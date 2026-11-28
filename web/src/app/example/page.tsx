@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Viewer } from "@/components/Viewer";
+import { examplePage } from "@/lib/example";
 import { NOT_INDEXED } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -13,5 +14,5 @@ export const metadata: Metadata = {
 // The bundled example reports, at their own URL so they can be linked to, and so CI can run
 // Probe against the viewer with a report open.
 export default function Example() {
-  return <Viewer example />;
+  return <Viewer example={examplePage()} intro />;
 }

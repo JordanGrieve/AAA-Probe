@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Viewer } from "@/components/Viewer";
-import { EXAMPLE_NAMES } from "@/lib/example";
+import { EXAMPLE_NAMES, examplePage } from "@/lib/example";
 import { NOT_INDEXED } from "@/lib/site";
 
 // One page per bundled example (/example/audit/ and so on), written out at build time. Each
@@ -18,5 +18,5 @@ export async function generateMetadata({ params }: { params: Promise<{ name: str
 
 export default async function ExamplePage({ params }: { params: Promise<{ name: string }> }) {
   const { name } = await params;
-  return <Viewer example examplePage={name} />;
+  return <Viewer example={examplePage(name)} />;
 }

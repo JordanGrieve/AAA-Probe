@@ -31,6 +31,7 @@ import {
   type TabCount,
 } from "@/lib/findings";
 import { describeElement, elementNoun } from "@/lib/element";
+import { keyedTexts } from "@/lib/list-keys";
 import type { NotTested, Report } from "@/lib/report";
 import type { ViewState } from "@/lib/url-state";
 import type { ViewPage } from "@/lib/view-page";
@@ -454,8 +455,8 @@ function RowEvidence({ entry }: { entry: Entry }) {
             <>
               <p>{ruleFoundHeading(f.probe)}:</p>
               <ul>
-                {f.messages.map((m, i) => (
-                  <li key={i}>{m}</li>
+                {keyedTexts(f.messages).map(({ key, text }) => (
+                  <li key={key}>{text}</li>
                 ))}
               </ul>
             </>

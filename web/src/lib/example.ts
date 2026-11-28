@@ -65,12 +65,6 @@ const EXAMPLES: { name: string; title: string; json: unknown; image: { src: stri
  */
 export const DEFAULT_EXAMPLE = "audit";
 
-/**
- * The keyboard example is the engine's keyboard self-test page: built to trip every keyboard and
- * voice rule, not a page like the ones people scan, so the landing page doesn't draw from it.
- */
-export const KEYBOARD_EXAMPLE = "keyboard";
-
 /** The examples' names, in list order. Each has its own page at /example/<name>/. */
 export const EXAMPLE_NAMES = EXAMPLES.map((e) => e.name);
 
@@ -96,8 +90,10 @@ export function examplePages(): ViewPage[] {
 /** One example by name, or the default (DEFAULT_EXAMPLE) for a name that isn't one. */
 export function examplePage(name: string = DEFAULT_EXAMPLE): ViewPage {
   const pages = examplePages();
-  return (
-    pages.find((page) => page.key === `example/${name}`) ??
-    pages.find((page) => page.key === `example/${DEFAULT_EXAMPLE}`)!
-  );
+  const page =
+    pages.find((p) => p.key === `example/${name}`) ?? pages.find((p) => p.key === `example/${DEFAULT_EXAMPLE}`);
+  if (page === undefined) {
+    throw new Error(`The default example, ${DEFAULT_EXAMPLE}, isn't among the bundled examples.`);
+  }
+  return page;
 }

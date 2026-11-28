@@ -13,5 +13,5 @@ export const metadata: Metadata = pageMetadata({
 // The report viewer: open a report, a folder of them or a .zip of them. It moved here from
 // / when / became the landing page (milestone H1).
 export default function View() {
-  return <Viewer example={false} />;
+  return <Viewer example={null} />;
 }
