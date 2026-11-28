@@ -1,5 +1,6 @@
 package dev.probe;
 
+import java.security.Security;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -21,6 +22,13 @@ import org.springframework.core.env.Profiles;
 public class ProbeApplication {
 
     public static void main(String[] args) {
+        // Every address check asks DNS afresh. Java keeps a name's answer for 30 seconds by
+        // default, so the worker's second look after a failed load (AuditWorker.blockedNow, how
+        // DNS rebinding shows itself) got its own first, public answer back whenever the load
+        // failed within 30 seconds, and reported load-failed instead of blocked-address. It has
+        // to be set before the first lookup. deploy/local/prove.sh check 5 is its test.
+        Security.setProperty("networkaddress.cache.ttl", "0");
+        Security.setProperty("networkaddress.cache.negative.ttl", "0");
         ConfigurableApplicationContext context = SpringApplication.run(ProbeApplication.class, args);
         if (context.getEnvironment().acceptsProfiles(Profiles.of("api"))) {
             // The API keeps serving: its web server's threads keep the JVM running until it is stopped.

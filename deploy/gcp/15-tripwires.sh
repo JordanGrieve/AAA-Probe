@@ -67,7 +67,7 @@ fi
 echo "Logs: request logs below 500 are left out."
 
 # 2. Monitoring may publish its alerts to the cost stop's topic.
-rest POST "https://serviceusage.googleapis.com/v1beta1/projects/$number/services/monitoring.googleapis.com:generateServiceIdentity" > /dev/null
+rest POST "https://serviceusage.googleapis.com/v1beta1/projects/$number/services/monitoring.googleapis.com:generateServiceIdentity" '{}' > /dev/null
 gcloud pubsub topics add-iam-policy-binding "$TOPIC" --project="$PROJECT_ID" \
   --member="serviceAccount:service-$number@gcp-sa-monitoring-notification.iam.gserviceaccount.com" \
   --role=roles/pubsub.publisher > /dev/null
