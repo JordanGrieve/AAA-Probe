@@ -139,17 +139,20 @@ test.describe("filters", () => {
     await expect(clear).toHaveAttribute("aria-disabled", "true");
     // Choosing a filter doesn't move the list under the filters (someone may be arrowing through a select).
     const list = page.locator("#panel-failed .findings-list");
-    const before = (await list.boundingBox())!.y;
+    // Its place on the page, not in the window: clicking scrolls the window when the button is
+    // near its edge (CI's wider fonts put it there), which is not the list moving.
+    const pageY = () => list.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    const before = await pageY();
     await page.getByLabel("Usually fixed by").selectOption("content");
     await expect(clear).not.toHaveAttribute("aria-disabled");
-    expect((await list.boundingBox())!.y).toBe(before);
+    expect(await pageY()).toBe(before);
 
     // Used, it stays where it is with focus on it, switched off again.
     await clear.click();
     await expect(page).toHaveURL(/\?tab=failed$/);
     await expect(clear).toBeFocused();
     await expect(clear).toHaveAttribute("aria-disabled", "true");
-    expect((await list.boundingBox())!.y).toBe(before);
+    expect(await pageY()).toBe(before);
     // Pressed while switched off, it does nothing.
     await clear.press("Enter");
     await expect(clear).toBeFocused();
