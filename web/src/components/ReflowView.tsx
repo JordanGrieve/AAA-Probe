@@ -3,10 +3,12 @@
 // elements outlined and the window's edge marked. The outlines are decoration (hidden from
 // assistive technology): the list says the same in words.
 import { entriesFor, type Entry } from "@/lib/findings";
-import { markerPlace } from "@/lib/crop";
 import { edgePlace, reflowSentence } from "@/lib/reflow";
 import type { Report } from "@/lib/report";
 import { plural } from "@/lib/words";
+import { EvidenceItem, EvidenceList } from "./EvidenceList";
+import { ScreenshotMap } from "./ScreenshotMap";
+import { StateTag } from "./ui/Tag";
 
 interface Props {
   report: Report;
@@ -21,7 +23,6 @@ export function ReflowView({ report, reflowImageUrl, failedHref, humanHref }: Pr
   const entries = entriesFor(report).filter((e) => e.probe === "reflow");
   const evidence = reflow?.evidence ?? null;
   const edge = reflow === null ? null : edgePlace(reflow);
-  const placed = entries.map((entry) => ({ entry, place: markerPlace(entry.item.finding.box, evidence) }));
 
   return (
     <>
@@ -35,8 +36,13 @@ export function ReflowView({ report, reflowImageUrl, failedHref, humanHref }: Pr
         <>
           <ul className="keyboard-counts" data-testid="reflow-counts">
             <li>
-              <a href={failedHref}>{plural(reflow.failed.length, "failure", "failures")}</a>,{" "}
-              <a href={humanHref}>{plural(reflow.needsHuman.length, "item", "items")} for a person</a>
+              <a className="target-link" href={failedHref}>
+                {plural(reflow.failed.length, "failure", "failures")}
+              </a>
+              ,{" "}
+              <a className="target-link" href={humanHref}>
+                {plural(reflow.needsHuman.length, "item", "items")} for a person
+              </a>
             </li>
           </ul>
           <p className="chart-note">
@@ -56,34 +62,19 @@ export function ReflowView({ report, reflowImageUrl, failedHref, humanHref }: Pr
             role="region"
             aria-label="Screenshot of the page 320 pixels wide"
           >
-            <div
-              className="tab-map-frame reflow-map-frame"
-              style={{ aspectRatio: `${evidence.width} / ${evidence.height}`, width: `${evidence.width}px` }}
+            <ScreenshotMap
+              size="actual"
+              image={evidence}
+              imageUrl={reflowImageUrl}
+              alt="Screenshot of the page 320 pixels wide, with what reaches past the window's right edge outlined. The list below names the same elements in words."
+              markers={entries.map((entry) => ({
+                key: entry.key,
+                box: entry.item.finding.box,
+                failed: entry.state === "failed",
+              }))}
             >
-              {/* A plain img: the screenshot is a local file or object URL, with no optimiser to go through. */}
-              <img
-                className="tab-map-image"
-                src={reflowImageUrl}
-                alt="Screenshot of the page 320 pixels wide, with what reaches past the window's right edge outlined. The list below names the same elements in words."
-              />
-              <div aria-hidden="true">
-                {edge !== null && <span className="reflow-edge" style={{ left: `${edge}%` }} />}
-                {placed.map(({ entry, place }) =>
-                  place === null ? null : (
-                    <span
-                      key={entry.key}
-                      className={entry.state === "failed" ? "tab-marker tab-marker-failed" : "tab-marker"}
-                      style={{
-                        left: `${place.left}%`,
-                        top: `${place.top}%`,
-                        width: `${place.width}%`,
-                        height: `${place.height}%`,
-                      }}
-                    />
-                  ),
-                )}
-              </div>
-            </div>
+              {edge !== null && <span className="reflow-edge" style={{ left: `${edge}%` }} />}
+            </ScreenshotMap>
           </div>
           <figcaption className="chart-note">
             The whole width the page took at 320 pixels.
@@ -96,11 +87,11 @@ export function ReflowView({ report, reflowImageUrl, failedHref, humanHref }: Pr
       {entries.length > 0 && (
         <>
           <h3 id="reflow-list-heading">What reached past the edge</h3>
-          <ul className="tab-order card" aria-labelledby="reflow-list-heading">
+          <EvidenceList labelledBy="reflow-list-heading">
             {entries.map((entry) => (
               <ReflowItem key={entry.key} entry={entry} />
             ))}
-          </ul>
+          </EvidenceList>
         </>
       )}
     </>
@@ -108,21 +99,15 @@ export function ReflowView({ report, reflowImageUrl, failedHref, humanHref }: Pr
 }
 
 function ReflowItem({ entry }: { entry: Entry }) {
-  const finding = entry.item.finding;
   const message = entry.item.kind === "rule" ? (entry.item.finding.messages[0] ?? "") : "";
   return (
-    <li className="tab-stop">
-      <div className="tab-stop-body">
-        <p className="tab-stop-name">
-          <a href={`#${entry.anchor}`}>{message}</a>{" "}
-          <span className={`state-tag state-${entry.state}`}>
-            {entry.state === "failed" ? "Failed" : "Needs a human"}
-          </span>
-        </p>
-        <p className="tab-stop-selector">
-          <code className="selector">{finding.selector}</code>
-        </p>
-      </div>
-    </li>
+    <EvidenceItem
+      selector={entry.item.finding.selector}
+      name={
+        <>
+          <a href={`#${entry.anchor}`}>{message}</a> <StateTag state={entry.state} />
+        </>
+      }
+    />
   );
 }

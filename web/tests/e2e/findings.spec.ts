@@ -64,7 +64,8 @@ test.describe("findings tabs", () => {
     await expect(item.locator(".finding-kind")).toHaveText("Paragraph · text contrast");
     await expect(item.locator(".finding-value")).toHaveText("4.47:1");
     await expect(item.locator(".finding-against")).toHaveText("needs 4.5:1 (1.4.3)");
-    await expect(item.locator(".level-box")).toHaveText("Level AA");
+    // The level, in words: "Level" is said to screen readers before it.
+    await expect(item.getByText("Level AA", { exact: true })).toBeVisible();
     // The sample is a picture of the colours (a canvas), not page text in a failing colour.
     await expect(item.locator(".finding-tile canvas")).toHaveAttribute("data-ink", grey.ink);
     // Nothing else in the row to press: the problem, evidence, code and crop are in the detail.

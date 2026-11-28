@@ -29,7 +29,9 @@ import { CopyButton } from "./CopyButton";
 import { shotFor } from "@/lib/crop";
 import { Crop } from "./Crop";
 import { Swatch } from "./Swatch";
-import { Card } from "./Ui";
+import { StateTag } from "./ui/Tag";
+import { Card } from "./ui/Card";
+import { Unavailable } from "./ui/Unavailable";
 
 interface Props {
   entry: Entry;
@@ -73,7 +75,7 @@ export function FindingDetail({ entry, report, imageUrl, reflowImageUrl, heading
   return (
     <section className="detail print-hidden" aria-labelledby={entry.anchor} data-key={entry.key}>
       <p>
-        <a href={back.href} className="back-link" onClick={back.onClick}>
+        <a href={back.href} className="target-link back-link" onClick={back.onClick}>
           <span aria-hidden="true">{"← "}</span>
           Back to {back.label}
         </a>
@@ -81,9 +83,9 @@ export function FindingDetail({ entry, report, imageUrl, reflowImageUrl, heading
       <div className="detail-columns">
         <div className="detail-main">
           <Card as="div" className="detail-card detail-card-main">
-            <p className={`state-tag state-${entry.state}`}>
+            <StateTag as="p" state={entry.state}>
               {STATE_WORDS[entry.state]} · level {entry.level}
-            </p>
+            </StateTag>
             {/* The fragment's target is the heading itself, which can take focus: following the link
                 lands on it, rather than the browser dropping focus on a target it can't focus. */}
             <h2 id={entry.anchor} className="detail-heading" ref={headingRef} tabIndex={-1}>
@@ -250,9 +252,9 @@ function ContrastEvidence({ entry }: { entry: Entry }) {
             </div>
           ))}
           {f.unavailableFixes.map((gap) => (
-            <p key={gap.level} className="unavailable">
+            <Unavailable key={gap.level}>
               No {gap.level} fix shown. {unavailableFixReason(gap.reason)}
-            </p>
+            </Unavailable>
           ))}
         </>
       )}

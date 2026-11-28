@@ -90,7 +90,9 @@ export default function Overlays() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA).replaceAll("<", "\\u003c") }}
       />
       <p className="eyebrow">Accessibility overlays</p>
-      <h1 id="overlays-heading">{TITLE}</h1>
+      <h1 id="overlays-heading" className="display-heading">
+        {TITLE}
+      </h1>
       <p className="lead">
         An accessibility overlay (also sold as a widget, toolbar or plugin) is a script added to a site that puts a
         button on every page and tries to repair problems as the page loads. It changes what one browser shows. It

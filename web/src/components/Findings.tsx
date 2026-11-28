@@ -57,6 +57,10 @@ import { shotFor } from "@/lib/crop";
 import { Crop } from "./Crop";
 import { DecisionStatus } from "./DecisionControl";
 import { Swatch } from "./Swatch";
+import { Tag, LevelTag } from "./ui/Tag";
+import { Button } from "./ui/Button";
+import { Card } from "./ui/Card";
+import { FilterSelect, LevelFilter } from "./ui/FilterSelect";
 
 interface Props {
   report: Report;
@@ -185,86 +189,35 @@ function FilterForm({
   return (
     <form className="filters" aria-label="Filter the findings" onSubmit={(event) => event.preventDefault()}>
       <div className="filter-fields">
-        <div className="field">
-          <label htmlFor="filter-level">WCAG level</label>
-          <select
-            id="filter-level"
-            value={filters.level ?? ""}
-            onChange={(event) =>
-              onChange({
-                ...filters,
-                level: event.currentTarget.value === "" ? null : (event.currentTarget.value as "A" | "AA"),
-              })
-            }
-          >
-            <option value="">{levelLimitLabel(null)}</option>
-            <option value="AA">{levelLimitLabel("AA")}</option>
-            <option value="A">{levelLimitLabel("A")}</option>
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="filter-owner">Usually fixed by</label>
-          <select
-            id="filter-owner"
-            value={filters.owner ?? ""}
-            onChange={(event) =>
-              onChange({
-                ...filters,
-                owner: event.currentTarget.value === "" ? null : (event.currentTarget.value as Filters["owner"]),
-              })
-            }
-          >
-            <option value="">Anyone</option>
-            {OWNERS.map((owner) => (
-              <option key={owner} value={owner}>
-                {ownerLabel(owner)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="filter-rule">Rule</label>
-          <select
-            id="filter-rule"
-            value={filters.rule ?? ""}
-            onChange={(event) =>
-              onChange({ ...filters, rule: event.currentTarget.value === "" ? null : event.currentTarget.value })
-            }
-          >
-            <option value="">All rules</option>
-            {rules.map(({ rule, count }) => (
-              <option key={rule} value={rule}>
-                {rule} ({count})
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="filter-probe">Found by</label>
-          <select
-            id="filter-probe"
-            value={filters.probe ?? ""}
-            onChange={(event) =>
-              onChange({
-                ...filters,
-                probe: event.currentTarget.value === "" ? null : (event.currentTarget.value as Filters["probe"]),
-              })
-            }
-          >
-            <option value="">Any check</option>
-            {PROBES.map((probe) => (
-              <option key={probe} value={probe}>
-                {probeLabel(probe)}
-              </option>
-            ))}
-          </select>
-        </div>
+        <LevelFilter id="filter-level" value={filters.level} onChange={(level) => onChange({ ...filters, level })} />
+        <FilterSelect
+          id="filter-owner"
+          label="Usually fixed by"
+          anyLabel="Anyone"
+          options={OWNERS.map((owner) => ({ value: owner, label: ownerLabel(owner) }))}
+          value={filters.owner}
+          onChange={(owner) => onChange({ ...filters, owner })}
+        />
+        <FilterSelect
+          id="filter-rule"
+          label="Rule"
+          anyLabel="All rules"
+          options={rules.map(({ rule, count }) => ({ value: rule, label: `${rule} (${count})` }))}
+          value={filters.rule}
+          onChange={(rule) => onChange({ ...filters, rule })}
+        />
+        <FilterSelect
+          id="filter-probe"
+          label="Found by"
+          anyLabel="Any check"
+          options={PROBES.map((probe) => ({ value: probe, label: probeLabel(probe) }))}
+          value={filters.probe}
+          onChange={(probe) => onChange({ ...filters, probe })}
+        />
       </div>
       {anyFilter(filters) && (
         <p>
-          <button type="button" className="button" onClick={() => onChange(NO_FILTERS)}>
-            Clear the filters
-          </button>
+          <Button onClick={() => onChange(NO_FILTERS)}>Clear the filters</Button>
         </p>
       )}
     </form>
@@ -293,11 +246,11 @@ function EntryList({
   return (
     <>
       {shown === 0 && <p className="screen-only">None of these match the filters.</p>}
-      <ol className="findings-list card">
+      <Card as="ol" className="findings-list">
         {entries.map((e) => (
           <Row key={e.key} entry={e} hidden={!matches(e, filters)} {...evidence} />
         ))}
-      </ol>
+      </Card>
     </>
   );
 }
@@ -372,10 +325,7 @@ function Row({
           <span className="finding-value">{measure.value}</span>
           <span className="finding-against">{measure.against}</span>
         </span>
-        <span className="level-box">
-          <span className="visually-hidden">Level </span>
-          {entry.level}
-        </span>
+        <LevelTag level={entry.level} className="finding-level" />
         <span className="finding-chevron" aria-hidden="true" />
       </a>
       {entry.state !== "exempt" && <DecisionStatus page={pageUrl} finding={item.finding} state={entry.state} />}
@@ -425,7 +375,11 @@ function RowTile({ entry }: { entry: Entry }) {
         />
       );
     case "rule":
-      return <span className="rule-tile">{RULE_TILES[item.finding.probe]}</span>;
+      return (
+        <Tag tone="accent" size="tile">
+          {RULE_TILES[item.finding.probe]}
+        </Tag>
+      );
   }
 }
 
@@ -527,9 +481,9 @@ function NotTestedPanel({ items, filters }: { items: NotTested[]; filters: Filte
       {notTestedByReason(items).map((group) => {
         const groupHidden = !group.items.some((item) => notTestedMatches(item, filters));
         return (
-          <section
+          <Card
             key={group.reason}
-            className={groupHidden ? "reason-group card screen-hidden" : "reason-group card"}
+            className={groupHidden ? "reason-group screen-hidden" : "reason-group"}
             aria-labelledby={`reason-${group.reason}`}
             data-reason={group.reason}
           >
@@ -545,7 +499,7 @@ function NotTestedPanel({ items, filters }: { items: NotTested[]; filters: Filte
                 </li>
               ))}
             </ul>
-          </section>
+          </Card>
         );
       })}
     </>

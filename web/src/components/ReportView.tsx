@@ -25,10 +25,11 @@ import { Findings, rowLinkId } from "./Findings";
 import { FixFirstView, fixGroupsOf } from "./FixFirst";
 import { KeyboardView } from "./KeyboardView";
 import { Overview } from "./Overview";
-import { ReportHeader } from "./ReportHeader";
+import { CompactReportHeader, ReportHeader } from "./ReportHeader";
 import { ReportTabs } from "./ReportTabs";
 import type { ViewChange } from "./useAddress";
-import { Card, PageHeader } from "./Ui";
+import { Card } from "./ui/Card";
+import { PageHeader } from "./ui/PageHeader";
 
 /** How much of a newly chosen view must show above the bottom of the window, in CSS pixels. */
 const MIN_VIEW_SHOWN = 160;
@@ -44,8 +45,8 @@ interface Props {
   fragment: string | null;
   /** More buttons for the header, after Copy link and Print (a hosted scan's Scan again). */
   actions?: ReactNode;
-  /** A bundled example under its introduction (ExampleIntro): the header is one line. */
-  example?: boolean;
+  /** "compact": a bundled example under its introduction (ExampleIntro), the header in one line. */
+  header?: "full" | "compact";
 }
 
 export function ReportView(props: Props) {
@@ -90,7 +91,7 @@ function LoadedReport({
   hrefFor,
   fragment,
   actions,
-  example = false,
+  header = "full",
 }: Props & { report: Report }) {
   const open = fragment === null ? null : findByAnchor(report, fragment);
   const openAnchor = open?.anchor ?? null;
@@ -211,14 +212,17 @@ function LoadedReport({
     <article className="report" aria-labelledby="report-heading">
       {/* The printed sheets' running header and footer (lib/print.ts escapes the report's text). */}
       <style>{printMarginCss(report.target.finalUrl, report.target.scannedAt)}</style>
-      <ReportHeader
-        report={report}
-        pageKey={page.key}
-        imageUrl={page.imageUrl}
-        headingRef={headingRef}
-        actions={actions}
-        compact={example}
-      />
+      {header === "compact" ? (
+        <CompactReportHeader report={report} pageKey={page.key} headingRef={headingRef} actions={actions} />
+      ) : (
+        <ReportHeader
+          report={report}
+          pageKey={page.key}
+          imageUrl={page.imageUrl}
+          headingRef={headingRef}
+          actions={actions}
+        />
+      )}
       <ReportTabs
         current={tab}
         counts={counts}

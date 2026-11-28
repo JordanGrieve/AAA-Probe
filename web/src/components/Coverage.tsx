@@ -12,10 +12,12 @@ import {
   rulesRanWords,
   type CriterionCoverage,
 } from "@/lib/coverage";
-import { barLength, barTotal, coverageBars } from "@/lib/charts";
+import { barTotal, coverageBars } from "@/lib/charts";
 import type { Report } from "@/lib/report";
 import { COVERAGE_STATUSES, type CoverageFilters, type CoverageStatus } from "@/lib/url-state";
-import { levelLimitLabel, plural, pluralWord } from "@/lib/words";
+import { plural, pluralWord } from "@/lib/words";
+import { StackedBar } from "./ui/Bar";
+import { FilterSelect, LevelFilter } from "./ui/FilterSelect";
 
 interface Props {
   coverage: Report["coverage"];
@@ -38,18 +40,14 @@ export function Coverage({ coverage, filters, onChange }: Props) {
       {/* Every criterion as one bar, drawn as the landing page draws it: checked solid, partly
           checked striped, not checked empty, so the parts differ by fill as well as colour. A
           picture of the counts written under it. */}
-      <div className="coverage-bar report-coverage-bar" aria-hidden="true" data-testid="coverage-bar">
-        {bars.bars.map((bar) =>
-          bar.value === 0 ? null : (
-            <span
-              key={bar.key}
-              className={`coverage-seg ${SEGMENTS[bar.key as CoverageStatus]}`}
-              data-key={bar.key}
-              style={{ width: `${barLength(bar.value, total) * 100}%` }}
-            />
-          ),
-        )}
-      </div>
+      <StackedBar
+        total={total}
+        segments={bars.bars.map((bar) => ({
+          key: bar.key,
+          value: bar.value,
+          fill: SEGMENTS[bar.key as CoverageStatus],
+        }))}
+      />
       <p className="coverage-counts" data-testid="coverage-counts">
         {bars.bars.map((bar, index) => (
           <span key={bar.key} className="coverage-count">
@@ -84,43 +82,22 @@ export function Coverage({ coverage, filters, onChange }: Props) {
         onSubmit={(event) => event.preventDefault()}
       >
         <div className="filter-fields">
-          <div className="field">
-            <label htmlFor="coverage-status">Status</label>
-            <select
-              id="coverage-status"
-              value={filters.status ?? ""}
-              onChange={(event) =>
-                onChange({
-                  ...filters,
-                  status: event.currentTarget.value === "" ? null : (event.currentTarget.value as CoverageStatus),
-                })
-              }
-            >
-              <option value="">Every status</option>
-              {COVERAGE_STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {coverageStatusLabel(status)} ({coverage.criteria.filter((c) => c.status === status).length})
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="coverage-level">WCAG level</label>
-            <select
-              id="coverage-level"
-              value={filters.level ?? ""}
-              onChange={(event) =>
-                onChange({
-                  ...filters,
-                  level: event.currentTarget.value === "" ? null : (event.currentTarget.value as "A" | "AA"),
-                })
-              }
-            >
-              <option value="">{levelLimitLabel(null)}</option>
-              <option value="AA">{levelLimitLabel("AA")}</option>
-              <option value="A">{levelLimitLabel("A")}</option>
-            </select>
-          </div>
+          <FilterSelect
+            id="coverage-status"
+            label="Status"
+            anyLabel="Every status"
+            options={COVERAGE_STATUSES.map((status) => ({
+              value: status,
+              label: `${coverageStatusLabel(status)} (${coverage.criteria.filter((c) => c.status === status).length})`,
+            }))}
+            value={filters.status}
+            onChange={(status) => onChange({ ...filters, status })}
+          />
+          <LevelFilter
+            id="coverage-level"
+            value={filters.level}
+            onChange={(level) => onChange({ ...filters, level })}
+          />
         </div>
       </form>
       <p className="screen-only filter-status" role="status">

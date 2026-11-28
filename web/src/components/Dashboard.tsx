@@ -7,7 +7,6 @@
 import type { ReactNode } from "react";
 import {
   DONUT_CIRCUMFERENCE,
-  barLength,
   barTotal,
   coverageBars,
   donutArcs,
@@ -18,10 +17,12 @@ import {
   type Bar,
   type TopFixes,
 } from "@/lib/charts";
-import { countsFor, type Counts, type GroupView } from "@/lib/derive";
+import { countsFor, type Counts } from "@/lib/derive";
 import type { Report } from "@/lib/report";
-import { levelsWords, plural, pluralWord, probeLabel } from "@/lib/words";
-import { Swatch } from "./Swatch";
+import { levelsWords, plural, pluralWord } from "@/lib/words";
+import { FixCard } from "./FixCard";
+import { Bar as BarDrawing } from "./ui/Bar";
+import { Card } from "./ui/Card";
 
 export function Dashboard({ report }: { report: Report }) {
   const measured = measuredBars(report);
@@ -284,46 +285,6 @@ function FixesChart({ report, failed }: { report: Report; failed: number }) {
   );
 }
 
-/** One fix as a card: before and after samples, the change, what it touches, and how many failures it clears. */
-function FixCard({ bar, largest }: { bar: TopFixes["bars"][number]; largest: number }) {
-  const group: GroupView = bar.group;
-  return (
-    <li className="fix-card bar-row" data-key={bar.key}>
-      <div className="fix-card-samples">
-        {group.kind === "contrast" && group.now[0] !== undefined && group.fixes[0]?.swatches[0] !== undefined ? (
-          <>
-            <Swatch {...group.now[0]} size="small" />
-            <span className="fix-card-arrow" aria-hidden="true">
-              →
-            </span>
-            <Swatch {...group.fixes[0].swatches[0]} size="small" />
-          </>
-        ) : (
-          <span className="fix-card-rule" aria-hidden="true">
-            {group.level ?? "?"}
-          </span>
-        )}
-      </div>
-      <div className="fix-card-text">
-        <p className="fix-card-title bar-label">{bar.label}</p>
-        <p className="fix-card-why">
-          {group.affected}
-          {group.kind === "contrast" ? " · verified in the page" : ` · ${probeLabel(group.probe)} rule ${group.rule}`} ·
-          level {bar.level}
-        </p>
-      </div>
-      <p className="fix-card-count">
-        <span className="bar-value">{bar.value}</span>
-        <span className="fix-card-unit">{pluralWord(bar.value, "failure it clears", "failures it clears")}</span>
-      </p>
-      {/* Kept for the bar's length, against the largest: a thin bar along the card's foot. */}
-      <span className="fix-card-bar" aria-hidden="true">
-        <span className="bar-fill" style={{ width: `${barLength(bar.value, largest) * 100}%` }} />
-      </span>
-    </li>
-  );
-}
-
 interface Table {
   head: string[];
   rows: (string | number)[][];
@@ -348,11 +309,7 @@ function Chart({
   children: ReactNode;
 }) {
   return (
-    <section
-      className={wide ? "chart card chart-wide" : "chart card"}
-      aria-labelledby={`${id}-heading`}
-      data-testid={id}
-    >
+    <Card className={wide ? "chart chart-wide" : "chart"} aria-labelledby={`${id}-heading`} data-testid={id}>
       <h4 id={`${id}-heading`}>{title}</h4>
       {children}
       {table !== null && (
@@ -384,7 +341,7 @@ function Chart({
           </div>
         </details>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -396,11 +353,7 @@ export function BarList({ bars }: { bars: Bar[] }) {
       {bars.map((bar) => (
         <li key={bar.key} className="bar-row" data-key={bar.key}>
           <span className="bar-label">{bar.label}</span>
-          <span className="bar-track" aria-hidden="true">
-            {bar.value > 0 && (
-              <span className="bar-fill" style={{ width: `${barLength(bar.value, largest) * 100}%` }} />
-            )}
-          </span>
+          <BarDrawing value={bar.value} largest={largest} />
           <span className="bar-value">{bar.value}</span>
         </li>
       ))}

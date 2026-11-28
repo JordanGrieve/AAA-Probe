@@ -20,7 +20,7 @@ export const SWATCH_TILE = 88;
 const MIN_FONT = 14;
 const MAX_FONT = 30;
 
-interface Props {
+export interface SwatchProps {
   ink: string;
   ground: string;
   /** "Now" or "AAA fix". */
@@ -38,7 +38,16 @@ interface Props {
   size?: "normal" | "small" | "tile";
 }
 
-export function Swatch({ ink, ground, title, ratio, text, fontSizePx = 18, fontWeight = 400, size = "normal" }: Props) {
+export function Swatch({
+  ink,
+  ground,
+  title,
+  ratio,
+  text,
+  fontSizePx = 18,
+  fontWeight = 400,
+  size = "normal",
+}: SwatchProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const small = size === "small";
   const tile = size === "tile";
@@ -100,6 +109,38 @@ export function Swatch({ ink, ground, title, ratio, text, fontSizePx = 18, fontW
         </span>
       )}
     </span>
+  );
+}
+
+/**
+ * The text as it is now, an arrow, and the same text with its fix, as small "Aa" tiles: the fix
+ * cards on the overview and the landing page, and What to fix first. Without `fixed` (no fix
+ * could be shown) only the tile as it is now. The tiles are pictures, named for screen readers;
+ * the arrow is decoration.
+ */
+export function SwatchPair({
+  now,
+  fixed,
+}: {
+  now: Omit<SwatchProps, "size">;
+  fixed?: Omit<SwatchProps, "size"> | undefined;
+}) {
+  return (
+    <>
+      <span className="swatch-pair-tile" data-role="now-tile">
+        <Swatch {...now} size="small" />
+      </span>
+      {fixed !== undefined && (
+        <>
+          <span className="swatch-pair-arrow" aria-hidden="true">
+            →
+          </span>
+          <span className="swatch-pair-tile" data-role="fix-tile">
+            <Swatch {...fixed} size="small" />
+          </span>
+        </>
+      )}
+    </>
   );
 }
 

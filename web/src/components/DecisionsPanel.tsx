@@ -8,6 +8,8 @@ import { forgetEdits, pendingCount, removeDecision, useDecisionState } from "@/l
 import { DECISIONS_FILE_NAME, decisionWords, pageDecisions, serialize } from "@/lib/decisions";
 import type { Report } from "@/lib/report";
 import { plural, pluralWord } from "@/lib/words";
+import { Button } from "./ui/Button";
+import { Card } from "./ui/Card";
 
 export function DecisionCounts({ report }: { report: Report }) {
   const { merged } = useDecisionState();
@@ -54,7 +56,7 @@ export function DecisionsPanel({ report }: { report: Report }) {
   }
 
   return (
-    <section className="card decisions-panel screen-only" aria-labelledby="decisions-heading">
+    <Card className="decisions-panel screen-only" aria-labelledby="decisions-heading">
       <h3 id="decisions-heading">Your decisions</h3>
       <p>
         Record a decision on any failed or needs-a-human finding from its details (open it from the Failed or Needs a
@@ -90,32 +92,25 @@ export function DecisionsPanel({ report }: { report: Report }) {
             {counts.noLongerFound.map((d) => (
               <li key={d.key}>
                 <code>{d.key}</code>: {decisionWords(d.decision)}, {d.date}. {d.note}{" "}
-                <button
-                  type="button"
-                  className="button button-small"
+                <Button
+                  size="small"
                   aria-label={`Remove the decision on ${d.key}`}
                   onClick={() => removeDecision(d.page, d.key)}
                 >
                   Remove
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
         </>
       )}
       <p className="decision-buttons">
-        <button type="button" className="button" onClick={download}>
-          Download {DECISIONS_FILE_NAME}
-        </button>
-        {pending > 0 && (
-          <button type="button" className="button" onClick={forget}>
-            Forget the changes kept in this browser
-          </button>
-        )}
+        <Button onClick={download}>Download {DECISIONS_FILE_NAME}</Button>
+        {pending > 0 && <Button onClick={forget}>Forget the changes kept in this browser</Button>}
       </p>
       <p role="status" className="small">
         {status}
       </p>
-    </section>
+    </Card>
   );
 }

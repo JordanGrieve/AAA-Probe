@@ -13,6 +13,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { EXAMPLE_PATH, VIEWER_PATH } from "@/lib/links";
+import { Button, ButtonLink } from "./ui/Button";
 
 /** True when `path` is the page at `href` or one under it ("/example/" covers "/example/audit/"). */
 export function isCurrent(path: string, href: string): boolean {
@@ -98,10 +99,9 @@ export function SiteNav({ scanOn }: { scanOn: boolean }) {
       data-open={open ? "" : undefined}
       data-animate={animate ? "" : undefined}
     >
-      <button
+      <Button
         ref={button}
-        type="button"
-        className="button menu-button"
+        className="menu-button"
         aria-expanded={open}
         aria-controls="site-menu"
         onClick={() => {
@@ -111,7 +111,7 @@ export function SiteNav({ scanOn }: { scanOn: boolean }) {
       >
         <span className="menu-icon" aria-hidden="true" />
         Menu
-      </button>
+      </Button>
       <ul className="site-nav" id="site-menu">
         {links.map((link) => (
           <li key={link.href}>
@@ -127,9 +127,9 @@ export function SiteNav({ scanOn }: { scanOn: boolean }) {
         ))}
         {scanOn && (
           <li className="site-nav-cta">
-            <Link href="/#scan-url" className="button button-primary" onClick={() => setOpen(false)}>
+            <ButtonLink href="/#scan-url" variant="primary" onClick={() => setOpen(false)}>
               Scan a page
-            </Link>
+            </ButtonLink>
           </li>
         )}
       </ul>

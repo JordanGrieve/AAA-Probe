@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Button } from "./ui/Button";
 
 type CopyState = "idle" | "copied" | "failed";
 
@@ -33,14 +34,9 @@ export function CopyButton({ text, label, context }: { text: string; label: stri
   return (
     <span className="copy">
       {/* The name screen readers hear starts with the visible label (WCAG 2.5.3) and adds which item it is for. */}
-      <button
-        type="button"
-        className="button button-small"
-        aria-label={`${label}, ${context}`}
-        onClick={() => copy(text)}
-      >
+      <Button size="small" aria-label={`${label}, ${context}`} onClick={() => copy(text)}>
         {label}
-      </button>
+      </Button>
       <CopyStatus state={state} />
     </span>
   );
@@ -65,9 +61,8 @@ export function CopyLinkButton() {
   }, [shown]);
   return (
     <span className="copy">
-      <button
-        type="button"
-        className={copied ? "button button-copied" : "button"}
+      <Button
+        className={copied ? "button-copied" : undefined}
         onClick={() => {
           copy(window.location.href);
           setShown((n) => n + 1);
@@ -81,7 +76,7 @@ export function CopyLinkButton() {
         ) : (
           "Copy link"
         )}
-      </button>
+      </Button>
       <span role="status" className={state === "failed" ? "copy-status" : "visually-hidden"}>
         {state === "failed"
           ? "Couldn't copy: select the address bar and copy it by hand."

@@ -8,7 +8,7 @@ import type { Report } from "@/lib/report";
 import { limitationText, plural } from "@/lib/words";
 import { Dashboard } from "./Dashboard";
 import { DecisionCounts, DecisionsPanel } from "./DecisionsPanel";
-import { Card } from "./Ui";
+import { Card } from "./ui/Card";
 
 export function Overview({ report }: { report: Report }) {
   const counts = countsFor(report);
@@ -60,9 +60,10 @@ export function Overview({ report }: { report: Report }) {
       </p>
       <ul className="stat-cards" aria-label="Counts">
         {stats.map((stat) => (
-          <li
+          <Card
+            as="li"
             key={stat.key}
-            className={stat.key === "for-a-person" ? "stat-card card stat-card-heavy" : "stat-card card"}
+            className={stat.key === "for-a-person" ? "stat-card stat-card-heavy" : "stat-card"}
             data-key={stat.key}
           >
             <span className="stat-value">{stat.value}</span>{" "}
@@ -71,7 +72,7 @@ export function Overview({ report }: { report: Report }) {
               {stat.label}
             </span>{" "}
             <span className="stat-note">{stat.note}</span>
-          </li>
+          </Card>
         ))}
       </ul>
       <DecisionCounts report={report} />
@@ -93,7 +94,7 @@ function Conditions({ report }: { report: Report }) {
       : []),
   ];
   return (
-    <Card labelledBy="conditions-heading" className="conditions">
+    <Card aria-labelledby="conditions-heading" className="conditions">
       <h3 id="conditions-heading">How the page was scanned</h3>
       <dl className="facts">
         <div>

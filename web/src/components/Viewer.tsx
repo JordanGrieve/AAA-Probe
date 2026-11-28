@@ -189,7 +189,7 @@ export function Viewer({ example, examplePage: exampleName }: Props) {
           key={page.key}
           page={page}
           headingRef={reportHeading}
-          example={intro}
+          header={intro ? "compact" : "full"}
           view={view}
           onViewChange={changeView}
           hrefFor={hrefFor}

@@ -16,6 +16,9 @@ import { Crop } from "./Crop";
 import { Donut } from "./Dashboard";
 import { ScanBox } from "./ScanBox";
 import { Swatch } from "./Swatch";
+import { StackedBar } from "./ui/Bar";
+import { ButtonLink } from "./ui/Button";
+import { Card } from "./ui/Card";
 
 export interface Example {
   report: Report;
@@ -77,7 +80,7 @@ export function MeasuresSection({ example }: { example: Example }) {
                 text goes to a person.
               </p>
               {measured !== null && (
-                <Link className="more-link" href={`${href}#${findingAnchor(measured)}`}>
+                <Link className="target-link more-link" href={`${href}#${findingAnchor(measured)}`}>
                   See this finding in the example report
                 </Link>
               )}
@@ -127,7 +130,7 @@ export function MeasuresSection({ example }: { example: Example }) {
                 are grouped together.
               </p>
               {fixed !== null && (
-                <Link className="more-link" href={`${href}#${findingAnchor(fixed)}`}>
+                <Link className="target-link more-link" href={`${href}#${findingAnchor(fixed)}`}>
                   See these fixes in the example report
                 </Link>
               )}
@@ -173,7 +176,7 @@ export function MeasuresSection({ example }: { example: Example }) {
                 Failed, Needs a human and Not tested. What automation couldn&rsquo;t decide, and what it skipped and
                 why, are listed as fully as what failed.
               </p>
-              <Link className="more-link" href={href}>
+              <Link className="target-link more-link" href={href}>
                 Open the example report
               </Link>
             </div>
@@ -196,7 +199,6 @@ export function LimitsSection({ report }: { report: Report }) {
   const coverage = report.coverage;
   const summary = coverageSummary(coverage);
   const [checked, partly, notChecked] = coverageBars(coverage).bars.map((b) => b.value) as [number, number, number];
-  const share = (n: number) => `${(n / summary.total) * 100}%`;
   return (
     <section className="band band-white" aria-labelledby="limits-heading">
       <div className="container limits">
@@ -220,11 +222,15 @@ export function LimitsSection({ report }: { report: Report }) {
             <p className="limits-sub">{summary.obsolete.join(" and ")} is obsolete, so it is left out.</p>
           )}
           {/* A picture of the counts below it: they carry the numbers. */}
-          <div className="coverage-bar" aria-hidden="true" data-testid="coverage-bar">
-            <span className="coverage-seg coverage-seg-checked" style={{ width: share(checked) }} />
-            <span className="coverage-seg coverage-seg-partly" style={{ width: share(partly) }} />
-            <span className="coverage-seg coverage-seg-not" style={{ width: share(notChecked) }} />
-          </div>
+          <StackedBar
+            size="large"
+            total={summary.total}
+            segments={[
+              { key: "checked", value: checked, fill: "coverage-seg-checked" },
+              { key: "partly-checked", value: partly, fill: "coverage-seg-partly" },
+              { key: "not-checked", value: notChecked, fill: "coverage-seg-not" },
+            ]}
+          />
           <p className="coverage-scale" aria-hidden="true">
             <span>Reached by automation: {summary.looked}</span>
             <span>Only a person: {summary.needPerson}</span>
@@ -271,7 +277,7 @@ export function WaysSection({ api, exampleHref }: { api: string | null; exampleH
           <p className="section-lead">The same report, wherever you run it.</p>
         </div>
         <ul className="ways">
-          <li className="way card">
+          <Card as="li" className="way">
             <span className="way-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <circle cx="11" cy="11" r="7" />
@@ -291,16 +297,16 @@ export function WaysSection({ api, exampleHref }: { api: string | null; exampleH
               <strong>Useful for</strong> a quick look at one public page.
             </p>
             {api === null ? (
-              <Link className="button way-button" href={exampleHref}>
+              <ButtonLink className="way-button" href={exampleHref}>
                 See an example report
-              </Link>
+              </ButtonLink>
             ) : (
-              <a className="button button-primary way-button" href="#scan-url">
+              <ButtonLink variant="primary" className="way-button" href="#scan-url">
                 Scan a page
-              </a>
+              </ButtonLink>
             )}
-          </li>
-          <li className="way card">
+          </Card>
+          <Card as="li" className="way">
             <span className="way-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
                 <path d="M6 3h8l4 4v14H6z" />
@@ -316,10 +322,10 @@ export function WaysSection({ api, exampleHref }: { api: string | null; exampleH
               <strong>Useful for</strong> reopening a report you downloaded from a scan, and recording your decisions
               about it.
             </p>
-            <Link className="button way-button" href={VIEWER_PATH}>
+            <ButtonLink className="way-button" href={VIEWER_PATH}>
               Open a report
-            </Link>
-          </li>
+            </ButtonLink>
+          </Card>
         </ul>
       </div>
     </section>

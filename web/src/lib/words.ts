@@ -363,6 +363,13 @@ export const TAB_LABELS: Record<ReportTab, string> = {
   coverage: "Coverage",
 };
 
+/** Which list a finding is in, as its tag says it (components/ui/Tag.tsx, StateTag). */
+export const STATE_LABELS: Record<"failed" | "needs-human" | "exempt", string> = {
+  failed: "Failed",
+  "needs-human": "Needs a human",
+  exempt: "Measured, but not required",
+};
+
 export const SCAN_STEPS = ["Queued", "Starting browser", "Loading page", "Measuring"] as const;
 
 /** What each failure code means, in one plain sentence (FRONTEND-PLAN §5, "Errors"). */

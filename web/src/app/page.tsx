@@ -10,7 +10,8 @@ import {
   type Example,
 } from "@/components/LandingSections";
 import { ScanBox } from "@/components/ScanBox";
-import { Swatch } from "@/components/Swatch";
+import { FixSamples } from "@/components/FixCard";
+import { Card } from "@/components/ui/Card";
 import { failuresByLevel, measuredBars, topFixes } from "@/lib/charts";
 import { examplePage } from "@/lib/example";
 import { EXAMPLE_PATH } from "@/lib/links";
@@ -89,7 +90,9 @@ export default function Home() {
         <div className="container hero-inner">
           <div className="hero-text">
             <p className="eyebrow">Free WCAG 2.2 accessibility checker</p>
-            <h1 id="hero-heading">Check a web page against WCAG 2.2, and see how to fix what fails.</h1>
+            <h1 id="hero-heading" className="display-heading">
+              Check a web page against WCAG 2.2, and see how to fix what fails.
+            </h1>
             <p className="lead">
               WCAG Checker measures colour contrast from real pixels, even text on images, checks every fix in the page
               before suggesting it, and is plain about what still needs a person.
@@ -122,9 +125,9 @@ function Preview({ report, href }: { report: Report; href: string }) {
   const fix = topFixes(report).bars[0];
   const group = fix?.group;
   return (
-    <aside className="preview card" aria-labelledby="preview-heading">
+    <Card as="aside" className="preview" aria-labelledby="preview-heading">
       <div className="preview-head">
-        <p className="preview-kicker">Example report</p>
+        <p className="eyebrow eyebrow-muted eyebrow-small">Example report</p>
         <p className="preview-title" id="preview-heading">
           {report.target.title}
         </p>
@@ -152,15 +155,7 @@ function Preview({ report, href }: { report: Report; href: string }) {
               Fix that clears the most
             </p>
             <div className="preview-fix">
-              {group.kind === "contrast" && group.now[0] !== undefined && group.fixes[0]?.swatches[0] !== undefined && (
-                <span className="fix-card-samples">
-                  <Swatch {...group.now[0]} size="small" />
-                  <span className="fix-card-arrow" aria-hidden="true">
-                    →
-                  </span>
-                  <Swatch {...group.fixes[0].swatches[0]} size="small" />
-                </span>
-              )}
+              <FixSamples group={group} />
               <span className="preview-fix-text">
                 <span className="preview-fix-title">{fix.label}</span>
                 <span className="preview-fix-why">{group.affected}</span>
@@ -174,8 +169,10 @@ function Preview({ report, href }: { report: Report; href: string }) {
         )}
       </div>
       <p className="preview-link">
-        <Link href={href}>Open the example report</Link>
+        <Link className="target-link" href={href}>
+          Open the example report
+        </Link>
       </p>
-    </aside>
+    </Card>
   );
 }

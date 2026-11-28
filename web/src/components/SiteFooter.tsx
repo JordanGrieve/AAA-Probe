@@ -16,13 +16,13 @@ interface FooterLink {
 function Group({ id, title, links }: { id: string; title: string; links: FooterLink[] }) {
   return (
     <div className="footer-group">
-      <h2 className="footer-group-title" id={id}>
+      <h2 className="eyebrow eyebrow-muted eyebrow-small footer-group-title" id={id}>
         {title}
       </h2>
       <ul aria-labelledby={id}>
         {links.map((link) => (
           <li key={link.href}>
-            <Link href={link.href} className="footer-link">
+            <Link href={link.href} className="target-link footer-link">
               {link.label}
             </Link>
           </li>

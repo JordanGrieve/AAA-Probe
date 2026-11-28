@@ -16,6 +16,7 @@ import {
   today,
 } from "@/lib/decisions";
 import { type AnyFinding, findingKey, fingerprint } from "@/lib/finding-key";
+import { Button } from "./ui/Button";
 
 interface Props {
   /** The page as it was scanned: the report's target.requestedUrl. */
@@ -121,14 +122,8 @@ export function DecisionControl({ page, finding, state }: Props) {
             </p>
           )}
           <p className="decision-buttons">
-            <button type="submit" className="button">
-              Save decision
-            </button>
-            {status !== null && (
-              <button type="button" className="button" onClick={onRemove}>
-                Remove decision
-              </button>
-            )}
+            <Button type="submit">Save decision</Button>
+            {status !== null && <Button onClick={onRemove}>Remove decision</Button>}
           </p>
           <p role="status" className="small">
             {saved}

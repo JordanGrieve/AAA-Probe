@@ -5,6 +5,8 @@
 // keyboard, so dropping is never the only way.
 import { useState, type DragEvent } from "react";
 import type { InputFile } from "@/lib/files";
+import { Button } from "./ui/Button";
+import { Card } from "./ui/Card";
 
 interface Props {
   onFiles: (files: InputFile[]) => void;
@@ -84,16 +86,14 @@ export function OpenPanel({ onFiles, onExample, onError, compact = false }: Prop
         </div>
       </div>
       <p>
-        <button type="button" className="button" onClick={onExample}>
-          View an example report
-        </button>
+        <Button onClick={onExample}>View an example report</Button>
       </p>
     </>
   );
 
   // With a report showing, the controls fold away so the report comes first; one click opens them.
   return (
-    <section className={compact ? "open-panel card compact" : "open-panel card"} aria-labelledby="open-heading">
+    <Card className={compact ? "open-panel compact" : "open-panel"} aria-labelledby="open-heading">
       {/* With a report showing, its title is the page's h1 and comes first among the headings, so
           this panel, above it, is named by a plain line rather than a heading. */}
       {compact ? (
@@ -125,7 +125,7 @@ export function OpenPanel({ onFiles, onExample, onError, compact = false }: Prop
           {controls}
         </>
       )}
-    </section>
+    </Card>
   );
 }
 

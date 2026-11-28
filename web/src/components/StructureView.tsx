@@ -6,6 +6,8 @@ import { entriesFor, type Entry } from "@/lib/findings";
 import type { Report } from "@/lib/report";
 import { landmarkWords, structureSentence } from "@/lib/structure";
 import { plural } from "@/lib/words";
+import { EvidenceItem, EvidenceList, EvidenceNote, FindingLinks } from "./EvidenceList";
+import { Card } from "./ui/Card";
 
 interface Props {
   report: Report;
@@ -31,7 +33,9 @@ export function StructureView({ report, humanHref }: Props) {
         <>
           <ul className="keyboard-counts" data-testid="structure-counts">
             <li>
-              <a href={humanHref}>{plural(structure.needsHuman.length, "item", "items")} for a person to check</a>
+              <a className="target-link" href={humanHref}>
+                {plural(structure.needsHuman.length, "item", "items")} for a person to check
+              </a>
             </li>
           </ul>
           <p className="chart-note">
@@ -45,7 +49,7 @@ export function StructureView({ report, humanHref }: Props) {
           {structure.headings.length === 0 ? (
             <p>No headings were found on the page.</p>
           ) : (
-            <ol className="structure-outline card" aria-labelledby="outline-heading">
+            <Card as="ol" className="structure-outline" aria-labelledby="outline-heading">
               {structure.headings.map((heading) => (
                 <li
                   key={heading.selector}
@@ -61,28 +65,27 @@ export function StructureView({ report, humanHref }: Props) {
                   <Flags entries={about(heading.selector)} />
                 </li>
               ))}
-            </ol>
+            </Card>
           )}
 
           <h3 id="landmarks-heading">Landmarks</h3>
           {structure.landmarks.length === 0 ? (
             <p>No landmarks were found on the page.</p>
           ) : (
-            <ul className="tab-order card" aria-labelledby="landmarks-heading">
+            <EvidenceList labelledBy="landmarks-heading">
               {structure.landmarks.map((landmark) => (
-                <li key={landmark.selector} className="tab-stop">
-                  <div className="tab-stop-body">
-                    <p className="tab-stop-name">
+                <EvidenceItem
+                  key={landmark.selector}
+                  selector={landmark.selector}
+                  name={
+                    <>
                       {landmarkWords(landmark.role)}
-                      {landmark.name !== "" && <span className="tab-stop-role"> · &ldquo;{landmark.name}&rdquo;</span>}
-                    </p>
-                    <p className="tab-stop-selector">
-                      <code className="selector">{landmark.selector}</code>
-                    </p>
-                  </div>
-                </li>
+                      {landmark.name !== "" && <EvidenceNote> · &ldquo;{landmark.name}&rdquo;</EvidenceNote>}
+                    </>
+                  }
+                />
               ))}
-            </ul>
+            </EvidenceList>
           )}
 
           {entries.some((e) => e.rule === "content-outside-landmarks") && (
@@ -100,17 +103,10 @@ export function StructureView({ report, humanHref }: Props) {
 
 /** What a person should check, each linking to its finding. */
 function Flags({ entries }: { entries: Entry[] }) {
-  if (entries.length === 0) return null;
   return (
-    <ul className="tab-stop-findings">
-      {entries.map((entry) => (
-        <li key={entry.key}>
-          <a href={`#${entry.anchor}`}>
-            {entry.item.kind === "rule" ? (entry.item.finding.messages[0] ?? entry.rule) : entry.rule}
-          </a>{" "}
-          <span className={`state-tag state-${entry.state}`}>Needs a human</span>
-        </li>
-      ))}
-    </ul>
+    <FindingLinks
+      entries={entries}
+      textOf={(entry) => (entry.item.kind === "rule" ? (entry.item.finding.messages[0] ?? entry.rule) : entry.rule)}
+    />
   );
 }

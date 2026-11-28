@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ScanBox } from "@/components/ScanBox";
+import { ButtonLink } from "@/components/ui/Button";
 import { EXAMPLE_PATH, VIEWER_PATH } from "@/lib/links";
 import { scanApiBase } from "@/lib/scan-api";
 import { OVERLAYS_PATH } from "@/lib/site";
@@ -33,16 +34,18 @@ export default function NotFound() {
         4<Lens />4
       </p>
       <p className="eyebrow">Page not found</p>
-      <h1 id="not-found-heading">We looked, but this page isn&rsquo;t here</h1>
+      <h1 id="not-found-heading" className="display-heading">
+        We looked, but this page isn&rsquo;t here
+      </h1>
       <p className="lead">
         The address may be mistyped, or the page may have moved.{" "}
         {api === null ? "Carry on from one of these." : "Scan a page instead, or carry on from one of these."}
       </p>
       {api === null ? (
         <p>
-          <Link href="/" className="button button-primary">
+          <ButtonLink href="/" variant="primary">
             Go to the home page
-          </Link>
+          </ButtonLink>
         </p>
       ) : (
         <ScanBox api={api} id="lost" name="Scan a page" />
@@ -50,16 +53,24 @@ export default function NotFound() {
       <nav aria-label="Other pages">
         <ul className="not-found-links">
           <li>
-            <Link href="/">Home</Link>
+            <Link className="target-link" href="/">
+              Home
+            </Link>
           </li>
           <li>
-            <Link href={VIEWER_PATH}>Open a report</Link>
+            <Link className="target-link" href={VIEWER_PATH}>
+              Open a report
+            </Link>
           </li>
           <li>
-            <Link href={EXAMPLE_PATH}>Example report</Link>
+            <Link className="target-link" href={EXAMPLE_PATH}>
+              Example report
+            </Link>
           </li>
           <li>
-            <Link href={OVERLAYS_PATH}>Why not an overlay</Link>
+            <Link className="target-link" href={OVERLAYS_PATH}>
+              Why not an overlay
+            </Link>
           </li>
         </ul>
       </nav>

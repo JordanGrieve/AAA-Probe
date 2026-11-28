@@ -205,7 +205,7 @@ test.describe("example report", () => {
       const item = items.nth(i);
       await expect(item).toHaveAttribute("data-group-id", group.id);
       await expect(item.locator(".fix-meta")).toContainText(`${group.count} failures`);
-      await expect(item.locator(".level-box")).toHaveText(`Level ${group.level}`);
+      await expect(item.getByRole("heading").getByText(`Level ${group.level}`, { exact: true })).toBeVisible();
       for (const fix of group.contrast?.fixes ?? []) {
         await expect(item.locator(".fix-headline")).toContainText(fix.colour);
         await expect(item.locator("code").first()).toHaveText(`color: ${fix.colour};`);
