@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Alt text fixture</title>
+  <style>
+    body { margin: 0; padding: 0 16px; font: 16px/1.5 sans-serif; background: #fff; color: #111; }
+    img { display: block; margin: 8px 0; background: #dde; }
+  </style>
+</head>
+<body>
+  <!--
+    Each data-case element is one case for AltAuditTest. data-expect-rule is the rule that must
+    report it and data-expect-state is where (alt text alerts are only ever needs-human).
+    data-expect-none lists rules that must NOT report it. The pictures are blank SVGs of a size.
+  -->
+  <main>
+    <h1>Alt text fixture</h1>
+
+    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='60'/%3E" width="80" height="60"
+         alt="IMG_1234.jpg" data-case="a file name for alt text needs a human (1.1.1)"
+         data-expect-rule="alt-suspicious" data-expect-state="needs-human">
+
+    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='60'/%3E" width="80" height="60"
+         alt="photo" data-case="a placeholder word for alt text needs a human"
+         data-expect-rule="alt-suspicious" data-expect-state="needs-human">
+
+    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='60'/%3E" width="80" height="60"
+         alt="Image of a red bicycle leaning on a wall" data-case="alt text starting 'Image of' needs a human"
+         data-expect-rule="alt-suspicious" data-expect-state="needs-human">
+
+    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='60'/%3E" width="80" height="60"
+         alt="A red bicycle leaning on a brick wall" data-case="alt text that says what the picture shows is not reported"
+         data-expect-none="alt-suspicious alt-long alt-redundant alt-decorative-large">
+
+    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='60'/%3E" width="80" height="60"
+         alt="A chart of monthly visitors from January to December, rising from about two thousand in January to a peak of nine thousand in August, then falling back to four thousand by December, with a dip in April."
+         data-case="alt text over 150 characters needs a human" data-expect-rule="alt-long" data-expect-state="needs-human">
+
+    <a href="#shop"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'/%3E" width="24" height="24"
+         alt="Shop now" data-case="alt text that repeats its link's text needs a human"
+         data-expect-rule="alt-redundant" data-expect-state="needs-human"> Shop now</a>
+
+    <figure>
+      <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='80'/%3E" width="120" height="80"
+           alt="The team at the 2026 summer picnic" data-case="alt text that repeats its caption needs a human"
+           data-expect-rule="alt-redundant" data-expect-state="needs-human">
+      <figcaption>The team at the 2026 summer picnic.</figcaption>
+    </figure>
+
+    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='240'/%3E" width="400" height="240"
+         alt="" data-case="a large picture marked decorative needs a human"
+         data-expect-rule="alt-decorative-large" data-expect-state="needs-human">
+
+    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'/%3E" width="16" height="16"
+         alt="" data-case="a small decorative picture is not reported" data-expect-none="alt-decorative-large">
+
+    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='240'/%3E" width="400" height="240"
+         alt="" aria-hidden="true" style="display: none" data-case="a picture that isn't shown is not reported"
+         data-expect-none="alt-decorative-large">
+  </main>
+</body>
+</html>

@@ -19,38 +19,53 @@ describe("parseReportText", () => {
   });
 
   it("rejects a report from a newer version of WCAG Checker, saying so", () => {
-    const newer = { ...fixtureJson("reveal"), schemaVersion: 5 };
+    const newer = { ...fixtureJson("reveal"), schemaVersion: 6 };
     const result = checkReport(newer, "page-001.json");
     expect(result).toEqual({
       ok: false,
-      message: expect.stringContaining("This report was made by a newer version of WCAG Checker (report format 5)"),
+      message: expect.stringContaining("This report was made by a newer version of WCAG Checker (report format 6)"),
     });
   });
 
-  it("opens a format 2 report, from before the reflow check, as format 4", () => {
-    const { reflow: _gone, structure: _later, ...format2 } = fixtureJson("reflow");
+  it("opens a format 2 report, from before the reflow check, as format 5", () => {
+    const { reflow: _gone, structure: _later, images: _alt, ...format2 } = fixtureJson("reflow");
+    expect(_alt).not.toBeNull();
     expect(_gone).not.toBeNull();
     expect(_later).not.toBeNull();
     const result = checkReport(JSON.parse(JSON.stringify({ ...format2, schemaVersion: 2 })), "old.json");
     if (!result.ok) throw new Error(result.message);
-    expect(result.report.schemaVersion).toBe(4);
+    expect(result.report.schemaVersion).toBe(5);
     expect(result.report.reflow).toBeNull();
     expect(result.report.structure).toBeNull();
+    expect(result.report.images).toBeNull();
   });
 
-  it("opens a format 3 report, from before the page structure check, as format 4", () => {
-    const { structure: _gone, ...format3 } = fixtureJson("structure");
+  it("opens a format 4 report, from before the alt text alerts, as format 5", () => {
+    const { images: _gone, ...format4 } = fixtureJson("alt");
+    expect(_gone).not.toBeNull();
+    const result = checkReport(JSON.parse(JSON.stringify({ ...format4, schemaVersion: 4 })), "old.json");
+    if (!result.ok) throw new Error(result.message);
+    expect(result.report.schemaVersion).toBe(5);
+    expect(result.report.images).toBeNull();
+    expect(result.report.structure).not.toBeNull();
+  });
+
+  it("opens a format 3 report, from before the page structure check, as format 5", () => {
+    const { structure: _gone, images: _later, ...format3 } = fixtureJson("structure");
+    expect(_later).not.toBeNull();
     expect(_gone).not.toBeNull();
     const result = checkReport(JSON.parse(JSON.stringify({ ...format3, schemaVersion: 3 })), "old.json");
     if (!result.ok) throw new Error(result.message);
-    expect(result.report.schemaVersion).toBe(4);
+    expect(result.report.schemaVersion).toBe(5);
     expect(result.report.structure).toBeNull();
+    expect(result.report.images).toBeNull();
     expect(result.report.reflow).not.toBeNull();
   });
 
-  it("opens a format 1 report, from before the keyboard and voice checks, as format 4", () => {
+  it("opens a format 1 report, from before the keyboard and voice checks, as format 5", () => {
     const current = fixtureJson("axe");
-    const { interaction: _gone, reflow: _reflowGone, structure: _structureGone, ...rest } = current;
+    const { interaction: _gone, reflow: _reflowGone, structure: _structureGone, images: _imagesGone, ...rest } = current;
+    expect(_imagesGone).not.toBeNull();
     expect(_structureGone).not.toBeNull();
     expect(_reflowGone).not.toBeNull();
     expect(_gone).not.toBeNull();
@@ -61,8 +76,9 @@ describe("parseReportText", () => {
     };
     const result = checkReport(JSON.parse(JSON.stringify(format1)), "old.json");
     if (!result.ok) throw new Error(result.message);
-    expect(result.report.schemaVersion).toBe(4);
+    expect(result.report.schemaVersion).toBe(5);
     expect(result.report.interaction).toBeNull();
+    expect(result.report.images).toBeNull();
     expect(result.report.reflow).toBeNull();
     expect(result.report.structure).toBeNull();
     expect(result.report.fixGroups.map((g) => g.rule)).toEqual(current.fixGroups.map((g) => g.rule));
@@ -79,7 +95,7 @@ describe("parseReportText", () => {
 
   it("rejects a WCAG Checker report from before versions, as older", () => {
     const { schemaVersion: _dropped, ...unversioned } = fixtureJson("reveal");
-    expect(_dropped).toBe(4);
+    expect(_dropped).toBe(5);
     expect(checkReport(unversioned, "old.json")).toEqual({
       ok: false,
       message: expect.stringContaining("was made by an older version of WCAG Checker, from before reports carried a format version"),

@@ -25,6 +25,17 @@ function only<T>(items: T[], what: string): T {
 }
 
 describe("entriesFor", () => {
+  it("lists the alt text alerts as needing a human, found by the alt probe", () => {
+    const report = fixtureJson("alt");
+    const alt = entriesFor(report).filter((e) => e.probe === "alt");
+    expect(alt).toHaveLength(report.images?.needsHuman.length ?? -1);
+    expect(alt.every((e) => e.state === "needs-human")).toBe(true);
+    expect(new Set(alt.map((e) => e.rule))).toEqual(
+      new Set(["alt-suspicious", "alt-long", "alt-redundant", "alt-decorative-large"]),
+    );
+    expect(PROBES).toContain("alt");
+  });
+
   it("lists the reflow check's findings, found by the reflow probe", () => {
     const report = fixtureJson("reflow");
     const reflow = entriesFor(report).filter((e) => e.probe === "reflow");

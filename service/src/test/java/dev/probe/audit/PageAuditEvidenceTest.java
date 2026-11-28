@@ -37,7 +37,22 @@ class PageAuditEvidenceTest {
                 new ContrastAudit(new ContrastProbe(FixtureCases.JSON)),
                 new InteractionAudit(new InteractionProbe(FixtureCases.JSON)), new PageEvidence(),
                 new ReflowAudit(new dev.probe.probes.reflow.ReflowProbe(FixtureCases.JSON), new PageEvidence()),
-                new StructureAudit(new dev.probe.probes.structure.StructureProbe(FixtureCases.JSON)));
+                new StructureAudit(new dev.probe.probes.structure.StructureProbe(FixtureCases.JSON)),
+                new AltAudit(new dev.probe.probes.alt.AltProbe(FixtureCases.JSON)));
+    }
+
+    /** The alt text alerts are boxed on the main screenshot, and counted against 1.1.1. */
+    @Test
+    void theAltTextAlertsGetBoxesOnTheScreenshot() throws Exception {
+        URI page = PageAuditEvidenceTest.class.getResource("/probes/selftest/alt.html").toURI();
+        AuditReport report = new PageLoader().withPage(page, p -> audit().run(p, page, folder.resolve("alt.jpg")));
+
+        assertThat(report.images().needsHuman()).isNotEmpty()
+                .allSatisfy(f -> assertThat(f.box()).as(f.selector()).isNotNull());
+        AuditReport.CriterionCoverage text = report.coverage().criteria().stream()
+                .filter(c -> c.criterion().equals("1.1.1")).findFirst().orElseThrow();
+        assertThat(text.rules()).contains(new AuditReport.CheckedBy("alt", "alt-suspicious"));
+        assertThat(text.needsHuman()).isGreaterThanOrEqualTo(report.images().needsHuman().size());
     }
 
     /** The page structure check's headings and landmarks are boxed on the main screenshot. */

@@ -1,5 +1,5 @@
 {
-  "description": "What each rule Probe reports means, in Probe's own words: one entry per rule Probe can report (its own contrast probe, its keyboard, voice, reflow and page structure checks, and every axe-core rule it runs). The engine copies an entry into each finding as `about`. An explanation, never a fix. An axe-core rule's criteria must match axe-core's own tags for it (RuleContentTest checks this). UK English, plain words, no WCAG jargon in `summary`.",
+  "description": "What each rule Probe reports means, in Probe's own words: one entry per rule Probe can report (its own contrast probe, its keyboard, voice, reflow, page structure and alt text checks, and every axe-core rule it runs). The engine copies an entry into each finding as `about`. An explanation, never a fix. An axe-core rule's criteria must match axe-core's own tags for it (RuleContentTest checks this). UK English, plain words, no WCAG jargon in `summary`.",
   "rules": [
     {
       "id": "text-contrast",
@@ -136,6 +136,38 @@
       "summary": "Some content sits outside the page's marked regions, so people moving from region to region can miss it.",
       "affects": "people using screen readers who move around the page by landmark",
       "owners": ["development"]
+    },
+    {
+      "id": "alt-suspicious",
+      "probe": "alt",
+      "criteria": ["1.1.1"],
+      "summary": "Some pictures have alt text that looks like a file name or a placeholder, so it may not say what the picture shows.",
+      "affects": "people using screen readers, and anyone the picture doesn't load for",
+      "owners": ["content"]
+    },
+    {
+      "id": "alt-long",
+      "probe": "alt",
+      "criteria": ["1.1.1"],
+      "summary": "Some pictures have very long alt text, which screen readers read in one go and which only they get to hear.",
+      "affects": "people using screen readers, who can't skim or go back over alt text easily",
+      "owners": ["content"]
+    },
+    {
+      "id": "alt-redundant",
+      "probe": "alt",
+      "criteria": ["1.1.1"],
+      "summary": "Some pictures have alt text that says the same as the text beside them, so screen reader users hear it twice.",
+      "affects": "people using screen readers",
+      "owners": ["content"]
+    },
+    {
+      "id": "alt-decorative-large",
+      "probe": "alt",
+      "criteria": ["1.1.1"],
+      "summary": "Some large pictures are marked as decoration, so screen readers skip them, which is right only if they show nothing people need.",
+      "affects": "people using screen readers, and anyone the picture doesn't load for",
+      "owners": ["content"]
     },
     {
       "id": "area-alt",

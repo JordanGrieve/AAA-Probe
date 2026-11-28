@@ -11,7 +11,7 @@
 //   anything else             queued, then each stage, then done with the fix-groups report
 //   audit.test, axe.test,     the same, with that fixture's report
 //   reveal.test, fix-groups.test,
-//   reflow.test, structure.test
+//   reflow.test, structure.test, alt.test
 //   stuck.test                stops at "loading-page" and stays there
 //   fail-blocked-address.test, fail-load-failed.test, fail-site-blocked.test, fail-timeout.test,
 //   fail-internal.test
@@ -51,7 +51,7 @@ const allowedOrigins = new Set(
 );
 
 const fixture = (file) => new URL(`../fixtures/${file}`, import.meta.url);
-const FIXTURES = ["fix-groups", "audit", "axe", "reveal", "reflow", "structure"];
+const FIXTURES = ["fix-groups", "audit", "axe", "reveal", "reflow", "structure", "alt"];
 const reports = Object.fromEntries(FIXTURES.map((name) => [name, JSON.parse(readFileSync(fixture(`${name}.json`), "utf-8"))]));
 const screenshots = Object.fromEntries(FIXTURES.map((name) => [name, readFileSync(fixture(`${name}.jpg`))]));
 // The reflow check's screenshots, 320 pixels wide (each report's reflow.evidence).

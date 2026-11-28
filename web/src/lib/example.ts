@@ -1,6 +1,9 @@
 // The example reports bundled with the viewer: the engine's own fixtures (web/fixtures/,
 // written by ReportSchemaTest), imported at build time. They go through the same check as a
 // file someone opens, so a fixture the viewer can't read fails the build's prerender.
+import altJson from "../../fixtures/alt.json";
+import altJpg from "../../fixtures/alt.jpg";
+import alt320 from "../../fixtures/alt-320.jpg";
 import auditJson from "../../fixtures/audit.json";
 import auditJpg from "../../fixtures/audit.jpg";
 import audit320 from "../../fixtures/audit-320.jpg";
@@ -47,6 +50,7 @@ const EXAMPLES: { name: string; title: string; json: unknown; image: { src: stri
     image: structureJpg,
     narrow: structure320,
   },
+  { name: "alt", title: "Demo page: alt text", json: altJson, image: altJpg, narrow: alt320 },
 ];
 
 /**

@@ -178,6 +178,7 @@ public final class MarkdownSummary {
         interaction(lines, report.interaction());
         reflow(lines, report.reflow());
         structure(lines, report.structure());
+        images(lines, report.images());
         if (decisions.given()) {
             yourDecisions(lines, PageDecisions.of(report, decisions.decisions()));
         }
@@ -537,6 +538,18 @@ public final class MarkdownSummary {
         lines.add("The page has " + plural(structure.headings().size(), "heading") + " and "
                 + plural(structure.landmarks().size(), "landmark") + ". Probe read these from Chromium's accessibility tree.");
         ruleTable(lines, structure.needsHuman(), "What Probe found");
+    }
+
+    /** The alt text alerts: how many pictures were read, and which alt text a person should look at. */
+    private static void images(List<String> lines, AuditReport.Images images) {
+        if (images == null) {
+            return;
+        }
+        lines.add("");
+        lines.add("#### Alt text: needs a human (" + images.needsHuman().size() + ")");
+        lines.add("");
+        lines.add("Probe read the alt text of " + plural(images.imagesChecked(), "picture") + " shown on the page.");
+        ruleTable(lines, images.needsHuman(), "What Probe found");
     }
 
     /** How the page took the narrow window, in one sentence. */

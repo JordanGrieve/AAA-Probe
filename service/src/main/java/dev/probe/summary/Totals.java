@@ -70,6 +70,9 @@ public record Totals(int pages, int unscanned, int failed, int failing, int need
             if (report.structure() != null) {
                 needsHuman += report.structure().needsHuman().size();
             }
+            if (report.images() != null) {
+                needsHuman += report.images().needsHuman().size();
+            }
             dismissed += applied.dismissed().size();
             decided += applied.decided().size();
         }

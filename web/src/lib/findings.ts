@@ -8,14 +8,14 @@ import type { ContrastFinding, HumanReview, NotTested, Report, RuleFinding } fro
 
 export type Owner = "design" | "development" | "content";
 export type Level = "A" | "AA" | "AAA";
-export type Probe = "contrast" | "axe" | "keyboard" | "voice" | "reflow" | "structure";
+export type Probe = "contrast" | "axe" | "keyboard" | "voice" | "reflow" | "structure" | "alt";
 
 /** The three tabs, of equal weight. Exempt text is shown under them, outside the tabs. */
 export type Tab = "failed" | "needs-human" | "not-tested";
 export const TABS: readonly Tab[] = ["failed", "needs-human", "not-tested"];
 
 export const OWNERS: readonly Owner[] = ["design", "development", "content"];
-export const PROBES: readonly Probe[] = ["contrast", "axe", "keyboard", "voice", "reflow", "structure"];
+export const PROBES: readonly Probe[] = ["contrast", "axe", "keyboard", "voice", "reflow", "structure", "alt"];
 
 /** One finding, whichever list of the report it came from. */
 export type DetailFinding =
@@ -82,6 +82,7 @@ export function entriesFor(report: Report): Entry[] {
     ...(report.interaction?.needsHuman ?? []).map((finding) => entry({ kind: "rule", state: "needs-human", finding })),
     ...(report.reflow?.needsHuman ?? []).map((finding) => entry({ kind: "rule", state: "needs-human", finding })),
     ...(report.structure?.needsHuman ?? []).map((finding) => entry({ kind: "rule", state: "needs-human", finding })),
+    ...(report.images?.needsHuman ?? []).map((finding) => entry({ kind: "rule", state: "needs-human", finding })),
     ...report.exempt.map((finding) => entry({ kind: "contrast", state: "exempt", finding })),
   ];
 }

@@ -1,5 +1,5 @@
 {
-  "schemaVersion" : 4,
+  "schemaVersion" : 5,
   "notice" : "An automated scan can't show a page is accessible. It shows what was measured.",
   "tool" : {
     "name" : "probe",
@@ -9,7 +9,7 @@
     "requestedUrl" : "file:///probe/test-pages/probes/selftest/reflow.html",
     "finalUrl" : "file:///probe/test-pages/probes/selftest/reflow.html",
     "title" : "Reflow fixture",
-    "scannedAt" : "2026-11-28T13:28:47.968546300Z"
+    "scannedAt" : "2026-11-28T14:12:52.545548900Z"
   },
   "conditions" : {
     "browser" : "Chromium 156.0.8078.4",
@@ -209,6 +209,11 @@
       }
     } ]
   },
+  "images" : {
+    "rulesRun" : [ "alt-suspicious", "alt-long", "alt-redundant", "alt-decorative-large" ],
+    "imagesChecked" : 2,
+    "needsHuman" : [ ]
+  },
   "fixGroups" : [ {
     "id" : "reflow-rule-reflow",
     "kind" : "reflow-rule",
@@ -266,6 +271,18 @@
       }, {
         "probe" : "axe",
         "rule" : "svg-img-alt"
+      }, {
+        "probe" : "alt",
+        "rule" : "alt-suspicious"
+      }, {
+        "probe" : "alt",
+        "rule" : "alt-long"
+      }, {
+        "probe" : "alt",
+        "rule" : "alt-redundant"
+      }, {
+        "probe" : "alt",
+        "rule" : "alt-decorative-large"
       } ],
       "failed" : 0,
       "needsHuman" : 0

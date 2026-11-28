@@ -20,17 +20,18 @@ export type {
   Structure,
   Heading,
   Landmark,
+  Images,
   RuleFinding,
   TabStop,
 } from "@/generated/report";
 
 /** The report shape this viewer reads. Typed from the schema's const, so a bump there fails the type check here. */
-export const SUPPORTED_SCHEMA_VERSION: ProbeReport["schemaVersion"] = 4;
+export const SUPPORTED_SCHEMA_VERSION: ProbeReport["schemaVersion"] = 5;
 
 /**
  * The oldest format this viewer still opens. Format 1 had no keyboard and voice checks and called a
- * fix group's rule axeRule; format 2 had no reflow check; format 3 no page structure check. Each is
- * brought up to format 4 as it is read (fromFormat1, fromFormat2, fromFormat3).
+ * fix group's rule axeRule; format 2 had no reflow check; format 3 no page structure check; format 4
+ * no alt text alerts. Each is brought up to format 5 as it is read (fromFormat1 to fromFormat4).
  */
 export const OLDEST_SCHEMA_VERSION = 1;
 
@@ -51,6 +52,7 @@ const TOP_LEVEL_FIELDS = [
   "interaction",
   "reflow",
   "structure",
+  "images",
   "fixGroups",
   "evidence",
   "coverage",
@@ -124,6 +126,9 @@ export function checkReport(value: unknown, fileName: string): ParseResult {
   if (version <= 3) {
     fromFormat3(value);
   }
+  if (version <= 4) {
+    fromFormat4(value);
+  }
 
   const missing = TOP_LEVEL_FIELDS.filter((field) => !(field in value));
   if (missing.length > 0) {
@@ -155,6 +160,13 @@ function fromFormat2(value: Record<string, unknown>): void {
 function fromFormat3(value: Record<string, unknown>): void {
   if (!("structure" in value)) {
     value.structure = null;
+  }
+}
+
+/** Brings a format 4 report up to format 5, in place: it raised no alt text alerts (images is null). */
+function fromFormat4(value: Record<string, unknown>): void {
+  if (!("images" in value)) {
+    value.images = null;
   }
   value.schemaVersion = SUPPORTED_SCHEMA_VERSION;
 }

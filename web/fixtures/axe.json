@@ -1,5 +1,5 @@
 {
-  "schemaVersion" : 4,
+  "schemaVersion" : 5,
   "notice" : "An automated scan can't show a page is accessible. It shows what was measured.",
   "tool" : {
     "name" : "probe",
@@ -9,7 +9,7 @@
     "requestedUrl" : "file:///probe/test-pages/probes/selftest/axe.html",
     "finalUrl" : "file:///probe/test-pages/probes/selftest/axe.html",
     "title" : "axe fixture",
-    "scannedAt" : "2026-11-28T13:28:36.937825400Z"
+    "scannedAt" : "2026-11-28T14:12:41.349447100Z"
   },
   "conditions" : {
     "browser" : "Chromium 156.0.8078.4",
@@ -324,6 +324,11 @@
     "outsideLimited" : false,
     "needsHuman" : [ ]
   },
+  "images" : {
+    "rulesRun" : [ "alt-suspicious", "alt-long", "alt-redundant", "alt-decorative-large" ],
+    "imagesChecked" : 1,
+    "needsHuman" : [ ]
+  },
   "fixGroups" : [ {
     "id" : "axe-rule-image-alt",
     "kind" : "axe-rule",
@@ -453,6 +458,18 @@
       }, {
         "probe" : "axe",
         "rule" : "svg-img-alt"
+      }, {
+        "probe" : "alt",
+        "rule" : "alt-suspicious"
+      }, {
+        "probe" : "alt",
+        "rule" : "alt-long"
+      }, {
+        "probe" : "alt",
+        "rule" : "alt-redundant"
+      }, {
+        "probe" : "alt",
+        "rule" : "alt-decorative-large"
       } ],
       "failed" : 2,
       "needsHuman" : 0
