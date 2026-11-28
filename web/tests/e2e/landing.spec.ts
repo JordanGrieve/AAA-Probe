@@ -237,8 +237,12 @@ test.describe("landing page", () => {
     const title = "Demo page";
     const top = topFixes(report).bars[0]!;
     await page.goto("/");
-    await expect(page.locator(".hero .eyebrow")).toHaveText("Free WCAG 2.2 accessibility checker");
+    const hero = page.getByRole("region", {
+      name: "Check a web page against WCAG 2.2, and see how to fix what fails.",
+    });
+    await expect(hero.getByText("Free WCAG 2.2 accessibility checker", { exact: true })).toBeVisible();
     const preview = page.getByRole("complementary", { name: title });
+    await expect(preview.getByText("Example report", { exact: true })).toBeVisible();
     await expect(preview.getByTestId("donut")).toBeVisible();
     await expect(preview.locator(".donut-total")).toHaveText(
       String(measuredBars(report).reduce((n, b) => n + b.value, 0)),

@@ -5,8 +5,7 @@
 import { entriesFor, type Entry } from "@/lib/findings";
 import { edgePlace, reflowSentence } from "@/lib/reflow";
 import type { Report } from "@/lib/report";
-import { plural } from "@/lib/words";
-import { EvidenceItem, EvidenceList } from "./EvidenceList";
+import { CountLinks, EvidenceItem, EvidenceList } from "./EvidenceList";
 import { ScreenshotMap } from "./ScreenshotMap";
 import { StateTag } from "./ui/Tag";
 
@@ -36,13 +35,12 @@ export function ReflowView({ report, reflowImageUrl, failedHref, humanHref }: Pr
         <>
           <ul className="keyboard-counts" data-testid="reflow-counts">
             <li>
-              <a className="target-link" href={failedHref}>
-                {plural(reflow.failed.length, "failure", "failures")}
-              </a>
-              ,{" "}
-              <a className="target-link" href={humanHref}>
-                {plural(reflow.needsHuman.length, "item", "items")} for a person
-              </a>
+              <CountLinks
+                failed={reflow.failed.length}
+                human={reflow.needsHuman.length}
+                failedHref={failedHref}
+                humanHref={humanHref}
+              />
             </li>
           </ul>
           <p className="chart-note">

@@ -5,8 +5,7 @@
 import { markerPlace } from "@/lib/crop";
 import { framesSentence, stopViews, walkSentence, type StopView } from "@/lib/keyboard";
 import type { Report } from "@/lib/report";
-import { plural } from "@/lib/words";
-import { EvidenceItem, EvidenceList, EvidenceNote, FindingLinks } from "./EvidenceList";
+import { CountLinks, EvidenceItem, EvidenceList, EvidenceNote, FindingLinks } from "./EvidenceList";
 import { ScreenshotMap } from "./ScreenshotMap";
 
 interface Props {
@@ -47,24 +46,10 @@ export function KeyboardView({ report, imageUrl, failedHref, humanHref }: Props)
           </p>
           <ul className="keyboard-counts" data-testid="keyboard-counts">
             <li>
-              Keyboard:{" "}
-              <a className="target-link" href={failedHref.keyboard}>
-                {plural(keyboard.failed, "failure", "failures")}
-              </a>
-              ,{" "}
-              <a className="target-link" href={humanHref.keyboard}>
-                {plural(keyboard.human, "item", "items")} for a person
-              </a>
+              Keyboard: <CountLinks {...keyboard} failedHref={failedHref.keyboard} humanHref={humanHref.keyboard} />
             </li>
             <li>
-              Voice control:{" "}
-              <a className="target-link" href={failedHref.voice}>
-                {plural(voice.failed, "failure", "failures")}
-              </a>
-              ,{" "}
-              <a className="target-link" href={humanHref.voice}>
-                {plural(voice.human, "item", "items")} for a person
-              </a>
+              Voice control: <CountLinks {...voice} failedHref={failedHref.voice} humanHref={humanHref.voice} />
             </li>
           </ul>
           <p className="chart-note">

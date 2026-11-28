@@ -3,6 +3,7 @@
 // Each item names the element and gives its selector, with links to the findings about it.
 import type { ReactNode } from "react";
 import type { Entry } from "@/lib/findings";
+import { plural } from "@/lib/words";
 import { StateTag } from "./ui/Tag";
 import { Card } from "./ui/Card";
 
@@ -59,6 +60,34 @@ export function EvidenceItem({
 /** Words said after an element's name, quieter: " · link". */
 export function EvidenceNote({ children }: { children: ReactNode }) {
   return <span className="evidence-note">{children}</span>;
+}
+
+/**
+ * A check's counts as links to its lists: "3 failures, 2 items for a person", each opening the
+ * Failed or Needs a human tab filtered to the check.
+ */
+export function CountLinks({
+  failed,
+  human,
+  failedHref,
+  humanHref,
+}: {
+  failed: number;
+  human: number;
+  failedHref: string;
+  humanHref: string;
+}) {
+  return (
+    <>
+      <a className="target-link" href={failedHref}>
+        {plural(failed, "failure", "failures")}
+      </a>
+      ,{" "}
+      <a className="target-link" href={humanHref}>
+        {plural(human, "item", "items")} for a person
+      </a>
+    </>
+  );
 }
 
 /** Links to findings, each with the tag of the list it is in. Nothing when there are none. */
