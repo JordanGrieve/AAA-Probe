@@ -3930,6 +3930,11 @@ a.finding-row:visited {
   box-shadow: var(--shadow-lg);
 }
 
+/* Centred in the window: a card's "last child has no bottom margin" rule mustn't reach it. */
+dialog.confirm-dialog:modal {
+  margin: auto;
+}
+
 .confirm-dialog::backdrop {
   background: var(--color-backdrop);
 }
@@ -4380,6 +4385,7 @@ a.finding-row:visited {
 
 /* ---------- A page that couldn't be drawn (app/error.tsx): its heading, why, and the ways on ---------- */
 .error-page {
+  padding-top: var(--space-8);
   padding-bottom: var(--space-8);
 }
 

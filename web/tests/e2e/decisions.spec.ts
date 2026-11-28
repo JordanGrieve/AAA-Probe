@@ -189,6 +189,10 @@ test("asks before forgetting the changes kept in this browser; keeping them chan
   await forget.click();
   const dialog = page.getByRole("dialog", { name: "Forget the changes kept in this browser?" });
   await expect(dialog).toBeVisible();
+  // Centred in the window, as much room above it as below.
+  const box = (await dialog.boundingBox())!;
+  const room = page.viewportSize()!.height - box.height;
+  expect(Math.abs(box.y - room / 2)).toBeLessThan(2);
   // The safe answer has focus; the changes are still there.
   await expect(dialog.getByRole("button", { name: "Keep the changes" })).toBeFocused();
   await dialog.getByRole("button", { name: "Keep the changes" }).click();
