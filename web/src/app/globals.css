@@ -3064,45 +3064,9 @@ a.report-tab[aria-current="page"] {
   }
 }
 
-.chart-data {
-  margin-top: var(--space-3);
-}
-
-.chart-data[open] summary {
-  margin-bottom: var(--space-2);
-}
-
 .table-scroll {
   overflow-x: auto;
   margin-bottom: var(--space-4);
-}
-
-.data-table {
-  border-collapse: collapse;
-  width: 100%;
-  font-size: var(--text-sm);
-}
-
-.data-table caption {
-  text-align: left;
-  font-weight: var(--weight-bold);
-  padding: var(--space-2) 0;
-}
-
-.data-table th,
-.data-table td {
-  border-bottom: var(--border-thin) solid var(--color-line);
-  padding: var(--space-2);
-  text-align: left;
-  vertical-align: top;
-}
-
-.data-table thead th {
-  background: var(--color-sunken);
-}
-
-.data-table td:last-child {
-  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- 8. Findings and the finding detail ---------- */

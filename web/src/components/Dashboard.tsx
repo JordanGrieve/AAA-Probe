@@ -1,7 +1,7 @@
 // The overview's five charts, as cards: what was measured (a donut of the three results with
 // their total), failures by level, coverage, the fixes that clear most, and failures by WCAG
 // principle. Plain SVG, HTML and CSS, no chart library. Each card has a visible heading, its
-// numbers printed beside the drawing, and a table of the same numbers that opens. Parts are
+// numbers printed beside the drawing as text, so no separate table repeats them. Parts are
 // told apart by labels and patterns, never by colour alone. Counts only: no verdict, no grade,
 // no percentage (HANDOFF §10). The numbers come from lib/charts.ts.
 import type { ReactNode } from "react";
@@ -35,11 +35,7 @@ export function Dashboard({ report }: { report: Report }) {
       </h3>
       <p className="section-lead">Counts of what this scan measured, drawn from the report. They are not a grade.</p>
       <div className="charts">
-        <Chart
-          id="chart-measured"
-          title="What was measured"
-          table={{ head: ["Result", "Findings"], rows: rowsOf(measured) }}
-        >
+        <Chart id="chart-measured" title="What was measured">
           <Donut bars={measured} />
           <p className="chart-note">
             Counts, not a grade. Needs a human and Not tested are as much a part of the result as Failed.
@@ -49,11 +45,7 @@ export function Dashboard({ report }: { report: Report }) {
 
         <LevelChart bars={failuresByLevel(report)} failed={failed} />
 
-        <Chart
-          id="chart-coverage"
-          title="Coverage of WCAG 2.2 criteria"
-          table={{ head: ["Status", "Criteria"], rows: rowsOf(coverage.bars) }}
-        >
+        <Chart id="chart-coverage" title="Coverage of WCAG 2.2 criteria">
           <BarList bars={coverage.bars} />
           <p className="chart-note">
             Of {plural(barTotal(coverage.bars), "criterion", "criteria")} at {levelsWords(coverage.levels)}.
@@ -199,11 +191,7 @@ function NoFailures({ children }: { children: ReactNode }) {
 
 function LevelChart({ bars, failed }: { bars: Bar[]; failed: number }) {
   return (
-    <Chart
-      id="chart-levels"
-      title="Failures by WCAG level"
-      table={failed === 0 ? null : { head: ["Level", "Failures"], rows: rowsOf(bars) }}
-    >
+    <Chart id="chart-levels" title="Failures by WCAG level">
       {failed === 0 ? <NoFailures>No failures at any level</NoFailures> : <BarList bars={bars} />}
       <p className="chart-note">
         Each failure counts once, at the lowest level it falls short of. Text below the AA contrast counts at AA, even
@@ -215,11 +203,7 @@ function LevelChart({ bars, failed }: { bars: Bar[]; failed: number }) {
 
 function PrincipleChart({ bars, failed }: { bars: Bar[]; failed: number }) {
   return (
-    <Chart
-      id="chart-principles"
-      title="Failures by WCAG principle"
-      table={failed === 0 ? null : { head: ["Principle", "Failures"], rows: rowsOf(bars) }}
-    >
+    <Chart id="chart-principles" title="Failures by WCAG principle">
       {failed === 0 ? <NoFailures>No failures under any principle</NoFailures> : <BarList bars={bars} />}
       <p className="chart-note">
         The principle is the first number of the WCAG criterion. A failure listed against more than one criterion counts
@@ -232,7 +216,7 @@ function PrincipleChart({ bars, failed }: { bars: Bar[]; failed: number }) {
 function FixesChart({ report, failed }: { report: Report; failed: number }) {
   if (failed === 0) {
     return (
-      <Chart id="chart-fixes" title="Fixes that clear the most failures" table={null} wide>
+      <Chart id="chart-fixes" title="Fixes that clear the most failures" wide>
         <NoFailures>Nothing failed, so no fixes</NoFailures>
       </Chart>
     );
@@ -242,7 +226,7 @@ function FixesChart({ report, failed }: { report: Report; failed: number }) {
     top = topFixes(report);
   } catch (error) {
     return (
-      <Chart id="chart-fixes" title="Fixes that clear the most failures" table={null} wide>
+      <Chart id="chart-fixes" title="Fixes that clear the most failures" wide>
         <p className="problem">
           This chart can&rsquo;t be drawn: {error instanceof Error ? error.message : String(error)}
         </p>
@@ -257,16 +241,7 @@ function FixesChart({ report, failed }: { report: Report; failed: number }) {
     );
   }
   return (
-    <Chart
-      id="chart-fixes"
-      title="Fixes that clear the most failures"
-      wide
-      table={
-        top.bars.length === 0
-          ? null
-          : { head: ["Fix", "Level", "Failures it clears"], rows: top.bars.map((b) => [b.label, b.level, b.value]) }
-      }
-    >
+    <Chart id="chart-fixes" title="Fixes that clear the most failures" wide>
       {top.bars.length === 0 ? (
         <p>No single change clears a group of failures on this page.</p>
       ) : (
@@ -285,26 +260,15 @@ function FixesChart({ report, failed }: { report: Report; failed: number }) {
   );
 }
 
-interface Table {
-  head: string[];
-  rows: (string | number)[][];
-}
-
-function rowsOf(bars: Bar[]): (string | number)[][] {
-  return bars.map((b) => [b.label, b.value]);
-}
-
-/** One chart card: its heading, the drawing, and the same numbers as a table a person can open. */
+/** One chart card: its heading and the drawing, with its numbers printed as text beside it. */
 function Chart({
   id,
   title,
-  table,
   wide = false,
   children,
 }: {
   id: string;
   title: string;
-  table: Table | null;
   wide?: boolean;
   children: ReactNode;
 }) {
@@ -312,35 +276,6 @@ function Chart({
     <Card className={wide ? "chart chart-wide" : "chart"} aria-labelledby={`${id}-heading`} data-testid={id}>
       <h4 id={`${id}-heading`}>{title}</h4>
       {children}
-      {table !== null && (
-        <details className="chart-data">
-          <summary>Table: {title}</summary>
-          <div className="table-scroll">
-            <table className="data-table">
-              <caption>{title}</caption>
-              <thead>
-                <tr>
-                  {table.head.map((h) => (
-                    <th key={h} scope="col">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {table.rows.map(([first, ...rest], row) => (
-                  <tr key={`${row}-${first}`}>
-                    <th scope="row">{first}</th>
-                    {rest.map((cell, i) => (
-                      <td key={i}>{cell}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </details>
-      )}
     </Card>
   );
 }

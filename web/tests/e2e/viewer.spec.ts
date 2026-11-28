@@ -120,13 +120,8 @@ test.describe("viewer start page", () => {
     const charts = page.locator("#at-a-glance");
     const steps: [string, Locator][] = [
       ["what each count", charts.locator("summary", { hasText: "What each count is made of" })],
-      ["measured table", charts.locator("summary", { hasText: "Table: What was measured" })],
-      ["levels table", charts.locator("summary", { hasText: "Table: Failures by WCAG level" })],
       ["coverage link", charts.getByRole("link", { name: "The coverage table" })],
-      ["coverage table", charts.locator("summary", { hasText: "Table: Coverage of WCAG 2.2 criteria" })],
       ["fix-first link", charts.getByRole("link", { name: "What to fix first" })],
-      ["fixes table", charts.locator("summary", { hasText: "Table: Fixes that clear the most failures" })],
-      ["principles table", charts.locator("summary", { hasText: "Table: Failures by WCAG principle" })],
     ];
     for (const [what, target] of steps) {
       await page.keyboard.press("Tab");
