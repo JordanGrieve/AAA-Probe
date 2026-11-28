@@ -9,7 +9,7 @@
     {
       "displayName": "Logs ingested over 2 GiB in an hour",
       "conditionThreshold": {
-        "filter": "metric.type = \"logging.googleapis.com/billing/bytes_ingested\"",
+        "filter": "resource.type = \"global\" AND metric.type = \"logging.googleapis.com/billing/bytes_ingested\"",
         "aggregations": [{ "alignmentPeriod": "3600s", "perSeriesAligner": "ALIGN_SUM", "crossSeriesReducer": "REDUCE_SUM" }],
         "comparison": "COMPARISON_GT",
         "thresholdValue": 2147483648,
