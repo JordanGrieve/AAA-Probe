@@ -3773,12 +3773,23 @@ a.finding-row:visited {
   width: 100%;
 }
 
+/* The whole row is the label: a click anywhere on it, the gap included, picks the choice. */
 .choice {
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
   min-height: var(--target);
   padding: var(--space-1) 0;
+  cursor: pointer;
+}
+
+.decision-form fieldset .problem {
+  margin: var(--space-2) 0;
+}
+
+.decision-form .field .problem {
+  margin: var(--space-2) 0 0;
+  max-width: 40rem;
 }
 
 .choice input[type="radio"] {
@@ -3797,6 +3808,33 @@ a.finding-row:visited {
 
 .no-longer-found li {
   margin-bottom: var(--space-2);
+}
+
+/* Dialogs (components/ui/ConfirmDialog.tsx): a card over a dimmed page, the question first. */
+.confirm-dialog {
+  max-width: min(32rem, calc(100vw - var(--space-7)));
+  padding: var(--space-6);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--border-thin) solid var(--color-control);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.confirm-dialog::backdrop {
+  background: var(--color-backdrop);
+}
+
+.confirm-title {
+  margin-top: 0;
+  font-size: var(--text-xl);
+}
+
+.confirm-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-5) 0 0;
 }
 
 /* ---------- 11. Hosted scan ---------- */

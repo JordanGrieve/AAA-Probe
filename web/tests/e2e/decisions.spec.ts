@@ -136,14 +136,102 @@ test("records decisions, shows them on the rows and in the counts, keeps them on
   expect(bannedWordsIn(await page.locator("body").innerText(), true)).toEqual([]);
 });
 
-test("refuses a decision with no note", async ({ page }) => {
+test("refuses a decision with no note, and takes focus to the note, described by its own problem", async ({ page }) => {
   const detail = await openDetail(page, "/example/audit/", grey);
   const control = detail.getByTestId("decision-control");
   await control.getByText("Record a decision").click();
   await control.getByRole("radio", { name: /^Not applicable/ }).check();
   await control.getByRole("button", { name: "Save decision" }).click();
-  await expect(control.getByRole("alert")).toHaveText("Write a note saying why: what you checked and what you saw.");
+  const note = control.getByLabel(/^Note \(required\)/);
+  await expect(note).toBeFocused();
+  await expect(note).toHaveAttribute("aria-invalid", "true");
+  await expect(note).toHaveAccessibleDescription("Write a note saying why: what you checked and what you saw.");
   await expect(control.locator(".decision-line")).toHaveText("Your decision: none recorded.");
+});
+
+test("with nothing chosen, focus goes to the first choice, and the problem is the choices' own", async ({ page }) => {
+  const detail = await openDetail(page, "/example/audit/", grey);
+  const control = detail.getByTestId("decision-control");
+  await control.getByText("Record a decision").click();
+  await control.getByRole("button", { name: "Save decision" }).click();
+  await expect(control.getByRole("radio").first()).toBeFocused();
+  await expect(control.getByRole("group", { name: "Decision" })).toHaveAccessibleDescription("Choose a decision.");
+  // The note is described by its own problem only, never by the choices'.
+  const note = control.getByLabel(/^Note \(required\)/);
+  await expect(note).toHaveAccessibleDescription("Write a note saying why: what you checked and what you saw.");
+
+  // Chosen, the choices' problem goes; the note's stays until it is written.
+  await control.getByRole("radio", { name: /^False positive/ }).check();
+  await control.getByRole("button", { name: "Save decision" }).click();
+  await expect(note).toBeFocused();
+  await expect(control.getByRole("group", { name: "Decision" })).toHaveAccessibleDescription("");
+});
+
+test("each choice's whole row picks it, with no gap between the button and its words", async ({ page }) => {
+  const detail = await openDetail(page, "/example/audit/", grey);
+  const control = detail.getByTestId("decision-control");
+  await control.getByText("Record a decision").click();
+  const radio = control.getByRole("radio", { name: /^Not applicable/ });
+  const box = (await radio.boundingBox())!;
+  // Just past the radio button, before its words start.
+  await page.mouse.click(box.x + box.width + 3, box.y + box.height / 2);
+  await expect(radio).toBeChecked();
+});
+
+test("asks before forgetting the changes kept in this browser; keeping them changes nothing", async ({ page }) => {
+  const detail = await openDetail(page, "/example/audit/", grey);
+  await recordDecision(detail, /^False positive/, "The text sits on a dark photo.");
+  await page.goto("/example/audit/");
+  const panel = page.locator(".decisions-panel");
+  await expect(panel).toContainText("1 change made in this browser");
+
+  const forget = panel.getByRole("button", { name: "Forget the changes kept in this browser" });
+  await forget.click();
+  const dialog = page.getByRole("dialog", { name: "Forget the changes kept in this browser?" });
+  await expect(dialog).toBeVisible();
+  // The safe answer has focus; the changes are still there.
+  await expect(dialog.getByRole("button", { name: "Keep the changes" })).toBeFocused();
+  await dialog.getByRole("button", { name: "Keep the changes" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(forget).toBeFocused();
+  await expect(panel).toContainText("1 change made in this browser");
+
+  // Escape keeps them too.
+  await forget.click();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(panel).toContainText("1 change made in this browser");
+
+  // Forgotten: the button goes, and focus goes to the line that says so, not to the page.
+  await forget.click();
+  await dialog.getByRole("button", { name: "Forget the changes", exact: true }).click();
+  await expect(panel).toContainText("No changes made in this browser yet.");
+  const status = panel.getByRole("status");
+  await expect(status).toHaveText("The changes kept in this browser for these pages were forgotten.");
+  await expect(status).toBeFocused();
+  await expect(row(page, grey).getByTestId("decision-status")).toHaveCount(0);
+});
+
+test("removing a decision keeps focus in place, not on the page", async ({ page }) => {
+  await openWithDecisions(page, [
+    decision(grey, "false-positive", { key: "text-contrast|p.gone" }),
+    decision(grey, "false-positive", { key: "text-contrast|p.left" }),
+  ]);
+  const panel = page.locator(".decisions-panel");
+  await panel.getByRole("button", { name: "Remove the decision on text-contrast|p.gone" }).click();
+  await expect(panel.getByRole("status")).toBeFocused();
+  await expect(panel.getByRole("status")).toHaveText("Removed the decision on text-contrast|p.gone.");
+  await panel.getByRole("button", { name: "Remove the decision on text-contrast|p.left" }).click();
+  await expect(panel.getByRole("heading", { name: /^No longer found/ })).toHaveCount(0);
+  await expect(panel.getByRole("status")).toBeFocused();
+
+  // The same for a decision removed from a finding's detail: the button goes, focus stays in the form.
+  const detail = await detailFromList(page, grey);
+  await recordDecision(detail, /^False positive/, "On a dark photo.");
+  const control = detail.getByTestId("decision-control");
+  await control.getByRole("button", { name: "Remove decision" }).click();
+  await expect(control.getByRole("status")).toHaveText("Decision removed.");
+  await expect(control.getByRole("status")).toBeFocused();
 });
 
 test("prints each decision with its note, and none of the decision controls", async ({ page }) => {

@@ -3,13 +3,14 @@
 // The decisions recorded on a page, as counts beside the overview's (DecisionCounts), and the
 // panel that downloads them as probe-decisions.json (DecisionsPanel). Dismissed failures are
 // counted separately: they are never taken out of the Failed count or the findings list.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { forgetEdits, pendingCount, removeDecision, useDecisionState } from "@/lib/decision-store";
 import { DECISIONS_FILE_NAME, decisionWords, pageDecisions, serialize } from "@/lib/decisions";
 import type { Report } from "@/lib/report";
 import { plural, pluralWord } from "@/lib/words";
 import { Button } from "./ui/Button";
 import { Card } from "./ui/Card";
+import { ConfirmDialog } from "./ui/ConfirmDialog";
 
 export function DecisionCounts({ report }: { report: Report }) {
   const { merged } = useDecisionState();
@@ -32,6 +33,14 @@ export function DecisionsPanel({ report }: { report: Report }) {
   const counts = pageDecisions(report, current.merged);
   const pending = pendingCount(current);
   const [status, setStatus] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  // Where focus goes when the button that had it goes (Forget, a Remove): this line stays.
+  const statusLine = useRef<HTMLParagraphElement>(null);
+
+  function said(message: string) {
+    setStatus(message);
+    statusLine.current?.focus();
+  }
 
   function download() {
     const blob = new Blob([serialize(current.merged)], { type: "application/json" });
@@ -51,8 +60,14 @@ export function DecisionsPanel({ report }: { report: Report }) {
   }
 
   function forget() {
+    setConfirming(false);
     forgetEdits();
-    setStatus("The changes kept in this browser for these pages were forgotten.");
+    said("The changes kept in this browser for these pages were forgotten.");
+  }
+
+  function remove(page: string, key: string) {
+    removeDecision(page, key);
+    said(`Removed the decision on ${key}.`);
   }
 
   return (
@@ -95,7 +110,7 @@ export function DecisionsPanel({ report }: { report: Report }) {
                 <Button
                   size="small"
                   aria-label={`Remove the decision on ${d.key}`}
-                  onClick={() => removeDecision(d.page, d.key)}
+                  onClick={() => remove(d.page, d.key)}
                 >
                   Remove
                 </Button>
@@ -106,11 +121,24 @@ export function DecisionsPanel({ report }: { report: Report }) {
       )}
       <p className="decision-buttons">
         <Button onClick={download}>Download {DECISIONS_FILE_NAME}</Button>
-        {pending > 0 && <Button onClick={forget}>Forget the changes kept in this browser</Button>}
+        {pending > 0 && <Button onClick={() => setConfirming(true)}>Forget the changes kept in this browser</Button>}
       </p>
-      <p role="status" className="small">
+      <p role="status" className="small" ref={statusLine} tabIndex={-1}>
         {status}
       </p>
+      <ConfirmDialog
+        open={confirming}
+        title="Forget the changes kept in this browser?"
+        confirmLabel="Forget the changes"
+        cancelLabel="Keep the changes"
+        onConfirm={forget}
+        onCancel={() => setConfirming(false)}
+      >
+        <p>
+          This loses {plural(pending, "change", "changes")} to the decisions on these pages. To keep them, download{" "}
+          {DECISIONS_FILE_NAME} first.
+        </p>
+      </ConfirmDialog>
     </Card>
   );
 }

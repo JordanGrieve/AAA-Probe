@@ -230,9 +230,15 @@ export interface NewDecision {
 }
 
 /** A decision for a finding as it is now, or why it can't be recorded. */
+/** What is wrong with a decision's note, or null when it will do: every decision says why. */
+export function noteProblem(note: string): string | null {
+  return note.trim() === "" ? "Write a note saying why: what you checked and what you saw." : null;
+}
+
 export function makeDecision(input: NewDecision): Decision | string {
-  if (input.note.trim() === "") {
-    return "Write a note saying why: what you checked and what you saw.";
+  const problem = noteProblem(input.note);
+  if (problem !== null) {
+    return problem;
   }
   const decision: Decision = {
     page: input.page,
