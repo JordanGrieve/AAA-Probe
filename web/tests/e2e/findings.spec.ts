@@ -48,7 +48,10 @@ test.describe("findings tabs", () => {
     await expect(human).toHaveAttribute("aria-current", "page");
     await expect(page.locator("#panel-needs-human")).toBeVisible();
     await expect(page.locator("#panel-failed")).toBeHidden();
-    await expect(page.getByRole("status").filter({ hasText: "Showing Needs a human." })).toHaveCount(1);
+    // Said once: one live region speaks for the list that shows, with how many show.
+    await expect(page.getByRole("status").filter({ hasText: /Needs a human/ })).toHaveText([
+      "Needs a human: showing all 4.",
+    ]);
   });
 
   test("each row is one link: a sample, the text and its element, measured against required, the level", async ({
@@ -98,12 +101,15 @@ test.describe("filters", () => {
     await page.goto("/example/axe/?tab=failed");
     const report = fixtureJson("axe");
     const status = page.locator("#findings .filter-status");
-    await expect(status).toHaveAttribute("role", "status");
     await expect(status).toHaveText("Failed: showing all 5.");
 
     await page.getByLabel("Usually fixed by").selectOption("content");
     await expect(page).toHaveURL(/\?owner=content$/);
     await expect(status).toHaveText("Failed: showing 4 of 5. Filtered to fixed by content.");
+    // Announced once, by the report's one live region.
+    await expect(page.getByRole("status").filter({ hasText: /^Failed: showing/ })).toHaveText([
+      "Failed: showing 4 of 5. Filtered to fixed by content.",
+    ]);
     // The tabs keep the report's totals; the line above says how many show.
     await expect(tabs(page).getByRole("link", { name: /^Failed/ })).toHaveText("Failed5");
     // The contrast finding is design's; it is hidden, and the axe-core rows show.
@@ -120,6 +126,68 @@ test.describe("filters", () => {
     await page.getByRole("button", { name: "Clear the filters" }).click();
     await expect(page).toHaveURL(/\/example\/axe\/\?tab=failed$/);
     await expect(status).toHaveText("Failed: showing all 5.");
+  });
+
+  test("Clear the filters stays in the filter row, switched off until there is something to clear", async ({
+    page,
+  }) => {
+    await page.goto("/example/axe/?tab=failed");
+    const clear = page.getByRole("form", { name: "Filter the findings" }).getByRole("button", {
+      name: "Clear the filters",
+    });
+    await expect(clear).toBeVisible();
+    await expect(clear).toHaveAttribute("aria-disabled", "true");
+    // Choosing a filter doesn't move the list under the filters (someone may be arrowing through a select).
+    const list = page.locator("#panel-failed .findings-list");
+    const before = (await list.boundingBox())!.y;
+    await page.getByLabel("Usually fixed by").selectOption("content");
+    await expect(clear).not.toHaveAttribute("aria-disabled");
+    expect((await list.boundingBox())!.y).toBe(before);
+
+    // Used, it stays where it is with focus on it, switched off again.
+    await clear.click();
+    await expect(page).toHaveURL(/\?tab=failed$/);
+    await expect(clear).toBeFocused();
+    await expect(clear).toHaveAttribute("aria-disabled", "true");
+    expect((await list.boundingBox())!.y).toBe(before);
+    // Pressed while switched off, it does nothing.
+    await clear.press("Enter");
+    await expect(clear).toBeFocused();
+    await expect(page).toHaveURL(/\?tab=failed$/);
+
+    // The coverage table's filters have one too.
+    await page.goto("/example/audit/?tab=coverage");
+    const clearCoverage = page.getByRole("form", { name: "Filter the criteria" }).getByRole("button", {
+      name: "Clear the filters",
+    });
+    await expect(clearCoverage).toHaveAttribute("aria-disabled", "true");
+    await page.locator("#coverage-level").selectOption("A");
+    await expect(page).toHaveURL(/clevel=A/);
+    await clearCoverage.click();
+    await expect(page.locator("#coverage-level")).toHaveValue("");
+    await expect(clearCoverage).toBeFocused();
+    await expect(clearCoverage).toHaveAttribute("aria-disabled", "true");
+  });
+
+  test("at 700px wide each filter shows the whole of its chosen option", async ({ page }) => {
+    await page.setViewportSize({ width: 700, height: 900 });
+    for (const path of ["/example/axe/?tab=failed", "/example/audit/?tab=coverage"]) {
+      await page.goto(path);
+      const selects = page.locator(".filter-fields select:visible");
+      await expect(selects.first()).toBeVisible();
+      expect(await selects.count()).toBeGreaterThan(1);
+      for (const select of await selects.all()) {
+        const fit = await select.evaluate((el: HTMLSelectElement) => {
+          const style = getComputedStyle(el);
+          const context = document.createElement("canvas").getContext("2d")!;
+          context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+          const text = el.selectedOptions[0]?.text ?? "";
+          const room = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+          return { text, width: Math.ceil(context.measureText(text).width), room };
+        });
+        expect(fit.width, `${path}: "${fit.text}"`).toBeLessThanOrEqual(fit.room);
+      }
+    }
   });
 
   test("a shared link opens with its tab and filters", async ({ page }) => {

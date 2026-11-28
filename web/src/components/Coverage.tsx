@@ -14,10 +14,10 @@ import {
 } from "@/lib/coverage";
 import { barTotal, coverageBars } from "@/lib/charts";
 import type { Report } from "@/lib/report";
-import { COVERAGE_STATUSES, type CoverageFilters, type CoverageStatus } from "@/lib/url-state";
+import { COVERAGE_STATUSES, NO_COVERAGE_FILTERS, type CoverageFilters, type CoverageStatus } from "@/lib/url-state";
 import { plural, pluralWord } from "@/lib/words";
 import { StackedBar } from "./ui/Bar";
-import { FilterSelect, LevelFilter } from "./ui/FilterSelect";
+import { ClearFilters, FilterSelect, LevelFilter } from "./ui/FilterSelect";
 
 interface Props {
   coverage: Report["coverage"];
@@ -98,6 +98,7 @@ export function Coverage({ coverage, filters, onChange }: Props) {
             value={filters.level}
             onChange={(level) => onChange({ ...filters, level })}
           />
+          <ClearFilters active={filtered} onClear={() => onChange(NO_COVERAGE_FILTERS)} />
         </div>
       </form>
       <p className="screen-only filter-status" role="status">

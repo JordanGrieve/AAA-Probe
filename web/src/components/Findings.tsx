@@ -58,9 +58,8 @@ import { Crop } from "./Crop";
 import { DecisionStatus } from "./DecisionControl";
 import { Swatch } from "./Swatch";
 import { Tag, LevelTag } from "./ui/Tag";
-import { Button } from "./ui/Button";
 import { Card } from "./ui/Card";
-import { FilterSelect, LevelFilter } from "./ui/FilterSelect";
+import { ClearFilters, FilterSelect, LevelFilter } from "./ui/FilterSelect";
 
 interface Props {
   report: Report;
@@ -69,6 +68,18 @@ interface Props {
   /** The findings tab showing, or null when the report shows another tab (this part is then hidden on screen). */
   tab: Tab | null;
   onViewChange: (next: ViewState) => void;
+  /** Says something in the report's one live region (ReportView), so nothing is said twice. */
+  onAnnounce: (message: string) => void;
+}
+
+/** What the line beside the filters says, and what is announced when the list or its filters change. */
+export function findingsStatus(report: Report, filters: Filters, tab: Tab): string {
+  const filtered = anyFilter(filters);
+  const active = tabCounts(report, filters)[tab];
+  return (
+    `${TAB_LABELS[tab]}: showing ${filtered ? `${active.shown} of ${active.total}` : `all ${active.total}`}.` +
+    (filtered ? ` ${filterWords(filters)}` : "")
+  );
 }
 
 /**
@@ -79,7 +90,7 @@ export function rowLinkId(anchor: string): string {
   return `row-${anchor}`;
 }
 
-export function Findings({ report, page, view, tab, onViewChange }: Props) {
+export function Findings({ report, page, view, tab, onViewChange, onAnnounce }: Props) {
   const entries = entriesFor(report);
   const filters = view.filters;
   const filtered = anyFilter(filters);
@@ -92,10 +103,11 @@ export function Findings({ report, page, view, tab, onViewChange }: Props) {
     reflowImageUrl: page.reflowImageUrl,
     pageUrl: report.target.requestedUrl,
   };
-  const active = counts[shown];
-  const status =
-    `${TAB_LABELS[shown]}: showing ${filtered ? `${active.shown} of ${active.total}` : `all ${active.total}`}.` +
-    (filtered ? ` ${filterWords(filters)}` : "");
+
+  function changeFilters(next: Filters) {
+    onViewChange({ ...view, filters: next });
+    onAnnounce(findingsStatus(report, next, shown));
+  }
 
   return (
     <section
@@ -109,10 +121,9 @@ export function Findings({ report, page, view, tab, onViewChange }: Props) {
       {page.screenshotProblem !== null && <p className="problem">{page.screenshotProblem}</p>}
 
       <div className="findings-tools screen-only">
-        <FilterForm report={report} filters={filters} onChange={(next) => onViewChange({ ...view, filters: next })} />
-        <p className="filter-status" role="status">
-          {status}
-        </p>
+        <FilterForm report={report} filters={filters} onChange={changeFilters} />
+        {/* Announced by the report's live region (onAnnounce), not here, so it is said once. */}
+        <p className="filter-status">{findingsStatus(report, filters, shown)}</p>
       </div>
 
       {TABS.map((each) => (
@@ -214,12 +225,8 @@ function FilterForm({
           value={filters.probe}
           onChange={(probe) => onChange({ ...filters, probe })}
         />
+        <ClearFilters active={anyFilter(filters)} onClear={() => onChange(NO_FILTERS)} />
       </div>
-      {anyFilter(filters) && (
-        <p>
-          <Button onClick={() => onChange(NO_FILTERS)}>Clear the filters</Button>
-        </p>
-      )}
     </form>
   );
 }

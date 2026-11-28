@@ -21,7 +21,7 @@ import { DecisionControl } from "./DecisionControl";
 import { FindingDetail } from "./FindingDetail";
 import { ReflowView } from "./ReflowView";
 import { StructureView } from "./StructureView";
-import { Findings, rowLinkId } from "./Findings";
+import { Findings, findingsStatus, rowLinkId } from "./Findings";
 import { FixFirstView, fixGroupsOf } from "./FixFirst";
 import { KeyboardView } from "./KeyboardView";
 import { Overview } from "./Overview";
@@ -183,7 +183,8 @@ function LoadedReport({
   /** Shows a tab, closing any open finding; focus stays on the tab chosen. */
   function selectTab(next: ReportTab) {
     onViewChange({ ...view, tab: next }, null);
-    setAnnounced(`Showing ${TAB_LABELS[next]}.`);
+    // One message: a findings list says how many of it show (as the line beside its filters does).
+    setAnnounced(isFindingsTab(next) ? findingsStatus(report, view.filters, next) : `Showing ${TAB_LABELS[next]}.`);
     // Start the new view at its top, just under the bar: when scrolled past it (the tab bar
     // stuck), rather than part-way down; and when it starts too near the bottom of the window to
     // see (a short window, a tall report header), so choosing a tab always shows something new.
@@ -277,6 +278,7 @@ function LoadedReport({
             view={view}
             tab={isFindingsTab(tab) ? tab : null}
             onViewChange={onViewChange}
+            onAnnounce={setAnnounced}
           />
           <section id="structure" className={shownOnScreen("structure")} aria-labelledby="structure-heading">
             <StructureView

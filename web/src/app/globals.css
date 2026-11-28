@@ -3028,15 +3028,37 @@ a.report-tab[aria-current="page"] {
   padding: var(--space-3) var(--space-4);
 }
 
-/* Filters: the selects in a row on the page's ground, how many show beside them. */
+/* Filters: the selects in a row on the page's ground, how many show under them. */
 .filters {
   margin: 0 0 var(--space-4);
 }
 
+/* Each select at least wide enough for the longest first option ("All levels (A, AA and AAA)")
+   with the arrow beside it, so none cuts its words short; with less room, one to a line. */
 .filter-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
   gap: var(--space-3) var(--space-4);
+}
+
+.filter-fields > .field {
+  flex: 1 1 15rem;
+  margin: 0;
+}
+
+/* Clear the filters: always at the end of the row, its own width, so nothing moves when a
+   filter is chosen. Switched off (aria-disabled), its border is dashed and it doesn't react to
+   the pointer; its words stay. */
+.filter-fields > .filter-clear {
+  flex: 0 0 auto;
+}
+
+.button.filter-clear-button[aria-disabled="true"] {
+  border-style: dashed;
+  color: var(--color-muted);
+  background: var(--color-surface);
+  cursor: not-allowed;
 }
 
 /* A select is as wide as its longest option: let each field (and the select, at max-width
@@ -3066,8 +3088,10 @@ a.report-tab[aria-current="page"] {
   margin-bottom: var(--space-4);
 }
 
+/* The filters take the whole row and the count goes under them, so a longer count never
+   squeezes the filters into another layout. */
 .findings-tools .filters {
-  flex: 1 1 36rem;
+  flex: 1 1 100%;
   min-width: 0;
   margin: 0;
 }

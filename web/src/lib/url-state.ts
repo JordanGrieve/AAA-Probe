@@ -55,7 +55,7 @@ export interface ViewState {
   coverage: CoverageFilters;
 }
 
-const NO_COVERAGE_FILTERS: CoverageFilters = { status: null, level: null };
+export const NO_COVERAGE_FILTERS: CoverageFilters = { status: null, level: null };
 
 export const DEFAULT_VIEW: ViewState = {
   tab: "overview",
