@@ -99,7 +99,11 @@ export function Findings({ report, page, view, tab, onViewChange }: Props) {
     (filtered ? ` ${filterWords(filters)}` : "");
 
   return (
-    <section id="findings" aria-labelledby="findings-heading" className={tab === null ? "findings screen-hidden" : "findings"}>
+    <section
+      id="findings"
+      aria-labelledby="findings-heading"
+      className={tab === null ? "findings screen-hidden" : "findings"}
+    >
       <h2 id="findings-heading" tabIndex={-1} className="screen-only">
         {TAB_NAMES[shown]}
       </h2>
@@ -128,7 +132,11 @@ export function Findings({ report, page, view, tab, onViewChange }: Props) {
             <EntryList
               entries={entries.filter((e) => e.state === each)}
               filters={filters}
-              empty={each === "failed" ? "Nothing on this page is in the failed list." : "Nothing on this page needs a human decision."}
+              empty={
+                each === "failed"
+                  ? "Nothing on this page is in the failed list."
+                  : "Nothing on this page needs a human decision."
+              }
               {...evidence}
             />
           )}
@@ -166,7 +174,15 @@ function filterWords(filters: Filters): string {
   return `Filtered to ${parts.join(", ")}.`;
 }
 
-function FilterForm({ report, filters, onChange }: { report: Report; filters: Filters; onChange: (next: Filters) => void }) {
+function FilterForm({
+  report,
+  filters,
+  onChange,
+}: {
+  report: Report;
+  filters: Filters;
+  onChange: (next: Filters) => void;
+}) {
   const rules = ruleOptions(report);
   if (filters.rule !== null && !rules.some((r) => r.rule === filters.rule)) {
     rules.push({ rule: filters.rule, count: 0 });
@@ -179,7 +195,12 @@ function FilterForm({ report, filters, onChange }: { report: Report; filters: Fi
           <select
             id="filter-level"
             value={filters.level ?? ""}
-            onChange={(event) => onChange({ ...filters, level: event.currentTarget.value === "" ? null : (event.currentTarget.value as "A" | "AA") })}
+            onChange={(event) =>
+              onChange({
+                ...filters,
+                level: event.currentTarget.value === "" ? null : (event.currentTarget.value as "A" | "AA"),
+              })
+            }
           >
             <option value="">{levelLimitLabel(null)}</option>
             <option value="AA">{levelLimitLabel("AA")}</option>
@@ -192,7 +213,10 @@ function FilterForm({ report, filters, onChange }: { report: Report; filters: Fi
             id="filter-owner"
             value={filters.owner ?? ""}
             onChange={(event) =>
-              onChange({ ...filters, owner: event.currentTarget.value === "" ? null : (event.currentTarget.value as Filters["owner"]) })
+              onChange({
+                ...filters,
+                owner: event.currentTarget.value === "" ? null : (event.currentTarget.value as Filters["owner"]),
+              })
             }
           >
             <option value="">Anyone</option>
@@ -208,7 +232,9 @@ function FilterForm({ report, filters, onChange }: { report: Report; filters: Fi
           <select
             id="filter-rule"
             value={filters.rule ?? ""}
-            onChange={(event) => onChange({ ...filters, rule: event.currentTarget.value === "" ? null : event.currentTarget.value })}
+            onChange={(event) =>
+              onChange({ ...filters, rule: event.currentTarget.value === "" ? null : event.currentTarget.value })
+            }
           >
             <option value="">All rules</option>
             {rules.map(({ rule, count }) => (
@@ -224,7 +250,10 @@ function FilterForm({ report, filters, onChange }: { report: Report; filters: Fi
             id="filter-probe"
             value={filters.probe ?? ""}
             onChange={(event) =>
-              onChange({ ...filters, probe: event.currentTarget.value === "" ? null : (event.currentTarget.value as Filters["probe"]) })
+              onChange({
+                ...filters,
+                probe: event.currentTarget.value === "" ? null : (event.currentTarget.value as Filters["probe"]),
+              })
             }
           >
             <option value="">Any check</option>
@@ -256,7 +285,12 @@ interface EvidenceProps {
   pageUrl: string;
 }
 
-function EntryList({ entries, filters, empty, ...evidence }: { entries: Entry[]; filters: Filters; empty: string } & EvidenceProps) {
+function EntryList({
+  entries,
+  filters,
+  empty,
+  ...evidence
+}: { entries: Entry[]; filters: Filters; empty: string } & EvidenceProps) {
   if (entries.length === 0) {
     return <p>{empty}</p>;
   }
@@ -292,11 +326,15 @@ function measured(entry: Entry): { value: string; against: string } {
     case "rule": {
       const f = item.finding;
       if (f.probe !== "axe") {
-        return { value: f.probe === "keyboard" ? "keyboard walk" : "voice control", against: entry.state === "needs-human" ? "a person decides" : "measured" };
+        return {
+          value: f.probe === "keyboard" ? "keyboard walk" : "voice control",
+          against: entry.state === "needs-human" ? "a person decides" : "measured",
+        };
       }
       return {
         value: "axe-core",
-        against: entry.state === "needs-human" ? "couldn't decide" : f.impact === null ? "rule failed" : `${f.impact} impact`,
+        against:
+          entry.state === "needs-human" ? "couldn't decide" : f.impact === null ? "rule failed" : `${f.impact} impact`,
       };
     }
   }
@@ -306,11 +344,19 @@ function capitalised(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-function Row({ entry, hidden, report, imageUrl, reflowImageUrl, pageUrl }: { entry: Entry; hidden: boolean } & EvidenceProps) {
+function Row({
+  entry,
+  hidden,
+  report,
+  imageUrl,
+  reflowImageUrl,
+  pageUrl,
+}: { entry: Entry; hidden: boolean } & EvidenceProps) {
   const item = entry.item;
   const shot = shotFor(item.finding, report, imageUrl, reflowImageUrl);
   const about = item.finding.about;
-  const subject = item.kind === "rule" ? `${item.finding.rule} on ${describeElement(item.finding)}` : quoted(item.finding.text);
+  const subject =
+    item.kind === "rule" ? `${item.finding.rule} on ${describeElement(item.finding)}` : quoted(item.finding.text);
   const name = item.kind === "rule" ? item.finding.description : quoted(item.finding.text);
   const kind =
     item.kind === "rule"
@@ -362,15 +408,40 @@ function RowTile({ entry }: { entry: Entry }) {
   const item = entry.item;
   switch (item.kind) {
     case "contrast":
-      return <Swatch ink={item.finding.ink} ground={item.finding.ground} title="Now" ratio={null} text={item.finding.text} size="small" />;
+      return (
+        <Swatch
+          ink={item.finding.ink}
+          ground={item.finding.ground}
+          title="Now"
+          ratio={null}
+          text={item.finding.text}
+          size="small"
+        />
+      );
     case "contrast-review":
-      return <Swatch ink={item.finding.ink} ground={item.finding.worstGround} title="Now" ratio={null} text={item.finding.text} size="small" />;
+      return (
+        <Swatch
+          ink={item.finding.ink}
+          ground={item.finding.worstGround}
+          title="Now"
+          ratio={null}
+          text={item.finding.text}
+          size="small"
+        />
+      );
     case "rule":
       return <span className="rule-tile">{RULE_TILES[item.finding.probe]}</span>;
   }
 }
 
-const RULE_TILES: Record<RuleProbe, string> = { axe: "</>", keyboard: "⇥", voice: "“ ”", reflow: "↔", structure: "H", alt: "Alt" };
+const RULE_TILES: Record<RuleProbe, string> = {
+  axe: "</>",
+  keyboard: "⇥",
+  voice: "“ ”",
+  reflow: "↔",
+  structure: "H",
+  alt: "Alt",
+};
 
 function RowEvidence({ entry }: { entry: Entry }) {
   const item = entry.item;
@@ -386,7 +457,8 @@ function RowEvidence({ entry }: { entry: Entry }) {
               : contrastProblem(f)}
           </p>
           <p>
-            Text <ColourValue colour={f.ink} /> on background <ColourValue colour={f.ground} /> (the worst pixel behind it).
+            Text <ColourValue colour={f.ink} /> on background <ColourValue colour={f.ground} /> (the worst pixel behind
+            it).
           </p>
           {f.fixes.length > 0 && (
             <ul className="fixes">
@@ -408,8 +480,8 @@ function RowEvidence({ entry }: { entry: Entry }) {
           <p>{humanReviewReason(f)}</p>
           <p>
             Text <ColourValue colour={f.ink} /> on background <ColourValue colour={f.worstGround} /> at the worst pixel:{" "}
-            {formatRatio(f.worstRatio)} there, {formatRatio(f.bestRatio)} at the best; required {formatRequired(f.requiredAa)}{" "}
-            (AA), {formatRequired(f.requiredAaa)} (AAA).
+            {formatRatio(f.worstRatio)} there, {formatRatio(f.bestRatio)} at the best; required{" "}
+            {formatRequired(f.requiredAa)} (AA), {formatRequired(f.requiredAaa)} (AAA).
           </p>
         </>
       );
@@ -473,7 +545,8 @@ function NotTestedPanel({ items, filters }: { items: NotTested[]; filters: Filte
             <ul className="not-tested-items">
               {group.items.map((item) => (
                 <li key={item.selector} className={notTestedMatches(item, filters) ? undefined : "screen-hidden"}>
-                  {describeElement({ selector: item.selector, text: item.text })} <code className="selector">{item.selector}</code>
+                  {describeElement({ selector: item.selector, text: item.text })}{" "}
+                  <code className="selector">{item.selector}</code>
                 </li>
               ))}
             </ul>

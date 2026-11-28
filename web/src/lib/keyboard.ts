@@ -80,7 +80,8 @@ export function markerPlace(
   evidence: Evidence | null,
 ): { left: number; top: number; width: number; height: number } | null {
   if (box === null || evidence === null || evidence.width <= 0 || evidence.height <= 0) return null;
-  if (box.x >= evidence.width || box.y >= evidence.height || box.x + box.width <= 0 || box.y + box.height <= 0) return null;
+  if (box.x >= evidence.width || box.y >= evidence.height || box.x + box.width <= 0 || box.y + box.height <= 0)
+    return null;
   const left = Math.max(0, box.x);
   const top = Math.max(0, box.y);
   const right = Math.min(evidence.width, box.x + box.width);

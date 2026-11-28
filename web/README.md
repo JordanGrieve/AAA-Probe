@@ -143,6 +143,7 @@ Node 22 or newer, from this folder:
 | Develop (http://localhost:3000) | `npm run dev` |
 | Build the static site into `out/` | `npm run build` |
 | Serve the build (http://127.0.0.1:3000) | `npm run serve` |
+| Format (Prettier; `format:check` only checks) | `npm run format` |
 | Lint (ESLint, jsx-a11y strict, no warnings) | `npm run lint` |
 | Lint the CSS (design tokens only) | `npm run lint:css` |
 | No checks switched off in the code | `npm run check:suppressions` |

@@ -78,7 +78,11 @@ export function Coverage({ coverage, filters, onChange }: Props) {
         ))}
       </dl>
 
-      <form className="filters screen-only" aria-label="Filter the criteria" onSubmit={(event) => event.preventDefault()}>
+      <form
+        className="filters screen-only"
+        aria-label="Filter the criteria"
+        onSubmit={(event) => event.preventDefault()}
+      >
         <div className="filter-fields">
           <div className="field">
             <label htmlFor="coverage-status">Status</label>
@@ -86,7 +90,10 @@ export function Coverage({ coverage, filters, onChange }: Props) {
               id="coverage-status"
               value={filters.status ?? ""}
               onChange={(event) =>
-                onChange({ ...filters, status: event.currentTarget.value === "" ? null : (event.currentTarget.value as CoverageStatus) })
+                onChange({
+                  ...filters,
+                  status: event.currentTarget.value === "" ? null : (event.currentTarget.value as CoverageStatus),
+                })
               }
             >
               <option value="">Every status</option>
@@ -103,7 +110,10 @@ export function Coverage({ coverage, filters, onChange }: Props) {
               id="coverage-level"
               value={filters.level ?? ""}
               onChange={(event) =>
-                onChange({ ...filters, level: event.currentTarget.value === "" ? null : (event.currentTarget.value as "A" | "AA") })
+                onChange({
+                  ...filters,
+                  level: event.currentTarget.value === "" ? null : (event.currentTarget.value as "A" | "AA"),
+                })
               }
             >
               <option value="">{levelLimitLabel(null)}</option>
@@ -124,12 +134,22 @@ export function Coverage({ coverage, filters, onChange }: Props) {
           <caption id="coverage-caption">WCAG 2.2 success criteria at levels {levels}</caption>
           <thead>
             <tr>
-              <th scope="col" className="col-criterion">Criterion</th>
-              <th scope="col" className="col-level">Level</th>
-              <th scope="col" className="col-status">Status</th>
+              <th scope="col" className="col-criterion">
+                Criterion
+              </th>
+              <th scope="col" className="col-level">
+                Level
+              </th>
+              <th scope="col" className="col-status">
+                Status
+              </th>
               <th scope="col">What a person checks</th>
-              <th scope="col" className="col-rules">Rules that ran</th>
-              <th scope="col" className="col-findings">Findings on this page</th>
+              <th scope="col" className="col-rules">
+                Rules that ran
+              </th>
+              <th scope="col" className="col-findings">
+                Findings on this page
+              </th>
             </tr>
           </thead>
           <tbody>

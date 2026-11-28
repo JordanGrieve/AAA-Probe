@@ -141,7 +141,10 @@ export const CONTRAST_RULE = "text-contrast";
  * don't apply to them. The rule and probe filters do (they all come from the contrast check).
  */
 export function notTestedMatches(item: NotTested, filters: Filters): boolean {
-  return (filters.rule === null || filters.rule === CONTRAST_RULE) && (filters.probe === null || filters.probe === item.probe);
+  return (
+    (filters.rule === null || filters.rule === CONTRAST_RULE) &&
+    (filters.probe === null || filters.probe === item.probe)
+  );
 }
 
 export function anyFilter(filters: Filters): boolean {

@@ -40,13 +40,21 @@ describe("pageMetadata", () => {
 
   it("gives the page one address, and the same words to link previews", () => {
     expect(meta.alternates?.canonical).toBe(OVERLAYS_PATH);
-    expect(meta.openGraph).toMatchObject({ type: "article", url: OVERLAYS_PATH, title: "A title", description: "Words.", siteName: "WCAG Checker" });
+    expect(meta.openGraph).toMatchObject({
+      type: "article",
+      url: OVERLAYS_PATH,
+      title: "A title",
+      description: "Words.",
+      siteName: "WCAG Checker",
+    });
     expect(meta.twitter).toMatchObject({ card: "summary", title: "A title", description: "Words." });
   });
 
   it("adds the site's name to the title unless the title already has it", () => {
     expect(meta.title).toBe("A title");
-    expect(pageMetadata({ path: "/", title: "WCAG Checker: x", description: "", absoluteTitle: true }).title).toEqual({ absolute: "WCAG Checker: x" });
+    expect(pageMetadata({ path: "/", title: "WCAG Checker: x", description: "", absoluteTitle: true }).title).toEqual({
+      absolute: "WCAG Checker: x",
+    });
   });
 
   it("keeps pages out of search results, while their links are still followed", () => {

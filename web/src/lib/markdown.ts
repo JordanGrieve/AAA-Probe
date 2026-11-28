@@ -104,7 +104,12 @@ function flat(text: string): string {
 }
 
 function criteriaWords(item: DetailFinding): string {
-  const criteria = item.kind === "rule" ? item.finding.criteria : item.kind === "contrast" ? item.finding.criteria : item.finding.about.criteria;
+  const criteria =
+    item.kind === "rule"
+      ? item.finding.criteria
+      : item.kind === "contrast"
+        ? item.finding.criteria
+        : item.finding.about.criteria;
   const list = criteria.length === 0 ? "none given" : criteria.map(criterionLabel).join(" and ");
   return `${list}; level ${findingLevel(item)}`;
 }
@@ -178,7 +183,9 @@ function fixLines(item: DetailFinding): string[] {
     case "rule": {
       const f = item.finding;
       const source = f.probe === "axe" ? "axe-core's page describes the rule" : "W3C's page explains the criterion";
-      const lines = [`WCAG Checker doesn't compute a fix for this rule. ${source} (guidance, not a computed fix): ${urlText(f.helpUrl)}`];
+      const lines = [
+        `WCAG Checker doesn't compute a fix for this rule. ${source} (guidance, not a computed fix): ${urlText(f.helpUrl)}`,
+      ];
       if (item.state === "needs-human") {
         lines.unshift(ruleUndecided(f.probe).replace(/’/g, "'"), "");
       }

@@ -134,7 +134,9 @@ test.describe("site menu animation", () => {
     await page.goto("/");
     await menu(page).click();
     expect(await panel(page).evaluate((el) => getComputedStyle(el).transitionDuration)).toMatch(/^0s/);
-    const items = await panel(page).locator("li").evaluateAll((all) => all.map((li) => getComputedStyle(li).transitionDuration));
+    const items = await panel(page)
+      .locator("li")
+      .evaluateAll((all) => all.map((li) => getComputedStyle(li).transitionDuration));
     expect(items.every((d) => /^0s/.test(d))).toBe(true);
   });
 });

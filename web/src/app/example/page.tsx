@@ -4,7 +4,8 @@ import { NOT_INDEXED } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Example accessibility report",
-  description: "An example WCAG 2.2 report from WCAG Checker: what failed, what needs a person, and what wasn't tested, with every fix checked in the page.",
+  description:
+    "An example WCAG 2.2 report from WCAG Checker: what failed, what needs a person, and what wasn't tested, with every fix checked in the page.",
   // The examples are the engine's test pages, not pages people search for.
   robots: NOT_INDEXED,
 };

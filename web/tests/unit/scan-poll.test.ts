@@ -63,7 +63,12 @@ afterEach(() => {
 
 describe("pollAudit", () => {
   it("asks at once, then every second while the audit moves on", async () => {
-    const { asked } = start([audit("queued"), audit("running", "starting-browser"), audit("running", "loading-page"), audit("running", "measuring")]);
+    const { asked } = start([
+      audit("queued"),
+      audit("running", "starting-browser"),
+      audit("running", "loading-page"),
+      audit("running", "measuring"),
+    ]);
     await vi.advanceTimersByTimeAsync(3000);
     expect(asked).toEqual([0, 1000, 2000, 3000]);
   });
@@ -86,7 +91,11 @@ describe("pollAudit", () => {
   });
 
   it("stops for good once the audit failed, or isn't found, or the answer can't be read", async () => {
-    for (const final of [audit("failed"), { kind: "not-found" } as const, { kind: "unexpected", status: 500 } as const]) {
+    for (const final of [
+      audit("failed"),
+      { kind: "not-found" } as const,
+      { kind: "unexpected", status: 500 } as const,
+    ]) {
       const { asked, updates } = start([audit("queued"), final]);
       await vi.advanceTimersByTimeAsync(60_000);
       expect(asked).toHaveLength(2);

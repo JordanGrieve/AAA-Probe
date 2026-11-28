@@ -18,7 +18,9 @@ export function DecisionCounts({ report }: { report: Report }) {
       {counts.needsHuman.decided} decided and {counts.needsHuman.open} open.{" "}
       {plural(counts.failed.dismissed, "failure", "failures")} dismissed by your decisions, still counted in Failed and
       listed with your note.
-      {counts.stale > 0 ? ` ${plural(counts.stale, "decision needs", "decisions need")} a fresh look: the element changed.` : ""}
+      {counts.stale > 0
+        ? ` ${plural(counts.stale, "decision needs", "decisions need")} a fresh look: the element changed.`
+        : ""}
     </p>
   );
 }
@@ -55,10 +57,11 @@ export function DecisionsPanel({ report }: { report: Report }) {
     <section className="card decisions-panel screen-only" aria-labelledby="decisions-heading">
       <h3 id="decisions-heading">Your decisions</h3>
       <p>
-        Record a decision on any failed or needs-a-human finding from its details (open it from the Failed or Needs a human tab), with a note saying why. WCAG Checker doesn&rsquo;t make
-        these decisions or check them: they are yours. Download them as <code>{DECISIONS_FILE_NAME}</code> and commit
-        it to your site&rsquo;s repository, so git records who decided what and when. A failure marked false positive
-        or not applicable is still listed, with your note.
+        Record a decision on any failed or needs-a-human finding from its details (open it from the Failed or Needs a
+        human tab), with a note saying why. WCAG Checker doesn&rsquo;t make these decisions or check them: they are
+        yours. Download them as <code>{DECISIONS_FILE_NAME}</code> and commit it to your site&rsquo;s repository, so git
+        records who decided what and when. A failure marked false positive or not applicable is still listed, with your
+        note.
       </p>
       <p>
         {current.file === null
@@ -71,8 +74,8 @@ export function DecisionsPanel({ report }: { report: Report }) {
       {current.fileProblem !== null && <p className="problem">{current.fileProblem}</p>}
       {counts.notUsed > 0 && (
         <p>
-          {plural(counts.notUsed, "decision", "decisions")} on a failure{" "}
-          {counts.notUsed === 1 ? "changes" : "change"} nothing: only false positive or not applicable dismiss a failure.
+          {plural(counts.notUsed, "decision", "decisions")} on a failure {counts.notUsed === 1 ? "changes" : "change"}{" "}
+          nothing: only false positive or not applicable dismiss a failure.
         </p>
       )}
       {counts.noLongerFound.length > 0 && (

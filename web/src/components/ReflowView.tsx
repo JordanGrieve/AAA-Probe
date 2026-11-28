@@ -41,8 +41,8 @@ export function ReflowView({ report, reflowImageUrl, failedHref, humanHref }: Pr
           </ul>
           <p className="chart-note">
             WCAG Checker lays the page out again at this width and finds what reaches past the window&rsquo;s edge. It
-            doesn&rsquo;t open menus or check that what is hidden at this width can still be reached: a person must check
-            that.
+            doesn&rsquo;t open menus or check that what is hidden at this width can still be reached: a person must
+            check that.
           </p>
         </>
       )}
@@ -50,7 +50,12 @@ export function ReflowView({ report, reflowImageUrl, failedHref, humanHref }: Pr
       {evidence !== null && reflowImageUrl !== null && (
         <figure className="reflow-map">
           {/* A tall page scrolls inside this box, which takes focus so a keyboard can scroll it too. */}
-          <div className="reflow-map-scroll" tabIndex={0} role="region" aria-label="Screenshot of the page 320 pixels wide">
+          <div
+            className="reflow-map-scroll"
+            tabIndex={0}
+            role="region"
+            aria-label="Screenshot of the page 320 pixels wide"
+          >
             <div
               className="tab-map-frame reflow-map-frame"
               style={{ aspectRatio: `${evidence.width} / ${evidence.height}`, width: `${evidence.width}px` }}
@@ -68,7 +73,12 @@ export function ReflowView({ report, reflowImageUrl, failedHref, humanHref }: Pr
                     <span
                       key={entry.key}
                       className={entry.state === "failed" ? "tab-marker tab-marker-failed" : "tab-marker"}
-                      style={{ left: `${place.left}%`, top: `${place.top}%`, width: `${place.width}%`, height: `${place.height}%` }}
+                      style={{
+                        left: `${place.left}%`,
+                        top: `${place.top}%`,
+                        width: `${place.width}%`,
+                        height: `${place.height}%`,
+                      }}
                     />
                   ),
                 )}
@@ -105,7 +115,9 @@ function ReflowItem({ entry }: { entry: Entry }) {
       <div className="tab-stop-body">
         <p className="tab-stop-name">
           <a href={`#${entry.anchor}`}>{message}</a>{" "}
-          <span className={`state-tag state-${entry.state}`}>{entry.state === "failed" ? "Failed" : "Needs a human"}</span>
+          <span className={`state-tag state-${entry.state}`}>
+            {entry.state === "failed" ? "Failed" : "Needs a human"}
+          </span>
         </p>
         <p className="tab-stop-selector">
           <code className="selector">{finding.selector}</code>

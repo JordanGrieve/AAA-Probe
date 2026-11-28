@@ -6,7 +6,10 @@ import { fixtureBytes, fixtureJson, fixtureText } from "../fixtures";
 /** A fixture report renamed the way a results folder names it, with its screenshot renamed to match. */
 function resultsPage(fixture: "audit" | "axe" | "reveal" | "fix-groups", base: string): Record<string, Uint8Array> {
   const report = fixtureJson(fixture);
-  const renamed = { ...report, evidence: report.evidence === null ? null : { ...report.evidence, file: `${base}.jpg` } };
+  const renamed = {
+    ...report,
+    evidence: report.evidence === null ? null : { ...report.evidence, file: `${base}.jpg` },
+  };
   return {
     [`${base}.url`]: strToU8(`${report.target.requestedUrl}\n`),
     [`${base}.exit`]: strToU8("0\n"),

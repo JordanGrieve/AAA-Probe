@@ -19,7 +19,12 @@ describe("cropFor", () => {
     const crop = cropFor({ x: 400, y: 300, width: 480, height: 24 }, image);
     expect(crop).toEqual({
       // 544 wide, so at least a quarter of that tall (136), centred on the box.
-      view: { x: 400 - CROP_PADDING, y: 312 - 68, width: 480 + 2 * CROP_PADDING, height: (480 + 2 * CROP_PADDING) * CROP_MIN_HEIGHT_SHARE },
+      view: {
+        x: 400 - CROP_PADDING,
+        y: 312 - 68,
+        width: 480 + 2 * CROP_PADDING,
+        height: (480 + 2 * CROP_PADDING) * CROP_MIN_HEIGHT_SHARE,
+      },
       outline: { x: 400, y: 300, width: 480, height: 24 },
       trimmed: false,
     });
@@ -64,7 +69,12 @@ describe("cropFor", () => {
 
   it("centres the crop on a wide box that doesn't fill the page", () => {
     const crop = cropFor({ x: 300, y: 200, width: 900, height: 30 }, image);
-    expect(crop?.view).toEqual({ x: 300 - CROP_PADDING, y: 215 - CROP_MIN_HEIGHT / 2, width: 900 + 2 * CROP_PADDING, height: CROP_MIN_HEIGHT });
+    expect(crop?.view).toEqual({
+      x: 300 - CROP_PADDING,
+      y: 215 - CROP_MIN_HEIGHT / 2,
+      width: 900 + 2 * CROP_PADDING,
+      height: CROP_MIN_HEIGHT,
+    });
     expect(crop?.trimmed).toBe(false);
   });
 
@@ -76,7 +86,9 @@ describe("cropFor", () => {
 
   it("enlarges a small crop, up to the most zoom, and never shrinks a large one", () => {
     const small = cropFor({ x: 22, y: 91.875, width: 16, height: 6 }, image)!;
-    expect(cropLayout(small, image).shownWidth).toBe(Math.round(CROP_MIN_WIDTH * Math.min(CROP_MAX_ZOOM, 600 / CROP_MIN_WIDTH)));
+    expect(cropLayout(small, image).shownWidth).toBe(
+      Math.round(CROP_MIN_WIDTH * Math.min(CROP_MAX_ZOOM, 600 / CROP_MIN_WIDTH)),
+    );
     expect(cropLayout(small, image).shownWidth).toBeGreaterThan(small.view.width);
     const large = cropFor({ x: 0, y: 0, width: 1280, height: 24 }, image)!;
     expect(cropLayout(large, image).shownWidth).toBe(large.view.width);
@@ -91,7 +103,11 @@ describe("cropFor", () => {
 
 describe("cropLayout", () => {
   it("places the image and the outline in percentages of the crop", () => {
-    const crop = { view: { x: 100, y: 50, width: 400, height: 200 }, outline: { x: 200, y: 100, width: 100, height: 50 }, trimmed: false };
+    const crop = {
+      view: { x: 100, y: 50, width: 400, height: 200 },
+      outline: { x: 200, y: 100, width: 100, height: 50 },
+      trimmed: false,
+    };
     expect(cropLayout(crop, image)).toEqual({
       aspectRatio: "400 / 200",
       // 400 wide is enlarged towards CROP_SHOWN_WIDTH (600): one and a half times.
@@ -110,13 +126,19 @@ describe("shotFor", () => {
   it("crops a reflow finding from the reflow check's own screenshot, 320 pixels wide", () => {
     const finding = reflow.failed[0];
     if (finding === undefined) throw new Error("the reflow fixture has a failure");
-    expect(shotFor(finding, report, "main.jpg", "narrow.jpg")).toEqual({ evidence: reflow.evidence, imageUrl: "narrow.jpg" });
+    expect(shotFor(finding, report, "main.jpg", "narrow.jpg")).toEqual({
+      evidence: reflow.evidence,
+      imageUrl: "narrow.jpg",
+    });
   });
 
   it("crops every other finding from the main screenshot", () => {
     const audit = fixtureJson("audit");
     const finding = audit.failed[0];
     if (finding === undefined) throw new Error("the audit fixture has a contrast failure");
-    expect(shotFor(finding, audit, "main.jpg", "narrow.jpg")).toEqual({ evidence: audit.evidence, imageUrl: "main.jpg" });
+    expect(shotFor(finding, audit, "main.jpg", "narrow.jpg")).toEqual({
+      evidence: audit.evidence,
+      imageUrl: "main.jpg",
+    });
   });
 });

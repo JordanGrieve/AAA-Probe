@@ -54,7 +54,13 @@ function GroupCard({ group }: { group: GroupView }) {
   return (
     <>
       <div className="fix-group-samples">
-        {group.kind === "contrast" ? <SampleTiles group={group} /> : <span className="rule-tile" aria-hidden="true">{group.level ?? "?"}</span>}
+        {group.kind === "contrast" ? (
+          <SampleTiles group={group} />
+        ) : (
+          <span className="rule-tile" aria-hidden="true">
+            {group.level ?? "?"}
+          </span>
+        )}
       </div>
       <div className="fix-group-body">
         <h3>
@@ -65,8 +71,8 @@ function GroupCard({ group }: { group: GroupView }) {
           </span>
         </h3>
         <p className="fix-meta">
-          {group.affected} · {groupClears(group) ? "clears" : "holds"} {plural(group.count, "failure", "failures")} · WCAG{" "}
-          {group.criteria.map(criterionLabel).join(" and ")}
+          {group.affected} · {groupClears(group) ? "clears" : "holds"} {plural(group.count, "failure", "failures")} ·
+          WCAG {group.criteria.map(criterionLabel).join(" and ")}
         </p>
         {group.kind === "contrast" ? <ContrastGroup group={group} /> : <RuleGroup group={group} />}
         <Members group={group} />
@@ -104,7 +110,8 @@ function ContrastGroup({ group }: { group: Extract<GroupView, { kind: "contrast"
     <>
       {group.fixes.map((fix) => (
         <p key={fix.level} className="css-line group-fix" data-level={fix.level}>
-          <code>{fix.css}</code> <CopyButton text={fix.css} label="Copy CSS" context={`${fix.level} colour for ${group.ink}`} />
+          <code>{fix.css}</code>{" "}
+          <CopyButton text={fix.css} label="Copy CSS" context={`${fix.level} colour for ${group.ink}`} />
         </p>
       ))}
       {group.unavailable.map((gap) => (

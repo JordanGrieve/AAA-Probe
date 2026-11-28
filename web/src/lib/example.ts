@@ -31,7 +31,13 @@ import type { ViewPage } from "./view-page";
 // Each with the title it is shown under: the engine's test pages are titled for its tests ("Audit
 // fixture"), which means nothing to a visitor.
 const EXAMPLES: { name: string; title: string; json: unknown; image: { src: string }; narrow: { src: string } }[] = [
-  { name: "fix-groups", title: "Demo page: shared colours", json: fixGroupsJson, image: fixGroupsJpg, narrow: fixGroups320 },
+  {
+    name: "fix-groups",
+    title: "Demo page: shared colours",
+    json: fixGroupsJson,
+    image: fixGroupsJpg,
+    narrow: fixGroups320,
+  },
   { name: "audit", title: "Demo page", json: auditJson, image: auditJpg, narrow: audit320 },
   { name: "axe", title: "Demo page: axe-core rules", json: axeJson, image: axeJpg, narrow: axe320 },
   { name: "reveal", title: "Demo page: revealed on scroll", json: revealJson, image: revealJpg, narrow: reveal320 },
@@ -90,5 +96,8 @@ export function examplePages(): ViewPage[] {
 /** One example by name, or the default (DEFAULT_EXAMPLE) for a name that isn't one. */
 export function examplePage(name: string = DEFAULT_EXAMPLE): ViewPage {
   const pages = examplePages();
-  return pages.find((page) => page.key === `example/${name}`) ?? pages.find((page) => page.key === `example/${DEFAULT_EXAMPLE}`)!;
+  return (
+    pages.find((page) => page.key === `example/${name}`) ??
+    pages.find((page) => page.key === `example/${DEFAULT_EXAMPLE}`)!
+  );
 }

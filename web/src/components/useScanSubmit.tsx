@@ -86,8 +86,8 @@ export function ScanProblemText({ problem }: { problem: ScanProblem }) {
     case "unexpected":
       return (
         <>
-          The scanner gave an answer WCAG Checker couldn&rsquo;t read (HTTP {problem.status}), so the scan didn&rsquo;t start. Try
-          again in a few minutes.
+          The scanner gave an answer WCAG Checker couldn&rsquo;t read (HTTP {problem.status}), so the scan didn&rsquo;t
+          start. Try again in a few minutes.
         </>
       );
   }

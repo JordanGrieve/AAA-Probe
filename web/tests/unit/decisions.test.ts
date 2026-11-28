@@ -57,7 +57,10 @@ describe("key vectors shared with the engine", () => {
   it("has vectors for every kind of finding", () => {
     const pointers = vectors.map((v) => v.pointer);
     for (const prefix of ["/failed/", "/needsHuman/", "/axe/failed/", "/axe/needsHuman/"]) {
-      expect(pointers.some((p) => p.startsWith(prefix)), prefix).toBe(true);
+      expect(
+        pointers.some((p) => p.startsWith(prefix)),
+        prefix,
+      ).toBe(true);
     }
   });
 
@@ -130,10 +133,17 @@ describe("recording a decision", () => {
       by: "Sam",
       date: "2026-11-21",
     });
-    expect(makeDecision({ page: PAGE, finding: grey, decision: "false-positive", note: "  ", by: "", date: "2026-11-21" })).toBe(
-      "Write a note saying why: what you checked and what you saw.",
-    );
-    const nameless = makeDecision({ page: PAGE, finding: grey, decision: "not-applicable", note: "Logo.", by: " ", date: "2026-11-21" });
+    expect(
+      makeDecision({ page: PAGE, finding: grey, decision: "false-positive", note: "  ", by: "", date: "2026-11-21" }),
+    ).toBe("Write a note saying why: what you checked and what you saw.");
+    const nameless = makeDecision({
+      page: PAGE,
+      finding: grey,
+      decision: "not-applicable",
+      note: "Logo.",
+      by: " ",
+      date: "2026-11-21",
+    });
     expect(nameless).not.toHaveProperty("by");
   });
 });
@@ -142,7 +152,10 @@ describe("what a decision does", () => {
   it("dismisses a failure while the element is unchanged", () => {
     const counts = pageDecisions(audit, [decide(grey, "false-positive")]);
     expect(counts.failed).toEqual({ total: audit.failed.length, dismissed: 1 });
-    expect(statusFor([decide(grey, "false-positive")], PAGE, grey, "failed")).toMatchObject({ current: true, used: true });
+    expect(statusFor([decide(grey, "false-positive")], PAGE, grey, "failed")).toMatchObject({
+      current: true,
+      used: true,
+    });
   });
 
   it("flags a decision for a fresh look when the element changed, and doesn't apply it", () => {

@@ -78,9 +78,7 @@ describe("groupViews", () => {
       },
     ]);
     expect(view.unavailable).toEqual([]);
-    expect(view.members.map((m) => m.label)).toEqual(
-      report.fixGroups[1]?.findings.map((i) => report.failed[i]?.text),
-    );
+    expect(view.members.map((m) => m.label)).toEqual(report.fixGroups[1]?.findings.map((i) => report.failed[i]?.text));
   });
 
   it("explains a group with no single colour once for both levels", () => {
@@ -88,14 +86,19 @@ describe("groupViews", () => {
     expect(view.headline).toBe("Grey text #777777: no single replacement colour");
     expect(view.fixes).toEqual([]);
     expect(view.unavailable).toEqual([
-      { levels: "AA or AAA", reason: expect.stringContaining("some backgrounds are lighter than the text and some darker") },
+      {
+        levels: "AA or AAA",
+        reason: expect.stringContaining("some backgrounds are lighter than the text and some darker"),
+      },
     ]);
   });
 
   it("shows a fix at one level and the reason there is none at the other", () => {
     const view = groupViews(fixtureJson("audit")).find((g) => g.id === "contrast-777777-aa") as ContrastGroupView;
     expect(view.headline).toBe("Darken grey text #777777 to #707070 (AA)");
-    expect(view.unavailable).toEqual([{ levels: "AAA", reason: expect.stringContaining("didn't reach the level on every item") }]);
+    expect(view.unavailable).toEqual([
+      { levels: "AAA", reason: expect.stringContaining("didn't reach the level on every item") },
+    ]);
   });
 
   it("describes translucent ink in words", () => {

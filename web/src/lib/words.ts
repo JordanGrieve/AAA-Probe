@@ -20,8 +20,18 @@ export function formatRequired(required: number): string {
 }
 
 const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
 ];
 
 /**
@@ -269,7 +279,8 @@ export const NOT_TESTED_REASONS: Record<NotTested["reason"], { title: string; ex
   },
   "scan-limit-reached": {
     title: "Scan limit reached",
-    explanation: "WCAG Checker's screenshot budget for this page ran out before it got here. Scanning the page again in parts would reach it.",
+    explanation:
+      "WCAG Checker's screenshot budget for this page ran out before it got here. Scanning the page again in parts would reach it.",
   },
   "no-ground-pixels": {
     title: "Too small to sample",
@@ -463,7 +474,8 @@ export function rateLimitedText(seconds: number | null, limit: RateLimit = "addr
 }
 
 /** The scan box's answer when the bot check (lib/turnstile.ts) refused a scan with no message. */
-export const BOT_CHECK_FAILED = "WCAG Checker couldn't confirm that a person started this scan. Reload the page and try again.";
+export const BOT_CHECK_FAILED =
+  "WCAG Checker couldn't confirm that a person started this scan. Reload the page and try again.";
 
 /** The scan box's answer to a 400 that came without a message of its own. */
 export function refusedText(code: "invalid-url" | "blocked-address"): string {

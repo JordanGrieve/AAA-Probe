@@ -15,6 +15,8 @@
     "build": "next build",
     "prebuild:scan": "npm run types",
     "build:scan": "node scripts/build-scan.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",
     "lint:css": "stylelint \"src/**/*.css\"",
     "check:suppressions": "node scripts/check-suppressions.mjs",
@@ -22,14 +24,21 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "check": "npm run lint && npm run lint:css && npm run check:suppressions && npm run typecheck && npm test",
+    "check": "npm run format:check && npm run lint && npm run lint:css && npm run check:suppressions && npm run typecheck && npm test",
     "serve": "node scripts/serve.mjs out 3000",
     "mock-api": "node scripts/mock-api.mjs 3199",
     "prepare": "cd .. && husky web/.husky"
   },
   "lint-staged": {
-    "*.{ts,tsx,mjs}": "eslint --max-warnings 0",
-    "*.css": "stylelint"
+    "*.{ts,tsx,mjs}": [
+      "prettier --write",
+      "eslint --max-warnings 0"
+    ],
+    "*.css": [
+      "prettier --write",
+      "stylelint"
+    ],
+    "*.{json,yml,yaml}": "prettier --write"
   },
   "dependencies": {
     "fflate": "0.8.3",
@@ -48,6 +57,7 @@
     "husky": "9.1.7",
     "json-schema-to-typescript": "16.0.0",
     "lint-staged": "17.6.1",
+    "prettier": "3.10.1",
     "stylelint": "18.1.0",
     "stylelint-declaration-strict-value": "1.13.0",
     "typescript": "6.0.3",

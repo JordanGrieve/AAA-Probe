@@ -17,7 +17,15 @@ const SUPPRESSIONS = [
   { name: "a focused test (.only)", pattern: /\b(test|it|describe)\.only\s*\(/ },
 ];
 
-const SKIP_FOLDERS = new Set(["node_modules", "out", "out-scan", ".next", "generated", "test-results", "playwright-report"]);
+const SKIP_FOLDERS = new Set([
+  "node_modules",
+  "out",
+  "out-scan",
+  ".next",
+  "generated",
+  "test-results",
+  "playwright-report",
+]);
 const CHECKED = /\.(ts|tsx|mts|mjs|js|css)$/;
 const THIS_FILE = "check-suppressions.mjs";
 
@@ -49,7 +57,9 @@ for (const folder of folders) {
 if (found.length > 0) {
   console.error(`${found.length} check${found.length === 1 ? "" : "s"} switched off in the code:`);
   for (const line of found) console.error(`  ${line}`);
-  console.error("Meet the rule instead, or change it for the whole site in its config, with the reason (STANDARDS.md).");
+  console.error(
+    "Meet the rule instead, or change it for the whole site in its config, with the reason (STANDARDS.md).",
+  );
   process.exit(1);
 }
 console.log(`No checks switched off (${folders.join(", ")}).`);

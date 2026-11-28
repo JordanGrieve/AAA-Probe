@@ -1,7 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BarList, Donut } from "@/components/Dashboard";
-import { FaqSection, FinalBand, LimitsSection, MeasuresSection, WaysSection, type Example } from "@/components/LandingSections";
+import {
+  FaqSection,
+  FinalBand,
+  LimitsSection,
+  MeasuresSection,
+  WaysSection,
+  type Example,
+} from "@/components/LandingSections";
 import { ScanBox } from "@/components/ScanBox";
 import { Swatch } from "@/components/Swatch";
 import { failuresByLevel, measuredBars, topFixes } from "@/lib/charts";

@@ -49,7 +49,12 @@ export function DownloadReport({ page }: { page: ViewPage }) {
 
   return (
     <span className="download-report">
-      <button type="button" className="button" aria-disabled={state === "working" ? true : undefined} onClick={() => void download()}>
+      <button
+        type="button"
+        className="button"
+        aria-disabled={state === "working" ? true : undefined}
+        onClick={() => void download()}
+      >
         {state === "working" ? "Preparing the download…" : "Download report"}
       </button>
       <span role="status" className={state === "idle" || state === "working" ? "visually-hidden" : "copy-status"}>
@@ -58,7 +63,8 @@ export function DownloadReport({ page }: { page: ViewPage }) {
             Saved as a .zip. Open it later in <Link href={VIEWER_PATH}>Open a report</Link>.
           </>
         )}
-        {state === "no-screenshot" && "Saved the report without its screenshot, which couldn't be fetched, so it opens with no crops."}
+        {state === "no-screenshot" &&
+          "Saved the report without its screenshot, which couldn't be fetched, so it opens with no crops."}
         {state === "failed" && "The report couldn't be saved. Try again."}
       </span>
     </span>

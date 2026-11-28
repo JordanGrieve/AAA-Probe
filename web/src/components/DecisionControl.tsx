@@ -107,7 +107,13 @@ export function DecisionControl({ page, finding, state }: Props) {
           </div>
           <div className="field">
             <label htmlFor={`${id}-by`}>Your name (optional)</label>
-            <input id={`${id}-by`} type="text" value={by} autoComplete="name" onChange={(e) => setBy(e.currentTarget.value)} />
+            <input
+              id={`${id}-by`}
+              type="text"
+              value={by}
+              autoComplete="name"
+              onChange={(e) => setBy(e.currentTarget.value)}
+            />
           </div>
           {problem !== null && (
             <p id={`${id}-problem`} className="problem" role="alert">
@@ -161,8 +167,8 @@ function DecisionLine({ status, state, now }: { status: DecisionStatus | null; s
     return (
       <div className="decision-line recheck">
         <p>
-          <strong>Re-check: this element changed since the decision.</strong> Your decision ({decisionWords(d.decision)},{" "}
-          {who}) isn&rsquo;t applied until you look again and record it anew.
+          <strong>Re-check: this element changed since the decision.</strong> Your decision ({decisionWords(d.decision)}
+          , {who}) isn&rsquo;t applied until you look again and record it anew.
         </p>
         <p>
           Recorded against <code>{d.fingerprint}</code>, now <code>{now}</code>.

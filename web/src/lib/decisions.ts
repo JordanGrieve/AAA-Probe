@@ -86,7 +86,10 @@ export function checkDecisions(value: unknown, fileName: string): DecisionsParse
   }
   for (const field of Object.keys(value)) {
     if (field !== "decisionsVersion" && field !== "decisions") {
-      return { ok: false, message: `${where}unexpected field ${field}. Only decisionsVersion and decisions belong at the top.` };
+      return {
+        ok: false,
+        message: `${where}unexpected field ${field}. Only decisionsVersion and decisions belong at the top.`,
+      };
     }
   }
   if (value.decisionsVersion !== SUPPORTED_DECISIONS_VERSION) {
@@ -204,17 +207,15 @@ export function serialize(decisions: readonly Decision[]): string {
   const file: ProbeDecisions = {
     decisionsVersion: SUPPORTED_DECISIONS_VERSION,
     // Fields in the schema's order, so a diff of the file reads well.
-    decisions: [...decisions].sort(byPageThenKey).map(
-      (d): Decision => ({
-        page: d.page,
-        key: d.key,
-        fingerprint: d.fingerprint,
-        decision: d.decision,
-        note: d.note,
-        ...(d.by !== undefined && d.by.trim() !== "" ? { by: d.by } : {}),
-        date: d.date,
-      }),
-    ),
+    decisions: [...decisions].sort(byPageThenKey).map((d): Decision => ({
+      page: d.page,
+      key: d.key,
+      fingerprint: d.fingerprint,
+      decision: d.decision,
+      note: d.note,
+      ...(d.by !== undefined && d.by.trim() !== "" ? { by: d.by } : {}),
+      date: d.date,
+    })),
   };
   return `${JSON.stringify(file, null, 2)}\n`;
 }

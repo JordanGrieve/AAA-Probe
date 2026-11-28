@@ -2,8 +2,7 @@
 // plus turns into a minus; with reduced motion they open at once (2.3.3).
 import { expect, test, type Page } from "@playwright/test";
 
-const question = (page: Page) =>
-  page.getByRole("region", { name: "Before you scan" }).locator("details").nth(1);
+const question = (page: Page) => page.getByRole("region", { name: "Before you scan" }).locator("details").nth(1);
 const contentTransition = (page: Page) =>
   question(page).evaluate((d) => getComputedStyle(d, "::details-content").transitionDuration);
 
@@ -15,7 +14,9 @@ test("slides an answer open and shut, part-way first", async ({ page }) => {
   const early = await question(page).evaluate((d) => d.getBoundingClientRect().height);
   await page.waitForTimeout(450);
   const full = await question(page).evaluate((d) => d.getBoundingClientRect().height);
-  const summary = await question(page).locator("summary").evaluate((s) => s.getBoundingClientRect().height);
+  const summary = await question(page)
+    .locator("summary")
+    .evaluate((s) => s.getBoundingClientRect().height);
   expect(early).toBeLessThan(full);
   expect(full).toBeGreaterThan(summary + 20);
   await expect(question(page).locator("p")).toBeVisible();

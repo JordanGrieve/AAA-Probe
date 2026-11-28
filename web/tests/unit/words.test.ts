@@ -38,23 +38,35 @@ describe("the hosted scan's wording", () => {
     expect(rateLimitedText(1)).toBe("Too many scans have been started from your address. Try again in 1 second.");
     expect(rateLimitedText(0)).toBe("Too many scans have been started from your address. Try again in 1 second.");
     expect(rateLimitedText(600)).toBe("Too many scans have been started from your address. Try again in 10 minutes.");
-    expect(rateLimitedText(null)).toBe("Too many scans have been started from your address. Try again in a few minutes.");
+    expect(rateLimitedText(null)).toBe(
+      "Too many scans have been started from your address. Try again in a few minutes.",
+    );
     expect(rateLimitedText(5400)).toBe("Too many scans have been started from your address. Try again in 90 minutes.");
     expect(rateLimitedText(5401)).toBe("Too many scans have been started from your address. Try again in 2 hours.");
   });
 
   it("says which limit refused a scan, and that a day's limit lasts until tomorrow", () => {
-    expect(rateLimitedText(7200, "site")).toBe("This site has been scanned as many times as WCAG Checker allows in a day. Try again in 2 hours.");
-    expect(rateLimitedText(36000, "daily")).toBe("WCAG Checker has run as many scans as it can today. Try again in 10 hours.");
+    expect(rateLimitedText(7200, "site")).toBe(
+      "This site has been scanned as many times as WCAG Checker allows in a day. Try again in 2 hours.",
+    );
+    expect(rateLimitedText(36000, "daily")).toBe(
+      "WCAG Checker has run as many scans as it can today. Try again in 10 hours.",
+    );
     expect(rateLimitedText(60, "busy")).toBe("WCAG Checker is busy with other scans. Try again in 60 seconds.");
-    expect(rateLimitedText(null, "site")).toBe("This site has been scanned as many times as WCAG Checker allows in a day. Try again tomorrow.");
-    expect(rateLimitedText(null, "daily")).toBe("WCAG Checker has run as many scans as it can today. Try again tomorrow.");
+    expect(rateLimitedText(null, "site")).toBe(
+      "This site has been scanned as many times as WCAG Checker allows in a day. Try again tomorrow.",
+    );
+    expect(rateLimitedText(null, "daily")).toBe(
+      "WCAG Checker has run as many scans as it can today. Try again tomorrow.",
+    );
     for (const limit of RATE_LIMITS) expect(bannedWordsIn(rateLimitedText(3600, limit), true)).toEqual([]);
     expect(bannedWordsIn(BOT_CHECK_FAILED, true)).toEqual([]);
   });
 
   it("never promises no third-party requests once the scan form loads Cloudflare's bot check", () => {
-    expect(privacyText(false, false)).toBe("No analytics or third-party requests, and nothing you open is uploaded: reports stay in your browser.");
+    expect(privacyText(false, false)).toBe(
+      "No analytics or third-party requests, and nothing you open is uploaded: reports stay in your browser.",
+    );
     expect(privacyText(true, false)).toMatch(/^No analytics or third-party requests, .* only the address you type\.$/);
     const withBotCheck = privacyText(true, true);
     expect(withBotCheck).not.toContain("third-party");

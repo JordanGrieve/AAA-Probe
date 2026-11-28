@@ -52,7 +52,9 @@ createServer(async (request, response) => {
     }
     const notFound = join(root, "404.html");
     response.writeHead(404, { "Content-Type": TYPES[".html"] });
-    createReadStream(notFound).on("error", () => response.end("Not found")).pipe(response);
+    createReadStream(notFound)
+      .on("error", () => response.end("Not found"))
+      .pipe(response);
     return;
   }
   response.writeHead(200, { "Content-Type": TYPES[extname(file)] ?? "application/octet-stream" });

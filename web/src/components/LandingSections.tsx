@@ -35,12 +35,19 @@ function contrastFailures(report: Report): ContrastFinding[] {
  */
 export function measuredExample(report: Report): ContrastFinding | null {
   const withBox = contrastFailures(report).filter((f) => f.box !== null && f.box !== undefined);
-  return withBox.reduce<ContrastFinding | null>((best, f) => (best === null || f.box!.width < best.box!.width ? f : best), null);
+  return withBox.reduce<ContrastFinding | null>(
+    (best, f) => (best === null || f.box!.width < best.box!.width ? f : best),
+    null,
+  );
 }
 
 /** The finding the "every fix checked" row shows: the first contrast failure with an AA and an AAA fix. */
 export function fixExample(report: Report): ContrastFinding | null {
-  return contrastFailures(report).find((f) => f.fixes.some((x) => x.level === "AA") && f.fixes.some((x) => x.level === "AAA")) ?? null;
+  return (
+    contrastFailures(report).find(
+      (f) => f.fixes.some((x) => x.level === "AA") && f.fixes.some((x) => x.level === "AAA"),
+    ) ?? null
+  );
 }
 
 export function MeasuresSection({ example }: { example: Example }) {
@@ -65,9 +72,9 @@ export function MeasuresSection({ example }: { example: Example }) {
               </span>
               <h3>Colours measured from pixels</h3>
               <p>
-                WCAG Checker reads the colours the browser draws, after the page settles, not the ones in the CSS. Text on a
-                gradient or an image is measured as it looks; where the background changes too much to decide, the text
-                goes to a person.
+                WCAG Checker reads the colours the browser draws, after the page settles, not the ones in the CSS. Text
+                on a gradient or an image is measured as it looks; where the background changes too much to decide, the
+                text goes to a person.
               </p>
               {measured !== null && (
                 <Link className="more-link" href={`${href}#${findingAnchor(measured)}`}>
@@ -163,8 +170,8 @@ export function MeasuresSection({ example }: { example: Example }) {
               </span>
               <h3>Three results of equal weight</h3>
               <p>
-                Failed, Needs a human and Not tested. What automation couldn&rsquo;t decide, and what it skipped and why,
-                are listed as fully as what failed.
+                Failed, Needs a human and Not tested. What automation couldn&rsquo;t decide, and what it skipped and
+                why, are listed as fully as what failed.
               </p>
               <Link className="more-link" href={href}>
                 Open the example report
@@ -177,8 +184,8 @@ export function MeasuresSection({ example }: { example: Example }) {
           </li>
         </ol>
         <p className="also-axe">
-          <strong>Plus axe-core.</strong> WCAG Checker also runs axe-core, the open-source rules engine, for things such as
-          missing image text and buttons with no name. Each finding links to the rule it comes from.
+          <strong>Plus axe-core.</strong> WCAG Checker also runs axe-core, the open-source rules engine, for things such
+          as missing image text and buttons with no name. Each finding links to the rule it comes from.
         </p>
       </div>
     </section>
@@ -196,11 +203,13 @@ export function LimitsSection({ report }: { report: Report }) {
         <div>
           <p className="eyebrow">Honest about its reach</p>
           <h2 id="limits-heading">What it can&rsquo;t tell you</h2>
-          <p className="limits-statement">{"An automated scan can't show a page is accessible. It shows what was measured."}</p>
+          <p className="limits-statement">
+            {"An automated scan can't show a page is accessible. It shows what was measured."}
+          </p>
           <p className="section-lead">
-            Most of WCAG needs a person: whether a text alternative is accurate, whether a heading describes its section,
-            whether the order makes sense. Every report lists all {summary.total} criteria, with what a person still needs
-            to look at.
+            Most of WCAG needs a person: whether a text alternative is accurate, whether a heading describes its
+            section, whether the order makes sense. Every report lists all {summary.total} criteria, with what a person
+            still needs to look at.
           </p>
         </div>
         <div className="limits-visual">
@@ -264,7 +273,10 @@ export function WaysSection({ api, exampleHref }: { api: string | null; exampleH
         <ul className="ways">
           <li className="way card">
             <span className="way-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-4-4" />
+              </svg>
             </span>
             <h3>Scan a page here</h3>
             {api === null ? (
@@ -290,7 +302,10 @@ export function WaysSection({ api, exampleHref }: { api: string | null; exampleH
           </li>
           <li className="way card">
             <span className="way-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4M9 12h6M9 16h6" /></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+                <path d="M6 3h8l4 4v14H6z" />
+                <path d="M14 3v4h4M9 12h6M9 16h6" />
+              </svg>
             </span>
             <h3>Open a report file</h3>
             <p>
@@ -298,8 +313,8 @@ export function WaysSection({ api, exampleHref }: { api: string | null; exampleH
               uploaded.
             </p>
             <p className="way-useful">
-              <strong>Useful for</strong> reopening a report you downloaded from a scan, and recording your decisions about
-              it.
+              <strong>Useful for</strong> reopening a report you downloaded from a scan, and recording your decisions
+              about it.
             </p>
             <Link className="button way-button" href={VIEWER_PATH}>
               Open a report
@@ -318,8 +333,8 @@ export function FaqSection({ report }: { report: Report }) {
       q: "Does a clean scan mean there is nothing left to fix?",
       a: (
         <>
-          No. It means nothing WCAG Checker measured failed. {summary.needPerson} of the {summary.total} WCAG 2.2 criteria need a
-          person, and every report lists each one with what to look at.
+          No. It means nothing WCAG Checker measured failed. {summary.needPerson} of the {summary.total} WCAG 2.2
+          criteria need a person, and every report lists each one with what to look at.
         </>
       ),
     },
@@ -359,8 +374,8 @@ export function FaqSection({ report }: { report: Report }) {
       a: (
         <>
           No. An overlay changes what one browser shows, not the code screen readers and keyboards rely on.{" "}
-          <Link href={OVERLAYS_PATH}>Why we don&rsquo;t recommend overlays</Link>, with the evidence and how to move away
-          from one.
+          <Link href={OVERLAYS_PATH}>Why we don&rsquo;t recommend overlays</Link>, with the evidence and how to move
+          away from one.
         </>
       ),
     },

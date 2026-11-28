@@ -55,7 +55,11 @@ export function SiteNav({ scanOn }: { scanOn: boolean }) {
   // closes it, since the links then show in the header.
   useEffect(() => {
     if (!open) return;
-    const behind = [document.querySelector("main"), document.querySelector(".site-footer"), document.querySelector(".skip-link")];
+    const behind = [
+      document.querySelector("main"),
+      document.querySelector(".site-footer"),
+      document.querySelector(".skip-link"),
+    ];
     for (const element of behind) element?.setAttribute("inert", "");
     const root = document.documentElement;
     const overflow = root.style.overflow;

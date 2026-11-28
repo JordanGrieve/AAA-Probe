@@ -24,8 +24,13 @@ test.describe("landing page", () => {
     await expect(form.getByRole("link", { name: "see an example report" })).toHaveAttribute("href", "/example/");
   });
 
-  for (const path of ["/scan/?id=00000000-0000-4000-8000-000000000001", "/r/?id=00000000-0000-4000-8000-000000000001"]) {
-    test(`says the hosted scan isn't available at ${path.split("?")[0]}, and links to the example`, async ({ page }) => {
+  for (const path of [
+    "/scan/?id=00000000-0000-4000-8000-000000000001",
+    "/r/?id=00000000-0000-4000-8000-000000000001",
+  ]) {
+    test(`says the hosted scan isn't available at ${path.split("?")[0]}, and links to the example`, async ({
+      page,
+    }) => {
       const requests: string[] = [];
       page.on("request", (request) => requests.push(request.url()));
       await page.goto(path);
@@ -38,7 +43,9 @@ test.describe("landing page", () => {
     });
   }
 
-  test("says what WCAG Checker measures, what it can't tell you, the ways to use it, and answers questions", async ({ page }) => {
+  test("says what WCAG Checker measures, what it can't tell you, the ways to use it, and answers questions", async ({
+    page,
+  }) => {
     await page.goto("/");
     await expect(page.getByRole("main").getByRole("heading", { level: 2 })).toHaveText([
       "What WCAG Checker measures",
@@ -111,13 +118,21 @@ test.describe("landing page", () => {
     const [checked, partly, notChecked] = coverageBars(coverage).bars.map((b) => b.value) as [number, number, number];
     await page.goto("/");
     const limits = page.getByRole("region", { name: "What it can’t tell you" });
-    await expect(limits.locator(".limits-title")).toHaveText(`WCAG 2.2 at levels A, AA and AAA: ${summary.total} criteria`);
+    await expect(limits.locator(".limits-title")).toHaveText(
+      `WCAG 2.2 at levels A, AA and AAA: ${summary.total} criteria`,
+    );
     await expect(limits.locator(".limits-sub")).toHaveText("4.1.1 is obsolete, so it is left out.");
-    await expect(limits.locator(".coverage-stat .bar-value")).toHaveText([String(checked), String(partly), String(notChecked)]);
+    await expect(limits.locator(".coverage-stat .bar-value")).toHaveText([
+      String(checked),
+      String(partly),
+      String(notChecked),
+    ]);
     await expect(limits.locator(".coverage-stat-name")).toHaveText(["Checked", "Partly checked", "Not checked"]);
     // The bar's parts are as long as their counts, out of every criterion.
     const bar = await limits.getByTestId("coverage-bar").evaluate((el) => el.clientWidth);
-    const parts = await limits.locator(".coverage-bar .coverage-seg").evaluateAll((all) => all.map((el) => el.getBoundingClientRect().width));
+    const parts = await limits
+      .locator(".coverage-bar .coverage-seg")
+      .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().width));
     [checked, partly, notChecked].forEach((n, i) => {
       expect(parts[i], `part ${i}`).toBeCloseTo((bar * n) / summary.total, 0);
     });
@@ -126,7 +141,10 @@ test.describe("landing page", () => {
     const solid = ["rgb(21, 128, 61)", "rgb(163, 84, 10)", "rgb(185, 28, 28)"];
     for (const selector of [".coverage-bar .coverage-seg", ".coverage-key"]) {
       const inks = await limits.locator(selector).evaluateAll((all) =>
-        all.map((el) => ({ colour: getComputedStyle(el).backgroundColor, image: getComputedStyle(el).backgroundImage })),
+        all.map((el) => ({
+          colour: getComputedStyle(el).backgroundColor,
+          image: getComputedStyle(el).backgroundImage,
+        })),
       );
       expect(inks, selector).toEqual(solid.map((colour) => ({ colour, image: "none" })));
     }
@@ -134,9 +152,11 @@ test.describe("landing page", () => {
       expect(contrast(ink, "rgb(255, 255, 255)"), ink).toBeGreaterThanOrEqual(3);
     }
     // A white line between neighbouring parts, so they never rely on telling two colours apart.
-    const edges = await limits.locator(".coverage-bar .coverage-seg").evaluateAll((all) =>
-      all.slice(1).map((el) => `${getComputedStyle(el).borderLeftWidth} ${getComputedStyle(el).borderLeftColor}`),
-    );
+    const edges = await limits
+      .locator(".coverage-bar .coverage-seg")
+      .evaluateAll((all) =>
+        all.slice(1).map((el) => `${getComputedStyle(el).borderLeftWidth} ${getComputedStyle(el).borderLeftColor}`),
+      );
     expect(edges).toEqual(["2px rgb(255, 255, 255)", "2px rgb(255, 255, 255)"]);
   });
 
@@ -220,14 +240,18 @@ test.describe("landing page", () => {
     await expect(page.locator(".hero .eyebrow")).toHaveText("Free WCAG 2.2 accessibility checker");
     const preview = page.getByRole("complementary", { name: title });
     await expect(preview.getByTestId("donut")).toBeVisible();
-    await expect(preview.locator(".donut-total")).toHaveText(String(measuredBars(report).reduce((n, b) => n + b.value, 0)));
+    await expect(preview.locator(".donut-total")).toHaveText(
+      String(measuredBars(report).reduce((n, b) => n + b.value, 0)),
+    );
     await expect(preview.locator(".chart-key li")).toHaveText(measuredBars(report).map((b) => `${b.label} ${b.value}`));
     const levels = preview.getByRole("group", { name: "Failures by WCAG level" });
     await expect(levels.locator(".bar-row")).toHaveText(failuresByLevel(report).map((b) => `${b.label}${b.value}`));
     const fix = preview.getByRole("group", { name: "Fix that clears the most" });
     await expect(fix.locator(".preview-fix-title")).toHaveText(top.label);
     await expect(fix.locator(".preview-fix-why")).toHaveText(top.group.affected);
-    await expect(fix.locator(".preview-fix-count")).toHaveText(`${top.value} ${top.value === 1 ? "failure it clears" : "failures it clears"}`);
+    await expect(fix.locator(".preview-fix-count")).toHaveText(
+      `${top.value} ${top.value === 1 ? "failure it clears" : "failures it clears"}`,
+    );
     await preview.getByRole("link", { name: "Open the example report" }).click();
     await expect(page).toHaveURL(/\/example\/$/);
     await expect(page.locator("#report-heading")).toHaveText(title);
@@ -259,8 +283,17 @@ test.describe("landing page", () => {
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
         const el = node.parentElement;
-        if (el === null || (node.textContent ?? "").trim() === "" || el.closest("[aria-hidden='true'], .visually-hidden, .skip-link") !== null) continue;
-        out.push({ text: (node.textContent ?? "").trim().slice(0, 40), colour: getComputedStyle(el).color, ground: behind(el) });
+        if (
+          el === null ||
+          (node.textContent ?? "").trim() === "" ||
+          el.closest("[aria-hidden='true'], .visually-hidden, .skip-link") !== null
+        )
+          continue;
+        out.push({
+          text: (node.textContent ?? "").trim().slice(0, 40),
+          colour: getComputedStyle(el).color,
+          ground: behind(el),
+        });
       }
       return out;
     });

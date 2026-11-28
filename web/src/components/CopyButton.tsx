@@ -33,7 +33,12 @@ export function CopyButton({ text, label, context }: { text: string; label: stri
   return (
     <span className="copy">
       {/* The name screen readers hear starts with the visible label (WCAG 2.5.3) and adds which item it is for. */}
-      <button type="button" className="button button-small" aria-label={`${label}, ${context}`} onClick={() => copy(text)}>
+      <button
+        type="button"
+        className="button button-small"
+        aria-label={`${label}, ${context}`}
+        onClick={() => copy(text)}
+      >
         {label}
       </button>
       <CopyStatus state={state} />
@@ -78,7 +83,11 @@ export function CopyLinkButton() {
         )}
       </button>
       <span role="status" className={state === "failed" ? "copy-status" : "visually-hidden"}>
-        {state === "failed" ? "Couldn't copy: select the address bar and copy it by hand." : copied ? "Link copied." : ""}
+        {state === "failed"
+          ? "Couldn't copy: select the address bar and copy it by hand."
+          : copied
+            ? "Link copied."
+            : ""}
       </span>
     </span>
   );
@@ -87,7 +96,14 @@ export function CopyLinkButton() {
 function TickIcon() {
   return (
     <svg className="copied-tick" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M5 12.5l4.5 4.5L19 7.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

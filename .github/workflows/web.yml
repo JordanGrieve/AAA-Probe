@@ -58,6 +58,9 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
 
       # The coding standards (web/STANDARDS.md), the same gates the pre-push hook runs.
+      - name: Formatting (Prettier)
+        run: npm run format:check
+
       # ESLint: Next's rules, TypeScript's, and jsx-a11y's strict set, with no warnings allowed.
       - name: Lint
         run: npm run lint

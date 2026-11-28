@@ -41,7 +41,10 @@ describe("reportZip", () => {
 
 describe("reportZipName", () => {
   it("names the download by the page's host and the day it was scanned", () => {
-    const web = { ...report(), target: { ...report().target, finalUrl: "https://www.example.com/shop/", scannedAt: "2026-11-25T18:00:00Z" } };
+    const web = {
+      ...report(),
+      target: { ...report().target, finalUrl: "https://www.example.com/shop/", scannedAt: "2026-11-25T18:00:00Z" },
+    };
     expect(reportZipName(web)).toBe("wcag-checker-www.example.com-2026-11-25.zip");
   });
 

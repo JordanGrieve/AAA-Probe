@@ -210,11 +210,15 @@ export function buildSet(input: InputFile[]): LoadedSet {
 
   const ignored = files.filter((f) => !used.has(f.path)).map((f) => f.path);
   if (ignored.length > 0) {
-    notes.push(`Left out ${ignored.length === 1 ? "1 file" : `${ignored.length} files`} that no report names: ${ignored.join(", ")}.`);
+    notes.push(
+      `Left out ${ignored.length === 1 ? "1 file" : `${ignored.length} files`} that no report names: ${ignored.join(", ")}.`,
+    );
   }
   // A decisions file on its own is fine: it applies to the reports already open.
   if (pages.length === 0 && decisionFile === undefined) {
-    notes.push("No WCAG Checker reports were found. Open the .json report (and its screenshot), a folder of them, or a .zip of them.");
+    notes.push(
+      "No WCAG Checker reports were found. Open the .json report (and its screenshot), a folder of them, or a .zip of them.",
+    );
   }
   if (decisionsProblem !== null) {
     notes.push(`${decisionsProblem} The decisions in it aren't shown; fix the file and open it again.`);

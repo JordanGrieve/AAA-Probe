@@ -29,7 +29,10 @@ async function openDetail(page: Page, path: string, finding: AnyFinding): Promis
 
 /** Opens a failed finding's detail from its row, keeping files opened in this page. */
 async function detailFromList(page: Page, finding: AnyFinding): Promise<Locator> {
-  await page.getByRole("navigation", { name: "In this report" }).getByRole("link", { name: /^Failed/ }).click();
+  await page
+    .getByRole("navigation", { name: "In this report" })
+    .getByRole("link", { name: /^Failed/ })
+    .click();
   await row(page, finding).getByRole("link").click();
   const detail = page.locator("section.detail");
   await expect(detail).toHaveAttribute("data-key", findingKey(finding));
@@ -85,7 +88,9 @@ test("every failed and needs-a-human detail has the decision control; exempt tex
   await expect(exemptDetail.getByTestId("decision-control")).toHaveCount(0);
 });
 
-test("records decisions, shows them on the rows and in the counts, keeps them on reload and downloads them", async ({ page }) => {
+test("records decisions, shows them on the rows and in the counts, keeps them on reload and downloads them", async ({
+  page,
+}) => {
   let detail = await openDetail(page, "/example/audit/", grey);
   await recordDecision(detail, /^False positive/, "The text sits on a dark photo.");
   await expect(detail.getByTestId("decision-control").locator(".decision-line")).toContainText(
@@ -97,9 +102,13 @@ test("records decisions, shows them on the rows and in the counts, keeps them on
 
   // Back to the list: the rows show the decisions; dismissed, never removed.
   await page.goto("/example/audit/");
-  await expect(row(page, grey).getByTestId("decision-status")).toContainText("Dismissed by your decision: false positive.");
+  await expect(row(page, grey).getByTestId("decision-status")).toContainText(
+    "Dismissed by your decision: false positive.",
+  );
   await expect(row(page, grey).getByTestId("decision-status")).toContainText("The text sits on a dark photo.");
-  await expect(page.getByRole("navigation", { name: "In this report" }).getByRole("link", { name: /^Failed/ })).toContainText(String(audit.failed.length));
+  await expect(
+    page.getByRole("navigation", { name: "In this report" }).getByRole("link", { name: /^Failed/ }),
+  ).toContainText(String(audit.failed.length));
   const counts = page.getByTestId("decision-counts");
   await expect(counts).toContainText("of 4 items that need a human, 1 decided and 3 open");
   await expect(counts).toContainText("1 failure dismissed by your decisions");
@@ -116,7 +125,10 @@ test("records decisions, shows them on the rows and in the counts, keeps them on
   const file = JSON.parse(readFileSync((await download.path())!, "utf-8")) as unknown;
   // Dated today, whatever day the test runs.
   const expected = [
-    { ...decision(grey, "false-positive", { note: "The text sits on a dark photo.", by: "Sam" }), date: expect.any(String) },
+    {
+      ...decision(grey, "false-positive", { note: "The text sits on a dark photo.", by: "Sam" }),
+      date: expect.any(String),
+    },
     { ...decision(human, "meets", { note: "Read it against the real card.", by: "Sam" }), date: expect.any(String) },
   ].sort((a, b) => (a.key < b.key ? -1 : 1));
   expect(file).toEqual({ decisionsVersion: 1, decisions: expected });
@@ -162,7 +174,10 @@ test("shows the decisions from an opened file, and flags one whose element chang
   const stale = row(page, grey).getByTestId("decision-status");
   await expect(stale).toContainText("Re-check: this element changed since the decision.");
   await expect(stale).toContainText(`now ${fingerprint(grey)}`);
-  await page.getByRole("navigation", { name: "In this report" }).getByRole("link", { name: /^Needs a human/ }).click();
+  await page
+    .getByRole("navigation", { name: "In this report" })
+    .getByRole("link", { name: /^Needs a human/ })
+    .click();
   await expect(row(page, human).getByTestId("decision-status")).toContainText("Your decision: doesn't meet.");
   await expect(row(page, human).getByTestId("decision-status")).toBeVisible();
   // The counts and the decisions panel are on the overview.
@@ -176,7 +191,9 @@ test("shows the decisions from an opened file, and flags one whose element chang
 
   // The detail says the same, with the control to record it again.
   const detail = await detailFromList(page, grey);
-  await expect(detail.getByTestId("decision-control")).toContainText("Re-check: this element changed since the decision.");
+  await expect(detail.getByTestId("decision-control")).toContainText(
+    "Re-check: this element changed since the decision.",
+  );
 });
 
 test("says why an invalid decisions file isn't used", async ({ page }) => {

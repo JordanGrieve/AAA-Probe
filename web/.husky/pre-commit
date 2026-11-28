@@ -1,3 +1,4 @@
-# Before each commit: lint the staged web files (ESLint for code, Stylelint for CSS).
+# Before each commit: format the staged web files (Prettier), then lint them (ESLint for code,
+# Stylelint for CSS).
 # Fast, so it runs on every commit; the full checks run before a push (pre-push).
 cd web && npx --no-install lint-staged

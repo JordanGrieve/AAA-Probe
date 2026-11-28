@@ -56,10 +56,9 @@ test.describe("viewer start page", () => {
     await expect(page.getByRole("main")).toContainText("nothing is uploaded");
     await expect(page.getByRole("contentinfo")).toContainText("nothing you open is uploaded");
     await expect(page.getByRole("banner")).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Open a report" })).toHaveAttribute(
-      "href",
-      "/view/",
-    );
+    await expect(
+      page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Open a report" }),
+    ).toHaveAttribute("href", "/view/");
   });
 
   test("every control can be reached and used from the keyboard", async ({ page }) => {
@@ -104,7 +103,17 @@ test.describe("viewer start page", () => {
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Save as PDF" })).toBeFocused();
     const nav = page.getByRole("navigation", { name: "In this report" });
-    for (const name of ["Overview", "What to fix first 4", "Failed 15", "Needs a human 2", "Not tested 0", "Page structure", "Keyboard", "Narrow screen", "Coverage"]) {
+    for (const name of [
+      "Overview",
+      "What to fix first 4",
+      "Failed 15",
+      "Needs a human 2",
+      "Not tested 0",
+      "Page structure",
+      "Keyboard",
+      "Narrow screen",
+      "Coverage",
+    ]) {
       await page.keyboard.press("Tab");
       await expect(nav.getByRole("link", { name, exact: true })).toBeFocused();
     }
@@ -161,7 +170,11 @@ test.describe("example report", () => {
     const report = fixtureJson("audit");
     await expect(page.locator(".report-notice")).toHaveText(report.notice);
     await expect(page.getByTestId("report-band")).not.toContainText("file:");
-    await expect(page.getByTestId("chart-measured").locator(".measured-detail li")).toHaveText([/^Failed: /, /^Needs a human: /, /^Not tested: /]);
+    await expect(page.getByTestId("chart-measured").locator(".measured-detail li")).toHaveText([
+      /^Failed: /,
+      /^Needs a human: /,
+      /^Not tested: /,
+    ]);
     // The counts live in the "What was measured" chart, once; no second set of count cards.
     await expect(page.locator(".count-card")).toHaveCount(0);
     // Only the example here: opening your own reports is the viewer's job (/view/).
@@ -204,7 +217,9 @@ test.describe("example report", () => {
     await expect(items.nth(0).locator(".unavailable")).toHaveText(/^No shared AA or AAA colour\. No one colour works/);
     await expect(items.nth(1).locator(".fix-headline")).toHaveText("Lighten blue-grey text #9397ab to #abb0c4 (AAA)");
     await expect(items.nth(1)).toContainText("the lowest contrast was 7.04:1");
-    await expect(items.nth(3).locator(".unavailable")).toContainText("No shared AAA colour. A shared colour was computed");
+    await expect(items.nth(3).locator(".unavailable")).toContainText(
+      "No shared AAA colour. A shared colour was computed",
+    );
   });
 
   test("draws each swatch in the report's colours, with the colours written beside it", async ({ page }) => {
@@ -240,16 +255,21 @@ test.describe("example report", () => {
     expect(size!.height).toBeGreaterThanOrEqual(SWATCH_HEIGHT - 1);
     // Right of the chip, where the text is drawn, some pixels are ink-coloured (anti-aliased text
     // is a blend, so look for any pixel well away from the ground).
-    const inked = await now.evaluate((element, left) => {
-      const c = element as HTMLCanvasElement;
-      const scale = c.width / c.clientWidth;
-      const data = c.getContext("2d")!.getImageData(Math.floor(left * scale), 0, c.width - Math.floor(left * scale), c.height).data;
-      let count = 0;
-      for (let i = 0; i < data.length; i += 4) {
-        if (data[i]! > 0x60 && data[i + 2]! > 0x80) count++;
-      }
-      return count;
-    }, SWATCH_CHIP.x * 2 + SWATCH_CHIP.size);
+    const inked = await now.evaluate(
+      (element, left) => {
+        const c = element as HTMLCanvasElement;
+        const scale = c.width / c.clientWidth;
+        const data = c
+          .getContext("2d")!
+          .getImageData(Math.floor(left * scale), 0, c.width - Math.floor(left * scale), c.height).data;
+        let count = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i]! > 0x60 && data[i + 2]! > 0x80) count++;
+        }
+        return count;
+      },
+      SWATCH_CHIP.x * 2 + SWATCH_CHIP.size,
+    );
     expect(inked).toBeGreaterThan(50);
   });
 
@@ -281,7 +301,9 @@ test.describe("example report", () => {
       expect(outline!.width).toBeCloseTo(expected.width * scale, 0);
       expect(outline!.height).toBeCloseTo(expected.height * scale, 0);
       await expect(item.locator(".crop-image")).toHaveJSProperty("complete", true);
-      expect(await item.locator(".crop-image").evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBe(evidence!.width);
+      expect(await item.locator(".crop-image").evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBe(
+        evidence!.width,
+      );
     }
   });
 
@@ -431,7 +453,9 @@ test.describe("opening files", () => {
     });
     await expect(page.locator("#report-heading")).toHaveText("Reveal on scroll");
     await expect(page.locator(".report .problem").first()).toContainText("names its screenshot reveal.jpg");
-    await expect(row(page, fixtureJson("reveal").failed[0]!).locator(".crop-note")).toHaveText(/No crop: the screenshot \(reveal\.jpg\) wasn.t opened/);
+    await expect(row(page, fixtureJson("reveal").failed[0]!).locator(".crop-note")).toHaveText(
+      /No crop: the screenshot \(reveal\.jpg\) wasn.t opened/,
+    );
   });
 
   test("refuses a report from a newer version of WCAG Checker with a clear message", async ({ page }) => {

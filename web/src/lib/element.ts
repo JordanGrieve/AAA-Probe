@@ -192,7 +192,9 @@ function parseHtml(html: string): StartTag | null {
     const name = (match[1] ?? "").toLowerCase();
     attributes.set(name, decode(match[2] ?? match[3] ?? match[4] ?? ""));
   }
-  const text = decode(html.slice(start[0].length).replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
+  const text = decode(html.slice(start[0].length).replace(/<[^>]*>/g, " "))
+    .replace(/\s+/g, " ")
+    .trim();
   return { tag: (start[1] ?? "").toLowerCase(), attributes, text };
 }
 

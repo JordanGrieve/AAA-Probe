@@ -11,7 +11,17 @@
 // filters and no tab opens the Failed list (the findings' first tab then), one with only
 // coverage filters opens Coverage, and the old report navigation's fragments (#coverage-heading and the
 // rest) choose their tab (tabForFragment).
-import { NO_FILTERS, OWNERS, PROBES, TABS, anyFilter, type Filters, type Owner, type Probe, type Tab } from "./findings";
+import {
+  NO_FILTERS,
+  OWNERS,
+  PROBES,
+  TABS,
+  anyFilter,
+  type Filters,
+  type Owner,
+  type Probe,
+  type Tab,
+} from "./findings";
 
 export type CoverageStatus = "checked" | "partly-checked" | "not-checked" | "obsolete";
 export const COVERAGE_STATUSES: readonly CoverageStatus[] = ["checked", "partly-checked", "not-checked", "obsolete"];
@@ -24,7 +34,15 @@ export interface CoverageFilters {
 
 /** The report's tabs, in the order the tab bar shows them. Three of them are the findings lists. */
 export type ReportTab = "overview" | "fix-first" | Tab | "structure" | "keyboard" | "reflow" | "coverage";
-export const REPORT_TABS: readonly ReportTab[] = ["overview", "fix-first", ...TABS, "structure", "keyboard", "reflow", "coverage"];
+export const REPORT_TABS: readonly ReportTab[] = [
+  "overview",
+  "fix-first",
+  ...TABS,
+  "structure",
+  "keyboard",
+  "reflow",
+  "coverage",
+];
 
 /** Whether a tab is one of the three findings lists (Failed, Needs a human, Not tested). */
 export function isFindingsTab(tab: ReportTab): tab is Tab {

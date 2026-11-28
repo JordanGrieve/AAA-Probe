@@ -47,7 +47,8 @@ export function ScanPage({ api, mode }: { api: string | null; mode: Mode }) {
           <h1>Hosted scan</h1>
           <p className="unavailable">
             The hosted scan isn&rsquo;t available on this site yet, so there is no scan to show.{" "}
-            <Link href={EXAMPLE_PATH}>See an example report</Link>, or <Link href={VIEWER_PATH}>open a report file</Link>.
+            <Link href={EXAMPLE_PATH}>See an example report</Link>, or{" "}
+            <Link href={VIEWER_PATH}>open a report file</Link>.
           </p>
         </div>
       </div>
@@ -81,14 +82,16 @@ function ScanById({ api, mode }: { api: string; mode: Mode }) {
         <div className="card scan-card scan-card-unavailable">
           <h1>No scan named</h1>
           <p className="unavailable">
-            This address doesn&rsquo;t say which scan to show: it should end in <code>?id=</code> and the scan&rsquo;s id.{" "}
-            <Link href="/">Start a scan on the home page</Link>.
+            This address doesn&rsquo;t say which scan to show: it should end in <code>?id=</code> and the scan&rsquo;s
+            id. <Link href="/">Start a scan on the home page</Link>.
           </p>
         </div>
       </div>
     );
   }
-  return <AuditView key={`${id}/${attempt}`} api={api} id={id} mode={mode} onTryAgain={() => setAttempt((n) => n + 1)} />;
+  return (
+    <AuditView key={`${id}/${attempt}`} api={api} id={id} mode={mode} onTryAgain={() => setAttempt((n) => n + 1)} />
+  );
 }
 
 function AuditView({ api, id, mode, onTryAgain }: { api: string; id: string; mode: Mode; onTryAgain: () => void }) {
@@ -227,8 +230,8 @@ function Body({ state, api, id, onTryAgain }: { state: State; api: string; id: s
     case "not-found":
       return (
         <p className="unavailable">
-          The scanner has no scan with this id. The link may be mistyped or cut short, or the scan may be more than 30 days old: the scanner keeps each scan for 30 days.{" "}
-          <Link href="/">Start a new scan</Link>.
+          The scanner has no scan with this id. The link may be mistyped or cut short, or the scan may be more than 30
+          days old: the scanner keeps each scan for 30 days. <Link href="/">Start a new scan</Link>.
         </p>
       );
     case "unreachable":
@@ -249,8 +252,8 @@ function Body({ state, api, id, onTryAgain }: { state: State; api: string; id: s
       return (
         <>
           <p className="unavailable">
-            The scanner hasn&rsquo;t finished after ten minutes, so this page has stopped asking. The scanner stops any scan
-            that runs much longer than two minutes, so something has gone wrong.
+            The scanner hasn&rsquo;t finished after ten minutes, so this page has stopped asking. The scanner stops any
+            scan that runs much longer than two minutes, so something has gone wrong.
           </p>
           <p>
             <button type="button" className="button" onClick={onTryAgain}>
@@ -262,7 +265,9 @@ function Body({ state, api, id, onTryAgain }: { state: State; api: string; id: s
     case "unexpected":
       return (
         <>
-          <p className="unavailable">The scanner answered with something WCAG Checker couldn&rsquo;t read (HTTP {state.status}).</p>
+          <p className="unavailable">
+            The scanner answered with something WCAG Checker couldn&rsquo;t read (HTTP {state.status}).
+          </p>
           <p>
             <button type="button" className="button" onClick={onTryAgain}>
               Try again
@@ -280,7 +285,11 @@ function Steps({ current }: { current: number }) {
       {SCAN_STEPS.map((label, index) => {
         const status = index < current ? "done" : index === current ? "now" : "waiting";
         return (
-          <li key={label} className={`scan-step scan-step-${status}`} aria-current={status === "now" ? "step" : undefined}>
+          <li
+            key={label}
+            className={`scan-step scan-step-${status}`}
+            aria-current={status === "now" ? "step" : undefined}
+          >
             {/* A shape for each status (a tick, a ring, an empty circle); the words say it too. */}
             <span className="scan-step-marker" aria-hidden="true" />
             <span className="scan-step-label">{label}</span>{" "}

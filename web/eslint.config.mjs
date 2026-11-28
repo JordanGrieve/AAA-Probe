@@ -11,7 +11,10 @@ const a11yStrict = {
     ...jsxA11y.flatConfigs.strict.rules,
     // As in the plugin's recommended set: a <canvas> may be an image (the colour swatches are,
     // with a label naming both colours).
-    "jsx-a11y/no-interactive-element-to-noninteractive-role": ["error", { tr: ["none", "presentation"], canvas: ["img"] }],
+    "jsx-a11y/no-interactive-element-to-noninteractive-role": [
+      "error",
+      { tr: ["none", "presentation"], canvas: ["img"] },
+    ],
     // A region that scrolls takes focus so a keyboard can scroll it (2.1.1): a wide table, a
     // tall screenshot. Each is a named role="region".
     "jsx-a11y/no-noninteractive-tabindex": ["error", { tags: [], roles: ["tabpanel", "region"] }],
@@ -19,7 +22,10 @@ const a11yStrict = {
     // and drop on the drop zone is extra; its buttons and file inputs do the same job.
     "jsx-a11y/no-static-element-interactions": [
       "error",
-      { allowExpressionValues: true, handlers: ["onClick", "onMouseDown", "onMouseUp", "onKeyPress", "onKeyDown", "onKeyUp"] },
+      {
+        allowExpressionValues: true,
+        handlers: ["onClick", "onMouseDown", "onMouseUp", "onKeyPress", "onKeyDown", "onKeyUp"],
+      },
     ],
   },
 };

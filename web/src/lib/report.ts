@@ -65,9 +65,7 @@ void everyFieldListed;
 
 const LIST_FIELDS = ["failed", "needsHuman", "exempt", "notTested", "limitations", "fixGroups"] as const;
 
-export type ParseResult =
-  | { ok: true; report: ProbeReport }
-  | { ok: false; message: string };
+export type ParseResult = { ok: true; report: ProbeReport } | { ok: false; message: string };
 
 /** Parses a report file's text. `fileName` only appears in messages. */
 export function parseReportText(text: string, fileName: string): ParseResult {

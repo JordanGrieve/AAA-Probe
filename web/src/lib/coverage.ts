@@ -33,7 +33,8 @@ export function coverageSummary(coverage: Report["coverage"]): CoverageSummary {
 /** The one-line summary that leads the coverage view. */
 export function coverageSummaryText(summary: CoverageSummary): string {
   const criteria = summary.total === 1 ? "criterion" : "criteria";
-  const other = summary.needPerson === 1 ? "The other 1 needs a person." : `The other ${summary.needPerson} need a person.`;
+  const other =
+    summary.needPerson === 1 ? "The other 1 needs a person." : `The other ${summary.needPerson} need a person.`;
   return `Automated checks looked at ${summary.looked} of ${summary.total} WCAG 2.2 ${criteria} at least in part. ${other}`;
 }
 
@@ -66,7 +67,9 @@ export function coverageStatusLabel(status: CoverageStatus): string {
 }
 
 export function coverageMatches(criterion: CriterionCoverage, filters: CoverageFilters): boolean {
-  return (filters.status === null || criterion.status === filters.status) && withinLevel(criterion.level, filters.level);
+  return (
+    (filters.status === null || criterion.status === filters.status) && withinLevel(criterion.level, filters.level)
+  );
 }
 
 /** "axe-core: image-alt, label" and "Probe's contrast check: text-contrast", one line per check. */

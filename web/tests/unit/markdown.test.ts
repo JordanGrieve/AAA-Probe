@@ -1,12 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { entriesFor, type DetailFinding } from "@/lib/findings";
-import { codeBlock, codeSpan, escapeInline, findingMarkdown, findingTitle, githubIssue, urlText, type PageContext } from "@/lib/markdown";
+import {
+  codeBlock,
+  codeSpan,
+  escapeInline,
+  findingMarkdown,
+  findingTitle,
+  githubIssue,
+  urlText,
+  type PageContext,
+} from "@/lib/markdown";
 import type { Report } from "@/lib/report";
 import { FIXTURE_NAMES, fixtureJson } from "../fixtures";
 import { bannedWordsIn } from "../wording";
 
 function contextOf(report: Report): PageContext {
-  return { url: report.target.finalUrl, title: report.target.title, scannedAt: report.target.scannedAt, notice: report.notice };
+  return {
+    url: report.target.finalUrl,
+    title: report.target.title,
+    scannedAt: report.target.scannedAt,
+    notice: report.notice,
+  };
 }
 
 function itemOf(report: Report, predicate: (item: DetailFinding) => boolean, what: string): DetailFinding {
@@ -17,7 +31,9 @@ function itemOf(report: Report, predicate: (item: DetailFinding) => boolean, wha
 
 describe("escapeInline", () => {
   it("escapes everything that would format, link, mention or reference", () => {
-    expect(escapeInline("*bold* _em_ `code` [link](https://x.test) ![img](y) <b>&amp; | ~~s~~ @octocat #12 :smile: $x$")).toBe(
+    expect(
+      escapeInline("*bold* _em_ `code` [link](https://x.test) ![img](y) <b>&amp; | ~~s~~ @octocat #12 :smile: $x$"),
+    ).toBe(
       "\\*bold\\* \\_em\\_ \\`code\\` \\[link\\]\\(https\\://x.test\\) \\!\\[img\\]\\(y\\) \\<b\\>\\&amp; \\| \\~\\~s\\~\\~ \\@octocat \\#12 \\:smile\\: \\$x\\$",
     );
   });
@@ -71,7 +87,9 @@ describe("githubIssue", () => {
     expect(md.split("\n")[0]).toBe("# Text contrast 4.47\\:1, below 4.5\\:1\\: “Grey 777”");
     expect(md).toContain("- **Page:** `file:///probe/test-pages/pages/audit.html`");
     expect(md).toContain(`- **Element:** \`${finding.selector}\``);
-    expect(md).toContain("## What's wrong\n\nSome text is too close in colour to what is behind it, so it is hard to read.");
+    expect(md).toContain(
+      "## What's wrong\n\nSome text is too close in colour to what is behind it, so it is hard to read.",
+    );
     expect(md).toContain("- **Contrast:** 4.47:1; required 4.5:1 (AA), 7:1 (AAA)");
     expect(md).toContain("Ground measured from pixels behind the text. Fix re-measured before showing.");
     expect(md).toContain("- AA: `color: #767676;` reaches 4.54:1");
@@ -82,7 +100,11 @@ describe("githubIssue", () => {
 
   it("explains a contrast review instead of giving a fix", () => {
     const report = fixtureJson("audit");
-    const item = itemOf(report, (i) => i.kind === "contrast-review" && i.finding.reason === "non-uniform-ground", "a gradient review");
+    const item = itemOf(
+      report,
+      (i) => i.kind === "contrast-review" && i.finding.reason === "non-uniform-ground",
+      "a gradient review",
+    );
     const md = githubIssue(item, contextOf(report));
     expect(md).toContain("## What to do");
     expect(md).toContain("**Why automated checks couldn't decide:** The background changes behind this text");

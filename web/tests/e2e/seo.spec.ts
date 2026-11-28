@@ -18,7 +18,9 @@ async function head(page: Page) {
       ogTitle: attr('meta[property="og:title"]', "content"),
       ogSiteName: attr('meta[property="og:site_name"]', "content"),
       twitterCard: attr('meta[name="twitter:card"]', "content"),
-      jsonLd: Array.from(document.querySelectorAll('script[type="application/ld+json"]')).map((s) => s.textContent ?? ""),
+      jsonLd: Array.from(document.querySelectorAll('script[type="application/ld+json"]')).map(
+        (s) => s.textContent ?? "",
+      ),
     };
   });
 }
@@ -83,7 +85,9 @@ test.describe("the overlays page", () => {
     await page.goto("/");
     await page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "Why not an overlay" }).click();
     await expect(page).toHaveURL(/\/accessibility-overlays\/$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Why we don’t recommend accessibility overlays and widgets");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Why we don’t recommend accessibility overlays and widgets",
+    );
     await expect(page.locator("article").getByRole("heading", { level: 2 })).toHaveText([
       "What an overlay can and can’t do",
       "What the evidence says",
@@ -92,13 +96,9 @@ test.describe("the overlays page", () => {
       "Sources",
     ]);
     const sources = page.locator(".article-sources a");
-    expect(await sources.evaluateAll((links) => links.map((a) => new URL((a as HTMLAnchorElement).href).hostname))).toEqual([
-      "www.ftc.gov",
-      "www.edf-feph.org",
-      "webaim.org",
-      "blog.usablenet.com",
-      "overlayfactsheet.com",
-    ]);
+    expect(
+      await sources.evaluateAll((links) => links.map((a) => new URL((a as HTMLAnchorElement).href).hostname)),
+    ).toEqual(["www.ftc.gov", "www.edf-feph.org", "webaim.org", "blog.usablenet.com", "overlayfactsheet.com"]);
     // Each source is also linked where its claim is made.
     await expect(page.getByRole("region", { name: "What the evidence says" }).getByRole("link")).toHaveCount(5);
 

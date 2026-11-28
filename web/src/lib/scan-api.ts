@@ -104,7 +104,9 @@ export async function submitScan(
   // 202 queued a new audit; 200 is the same address scanned in the last hour.
   if (response.status === 202 || response.status === 200) {
     const id = field(body, "id");
-    return typeof id === "string" && id !== "" ? { kind: "started", id } : { kind: "unexpected", status: response.status };
+    return typeof id === "string" && id !== ""
+      ? { kind: "started", id }
+      : { kind: "unexpected", status: response.status };
   }
   if (response.status === 400) {
     const message = field(body, "message");
@@ -130,10 +132,18 @@ export async function submitScan(
 }
 
 /** GET /v1/audits/{id}. Never throws. */
-export async function getAudit(api: string, id: string, fetchFn: Fetch = fetch, signal?: AbortSignal): Promise<AuditResult> {
+export async function getAudit(
+  api: string,
+  id: string,
+  fetchFn: Fetch = fetch,
+  signal?: AbortSignal,
+): Promise<AuditResult> {
   let response: Response;
   try {
-    response = await fetchFn(`${api}/v1/audits/${encodeURIComponent(id)}`, { signal, headers: { Accept: "application/json" } });
+    response = await fetchFn(`${api}/v1/audits/${encodeURIComponent(id)}`, {
+      signal,
+      headers: { Accept: "application/json" },
+    });
   } catch {
     return { kind: "unreachable" };
   }
@@ -157,12 +167,16 @@ export function parseAudit(value: unknown): Audit | null {
   if (typeof id !== "string" || typeof url !== "string" || typeof createdAt !== "string") return null;
   if (status !== "queued" && status !== "running" && status !== "done" && status !== "failed") return null;
   // A stage this viewer doesn't know is shown as the last one it does rather than refused.
-  const knownStage = stage === null || stage === undefined ? null : STAGES.includes(stage as Stage) ? (stage as Stage) : "measuring";
+  const knownStage =
+    stage === null || stage === undefined ? null : STAGES.includes(stage as Stage) ? (stage as Stage) : "measuring";
   let parsedFailure: Audit["failure"] = null;
   if (failure !== null && failure !== undefined) {
     const code = field(failure, "code");
     const message = field(failure, "message");
-    parsedFailure = { code: typeof code === "string" ? code : "internal", message: typeof message === "string" ? message : "" };
+    parsedFailure = {
+      code: typeof code === "string" ? code : "internal",
+      message: typeof message === "string" ? message : "",
+    };
   }
   if (status === "failed" && parsedFailure === null) parsedFailure = { code: "internal", message: "" };
   return {
@@ -215,7 +229,8 @@ export function auditViewPage(api: string, audit: Audit): ViewPage {
     report: parsed.ok ? parsed.report : null,
     imageUrl,
     reflowImageUrl: reflowScreenshotAddress(api, audit),
-    screenshotProblem: parsed.ok && imageUrl === null ? "The scanner kept no screenshot of this page, so there are no crops." : null,
+    screenshotProblem:
+      parsed.ok && imageUrl === null ? "The scanner kept no screenshot of this page, so there are no crops." : null,
     problem: parsed.ok ? null : parsed.message,
     unscanned: null,
   };

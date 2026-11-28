@@ -52,11 +52,17 @@ export function ReportView(props: Props) {
   if (page.unscanned !== null) {
     return (
       <article className="report report-simple page" aria-labelledby="report-heading">
-        <PageHeader headingId="report-heading" headingRef={headingRef} level={1} kicker="Not scanned: " title={page.unscanned.url} />
+        <PageHeader
+          headingId="report-heading"
+          headingRef={headingRef}
+          level={1}
+          kicker="Not scanned: "
+          title={page.unscanned.url}
+        />
         <Card className="card-problem">
           <p>
-            WCAG Checker couldn&rsquo;t scan this page (exit code {page.unscanned.exitCode}), so there is no report
-            for it. What WCAG Checker said:
+            WCAG Checker couldn&rsquo;t scan this page (exit code {page.unscanned.exitCode}), so there is no report for
+            it. What WCAG Checker said:
           </p>
           <pre className="code-block">{page.unscanned.error}</pre>
         </Card>
@@ -74,7 +80,17 @@ export function ReportView(props: Props) {
   return <LoadedReport {...props} report={page.report} />;
 }
 
-function LoadedReport({ report, page, headingRef, view, onViewChange, hrefFor, fragment, actions, example = false }: Props & { report: Report }) {
+function LoadedReport({
+  report,
+  page,
+  headingRef,
+  view,
+  onViewChange,
+  hrefFor,
+  fragment,
+  actions,
+  example = false,
+}: Props & { report: Report }) {
   const open = fragment === null ? null : findByAnchor(report, fragment);
   const openAnchor = open?.anchor ?? null;
   // An open finding shows under its own list's tab; exempt text is listed under Failed.
@@ -145,7 +161,9 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, hrefFor, f
     let opened: HTMLDetailsElement[] = [];
     const before = () => {
       // Not the decision forms: they are screen-only controls, and opening one resets it.
-      opened = Array.from(document.querySelectorAll<HTMLDetailsElement>(".report details:not([open]):not(.decision-form)"));
+      opened = Array.from(
+        document.querySelectorAll<HTMLDetailsElement>(".report details:not([open]):not(.decision-form)"),
+      );
       opened.forEach((d) => (d.open = true));
     };
     const after = () => {
@@ -200,7 +218,12 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, hrefFor, f
         actions={actions}
         compact={example}
       />
-      <ReportTabs current={tab} counts={counts} hrefFor={(name) => hrefFor({ ...view, tab: name })} onSelect={selectTab} />
+      <ReportTabs
+        current={tab}
+        counts={counts}
+        hrefFor={(name) => hrefFor({ ...view, tab: name })}
+        onSelect={selectTab}
+      />
       <p role="status" className="visually-hidden">
         {announced}
       </p>
@@ -225,7 +248,12 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, hrefFor, f
               // Exempt text isn't failed or for a human, so there is nothing to decide.
               open.state === "exempt" ? undefined : (
                 // Keyed by the finding, so moving to another finding starts a fresh form.
-                <DecisionControl key={open.key} page={report.target.requestedUrl} finding={open.item.finding} state={open.state} />
+                <DecisionControl
+                  key={open.key}
+                  page={report.target.requestedUrl}
+                  finding={open.item.finding}
+                  state={open.state}
+                />
               )
             }
           />
@@ -238,7 +266,13 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, hrefFor, f
           <section id="fix-first" className={shownOnScreen("fix-first")} aria-labelledby="fix-first-heading">
             <FixFirstView groups={fixGroups.groups} problem={fixGroups.problem} />
           </section>
-          <Findings report={report} page={page} view={view} tab={isFindingsTab(tab) ? tab : null} onViewChange={onViewChange} />
+          <Findings
+            report={report}
+            page={page}
+            view={view}
+            tab={isFindingsTab(tab) ? tab : null}
+            onViewChange={onViewChange}
+          />
           <section id="structure" className={shownOnScreen("structure")} aria-labelledby="structure-heading">
             <StructureView
               report={report}
@@ -268,7 +302,11 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, hrefFor, f
             />
           </section>
           <section id="coverage" className={`coverage ${shownOnScreen("coverage")}`} aria-labelledby="coverage-heading">
-            <Coverage coverage={report.coverage} filters={view.coverage} onChange={(coverage) => onViewChange({ ...view, coverage })} />
+            <Coverage
+              coverage={report.coverage}
+              filters={view.coverage}
+              onChange={(coverage) => onViewChange({ ...view, coverage })}
+            />
           </section>
         </div>
       </div>

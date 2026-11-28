@@ -67,7 +67,13 @@ test("links to the keyboard and voice findings in the Failed and Needs a human l
 test("says so when a report is from before the keyboard walk", async ({ page }) => {
   const { interaction, ...rest } = report;
   expect(interaction).not.toBeNull();
-  const old = { ...rest, schemaVersion: 1, fixGroups: report.fixGroups.filter((g) => g.kind !== "interaction-rule").map(({ rule, ...g }) => ({ ...g, axeRule: rule })) };
+  const old = {
+    ...rest,
+    schemaVersion: 1,
+    fixGroups: report.fixGroups
+      .filter((g) => g.kind !== "interaction-rule")
+      .map(({ rule, ...g }) => ({ ...g, axeRule: rule })),
+  };
   await page.goto("/view/");
   await page.getByLabel("Choose report files or a .zip").setInputFiles({
     name: "old.json",
@@ -76,7 +82,9 @@ test("says so when a report is from before the keyboard walk", async ({ page }) 
   });
   await expect(page.locator("#report-heading")).toHaveText(report.target.title);
   await nav(page).getByRole("link", { name: "Keyboard" }).click();
-  await expect(page.getByTestId("keyboard-walk")).toContainText("from before WCAG Checker walked pages with the keyboard");
+  await expect(page.getByTestId("keyboard-walk")).toContainText(
+    "from before WCAG Checker walked pages with the keyboard",
+  );
   await expect(page.getByRole("list", { name: "Tab order" })).toHaveCount(0);
 });
 

@@ -18,7 +18,9 @@ describe("vercel.json's ignored build step", () => {
   // build, anything else builds.
   const repo = mkdtempSync(join(tmpdir(), "probe-ignore-"));
   const git = (...args: string[]) => {
-    const run = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...args], { cwd: repo });
+    const run = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...args], {
+      cwd: repo,
+    });
     if (run.status !== 0) throw new Error(`git ${args.join(" ")}: ${run.stderr}`);
   };
   const commit = (path: string, text: string) => {

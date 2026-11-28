@@ -95,7 +95,9 @@ export function topFixes(report: Report, limit = 5): TopFixes {
   // Array.prototype.sort is stable, so equal counts stay in the engine's order.
   const sorted = [...clearing].sort((a, b) => b.count - a.count);
   return {
-    bars: sorted.slice(0, limit).map((g) => ({ key: g.id, label: g.headline, value: g.count, level: g.level ?? "not given", group: g })),
+    bars: sorted
+      .slice(0, limit)
+      .map((g) => ({ key: g.id, label: g.headline, value: g.count, level: g.level ?? "not given", group: g })),
     more: Math.max(0, sorted.length - limit),
     noSingleFix: views.length - clearing.length,
   };

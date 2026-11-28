@@ -64,7 +64,13 @@ describe("parseReportText", () => {
 
   it("opens a format 1 report, from before the keyboard and voice checks, as format 5", () => {
     const current = fixtureJson("axe");
-    const { interaction: _gone, reflow: _reflowGone, structure: _structureGone, images: _imagesGone, ...rest } = current;
+    const {
+      interaction: _gone,
+      reflow: _reflowGone,
+      structure: _structureGone,
+      images: _imagesGone,
+      ...rest
+    } = current;
     expect(_imagesGone).not.toBeNull();
     expect(_structureGone).not.toBeNull();
     expect(_reflowGone).not.toBeNull();
@@ -98,7 +104,9 @@ describe("parseReportText", () => {
     expect(_dropped).toBe(5);
     expect(checkReport(unversioned, "old.json")).toEqual({
       ok: false,
-      message: expect.stringContaining("was made by an older version of WCAG Checker, from before reports carried a format version"),
+      message: expect.stringContaining(
+        "was made by an older version of WCAG Checker, from before reports carried a format version",
+      ),
     });
   });
 

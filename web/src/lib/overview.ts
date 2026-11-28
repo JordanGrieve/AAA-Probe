@@ -20,7 +20,9 @@ export interface OverviewCounts {
  */
 export function overviewSentence({ failed, needsHuman, notTested }: OverviewCounts): string {
   const first =
-    failed === 0 ? "Nothing WCAG Checker measured failed." : `WCAG Checker found ${plural(failed, "failure", "failures")} in what it measured.`;
+    failed === 0
+      ? "Nothing WCAG Checker measured failed."
+      : `WCAG Checker found ${plural(failed, "failure", "failures")} in what it measured.`;
   const human =
     needsHuman === 0
       ? "nothing needs a person to judge"
@@ -66,7 +68,10 @@ export function frameLabel(address: string): string {
   try {
     const url = new URL(address);
     if (url.host !== "") return url.host;
-    const name = url.pathname.split("/").filter((part) => part !== "").pop();
+    const name = url.pathname
+      .split("/")
+      .filter((part) => part !== "")
+      .pop();
     return name === undefined ? address : decodeURIComponent(name);
   } catch {
     return address;

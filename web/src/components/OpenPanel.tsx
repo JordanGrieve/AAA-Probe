@@ -106,8 +106,8 @@ export function OpenPanel({ onFiles, onExample, onError, compact = false }: Prop
       {compact ? (
         <>
           <p>
-            Reports, a folder of them or a <code>.zip</code> of them, and your <code>probe-decisions.json</code>.
-            Read here in your browser: nothing is uploaded.
+            Reports, a folder of them or a <code>.zip</code> of them, and your <code>probe-decisions.json</code>. Read
+            here in your browser: nothing is uploaded.
           </p>
           <details className="open-more">
             <summary>Choose files to open</summary>
@@ -118,10 +118,9 @@ export function OpenPanel({ onFiles, onExample, onError, compact = false }: Prop
         <>
           <p>
             Open a report you downloaded from a scan (the <code>.zip</code> its Download report button saves), or a WCAG
-            Checker report (<code>.json</code>) together with the screenshot it names (<code>.jpg</code>), a folder of them,
-            or a <code>.zip</code> of them. Add your <code>probe-decisions.json</code>, with
-            the reports or on its own, to see the decisions already made. Everything is read here in your browser:
-            nothing is uploaded.
+            Checker report (<code>.json</code>) together with the screenshot it names (<code>.jpg</code>), a folder of
+            them, or a <code>.zip</code> of them. Add your <code>probe-decisions.json</code>, with the reports or on its
+            own, to see the decisions already made. Everything is read here in your browser: nothing is uploaded.
           </p>
           {controls}
         </>
@@ -137,7 +136,10 @@ async function droppedFiles(transfer: DataTransfer): Promise<InputFile[]> {
     .filter((entry): entry is FileSystemEntry => entry !== null);
   if (entries.length === 0) {
     return Promise.all(
-      Array.from(transfer.files).map(async (file) => ({ path: file.name, data: new Uint8Array(await file.arrayBuffer()) })),
+      Array.from(transfer.files).map(async (file) => ({
+        path: file.name,
+        data: new Uint8Array(await file.arrayBuffer()),
+      })),
     );
   }
   const out: InputFile[] = [];

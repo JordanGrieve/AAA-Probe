@@ -19,7 +19,15 @@ import { ScanProblemText, isAddressProblem, useScanSubmit } from "./useScanSubmi
  * page" link goes to #scan-url. `name` is the form's name, so two boxes aren't two forms with
  * the same name.
  */
-export function ScanBox({ api, id = "scan", name = "Scan a page" }: { api: string | null; id?: string; name?: string }) {
+export function ScanBox({
+  api,
+  id = "scan",
+  name = "Scan a page",
+}: {
+  api: string | null;
+  id?: string;
+  name?: string;
+}) {
   if (api === null) {
     return (
       <form className="scan-box scan-box-off" aria-label={name} onSubmit={(event) => event.preventDefault()}>

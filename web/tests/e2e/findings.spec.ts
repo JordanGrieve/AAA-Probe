@@ -19,7 +19,8 @@ function row(page: Page, finding: AnyFinding): Locator {
 const tabs = (page: Page) => page.getByRole("navigation", { name: "In this report" });
 const detailHeading = (page: Page) => page.locator("section.detail h2.detail-heading");
 /** The clipboard as text; Windows turns line breaks into CRLF on the way in. */
-const clipboard = async (page: Page) => (await page.evaluate(() => navigator.clipboard.readText())).replaceAll("\r\n", "\n");
+const clipboard = async (page: Page) =>
+  (await page.evaluate(() => navigator.clipboard.readText())).replaceAll("\r\n", "\n");
 
 test.describe("findings tabs", () => {
   test("are links to each list, the one showing marked, each a tab stop, kept in the address", async ({ page }) => {
@@ -50,7 +51,9 @@ test.describe("findings tabs", () => {
     await expect(page.getByRole("status").filter({ hasText: "Showing Needs a human." })).toHaveCount(1);
   });
 
-  test("each row is one link: a sample, the text and its element, measured against required, the level", async ({ page }) => {
+  test("each row is one link: a sample, the text and its element, measured against required, the level", async ({
+    page,
+  }) => {
     await page.goto("/example/audit/?tab=failed");
     const grey = fixtureJson("audit").failed[0]!;
     const item = row(page, grey);
@@ -77,7 +80,9 @@ test.describe("findings tabs", () => {
     await expect(item.locator(".finding-name")).toHaveText("“Grey 777”");
     await expect(item).toContainText(grey.about.summary);
     await expect(item).toContainText(`Affects ${grey.about.affects}.`);
-    await expect(item).toContainText("The contrast is 4.47:1. For text of this size, WCAG asks for at least 4.5:1 at AA");
+    await expect(item).toContainText(
+      "The contrast is 4.47:1. For text of this size, WCAG asks for at least 4.5:1 at AA",
+    );
     // Colours by name, with the exact value for developers (lib/words.ts colourWords).
     await expect(item).toContainText("Text grey (#777777) on background white (#ffffff)");
     // The element in words first; the selector waits behind "Show code".
@@ -127,7 +132,12 @@ test.describe("filters", () => {
     );
     const images = report.axe!.failed.filter((f) => f.rule === "image-alt");
     for (const finding of images) await expect(row(page, finding)).toBeVisible();
-    await expect(row(page, report.axe!.failed.find((f) => f.rule === "label")!)).toBeHidden();
+    await expect(
+      row(
+        page,
+        report.axe!.failed.find((f) => f.rule === "label")!,
+      ),
+    ).toBeHidden();
 
     await page.goto("/example/axe/?tab=needs-human&owner=design");
     await expect(tabs(page).getByRole("link", { name: /^Needs a human/ })).toHaveAttribute("aria-current", "page");
@@ -148,7 +158,9 @@ test.describe("finding detail", () => {
     await expect(detail).toContainText(target.about.summary);
     await expect(detail).toContainText("Ground measured from pixels behind the text. Fix re-measured before showing.");
     for (const fix of target.fixes) {
-      await expect(detail.getByRole("button", { name: `Copy CSS, ${fix.level} fix for “${target.text}”` })).toBeVisible();
+      await expect(
+        detail.getByRole("button", { name: `Copy CSS, ${fix.level} fix for “${target.text}”` }),
+      ).toBeVisible();
     }
     await expect(detail.locator('[data-role="fix"] canvas')).toHaveCount(target.fixes.length);
   });
@@ -189,7 +201,10 @@ test.describe("finding detail", () => {
     // Escaped: the markup is shown, not made into a button.
     await expect(detail.locator("pre.code-block button")).toHaveCount(0);
     for (const message of finding.messages) await expect(detail).toContainText(message);
-    await expect(detail.getByRole("link", { name: /axe-core’s page about button-name/ })).toHaveAttribute("href", finding.helpUrl);
+    await expect(detail.getByRole("link", { name: /axe-core’s page about button-name/ })).toHaveAttribute(
+      "href",
+      finding.helpUrl,
+    );
   });
 
   test("is written for people: colours in words, the element first, code behind Show code", async ({ page }) => {
@@ -231,8 +246,13 @@ test.describe("finding detail", () => {
     await expect(page.locator("section.detail")).toHaveAttribute("data-key", findingKey(finding));
   });
 
-  test("every finding link in the self-audit (.github/scripts/self-audit-urls.txt) still opens a finding", async ({ page }) => {
-    const urls = readFileSync(fileURLToPath(new URL("../../../.github/scripts/self-audit-urls.txt", import.meta.url)), "utf-8");
+  test("every finding link in the self-audit (.github/scripts/self-audit-urls.txt) still opens a finding", async ({
+    page,
+  }) => {
+    const urls = readFileSync(
+      fileURLToPath(new URL("../../../.github/scripts/self-audit-urls.txt", import.meta.url)),
+      "utf-8",
+    );
     const links = urls
       .split("\n")
       .map((line) => line.trim())
@@ -248,7 +268,12 @@ test.describe("finding detail", () => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     const report = fixtureJson("audit");
     const entry = entriesFor(report).find((e) => e.state === "failed")!;
-    const page_ = { url: report.target.finalUrl, title: "Demo page", scannedAt: report.target.scannedAt, notice: report.notice };
+    const page_ = {
+      url: report.target.finalUrl,
+      title: "Demo page",
+      scannedAt: report.target.scannedAt,
+      notice: report.notice,
+    };
     await page.goto(`/example/audit/#${entry.anchor}`);
     const detail = page.locator("section.detail");
 
@@ -301,9 +326,13 @@ test.describe("coverage", () => {
     const rows = page.locator("#coverage tbody tr:visible");
     await expect(rows).toHaveCount(coverage.criteria.filter((c) => c.status === "not-checked").length);
     await page.locator("#coverage-level").selectOption("A");
-    await expect(rows).toHaveCount(coverage.criteria.filter((c) => c.status === "not-checked" && c.level === "A").length);
+    await expect(rows).toHaveCount(
+      coverage.criteria.filter((c) => c.status === "not-checked" && c.level === "A").length,
+    );
     await page.reload();
-    await expect(rows).toHaveCount(coverage.criteria.filter((c) => c.status === "not-checked" && c.level === "A").length);
+    await expect(rows).toHaveCount(
+      coverage.criteria.filter((c) => c.status === "not-checked" && c.level === "A").length,
+    );
   });
 });
 
@@ -328,12 +357,28 @@ test.describe("print", () => {
     await expect(page.locator(".report-notice")).toHaveText(report.notice);
     await expect(page.locator(".fix-groups, #fix-first-heading").first()).toBeVisible();
     // Every tab's view, the overview's charts too, and the whole header band, whatever tab showed.
-    for (const part of ["#overview", "#fix-first", "#findings", "#coverage", "#at-a-glance", ".band-pills", ".band-source"]) {
+    for (const part of [
+      "#overview",
+      "#fix-first",
+      "#findings",
+      "#coverage",
+      "#at-a-glance",
+      ".band-pills",
+      ".band-source",
+    ]) {
       await expect(page.locator(part), part).toBeVisible();
     }
 
     // No controls: buttons, selects, the tab bar, the filters and the viewer's own panels.
-    for (const selector of ["button", "select", ".report-tabs", ".findings-tools", ".open-panel", ".page-list", ".site-header"]) {
+    for (const selector of [
+      "button",
+      "select",
+      ".report-tabs",
+      ".findings-tools",
+      ".open-panel",
+      ".page-list",
+      ".site-header",
+    ]) {
       await expect(page.locator(`${selector}:visible`), selector).toHaveCount(0);
     }
   });
@@ -366,9 +411,11 @@ test.describe("print", () => {
     await page.goto("/example/audit/");
     await page.emulateMedia({ media: "print" });
     await expect(page.locator(".finding .crop-image").first()).toBeVisible();
-    await page.locator(".crop-image").evaluateAll((images) =>
-      Promise.all(images.map((img) => (img as HTMLImageElement).decode().catch(() => undefined))),
-    );
+    await page
+      .locator(".crop-image")
+      .evaluateAll((images) =>
+        Promise.all(images.map((img) => (img as HTMLImageElement).decode().catch(() => undefined))),
+      );
     const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
     const text = pdf.toString("latin1");
     expect(text.startsWith("%PDF-")).toBe(true);

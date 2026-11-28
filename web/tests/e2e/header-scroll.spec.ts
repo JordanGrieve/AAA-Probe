@@ -99,7 +99,9 @@ test("leaves a heading it links to clear of the header and the tab bar", async (
   await expect(page.locator("#coverage-heading")).toBeFocused();
   await expect(page).toHaveURL(/\?tab=coverage$/);
   const covered = await coverBottom(page);
-  await expect.poll(() => page.locator("#coverage-heading").evaluate((h) => h.getBoundingClientRect().top)).toBeGreaterThanOrEqual(covered);
+  await expect
+    .poll(() => page.locator("#coverage-heading").evaluate((h) => h.getBoundingClientRect().top))
+    .toBeGreaterThanOrEqual(covered);
 });
 
 test("leaves a heading it links to from far down the page clear of the header that comes back", async ({ page }) => {
@@ -113,5 +115,7 @@ test("leaves a heading it links to from far down the page clear of the header th
   await expect(page.locator("#fix-first-heading")).toBeFocused();
   await expect.poll(() => top(page)).toBe(0);
   const covered = await coverBottom(page);
-  await expect.poll(() => page.locator("#fix-first-heading").evaluate((h) => h.getBoundingClientRect().top)).toBeGreaterThanOrEqual(covered);
+  await expect
+    .poll(() => page.locator("#fix-first-heading").evaluate((h) => h.getBoundingClientRect().top))
+    .toBeGreaterThanOrEqual(covered);
 });

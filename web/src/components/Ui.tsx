@@ -19,7 +19,12 @@ export function Card({
   id?: string;
 }) {
   return (
-    <Tag id={id} className={className === undefined ? "card" : `card ${className}`} aria-labelledby={labelledBy} data-testid={testId}>
+    <Tag
+      id={id}
+      className={className === undefined ? "card" : `card ${className}`}
+      aria-labelledby={labelledBy}
+      data-testid={testId}
+    >
       {children}
     </Tag>
   );

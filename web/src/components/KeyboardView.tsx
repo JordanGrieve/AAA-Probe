@@ -38,9 +38,9 @@ export function KeyboardView({ report, imageUrl, failedHref, humanHref }: Props)
       {interaction !== null && (
         <>
           <p>
-            Each stop is numbered in the order Tab reached it. WCAG Checker photographed each one with focus and without, to see
-            what focus changed, and checked nothing covered it. Whether the order makes sense is for a person to judge
-            (WCAG 2.4.3).{frames === null ? "" : ` ${frames}`}
+            Each stop is numbered in the order Tab reached it. WCAG Checker photographed each one with focus and
+            without, to see what focus changed, and checked nothing covered it. Whether the order makes sense is for a
+            person to judge (WCAG 2.4.3).{frames === null ? "" : ` ${frames}`}
           </p>
           <ul className="keyboard-counts" data-testid="keyboard-counts">
             <li>
@@ -61,7 +61,10 @@ export function KeyboardView({ report, imageUrl, failedHref, humanHref }: Props)
 
       {stops.length > 0 && report.evidence !== null && imageUrl !== null && onPicture.length > 0 && (
         <figure className="tab-map">
-          <div className="tab-map-frame" style={{ aspectRatio: `${report.evidence.width} / ${report.evidence.height}` }}>
+          <div
+            className="tab-map-frame"
+            style={{ aspectRatio: `${report.evidence.width} / ${report.evidence.height}` }}
+          >
             {/* A plain img: the screenshot is a local file or object URL, with no optimiser to go through. */}
             <img
               className="tab-map-image"
@@ -72,8 +75,15 @@ export function KeyboardView({ report, imageUrl, failedHref, humanHref }: Props)
               {onPicture.map(({ stop, place }) => (
                 <span
                   key={stop.index}
-                  className={stop.findings.some((f) => f.state === "failed") ? "tab-marker tab-marker-failed" : "tab-marker"}
-                  style={{ left: `${place!.left}%`, top: `${place!.top}%`, width: `${place!.width}%`, height: `${place!.height}%` }}
+                  className={
+                    stop.findings.some((f) => f.state === "failed") ? "tab-marker tab-marker-failed" : "tab-marker"
+                  }
+                  style={{
+                    left: `${place!.left}%`,
+                    top: `${place!.top}%`,
+                    width: `${place!.width}%`,
+                    height: `${place!.height}%`,
+                  }}
                 >
                   <span className="tab-marker-number">{stop.index}</span>
                 </span>
@@ -124,7 +134,9 @@ function Stop({ stop }: { stop: StopView }) {
                 <a href={`#${entry.anchor}`}>
                   {entry.item.kind === "rule" ? entry.item.finding.description : entry.rule}
                 </a>{" "}
-                <span className={`state-tag state-${entry.state}`}>{entry.state === "failed" ? "Failed" : "Needs a human"}</span>
+                <span className={`state-tag state-${entry.state}`}>
+                  {entry.state === "failed" ? "Failed" : "Needs a human"}
+                </span>
               </li>
             ))}
           </ul>

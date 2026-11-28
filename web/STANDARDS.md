@@ -8,6 +8,7 @@ every push and in CI. The rest is checked in review with the skills below.
 
 | Check | Command | Before a commit | Before a push | CI (`web.yml`) |
 |---|---|---|---|---|
+| Prettier: one format, 120 columns (`.prettierrc.json`) | `npm run format:check` (`npm run format` fixes) | formats staged files | yes | yes |
 | ESLint: Next.js, TypeScript, jsx-a11y strict, no warnings | `npm run lint` | staged files | yes | yes |
 | Stylelint: design tokens only | `npm run lint:css` | staged files | yes | yes |
 | No checks switched off in the code | `npm run check:suppressions` | | yes | yes |
@@ -141,5 +142,4 @@ Found by the review of 28 November 2026 and not yet done:
    breakpoints (8 widths, two of them 47.99rem and 48rem).
 3. **Duplicate CSS.** 8 groups of identical rule blocks (the large page headings, the 44px
    link targets, the small capital labels).
-4. **Formatter.** Prettier at 120 columns, added in one commit that only reformats.
-5. **Dead code.** knip, for about 40 exports used only in their own file or in tests.
+4. **Dead code.** knip, for about 40 exports used only in their own file or in tests.

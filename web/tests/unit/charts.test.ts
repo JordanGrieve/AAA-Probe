@@ -102,7 +102,10 @@ describe("failuresByPrinciple", () => {
     const first = axe.failed[0]!;
     const twoPrinciples: Report = {
       ...report,
-      axe: { ...axe, failed: [{ ...first, about: { ...first.about, criteria: ["2.4.4", "4.1.2"] } }, ...axe.failed.slice(1)] },
+      axe: {
+        ...axe,
+        failed: [{ ...first, about: { ...first.about, criteria: ["2.4.4", "4.1.2"] } }, ...axe.failed.slice(1)],
+      },
     };
     const before = values(failuresByPrinciple(report));
     const after = values(failuresByPrinciple(twoPrinciples));
@@ -120,7 +123,10 @@ describe("failuresByPrinciple", () => {
     const noCriterion: Report = {
       ...report,
       // The schema asks for at least one criterion; this one isn't a WCAG number.
-      axe: { ...axe, failed: [{ ...first, about: { ...first.about, criteria: ["best-practice"] } }, ...axe.failed.slice(1)] },
+      axe: {
+        ...axe,
+        failed: [{ ...first, about: { ...first.about, criteria: ["best-practice"] } }, ...axe.failed.slice(1)],
+      },
     };
     const bars = failuresByPrinciple(noCriterion);
     expect(bars.at(-1)).toEqual({ key: "none", label: "No WCAG criterion given", value: 1 });
@@ -227,7 +233,10 @@ describe("donutArcs", () => {
     for (const name of FIXTURE_NAMES) {
       const measured = measuredBars(fixtureJson(name));
       const drawn = donutArcs(measured);
-      expect(drawn.map((a) => a.key), name).toEqual(measured.filter((b) => b.value > 0).map((b) => b.key));
+      expect(
+        drawn.map((a) => a.key),
+        name,
+      ).toEqual(measured.filter((b) => b.value > 0).map((b) => b.key));
     }
   });
 });
