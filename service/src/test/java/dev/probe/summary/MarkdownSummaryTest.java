@@ -55,6 +55,26 @@ class MarkdownSummaryTest {
                 .contains("**1 failure at this level fails the job.**");
     }
 
+    /** The page structure check's findings get their own list, for a person; they never fail the job. */
+    @Test
+    void listsWhatAPersonShouldCheckInThePagesStructure() {
+        AuditReport.RuleFinding skip = new AuditReport.RuleFinding("structure", "heading-level-skip", List.of("1.3.1"), "A",
+                null, "A heading level is skipped", "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
+                "main > h4", "<h4>Too deep</h4>", List.of("It is a level 4 heading straight after a level 2 heading, so level 3"
+                        + " is skipped."), null, dev.probe.audit.RuleContent.about("heading-level-skip"));
+        AuditReport withStructure = report(PAGE, List.of(), List.of(), List.of()).withStructure(new AuditReport.Structure(
+                List.of("heading-level-skip"), List.of(new AuditReport.Heading(2, "Section", "main > h2", "<h2>", null),
+                        new AuditReport.Heading(4, "Too deep", "main > h4", "<h4>", null)),
+                List.of(new AuditReport.Landmark("main", "", "main", "<main>", null)), false, List.of(skip)));
+
+        String summary = render(FailOn.AAA, scanned(withStructure));
+
+        assertThat(summary)
+                .contains("#### Page structure: needs a human (1)\n\nThe page has 2 headings and 1 landmark.")
+                .contains("| `main > h4` | It is a level 4 heading straight after a level 2 heading")
+                .doesNotContain("fails the job");
+    }
+
     /** One line per group, in the report's order, above the full lists. */
     @Test
     void showsWhatToFixFirstAboveTheFindings() {
@@ -192,7 +212,7 @@ class MarkdownSummaryTest {
         AuditReport base = report(PAGE, List.of(), List.of(), List.of());
         AuditReport ignored = new AuditReport(base.schemaVersion(), base.notice(), base.tool(), base.target(),
                 new AuditReport.Conditions("Chromium 140.0", 1280, 720, "light", false, "load event", 1, null),
-                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe(), base.interaction(), base.reflow(), base.fixGroups(), base.evidence(), base.coverage());
+                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe(), base.interaction(), base.reflow(), base.structure(), base.fixGroups(), base.evidence(), base.coverage());
 
         assertThat(render(FailOn.AAA, scanned(ignored))).contains("light colour scheme (requested, but the page did not see it)");
     }
@@ -201,7 +221,7 @@ class MarkdownSummaryTest {
         AuditReport base = report(PAGE, List.of(), List.of(), List.of());
         return new AuditReport(base.schemaVersion(), base.notice(), base.tool(), base.target(),
                 new AuditReport.Conditions("Chromium 140.0", 1280, 720, "light", true, "load event, a scroll", 1, settled),
-                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe(), base.interaction(), base.reflow(), base.fixGroups(), base.evidence(), base.coverage());
+                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe(), base.interaction(), base.reflow(), base.structure(), base.fixGroups(), base.evidence(), base.coverage());
     }
 
     @Test

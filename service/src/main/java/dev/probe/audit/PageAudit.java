@@ -26,15 +26,17 @@ public class PageAudit {
     private final InteractionAudit interaction;
     private final PageEvidence evidence;
     private final ReflowAudit reflow;
+    private final StructureAudit structure;
 
     public PageAudit(PageSettler settler, AxeAudit axe, ContrastAudit contrast, InteractionAudit interaction,
-            PageEvidence evidence, ReflowAudit reflow) {
+            PageEvidence evidence, ReflowAudit reflow, StructureAudit structure) {
         this.settler = settler;
         this.axe = axe;
         this.contrast = contrast;
         this.interaction = interaction;
         this.evidence = evidence;
         this.reflow = reflow;
+        this.structure = structure;
     }
 
     /** The reflow check's screenshot, beside the main one: screenshot.jpg's is screenshot-320.jpg. */
@@ -63,6 +65,8 @@ public class PageAudit {
         // back: Tab moves focus and the scroll, so it goes last but for the screenshot, and puts
         // the page back at the top with nothing focused.
         report = report.withInteraction(interaction.run(page));
+        // The headings and landmarks: only read, so anywhere before the screenshot, which boxes them.
+        report = report.withStructure(structure.run(page));
         // The screenshot next: the contrast probe has shown the text again, taken its fix
         // colours off and scrolled back to the top, so the image is the page as it was measured.
         if (screenshot != null) {
@@ -92,6 +96,11 @@ public class PageAudit {
             report.interaction().failed().forEach(f -> selectors.add(f.selector()));
             report.interaction().needsHuman().forEach(f -> selectors.add(f.selector()));
             report.interaction().keyboard().tabOrder().forEach(s -> selectors.add(s.selector()));
+        }
+        if (report.structure() != null) {
+            report.structure().headings().forEach(h -> selectors.add(h.selector()));
+            report.structure().landmarks().forEach(l -> selectors.add(l.selector()));
+            report.structure().needsHuman().forEach(f -> selectors.add(f.selector()));
         }
         List<String> distinct = selectors.stream().distinct().toList();
 

@@ -52,7 +52,9 @@ describe("entriesFor", () => {
   it("keeps every finding of the audit fixture, keyed with findingKey and findingAnchor", () => {
     const report = fixtureJson("audit");
     const entries = entriesFor(report);
-    expect(entries).toHaveLength(report.failed.length + report.needsHuman.length + report.exempt.length);
+    expect(entries).toHaveLength(
+      report.failed.length + report.needsHuman.length + report.exempt.length + (report.structure?.needsHuman.length ?? 0),
+    );
     const first = entries[0];
     expect(first?.key).toBe(`text-contrast|${report.failed[0]?.selector}`);
     expect(first?.anchor).toBe(findingAnchor(report.failed[0]!));
@@ -134,7 +136,7 @@ describe("tabCounts", () => {
     const report = fixtureJson("audit");
     expect(tabCounts(report, NO_FILTERS)).toEqual({
       failed: { shown: 7, total: 7 },
-      "needs-human": { shown: 2, total: 2 },
+      "needs-human": { shown: 4, total: 4 },
       "not-tested": { shown: 1, total: 1 },
       exempt: { shown: 1, total: 1 },
     });
@@ -160,7 +162,7 @@ describe("ruleOptions", () => {
 
   it("counts not-tested text under the contrast rule", () => {
     const report = fixtureJson("audit");
-    expect(ruleOptions(report)).toEqual([{ rule: "text-contrast", count: 11 }]);
+    expect(ruleOptions(report)).toContainEqual({ rule: "text-contrast", count: 11 });
   });
 });
 

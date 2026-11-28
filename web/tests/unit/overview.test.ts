@@ -30,7 +30,7 @@ describe("overviewSentence", () => {
   it("matches the example report's counts", () => {
     const counts = countsFor(fixtureJson("audit"));
     expect(overviewSentence({ failed: counts.failed.total, needsHuman: counts.needsHuman.total, notTested: counts.notTested.total })).toBe(
-      "WCAG Checker found 7 failures in what it measured. 2 findings need a person to judge, and 1 piece of text wasn't tested, with its reason.",
+      "WCAG Checker found 7 failures in what it measured. 4 findings need a person to judge, and 1 piece of text wasn't tested, with its reason.",
     );
   });
 });
@@ -38,7 +38,7 @@ describe("overviewSentence", () => {
 describe("criteriaLine", () => {
   it("says how many criteria only a person can check, from the report's coverage", () => {
     expect(criteriaLine(coverageSummary(fixtureJson("audit").coverage))).toBe(
-      "And 53 of the 86 WCAG 2.2 criteria can only be checked by a person.",
+      "And 52 of the 86 WCAG 2.2 criteria can only be checked by a person.",
     );
     expect(criteriaLine({ looked: 0, total: 86, needPerson: 1, obsolete: [] })).toBe(
       "And 1 of the 86 WCAG 2.2 criteria can only be checked by a person.",

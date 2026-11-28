@@ -1,7 +1,7 @@
 "use client";
 
-// The report's tabs: Overview, What to fix first, Failed, Needs a human, Not tested, Keyboard,
-// Narrow screen and Coverage, the findings counts beside them as small pills (counts, never a grade). Each tab is
+// The report's tabs: Overview, What to fix first, Failed, Needs a human, Not tested, Page
+// structure, Keyboard, Narrow screen and Coverage, the findings counts beside them as small pills (counts, never a grade). Each tab is
 // a view of its own with its own address (?tab=, lib/url-state.ts), so they are links in a
 // navigation landmark, the one showing marked aria-current="page" (bolder, in the accent, with
 // a bar under it: not colour alone). Each is a tab stop and works as any link does (opening one
@@ -22,6 +22,7 @@ export const TAB_LABELS: Record<ReportTab, string> = {
   failed: "Failed",
   "needs-human": "Needs a human",
   "not-tested": "Not tested",
+  structure: "Page structure",
   keyboard: "Keyboard",
   reflow: "Narrow screen",
   coverage: "Coverage",

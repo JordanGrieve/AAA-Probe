@@ -161,7 +161,9 @@ describe("what a decision does", () => {
 
   it("counts needs-a-human items as decided or open", () => {
     const counts = pageDecisions(audit, [decide(human, "meets")]);
-    expect(counts.needsHuman).toEqual({ total: audit.needsHuman.length, decided: 1, open: audit.needsHuman.length - 1 });
+    // The contrast reviews and the page structure check's items: the demo page has no headings or landmarks.
+    const total = audit.needsHuman.length + (audit.structure?.needsHuman.length ?? 0);
+    expect(counts.needsHuman).toEqual({ total, decided: 1, open: total - 1 });
   });
 
   it("uses only false positive and not applicable on a failure", () => {

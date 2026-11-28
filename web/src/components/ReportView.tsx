@@ -19,6 +19,7 @@ import { Coverage } from "./Coverage";
 import { DecisionControl } from "./DecisionControl";
 import { FindingDetail } from "./FindingDetail";
 import { ReflowView } from "./ReflowView";
+import { StructureView } from "./StructureView";
 import { Findings, rowLinkId } from "./Findings";
 import { FixFirstView, fixGroupsOf } from "./FixFirst";
 import { KeyboardView } from "./KeyboardView";
@@ -238,6 +239,12 @@ function LoadedReport({ report, page, headingRef, view, onViewChange, hrefFor, f
             <FixFirstView groups={fixGroups.groups} problem={fixGroups.problem} />
           </section>
           <Findings report={report} page={page} view={view} tab={isFindingsTab(tab) ? tab : null} onViewChange={onViewChange} />
+          <section id="structure" className={shownOnScreen("structure")} aria-labelledby="structure-heading">
+            <StructureView
+              report={report}
+              humanHref={hrefFor({ ...view, tab: "needs-human", filters: { ...NO_FILTERS, probe: "structure" } })}
+            />
+          </section>
           <section id="keyboard" className={shownOnScreen("keyboard")} aria-labelledby="keyboard-heading">
             <KeyboardView
               report={report}

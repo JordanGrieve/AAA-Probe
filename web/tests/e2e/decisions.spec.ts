@@ -101,7 +101,7 @@ test("records decisions, shows them on the rows and in the counts, keeps them on
   await expect(row(page, grey).getByTestId("decision-status")).toContainText("The text sits on a dark photo.");
   await expect(page.getByRole("navigation", { name: "In this report" }).getByRole("link", { name: /^Failed/ })).toContainText(String(audit.failed.length));
   const counts = page.getByTestId("decision-counts");
-  await expect(counts).toContainText("of 2 items that need a human, 1 decided and 1 open");
+  await expect(counts).toContainText("of 4 items that need a human, 1 decided and 3 open");
   await expect(counts).toContainText("1 failure dismissed by your decisions");
 
   // Kept in this browser until downloaded.

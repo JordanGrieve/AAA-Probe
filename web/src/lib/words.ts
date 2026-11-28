@@ -334,7 +334,7 @@ export function levelLimitLabel(limit: "A" | "AA" | null): string {
 }
 
 /** The checks behind a rule finding: axe-core, or WCAG Checker's own keyboard, voice control and reflow checks. */
-export type RuleProbe = "axe" | "keyboard" | "voice" | "reflow";
+export type RuleProbe = "axe" | "keyboard" | "voice" | "reflow" | "structure";
 
 export function probeLabel(probe: "contrast" | RuleProbe): string {
   switch (probe) {
@@ -348,6 +348,8 @@ export function probeLabel(probe: "contrast" | RuleProbe): string {
       return "WCAG Checker's voice control check";
     case "reflow":
       return "WCAG Checker's reflow check";
+    case "structure":
+      return "WCAG Checker's page structure check";
   }
 }
 

@@ -17,17 +17,20 @@ export type {
   NotTested,
   ProbeReport as Report,
   Reflow,
+  Structure,
+  Heading,
+  Landmark,
   RuleFinding,
   TabStop,
 } from "@/generated/report";
 
 /** The report shape this viewer reads. Typed from the schema's const, so a bump there fails the type check here. */
-export const SUPPORTED_SCHEMA_VERSION: ProbeReport["schemaVersion"] = 3;
+export const SUPPORTED_SCHEMA_VERSION: ProbeReport["schemaVersion"] = 4;
 
 /**
  * The oldest format this viewer still opens. Format 1 had no keyboard and voice checks and called a
- * fix group's rule axeRule; format 2 had no reflow check. Both are brought up to format 3 as they
- * are read (fromFormat1, fromFormat2).
+ * fix group's rule axeRule; format 2 had no reflow check; format 3 no page structure check. Each is
+ * brought up to format 4 as it is read (fromFormat1, fromFormat2, fromFormat3).
  */
 export const OLDEST_SCHEMA_VERSION = 1;
 
@@ -47,6 +50,7 @@ const TOP_LEVEL_FIELDS = [
   "axe",
   "interaction",
   "reflow",
+  "structure",
   "fixGroups",
   "evidence",
   "coverage",
@@ -117,6 +121,9 @@ export function checkReport(value: unknown, fileName: string): ParseResult {
   if (version <= 2) {
     fromFormat2(value);
   }
+  if (version <= 3) {
+    fromFormat3(value);
+  }
 
   const missing = TOP_LEVEL_FIELDS.filter((field) => !(field in value));
   if (missing.length > 0) {
@@ -141,6 +148,13 @@ export function checkReport(value: unknown, fileName: string): ParseResult {
 function fromFormat2(value: Record<string, unknown>): void {
   if (!("reflow" in value)) {
     value.reflow = null;
+  }
+}
+
+/** Brings a format 3 report up to format 4, in place: it ran no page structure check (structure is null). */
+function fromFormat3(value: Record<string, unknown>): void {
+  if (!("structure" in value)) {
+    value.structure = null;
   }
   value.schemaVersion = SUPPORTED_SCHEMA_VERSION;
 }

@@ -1,5 +1,5 @@
 {
-  "schemaVersion" : 3,
+  "schemaVersion" : 4,
   "notice" : "An automated scan can't show a page is accessible. It shows what was measured.",
   "tool" : {
     "name" : "probe",
@@ -9,7 +9,7 @@
     "requestedUrl" : "file:///probe/test-pages/pages/reveal.html",
     "finalUrl" : "file:///probe/test-pages/pages/reveal.html",
     "title" : "Reveal on scroll",
-    "scannedAt" : "2026-11-28T12:40:47.070670800Z"
+    "scannedAt" : "2026-11-28T13:28:33.947489200Z"
   },
   "conditions" : {
     "browser" : "Chromium 156.0.8078.4",
@@ -111,6 +111,35 @@
       "height" : 2940,
       "clipped" : false
     }
+  },
+  "structure" : {
+    "rulesRun" : [ "heading-level-skip", "heading-empty", "heading-one", "landmark-main", "content-outside-landmarks" ],
+    "headings" : [ {
+      "level" : 1,
+      "text" : "Animated in on load",
+      "selector" : "#hero",
+      "html" : "<h1 id=\"hero\">Animated in on load</h1>",
+      "box" : {
+        "x" : 40.0,
+        "y" : 64.109375,
+        "width" : 1200.0,
+        "height" : 54.0
+      }
+    } ],
+    "landmarks" : [ {
+      "role" : "main",
+      "name" : "",
+      "selector" : "html > body > main",
+      "html" : "<main>\n    <section class=\"is-in\">\n      <h1 id=\"hero\">Animated in on load</h1>\n      <div class=\"spinner\" aria-hidden=\"true\"></div>\n    </section>\n    <section class=\"is-in\">\n      <p id=\"middle\">Black on white, revealed on scroll.</p>\n    </section>\n    <section class=\"is-in\">\n      <p id=\"grey\" s…",
+      "box" : {
+        "x" : 0.0,
+        "y" : 0.0,
+        "width" : 1280.0,
+        "height" : 2940.0
+      }
+    } ],
+    "outsideLimited" : false,
+    "needsHuman" : [ ]
   },
   "fixGroups" : [ {
     "id" : "contrast-777777-aa",
@@ -298,6 +327,21 @@
       }, {
         "probe" : "axe",
         "rule" : "th-has-data-cells"
+      }, {
+        "probe" : "structure",
+        "rule" : "heading-level-skip"
+      }, {
+        "probe" : "structure",
+        "rule" : "heading-empty"
+      }, {
+        "probe" : "structure",
+        "rule" : "heading-one"
+      }, {
+        "probe" : "structure",
+        "rule" : "landmark-main"
+      }, {
+        "probe" : "structure",
+        "rule" : "content-outside-landmarks"
       } ],
       "failed" : 0,
       "needsHuman" : 0
@@ -646,6 +690,9 @@
       }, {
         "probe" : "keyboard",
         "rule" : "skip-link-target"
+      }, {
+        "probe" : "structure",
+        "rule" : "landmark-main"
       } ],
       "failed" : 0,
       "needsHuman" : 0
@@ -704,9 +751,12 @@
       "criterion" : "2.4.6",
       "name" : "Headings and Labels",
       "level" : "AA",
-      "status" : "not-checked",
-      "note" : "A person must check that headings and labels describe their topic or purpose.",
-      "rules" : [ ],
+      "status" : "partly-checked",
+      "note" : "WCAG Checker lists every heading and flags those with no text; a person must check that headings and labels describe their topic or purpose.",
+      "rules" : [ {
+        "probe" : "structure",
+        "rule" : "heading-empty"
+      } ],
       "failed" : 0,
       "needsHuman" : 0
     }, {

@@ -67,6 +67,9 @@ public record Totals(int pages, int unscanned, int failed, int failing, int need
                         .count();
                 needsHuman += report.reflow().needsHuman().size();
             }
+            if (report.structure() != null) {
+                needsHuman += report.structure().needsHuman().size();
+            }
             dismissed += applied.dismissed().size();
             decided += applied.decided().size();
         }

@@ -23,7 +23,7 @@ describe("coverageSummary", () => {
       needPerson: byStatus("not-checked"),
       obsolete: ["4.1.1"],
     });
-    expect(coverageSummary(coverage)).toMatchObject({ looked: 33, needPerson: 53 });
+    expect(coverageSummary(coverage)).toMatchObject({ looked: 34, needPerson: 52 });
   });
 
   it("adds up: looked at plus left for a person is every criterion that can be checked", () => {
@@ -33,7 +33,7 @@ describe("coverageSummary", () => {
 
   it("leads with one honest line, in counts, never a percentage", () => {
     const text = coverageSummaryText(coverageSummary(fixtureJson("audit").coverage));
-    expect(text).toBe("Automated checks looked at 33 of 86 WCAG 2.2 criteria at least in part. The other 53 need a person.");
+    expect(text).toBe("Automated checks looked at 34 of 86 WCAG 2.2 criteria at least in part. The other 52 need a person.");
     expect(bannedWordsIn(text, true)).toEqual([]);
   });
 
@@ -43,7 +43,7 @@ describe("coverageSummary", () => {
       ...coverage,
       criteria: coverage.criteria.map((c) => (c.criterion === "1.2.1" ? { ...c, status: "partly-checked" as const } : c)),
     };
-    expect(coverageSummary(changed)).toMatchObject({ looked: 34, needPerson: 52, total: 86 });
+    expect(coverageSummary(changed)).toMatchObject({ looked: 35, needPerson: 51, total: 86 });
   });
 });
 

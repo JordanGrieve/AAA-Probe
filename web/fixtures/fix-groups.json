@@ -1,5 +1,5 @@
 {
-  "schemaVersion" : 3,
+  "schemaVersion" : 4,
   "notice" : "An automated scan can't show a page is accessible. It shows what was measured.",
   "tool" : {
     "name" : "probe",
@@ -9,7 +9,7 @@
     "requestedUrl" : "file:///probe/test-pages/pages/fix-groups.html",
     "finalUrl" : "file:///probe/test-pages/pages/fix-groups.html",
     "title" : "Fix groups fixture",
-    "scannedAt" : "2026-11-28T12:40:53.138973700Z"
+    "scannedAt" : "2026-11-28T13:28:40.124351700Z"
   },
   "conditions" : {
     "browser" : "Chromium 156.0.8078.4",
@@ -605,6 +605,61 @@
       "clipped" : false
     }
   },
+  "structure" : {
+    "rulesRun" : [ "heading-level-skip", "heading-empty", "heading-one", "landmark-main", "content-outside-landmarks" ],
+    "headings" : [ ],
+    "landmarks" : [ ],
+    "outsideLimited" : false,
+    "needsHuman" : [ {
+      "probe" : "structure",
+      "rule" : "heading-one",
+      "criteria" : [ "1.3.1" ],
+      "level" : "A",
+      "impact" : null,
+      "description" : "No level 1 heading, or more than one",
+      "helpUrl" : "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
+      "selector" : "html",
+      "html" : "<html>",
+      "messages" : [ "The page has no headings at all, so people can't move through it by heading or see how it is divided." ],
+      "box" : {
+        "x" : 0.0,
+        "y" : 0.0,
+        "width" : 1280.0,
+        "height" : 540.0
+      },
+      "about" : {
+        "rule" : "heading-one",
+        "summary" : "The page has no level 1 heading, or several, so it is less clear which heading says what the whole page is about.",
+        "affects" : "people using screen readers, who often jump to the level 1 heading first",
+        "owners" : [ "content", "development" ],
+        "criteria" : [ "1.3.1" ]
+      }
+    }, {
+      "probe" : "structure",
+      "rule" : "landmark-main",
+      "criteria" : [ "1.3.1", "2.4.1" ],
+      "level" : "A",
+      "impact" : null,
+      "description" : "The page has no main landmark",
+      "helpUrl" : "https://www.w3.org/WAI/WCAG22/Understanding/bypass-blocks.html",
+      "selector" : "html",
+      "html" : "<html>",
+      "messages" : [ "The page has no main landmark, so people using a screen reader can't jump straight to its main content." ],
+      "box" : {
+        "x" : 0.0,
+        "y" : 0.0,
+        "width" : 1280.0,
+        "height" : 540.0
+      },
+      "about" : {
+        "rule" : "landmark-main",
+        "summary" : "The page doesn't mark where its main content is, so people can't jump past the header and menus to it.",
+        "affects" : "people using screen readers and other assistive technology that moves by landmark",
+        "owners" : [ "development" ],
+        "criteria" : [ "1.3.1", "2.4.1" ]
+      }
+    } ]
+  },
   "fixGroups" : [ {
     "id" : "contrast-777777-aa",
     "kind" : "contrast",
@@ -866,9 +921,24 @@
       }, {
         "probe" : "axe",
         "rule" : "th-has-data-cells"
+      }, {
+        "probe" : "structure",
+        "rule" : "heading-level-skip"
+      }, {
+        "probe" : "structure",
+        "rule" : "heading-empty"
+      }, {
+        "probe" : "structure",
+        "rule" : "heading-one"
+      }, {
+        "probe" : "structure",
+        "rule" : "landmark-main"
+      }, {
+        "probe" : "structure",
+        "rule" : "content-outside-landmarks"
       } ],
       "failed" : 0,
-      "needsHuman" : 0
+      "needsHuman" : 2
     }, {
       "criterion" : "1.3.2",
       "name" : "Meaningful Sequence",
@@ -1214,9 +1284,12 @@
       }, {
         "probe" : "keyboard",
         "rule" : "skip-link-target"
+      }, {
+        "probe" : "structure",
+        "rule" : "landmark-main"
       } ],
       "failed" : 0,
-      "needsHuman" : 0
+      "needsHuman" : 1
     }, {
       "criterion" : "2.4.2",
       "name" : "Page Titled",
@@ -1272,9 +1345,12 @@
       "criterion" : "2.4.6",
       "name" : "Headings and Labels",
       "level" : "AA",
-      "status" : "not-checked",
-      "note" : "A person must check that headings and labels describe their topic or purpose.",
-      "rules" : [ ],
+      "status" : "partly-checked",
+      "note" : "WCAG Checker lists every heading and flags those with no text; a person must check that headings and labels describe their topic or purpose.",
+      "rules" : [ {
+        "probe" : "structure",
+        "rule" : "heading-empty"
+      } ],
       "failed" : 0,
       "needsHuman" : 0
     }, {

@@ -93,7 +93,7 @@ what happens:
 | Host | What the mock does |
 |---|---|
 | anything else | queued, each stage, then done with the fix-groups report |
-| `audit.test`, `axe.test`, `reveal.test`, `fix-groups.test`, `reflow.test` | the same, with that fixture |
+| `audit.test`, `axe.test`, `reveal.test`, `fix-groups.test`, `reflow.test`, `structure.test` | the same, with that fixture |
 | `stuck.test` | stops at Loading page and stays there |
 | `fail-blocked-address.test`, `fail-load-failed.test`, `fail-site-blocked.test`, `fail-timeout.test`, `fail-internal.test` | runs, then fails with that code and the service's message |
 | `invalid-url.test` (or not http/https, or a port) | 400 `invalid-url` |
@@ -198,7 +198,7 @@ For the chosen page:
   screenshot has no frame and the text takes the width. The band is the same on every tab and
   with a finding open, so changing tab never moves the page under it.
 - **Tabs** (`components/ReportTabs.tsx`): Overview, What to fix first, Failed, Needs a human,
-  Not tested, Keyboard, Narrow screen and Coverage, with counts as small pills. Links in a navigation landmark ("In this
+  Not tested, Page structure, Keyboard, Narrow screen and Coverage, with counts as small pills. Links in a navigation landmark ("In this
   report"), the one showing marked `aria-current="page"` (bolder, in the accent, with a bar
   under it); each is a tab stop, works as any link (a new tab too), and a plain click shows the
   view in place, keeping focus on the link. The tab is in the address (`?tab=`). Old links still
@@ -249,6 +249,12 @@ For the chosen page:
   dashed; decoration, hidden from assistive technology), and the same order as a list: each
   stop's name and role from Chromium's accessibility tree, its selector, and links to its
   keyboard and voice findings. A format 1 report says it is from before the walk.
+- **Page structure** (`components/StructureView.tsx`, `lib/structure.ts`): the page's headings
+  as an outline indented by level (each level in a tile, so it reads in words too) and its
+  landmarks in plain words with their names, from the report's `structure` section, each with
+  the items a person should check (skipped levels, empty headings, no level 1 heading or
+  several, no main landmark, text outside every landmark), linking to them in Needs a human.
+  Nothing here is failed. A report from before format 4 says the check didn't run.
 - **Narrow screen** (`components/ReflowView.tsx`, `lib/reflow.ts`): the reflow check (WCAG
   1.4.10): how wide the page was with the window 320 pixels wide, links to its findings in
   Failed and Needs a human, the screenshot taken at that width (the report's `reflow.evidence`,
@@ -258,7 +264,7 @@ For the chosen page:
   report says it is from before the check.
 - **Findings:** three tabs of equal weight, Failed, Needs a human and Not tested, with exempt
   text listed under Failed. Filters: WCAG level (up to A, up to AA, or all), who usually fixes
-  it (`about.owners`), rule and check (contrast, keyboard, voice control, reflow or axe-core), and how
+  it (`about.owners`), rule and check (contrast, keyboard, voice control, reflow, page structure or axe-core), and how
   many show. Keyboard and voice findings show what Probe measured and link to W3C's
   Understanding page for the criterion; axe-core's show axe's words and link to Deque's page. Each finding is
   one row and one link to its detail: a sample of its colours (a canvas picture, never page text
@@ -337,6 +343,7 @@ src/components/     ScanBox (the landing page's URL box), ScanPage (/scan/ and /
                     ReportTabs (the tab bar), Overview (sentence, counts, conditions),
                     KeyboardView (the Keyboard tab: tab order on the screenshot and listed),
                     ReflowView (the Narrow screen tab: the page 320 pixels wide),
+                    StructureView (the Page structure tab: headings and landmarks),
                     Dashboard (the overview's charts), FixFirst (what to fix first),
                     Ui (Card, Pill, PageHeader),
                     Viewer (state), OpenPanel, Findings (the three lists, filters),

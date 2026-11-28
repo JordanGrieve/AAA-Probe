@@ -177,6 +177,7 @@ public final class MarkdownSummary {
         axe(lines, report.axe());
         interaction(lines, report.interaction());
         reflow(lines, report.reflow());
+        structure(lines, report.structure());
         if (decisions.given()) {
             yourDecisions(lines, PageDecisions.of(report, decisions.decisions()));
         }
@@ -523,6 +524,19 @@ public final class MarkdownSummary {
             lines.add("#### Reflow at " + reflow.width() + "px wide: needs a human (" + reflow.needsHuman().size() + ")");
             ruleTable(lines, reflow.needsHuman(), "What Probe found");
         }
+    }
+
+    /** The page structure check: how many headings and landmarks, and what a person should look at. */
+    private static void structure(List<String> lines, AuditReport.Structure structure) {
+        if (structure == null) {
+            return;
+        }
+        lines.add("");
+        lines.add("#### Page structure: needs a human (" + structure.needsHuman().size() + ")");
+        lines.add("");
+        lines.add("The page has " + plural(structure.headings().size(), "heading") + " and "
+                + plural(structure.landmarks().size(), "landmark") + ". Probe read these from Chromium's accessibility tree.");
+        ruleTable(lines, structure.needsHuman(), "What Probe found");
     }
 
     /** How the page took the narrow window, in one sentence. */
