@@ -19,7 +19,8 @@ describe("vercel.json's ignored build step", () => {
   const repo = mkdtempSync(join(tmpdir(), "probe-ignore-"));
   // Without git's own variables: inside a git hook (the pre-push check runs these tests) git sets
   // GIT_DIR and others, which would point these commands at the real repository instead.
-  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")));
+  const env = { ...process.env };
+  for (const key of Object.keys(env)) if (key.startsWith("GIT_")) delete env[key];
   const git = (...args: string[]) => {
     const run = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...args], {
       cwd: repo,
