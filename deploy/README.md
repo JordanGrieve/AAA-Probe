@@ -41,10 +41,11 @@ What makes up the idle cost: Artifact Registry stores the images (the first 0.5 
 about $0.10 per GB a month; the repository keeps the newest 5 images, at most about 2 GB as they
 share most of their layers, so at most about $0.15), and Secret Manager (a few versions of one secret: free). Cloud Run charges only
 while a request or a worker runs, and has a monthly free allowance. Neon's free plan costs
-nothing. Step 10 sets a budget alert at £10 a month: **an alert, not a limit**. The limit is
-the API's: at most 75 scans a day for everyone together (`probe.api.daily-limit`), about 2,300
-a month at most. To stop all
-charges at once, run `deploy/gcp/teardown.sh --project`.
+nothing. Step 10 sets a budget at £10 a month; steps 14 and 15 make it, and usage itself, close
+the API (below). The API's own limits: at most 75 scans a day and 1,000 a month for everyone
+together (`probe.api.daily-limit`, `probe.api.monthly-limit`), and 20 hours of scanning a month
+(`probe.api.monthly-worker-time`). To stop all charges at once, run
+`deploy/gcp/teardown.sh --project`.
 
 ## Before you start
 
@@ -77,18 +78,51 @@ export ALLOWED_ORIGINS=https://www.wcagchecker.dev,https://wcagchecker.dev,https
 deploy/gcp/09-api-service.sh                # 9. the API; prints its address
 deploy/gcp/10-budget.sh <BILLING-ID>        # 10. Jordan: £10 a month budget alert
 deploy/gcp/11-check.sh                      # 11. a real scan through the deployed API
-deploy/gcp/14-cost-stop.sh <BILLING-ID>     # 14. reaching the budget closes the API (--reopen undoes it)
+deploy/gcp/14-cost-stop.sh <BILLING-ID>     # 14. 80% of the budget closes the API (--reopen undoes it)
+deploy/gcp/15-tripwires.sh <EMAIL>          # 15. Jordan: usage tripwires that close it in minutes, alerts, log limits
 deploy/vercel/firewall.sh                   # the site's Vercel firewall: bot check, 1,000 requests a minute
 ```
 
-**What stops a bill running away.** Scans are limited per visitor (3 an hour, 10 a day), per
-site (5 a day) and for everyone (75 a day), behind Cloudflare's bot check. Every other API
-request is limited to 600 a minute per address (`probe.api.request-limit.per-minute`). The API
-runs at most 3 instances. The £10 budget emails at 50%, 90% and 100%, and when Google forecasts
-the month will pass it; at 100% the cost stop (step 14) removes public access to the API, so
-Cloud Run refuses every visitor without starting anything. `deploy/gcp/14-cost-stop.sh --reopen`
-opens it again. The site on Vercel is static files behind Vercel's bot check and a limit of 1,000
-requests a minute per address (deploy/vercel/firewall.json).
+**What stops a bill running away.** Three layers; whichever trips first closes the API.
+
+1. **The API's own limits, at once.** Scans per visitor (3 an hour, 10 a day), per network
+   (20 an hour per IPv4 /24 or IPv6 /48), per site (5 a day) and for everyone (75 a day, 1,000
+   a month, and 20 hours of scanning a month). Every request: 600 a minute per address;
+   screenshots 30 a minute per address and 1 GB an hour for everyone. A screenshot is stored at
+   2 MB at most; a scanned page may make 400 requests (100 per host); a failing scan is tried
+   twice. All behind Cloudflare's bot check, which the API refuses to start without. The API
+   runs at most 3 instances, a worker at most 30 minutes.
+2. **Tripwires, within minutes (step 15).** Cloud Monitoring watches usage itself, not the bill:
+   more than 30,000 API requests in 10 minutes, 1 GiB sent in an hour, 2 GiB of logs in an hour
+   or 40 worker runs in an hour each close the API and email you. Warnings that only email:
+   more than 500 refusals (429) in 10 minutes, the first sign of being spammed; server errors;
+   the cost stop failing; the API not answering.
+3. **The budget, hours later (step 14).** Billing data arrives hours late, so this is the last
+   net: at 80% of the £10 budget the cost stop closes the API. Emails at 50%, 80% and 100%, and
+   when Google forecasts the month will reach 80%.
+
+Closing the API removes its public access: Cloud Run refuses every visitor (403) without
+starting anything, and no scans start. Request logs below 500 aren't stored (step 15), so a flood
+against a closed API costs nothing. `deploy/gcp/14-cost-stop.sh --reopen` opens it again. The
+site on Vercel is static files behind Vercel's bot check and a limit of 1,000 requests a minute
+per address (deploy/vercel/firewall.json).
+
+### Testing the safety net
+
+Before launch, and after changing step 14 or 15: send the cost stop a tripwire alert by hand and
+watch the API close. It is closed for the minute this takes.
+
+```bash
+gcloud pubsub topics publish probe-budget --project=$PROJECT_ID \
+  --message='{"version":"1.2","incident":{"state":"open","policy_name":"probe-tripwire: test by hand"}}'
+# within a minute: 403
+curl -s -o /dev/null -w '%{http_code}\n' "$(gcloud run services describe probe-api --project=$PROJECT_ID \
+  --region=europe-west2 --format='value(status.url)')/actuator/health"
+deploy/gcp/14-cost-stop.sh --reopen          # then 200 again
+```
+
+The function's log (Cloud Run, service `probe-cost-stop`) says "Closed the API to the public:
+tripwire alert 'probe-tripwire: test by hand' opened".
 
 Then step 12, Vercel (below), and the two checks after it.
 

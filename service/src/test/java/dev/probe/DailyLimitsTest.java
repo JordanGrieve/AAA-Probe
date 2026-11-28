@@ -28,15 +28,16 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The daily limits on POST /v1/audits, over real HTTP: each address 4 a day, each site 2 a day,
- * everyone together 5 a day (the short per-address window is set out of the way). Profile api
- * only, so nothing is scanned. Sites are made-up names under .test, which this test's guard lets
- * through without a lookup, so each test can use as many sites as it needs.
+ * The daily and monthly limits on POST /v1/audits, over real HTTP: each address 4 a day, each
+ * site 2 a day, everyone together 5 a day, 50 a month and an hour of worker time a month (the
+ * short per-address window is set out of the way). Profile api only, so nothing is scanned.
+ * Sites are made-up names under .test, which this test's guard lets through without a lookup, so
+ * each test can use as many sites as it needs.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "probe.api.rate-limit.max=100", "probe.api.rate-limit.window=1h", "probe.api.rate-limit.daily-max=4",
     "probe.api.site-limit.daily-max=2", "probe.api.daily-limit=5", "probe.api.trusted-proxy-hops=1",
-    "probe.api.max-queued=100"})
+    "probe.api.max-queued=100", "probe.api.monthly-limit=50", "probe.api.monthly-worker-time=1h"})
 @ActiveProfiles("api")
 @Import(DailyLimitsTest.MadeUpSites.class)
 class DailyLimitsTest {
@@ -169,6 +170,81 @@ class DailyLimitsTest {
 
         assertThat(db.sql("SELECT client FROM rate_limits ORDER BY client").query(String.class).list())
                 .containsExactly("someone-new", "yesterday");
+    }
+
+    /**
+     * Everyone together starts at most probe.api.monthly-limit scans in a calendar month (UTC).
+     * The month's count is set to one short of it, as if 49 scans had run already. The answer is
+     * the daily limit's ("daily"), which the viewer already explains, with this month's wording
+     * and a wait until the month ends.
+     */
+    @Test
+    void everyoneTogetherStartsAtMostFiftyScansAMonth() throws Exception {
+        setThisMonth(RateLimits.MONTH_SCANS, 49);
+
+        assertThat(submit("203.0.113.100", "https://month-0.test/").statusCode()).isEqualTo(202);
+        HttpResponse<String> refused = submit("203.0.113.101", "https://month-1.test/");
+
+        assertRefusedForTheMonth(refused);
+        assertThat(jobs.queued()).isEqualTo(1);
+    }
+
+    /**
+     * Once the month's worker time (the seconds every attempt took, added as each ends) reaches
+     * probe.api.monthly-worker-time, no new scan starts until the month ends. Below it, one does.
+     */
+    @Test
+    void noScanStartsOnceTheMonthsWorkerTimeIsUsedUp() throws Exception {
+        setThisMonth(RateLimits.MONTH_WORKER_SECONDS, 3599);
+        assertThat(submit("203.0.113.102", "https://worker-time-0.test/").statusCode()).isEqualTo(202);
+
+        setThisMonth(RateLimits.MONTH_WORKER_SECONDS, 3600);
+        HttpResponse<String> refused = submit("203.0.113.103", "https://worker-time-1.test/");
+
+        assertRefusedForTheMonth(refused);
+        assertThat(jobs.queued()).isEqualTo(1);
+        assertThat(thisMonth(RateLimits.MONTH_SCANS)).as("a refused scan isn't one of the month's").isEqualTo(1);
+    }
+
+    /**
+     * The month's counts outlive the clean-up of hour and day windows, until their month is over.
+     * (On the first two days of a month this month's row is too young for the old clean-up to
+     * have deleted it either, so the test can only tell the difference from the third day on.)
+     */
+    @Test
+    void theCleanUpKeepsThisMonthsCountsUntilTheMonthIsOver() {
+        setThisMonth(RateLimits.MONTH_SCANS, 7);
+        db.sql("INSERT INTO rate_limits (client, window_start, count) VALUES (:client, " + MONTH_START
+                + " - interval '1 month', 9)").param("client", RateLimits.MONTH_WORKER_SECONDS).update();
+
+        assertThat(rateLimits.take("someone-new", 3, Duration.ofMinutes(1))).isEmpty();
+
+        assertThat(db.sql("SELECT client || ' ' || count FROM rate_limits ORDER BY client").query(String.class).list())
+                .containsExactly(RateLimits.MONTH_SCANS + " 7", "someone-new 1");
+    }
+
+    /** The start of this calendar month in UTC, as SQL. */
+    private static final String MONTH_START = "date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'";
+
+    private void setThisMonth(String counter, long count) {
+        db.sql("INSERT INTO rate_limits (client, window_start, count) VALUES (:client, " + MONTH_START + ", :count)"
+                        + " ON CONFLICT (client, window_start) DO UPDATE SET count = EXCLUDED.count")
+                .param("client", counter).param("count", count).update();
+    }
+
+    private long thisMonth(String counter) {
+        return db.sql("SELECT coalesce(sum(count), 0) FROM rate_limits WHERE client = :client AND window_start = " + MONTH_START)
+                .param("client", counter).query(Long.class).single();
+    }
+
+    private static void assertRefusedForTheMonth(HttpResponse<String> refused) {
+        assertThat(refused.statusCode()).isEqualTo(429);
+        JsonNode body = JSON.readTree(refused.body());
+        assertThat(body.get("error").asString()).isEqualTo("rate-limited");
+        assertThat(body.get("limit").asString()).isEqualTo("daily");
+        assertThat(body.get("message").asString()).startsWith("WCAG Checker has run as many scans as it can this month. Try again in ");
+        long retryAfter = Long.parseLong(refused.headers().firstValue("Retry-After").orElseThrow());
+        assertThat(retryAfter).as("until the month ends").isBetween(1L, 31 * DAY);
     }
 
     private static void assertRefused(HttpResponse<String> refused, String limit, String messageStart) {

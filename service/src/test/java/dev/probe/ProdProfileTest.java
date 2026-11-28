@@ -15,6 +15,7 @@ import java.sql.SQLException;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.SpringApplication;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -56,6 +57,7 @@ class ProdProfileTest {
         registry.add("PROBE_DB_SSLMODE", () -> "require");
         registry.add("PROBE_GCP_PROJECT", () -> "probe-test-1");
         registry.add("PROBE_GCP_REGION", () -> "europe-west2");
+        registry.add("PROBE_TURNSTILE_SECRET", () -> "the-bot-check-secret");
     }
 
     @LocalServerPort
@@ -97,6 +99,20 @@ class ProdProfileTest {
         assertThatThrownBy(() -> DriverManager.getConnection(ProdDatabase.pooled(neonStyleUrl(), "verify-full")).close())
                 .isInstanceOf(SQLException.class)
                 .hasMessageContaining("SSL");
+    }
+
+    /**
+     * In production the bot check is not optional: started without its secret, the API stops
+     * at once and says which setting is missing, rather than running with the check off.
+     */
+    @Test
+    void theApiRefusesToStartWithoutTheBotChecksSecret() {
+        assertThatThrownBy(() -> SpringApplication.run(ProbeApplication.class,
+                "--spring.profiles.active=api,prod", "--server.port=0",
+                "--PROBE_DB_URL=" + neonStyleUrl(), "--PROBE_DB_SSLMODE=require",
+                "--PROBE_GCP_PROJECT=probe-test-1", "--PROBE_GCP_REGION=europe-west2",
+                "--PROBE_TURNSTILE_SECRET=").close())
+                .hasStackTraceContaining("PROBE_TURNSTILE_SECRET is empty");
     }
 
     @Test

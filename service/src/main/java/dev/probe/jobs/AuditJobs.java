@@ -134,6 +134,22 @@ public class AuditJobs {
                 .optional();
     }
 
+    /** The size in bytes of the main screenshot, without reading it. Empty if there is none. */
+    public Optional<Long> screenshotSize(UUID id) {
+        return db.sql("SELECT octet_length(screenshot) FROM audits WHERE id = :id AND screenshot IS NOT NULL")
+                .param("id", id)
+                .query(Long.class)
+                .optional();
+    }
+
+    /** The size in bytes of the reflow check's screenshot, without reading it. Empty if there is none. */
+    public Optional<Long> reflowScreenshotSize(UUID id) {
+        return db.sql("SELECT octet_length(reflow_screenshot) FROM audits WHERE id = :id AND reflow_screenshot IS NOT NULL")
+                .param("id", id)
+                .query(Long.class)
+                .optional();
+    }
+
     /** The reflow check's JPEG, 320 pixels wide. Empty if there is no such audit or it has none. */
     public Optional<byte[]> reflowScreenshot(UUID id) {
         return db.sql("SELECT reflow_screenshot FROM audits WHERE id = :id AND reflow_screenshot IS NOT NULL")
@@ -185,23 +201,34 @@ public class AuditJobs {
             db.sql("SELECT pg_advisory_xact_lock(:key)").param("key", CLAIM_LOCK).query().listOfRows();
             deadLetterExhausted();
             UUID token = UUID.randomUUID();
+            // An audit taken over from a worker that died ("running" with its lease run out):
+            // that attempt's time is added to the month's worker time here, since its worker
+            // never said it ended. picked keeps the row as it was before this claim.
             return db.sql("""
-                    UPDATE audits
-                    SET status = 'running', stage = NULL, attempt_count = attempt_count + 1,
-                        lease_token = :token, lease_until = now() + :leaseMillis * interval '1 millisecond',
-                        started_at = now()
-                    WHERE id = (
-                        SELECT id FROM audits
+                    WITH picked AS (
+                        SELECT id, status AS was_status, started_at AS was_started FROM audits
                         WHERE status = 'queued' OR (status = 'running' AND lease_until < now())
                         ORDER BY created_at, id
                         LIMIT 1
-                        FOR UPDATE SKIP LOCKED)
-                      AND (SELECT count(*) FROM audits WHERE status = 'running' AND lease_until >= now()) < :maxRunning
-                    RETURNING id, url, attempt_count
-                    """)
+                        FOR UPDATE SKIP LOCKED
+                    ), claimed AS (
+                        UPDATE audits a
+                        SET status = 'running', stage = NULL, attempt_count = attempt_count + 1,
+                            lease_token = :token, lease_until = now() + :leaseMillis * interval '1 millisecond',
+                            started_at = now()
+                        FROM picked
+                        WHERE a.id = picked.id
+                          AND (SELECT count(*) FROM audits WHERE status = 'running' AND lease_until >= now()) < :maxRunning
+                        RETURNING a.id, a.url, a.attempt_count, picked.was_status, picked.was_started AS started_at
+                    ), spent AS (
+                        %s FROM claimed WHERE was_status = 'running' %s
+                    )
+                    SELECT id, url, attempt_count FROM claimed
+                    """.formatted(ADD_WORKER_TIME, ADD_WORKER_TIME_ON_CONFLICT))
                     .param("token", token)
                     .param("leaseMillis", lease.toMillis())
                     .param("maxRunning", maxRunning)
+                    .param("workerSeconds", RateLimits.MONTH_WORKER_SECONDS)
                     .query((rs, row) -> new Claim(rs.getObject("id", UUID.class), rs.getString("url"),
                             rs.getInt("attempt_count"), token))
                     .optional();
@@ -213,7 +240,7 @@ public class AuditJobs {
      * crashed or hung a worker that many times, so it fails instead of being tried again.
      */
     private void deadLetterExhausted() {
-        db.sql("""
+        endAttempts("""
                 UPDATE audits
                 SET status = 'failed', stage = NULL, failure_code = 'internal', failure_message = :message,
                     finished_at = now(), lease_token = NULL, lease_until = NULL
@@ -221,7 +248,8 @@ public class AuditJobs {
                 """)
                 .param("message", INTERNAL_MESSAGE)
                 .param("maxAttempts", maxAttempts)
-                .update();
+                .query(Integer.class)
+                .single();
     }
 
     /** Shown for every internal failure; the details go to the log, not to the visitor. */
@@ -246,7 +274,7 @@ public class AuditJobs {
      * screenshot) and {@code reflowJpeg} (the reflow check's, 320 pixels wide) may be null.
      */
     public boolean finish(Claim claim, String reportJson, byte[] jpeg, byte[] reflowJpeg) {
-        return db.sql("""
+        return endAttempts("""
                 UPDATE audits
                 SET status = 'done', stage = NULL, report = CAST(:report AS jsonb), screenshot = :screenshot,
                     reflow_screenshot = :reflow, finished_at = now(), lease_token = NULL, lease_until = NULL
@@ -257,12 +285,13 @@ public class AuditJobs {
                 .param("reflow", reflowJpeg)
                 .param("id", claim.id())
                 .param("token", claim.token())
-                .update() == 1;
+                .query(Integer.class)
+                .single() == 1;
     }
 
     /** Ends the audit as failed, for good: no retry. */
     public boolean fail(Claim claim, FailureCode code, String message) {
-        return db.sql("""
+        return endAttempts("""
                 UPDATE audits
                 SET status = 'failed', stage = NULL, failure_code = :code, failure_message = :message,
                     finished_at = now(), lease_token = NULL, lease_until = NULL
@@ -272,7 +301,8 @@ public class AuditJobs {
                 .param("message", message)
                 .param("id", claim.id())
                 .param("token", claim.token())
-                .update() == 1;
+                .query(Integer.class)
+                .single() == 1;
     }
 
     /**
@@ -283,13 +313,47 @@ public class AuditJobs {
         if (claim.attempt() >= maxAttempts) {
             return fail(claim, FailureCode.INTERNAL, INTERNAL_MESSAGE);
         }
-        return db.sql("""
+        return endAttempts("""
                 UPDATE audits SET status = 'queued', stage = NULL, lease_token = NULL, lease_until = NULL
                 WHERE id = :id AND lease_token = :token
                 """)
                 .param("id", claim.id())
                 .param("token", claim.token())
-                .update() == 1;
+                .query(Integer.class)
+                .single() == 1;
+    }
+
+    /**
+     * Adds the time of each attempt in the CTE before it (its rows' started_at) to this month's
+     * worker time, which the API's monthly budget reads (probe.api.monthly-worker-time): from the
+     * claim to now, but no longer than the lease, since an attempt whose lease ran out was over
+     * by then. Rounded to the nearest second.
+     */
+    private static final String ADD_WORKER_TIME = """
+            INSERT INTO rate_limits AS r (client, window_start, count)
+            SELECT :workerSeconds, %s,
+                   coalesce(sum(round(extract(epoch FROM least(now() - started_at,
+                       :leaseMillis * interval '1 millisecond')))), 0)::integer""".formatted(RateLimits.MONTH_START);
+    /** No row when no attempt ended; otherwise added to the month's count. */
+    private static final String ADD_WORKER_TIME_ON_CONFLICT = "HAVING count(*) > 0"
+            + " ON CONFLICT (client, window_start) DO UPDATE SET count = r.count + EXCLUDED.count";
+
+    /**
+     * Runs an UPDATE that ends attempts (finished, failed, put back in the queue, dead-lettered)
+     * and, in the same statement, adds their time to this month's worker time. The caller adds
+     * its parameters and reads one integer: how many audits the UPDATE changed.
+     */
+    private JdbcClient.StatementSpec endAttempts(String update) {
+        return db.sql("""
+                WITH ended AS (
+                    %s RETURNING started_at
+                ), spent AS (
+                    %s FROM ended %s
+                )
+                SELECT count(*)::integer FROM ended
+                """.formatted(update.strip(), ADD_WORKER_TIME, ADD_WORKER_TIME_ON_CONFLICT))
+                .param("workerSeconds", RateLimits.MONTH_WORKER_SECONDS)
+                .param("leaseMillis", lease.toMillis());
     }
 
     /**

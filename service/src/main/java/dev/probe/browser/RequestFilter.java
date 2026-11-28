@@ -65,6 +65,9 @@ final class RequestFilter {
     private Page page;
     private Outcome outcome;
     private long bytes;
+    /** Requests that went out (passed the gate), in all and by host. */
+    private int requests;
+    private final Map<String, Integer> requestsByHost = new HashMap<>();
     private final List<String> refused = new ArrayList<>();
 
     RequestFilter(RequestGate gate, PageLoader.Limits limits) {
@@ -121,6 +124,11 @@ final class RequestFilter {
             route.resume();
             return;
         }
+        Optional<String> overLimit = countRequest(url);
+        if (overLimit.isPresent()) {
+            fail(route, isPage, overLimit.get());
+            return;
+        }
         try {
             fetchAndFulfil(route, request, url, isPage);
         } catch (PlaywrightException | IllegalArgumentException e) {
@@ -152,6 +160,11 @@ final class RequestFilter {
                 refuse(route, next, false, refusal.get());
                 return;
             }
+            Optional<String> overLimit = countRequest(next);
+            if (overLimit.isPresent()) {
+                fail(route, false, overLimit.get());
+                return;
+            }
             Route.FetchOptions options = new Route.FetchOptions().setUrl(next).setMaxRedirects(0);
             if (!origin(next).equals(origin(at))) {
                 options.setHeaders(withoutCredentials(request.headers()));
@@ -173,6 +186,11 @@ final class RequestFilter {
             return;
         }
         long size = contentLength(response);
+        if (size < 0) {
+            // No Content-Length (sent in chunks): the driver has the whole answer by now, so it
+            // is measured, decompressed, and held to the same limits before the page may have it.
+            size = response.body().length;
+        }
         if (size > limits.maxResponseBytes() || bytes + size > limits.maxTotalBytes()) {
             response.dispose();
             fail(route, isPage, size > limits.maxResponseBytes()
@@ -182,6 +200,25 @@ final class RequestFilter {
         }
         bytes += Math.max(0, size);
         route.fulfill(new Route.FulfillOptions().setResponse(response));
+    }
+
+    /**
+     * Counts a request about to go out, and says why not if it would be one too many: in all
+     * ({@link PageLoader.Limits#maxRequests()}) or to its host
+     * ({@link PageLoader.Limits#maxRequestsPerHost()}). A refused one isn't counted.
+     */
+    private Optional<String> countRequest(String url) {
+        if (requests >= limits.maxRequests()) {
+            return Optional.of("more than " + limits.maxRequests() + " requests in one scan");
+        }
+        String host = Optional.ofNullable(URI.create(url).getHost()).orElse("").toLowerCase(Locale.ROOT);
+        int toHost = requestsByHost.getOrDefault(host, 0);
+        if (toHost >= limits.maxRequestsPerHost()) {
+            return Optional.of("more than " + limits.maxRequestsPerHost() + " requests to " + host + " in one scan");
+        }
+        requests++;
+        requestsByHost.put(host, toHost + 1);
+        return Optional.empty();
     }
 
     /** The proxy's own answer saying it refused the connection, if this is one. */
@@ -214,6 +251,12 @@ final class RequestFilter {
         Optional<RequestGate.Refusal> refusal = gate.refuse(socket.url());
         if (refusal.isPresent()) {
             refused.add(socket.url() + ": " + refusal.get().message());
+            socket.close();
+            return;
+        }
+        Optional<String> overLimit = countRequest(socket.url());
+        if (overLimit.isPresent()) {
+            refused.add(socket.url() + ": " + overLimit.get());
             socket.close();
             return;
         }

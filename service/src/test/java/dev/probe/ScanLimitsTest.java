@@ -97,6 +97,51 @@ class ScanLimitsTest {
         assertThat(results).isEqualTo("failed read 3033 read 3033 read 3033 failed");
     }
 
+    /**
+     * An answer that doesn't say its size (sent in chunks, with no Content-Length) is measured
+     * once it has arrived, and held to the same limits: it never reaches the page if it is too big.
+     */
+    @Test
+    void anAnswerWithoutALengthIsMeasuredToo() {
+        PageLoader small = new PageLoader(new PageLoader.Limits(10, 4096, 1024 * 1024));
+        String read = "url => fetch(url).then(r => r.text()).then(t => 'read ' + t.length, e => 'failed')";
+
+        String results = small.withPage(page("/pages/titled.html"), LIMIT, gate, stage -> { },
+                p -> p.evaluate(read, "/chunked?n=5000") + " " + p.evaluate(read, "/chunked?n=1000"));
+
+        assertThat(results).isEqualTo("failed read 1033");
+    }
+
+    /** Fires n fetches of /hit with this tag at once and says how many were answered. */
+    private static final String FETCH_MANY = "async ({ tag, n }) => (await Promise.allSettled(Array.from({ length: n },"
+            + " (_, i) => fetch('/hit?tag=' + tag + '&i=' + i).then(r => r.text())))).filter(r => r.status === 'fulfilled').length";
+
+    /**
+     * A scan makes at most so many requests in all (20 here, with the page itself): the rest are
+     * stopped before they leave, so a page can't use the worker to flood other sites, and the
+     * scan still finishes.
+     */
+    @Test
+    void aScanMakesAtMostTheRequestsAllowedInAll() {
+        PageLoader capped = new PageLoader(new PageLoader.Limits(10, 25L * 1024 * 1024, 100L * 1024 * 1024, 20, 1000));
+
+        Object answered = capped.withPage(page("/pages/titled.html"), LIMIT, gate, stage -> { },
+                p -> p.evaluate(FETCH_MANY, java.util.Map.of("tag", "in-all", "n", 50)));
+
+        assertThat(PageServer.hits("in-all")).isEqualTo(answered).isBetween(1, 19);
+    }
+
+    /** And at most so many to any one host (20 here). */
+    @Test
+    void aScanMakesAtMostTheRequestsAllowedToOneHost() {
+        PageLoader capped = new PageLoader(new PageLoader.Limits(10, 25L * 1024 * 1024, 100L * 1024 * 1024, 1000, 20));
+
+        Object answered = capped.withPage(page("/pages/titled.html"), LIMIT, gate, stage -> { },
+                p -> p.evaluate(FETCH_MANY, java.util.Map.of("tag", "one-host", "n", 50)));
+
+        assertThat(PageServer.hits("one-host")).isEqualTo(answered).isBetween(1, 19);
+    }
+
     /** A URL that answers with a file to save is not a page; nothing is downloaded. */
     @Test
     void aDownloadIsNotAPage() {

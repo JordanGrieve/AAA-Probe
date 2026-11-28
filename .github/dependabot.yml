@@ -3,7 +3,7 @@
 # for web/) like any other, so an update that breaks the build or a test shows up red before
 # anyone merges it.
 #
-# Three kinds of dependency are covered:
+# Four kinds of dependency are covered (docker is described beside its entry):
 # - maven: the libraries in service/pom.xml (Spring Boot, Playwright, Jackson and the rest).
 #   A Playwright update also changes which Chromium the tests run against, so read its CI
 #   result with care: a contrast measurement that moves is a finding, not noise.
@@ -51,6 +51,17 @@ updates:
       # eslint-config-next uses. Lift this once it is.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+    commit-message:
+      prefix: "deps"
+
+  # docker: the base images in the Dockerfile (the JDK and JRE on Ubuntu, Go for the egress
+  # proxy). They are pinned by digest, so without this they never get security updates.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
     commit-message:
       prefix: "deps"
 

@@ -18,7 +18,7 @@ class RequestLimitTest {
     private static final Instant AT = Instant.parse("2026-11-25T12:00:20Z");
 
     private final MutableClock clock = new MutableClock(AT);
-    private final RequestLimit limit = new RequestLimit(new ClientAddress(0), 3, clock);
+    private RequestLimit limit = new RequestLimit(new ClientAddress(0), 3, 3, clock);
 
     @Test
     void aClientMayMakeTheLimitInAMinuteThenIsAnswered429WithWhenToTryAgain() throws Exception {
@@ -61,13 +61,46 @@ class RequestLimitTest {
         assertThat(send("/v1/audits", "203.0.113.5", reached).getStatus()).isEqualTo(200);
     }
 
+    /**
+     * Every path is counted, the health checks too, so hammering any of them is refused as
+     * cheaply. Cloud Run's own health checks still get through: they reach the instance without
+     * an X-Forwarded-For, so they are counted against their own address, which no visitor's
+     * request can claim, and they come far less often than the limit.
+     */
     @Test
-    void onlyTheApiIsCountedNotHealthChecks() throws Exception {
+    void everyPathIsCountedHealthChecksToo() throws Exception {
         AtomicInteger reached = new AtomicInteger();
-        for (int i = 0; i < 10; i++) {
-            assertThat(send("/actuator/health", "203.0.113.5", reached).getStatus()).isEqualTo(200);
-        }
-        assertThat(send("/v1/audits", "203.0.113.5", reached).getStatus()).isEqualTo(200);
+        assertThat(send("/readyz", "203.0.113.5", reached).getStatus()).isEqualTo(200);
+        assertThat(send("/livez", "203.0.113.5", reached).getStatus()).isEqualTo(200);
+        assertThat(send("/actuator/health", "203.0.113.5", reached).getStatus()).isEqualTo(200);
+
+        assertThat(send("/readyz", "203.0.113.5", reached).getStatus()).isEqualTo(429);
+        assertThat(send("/anything-else", "203.0.113.5", reached).getStatus()).isEqualTo(429);
+        assertThat(send("/readyz", "198.51.100.7", reached).getStatus()).as("another address").isEqualTo(200);
+    }
+
+    /**
+     * Screenshots are the API's biggest answers, so each client also has a stricter limit on
+     * them (2 a minute here, with 10 requests of any kind). Other requests are still allowed up
+     * to their own limit.
+     */
+    @Test
+    void screenshotsHaveTheirOwnStricterLimit() throws Exception {
+        limit = new RequestLimit(new ClientAddress(0), 10, 2, clock);
+        AtomicInteger reached = new AtomicInteger();
+        assertThat(send("/v1/audits/abc/screenshot", "203.0.113.5", reached).getStatus()).isEqualTo(200);
+        assertThat(send("/v1/audits/abc/screenshot-320", "203.0.113.5", reached).getStatus()).isEqualTo(200);
+
+        MockHttpServletResponse refused = send("/v1/audits/def/screenshot", "203.0.113.5", reached);
+
+        assertThat(refused.getStatus()).isEqualTo(429);
+        assertThat(refused.getHeader("Retry-After")).isEqualTo("40");
+        assertThat(refused.getContentAsString())
+                .isEqualTo("{\"error\":\"rate-limited\",\"message\":\"Too many screenshots from this address."
+                        + " Try again in 40 seconds.\",\"limit\":\"address\"}");
+        assertThat(send("/v1/audits/abc", "203.0.113.5", reached).getStatus()).as("not a screenshot").isEqualTo(200);
+        assertThat(send("/v1/audits/abc/screenshot", "198.51.100.7", reached).getStatus()).as("another address").isEqualTo(200);
+        assertThat(reached).hasValue(4);
     }
 
     private MockHttpServletResponse send(String path, String address, AtomicInteger reached) throws Exception {

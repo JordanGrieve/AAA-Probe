@@ -1,0 +1,22 @@
+{
+  "displayName": "probe-tripwire: log volume",
+  "documentation": {
+    "mimeType": "text/markdown",
+    "content": "More than 2 GiB of logs were written in an hour (the first 50 GiB a month are free, then Google bills each GiB). Request logs below 500 are already left out, so this is something else writing a lot. The cost stop has closed the API to the public. Find the source in Logs Explorer, then reopen it with `PROJECT_ID=__PROJECT_ID__ deploy/gcp/14-cost-stop.sh --reopen`."
+  },
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "Logs ingested over 2 GiB in an hour",
+      "conditionThreshold": {
+        "filter": "metric.type = \"logging.googleapis.com/billing/bytes_ingested\"",
+        "aggregations": [{ "alignmentPeriod": "3600s", "perSeriesAligner": "ALIGN_SUM", "crossSeriesReducer": "REDUCE_SUM" }],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 2147483648,
+        "duration": "0s",
+        "trigger": { "count": 1 }
+      }
+    }
+  ],
+  "alertStrategy": { "autoClose": "1800s" }
+}

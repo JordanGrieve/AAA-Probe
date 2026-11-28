@@ -52,6 +52,16 @@ class ClientAddressTest {
         assertThat(clients.of(request("10.1.2.3", null))).isEqualTo("10.1.2.3");
     }
 
+    /** The looser shared limit counts a whole network: an IPv4 /24, an IPv6 /48. */
+    @Test
+    void theNetworkIsTheSlash24OrTheSlash48() {
+        assertThat(ClientAddress.network("203.0.113.5")).isEqualTo("203.0.113.0/24");
+        assertThat(ClientAddress.network("2001:db8:1:2:aaaa:bbbb:cccc:dddd")).isEqualTo("2001:db8:1::/48");
+        assertThat(ClientAddress.network("[2001:db8::1]")).isEqualTo("2001:db8:0::/48");
+        assertThat(ClientAddress.network("not an address")).isEqualTo("unknown");
+        assertThat(new ClientAddress(1).networkOf(request("10.1.2.3", "198.51.100.77"))).isEqualTo("198.51.100.0/24");
+    }
+
     @Test
     void ipv6IsCountedByItsSlash64() {
         assertThat(ClientAddress.key("2001:db8:1:2:aaaa:bbbb:cccc:dddd")).isEqualTo("2001:db8:1:2::/64");

@@ -7,10 +7,16 @@ import dev.probe.probes.axe.AxeProbe;
 import dev.probe.probes.axe.AxeResults;
 import dev.probe.probes.axe.AxeResults.AxeNode;
 import dev.probe.probes.axe.AxeResults.AxeRule;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
@@ -62,11 +68,39 @@ public class AxeAudit {
             for (AxeNode node : rule.nodes()) {
                 findings.add(new RuleFinding(PROBE, rule.id(), criteria, level,
                         node.impact() != null ? node.impact() : rule.impact(),
-                        rule.help(), rule.helpUrl(), node.selector(), node.html(), node.messages(), null,
+                        rule.help(), helpUrl(rule), node.selector(), node.html(), node.messages(), null,
                         RuleContent.about(rule.id())));
             }
         }
         return findings;
+    }
+
+    /** The hosts a rule's help link may point to: Deque's (axe-core's own pages) and W3C's. */
+    private static final Set<String> HELP_HOSTS = Set.of("dequeuniversity.com", "www.w3.org", "w3.org");
+
+    /**
+     * The rule's help link, which the viewer shows as a link. axe runs inside the scanned page,
+     * which can put its own axe in its place, so the link is the page's to choose: it is kept
+     * only if it is https to Deque's or W3C's site (no user name, no other port), and otherwise
+     * becomes the rule's page on Deque's site for the axe Probe ships, which is what axe itself
+     * gives. The rule's id is one of Probe's (RuleContent has an entry for it, or the audit fails).
+     */
+    static String helpUrl(AxeRule rule) {
+        String given = rule.helpUrl();
+        if (given != null) {
+            try {
+                URI url = new URI(given);
+                if ("https".equalsIgnoreCase(url.getScheme()) && url.getHost() != null && url.getRawUserInfo() == null
+                        && url.getPort() == -1 && HELP_HOSTS.contains(url.getHost().toLowerCase(Locale.ROOT))) {
+                    return given;
+                }
+            } catch (URISyntaxException e) {
+                // Not a link at all: replaced below.
+            }
+        }
+        String version = AxeProbe.AXE_VERSION.substring(0, AxeProbe.AXE_VERSION.lastIndexOf('.'));
+        return "https://dequeuniversity.com/rules/axe/" + version + "/"
+                + URLEncoder.encode(rule.id(), StandardCharsets.UTF_8) + "?application=axeAPI";
     }
 
     /** wcag111 → 1.1.1, wcag1410 → 1.4.10. Level tags such as wcag2aa do not match. */

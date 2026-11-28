@@ -1,0 +1,22 @@
+{
+  "displayName": "probe-tripwire: worker runs",
+  "documentation": {
+    "mimeType": "text/markdown",
+    "content": "The scan worker finished more than 40 runs in an hour. The API's own limits allow far fewer, so they are not holding. The cost stop has closed the API to the public, so no more scans start. Check the API's limits and the worker's logs, then reopen it with `PROJECT_ID=__PROJECT_ID__ deploy/gcp/14-cost-stop.sh --reopen`."
+  },
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "Worker runs over 40 in an hour",
+      "conditionThreshold": {
+        "filter": "resource.type = \"cloud_run_job\" AND resource.labels.job_name = \"probe-worker\" AND metric.type = \"run.googleapis.com/job/completed_execution_count\"",
+        "aggregations": [{ "alignmentPeriod": "3600s", "perSeriesAligner": "ALIGN_SUM", "crossSeriesReducer": "REDUCE_SUM" }],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 40,
+        "duration": "0s",
+        "trigger": { "count": 1 }
+      }
+    }
+  ],
+  "alertStrategy": { "autoClose": "1800s" }
+}

@@ -1,0 +1,46 @@
+# Checks the safety net's code before it is deployed: the cost stop function's tests (it closes
+# the API on a budget or tripwire message), every deploy script's syntax, and the alert policies'
+# JSON. Nothing here touches Google Cloud.
+name: Deploy checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "deploy/**"
+      - ".github/workflows/deploy-checks.yml"
+  pull_request:
+    paths:
+      - "deploy/**"
+      - ".github/workflows/deploy-checks.yml"
+  workflow_dispatch:
+
+# Least privilege: the job only reads the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: Cost stop tests and deploy scripts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # Pinned to a full commit SHA, as in the other workflows.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The tests stand in for Google's libraries, so nothing needs installing.
+      - name: Cost stop tests
+        working-directory: deploy/gcp/cost-stop
+        run: python3 -B -m unittest -v test_main.py
+
+      - name: Deploy scripts parse
+        run: for script in deploy/gcp/*.sh deploy/local/*.sh deploy/vercel/*.sh; do bash -n "$script"; done
+
+      - name: Alert policies are valid JSON
+        run: for policy in deploy/gcp/monitoring/*.json; do python3 -m json.tool "$policy" > /dev/null; done
