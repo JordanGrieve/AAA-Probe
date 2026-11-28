@@ -8,6 +8,9 @@ type CopyState = "idle" | "copied" | "failed";
 function useCopy(): [CopyState, (text: string) => void] {
   const [state, setState] = useState<CopyState>("idle");
   function copy(text: string) {
+    // Empty the status first, so a second copy puts "Copied." in again and is announced again
+    // (a live region speaks when its text changes, not when it is set to the same words).
+    setState("idle");
     if (navigator.clipboard === undefined) {
       setState("failed");
       return;

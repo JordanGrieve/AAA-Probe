@@ -22,6 +22,9 @@ test.describe("landing page", () => {
     // The note is the box's description, so a screen reader hears why it is switched off.
     await expect(box).toHaveAccessibleDescription(/^The hosted scan is coming\./);
     await expect(form.getByRole("link", { name: "see an example report" })).toHaveAttribute("href", "/example/");
+    // The page to scan isn't the person's own homepage (autocomplete "url"), and the example shows a whole address.
+    await expect(box).toHaveAttribute("autocomplete", "off");
+    await expect(box).toHaveAttribute("placeholder", "https://example.com/page");
   });
 
   for (const path of [
@@ -178,18 +181,28 @@ test.describe("landing page", () => {
   test("answers questions in place, the first open, each question a heading", async ({ page }) => {
     await page.goto("/");
     const faq = page.getByRole("region", { name: "Before you scan" });
-    const questions = faq.locator("details");
+    const questions = faq.getByRole("heading", { level: 3 });
     await expect(questions).toHaveCount(6);
-    await expect(questions.first()).toHaveAttribute("open", "");
-    await expect(questions.first().locator("p")).toHaveText(
+    // Each question is a heading with a button in it (no heading inside a <summary>, which some
+    // screen readers drop), and the button says whether its answer shows.
+    await expect(faq.locator("summary")).toHaveCount(0);
+    const first = questions.first().getByRole("button");
+    await expect(first).toHaveAttribute("aria-expanded", "true");
+    const firstAnswer = page.locator(`#${await first.getAttribute("aria-controls")}`);
+    await expect(firstAnswer).toHaveText(
       "No. It means nothing WCAG Checker measured failed. 52 of the 86 WCAG 2.2 criteria need a person, and every report lists each one with what to look at.",
     );
-    const second = questions.nth(1);
-    await expect(second.locator("p")).toBeHidden();
-    await second.getByRole("heading", { name: "What does a person still need to check?" }).click();
-    await expect(second.locator("p")).toBeVisible();
+    const second = faq.getByRole("button", { name: "What does a person still need to check?" });
+    const secondAnswer = page.locator(`#${await second.getAttribute("aria-controls")}`);
+    await expect(second).toHaveAttribute("aria-expanded", "false");
+    await expect(secondAnswer).toBeHidden();
+    await second.click();
+    await expect(second).toHaveAttribute("aria-expanded", "true");
+    await expect(secondAnswer).toBeVisible();
+    await second.click();
+    await expect(secondAnswer).toBeHidden();
     // The plus and minus are drawn by CSS and aren't part of the question.
-    await expect(faq.getByRole("heading", { level: 3 })).toHaveText([
+    await expect(questions).toHaveText([
       "Does a clean scan mean there is nothing left to fix?",
       "What does a person still need to check?",
       "Is the page I scan stored?",

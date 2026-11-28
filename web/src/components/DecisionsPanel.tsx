@@ -71,8 +71,9 @@ export function DecisionsPanel({ report }: { report: Report }) {
   }
 
   return (
-    <Card className="decisions-panel screen-only" aria-labelledby="decisions-heading">
-      <h3 id="decisions-heading">Your decisions</h3>
+    // Not named, so not a landmark: its heading is how it is found, as for the overview's other cards.
+    <Card className="decisions-panel screen-only">
+      <h3>Your decisions</h3>
       <p>
         Record a decision on any failed or needs-a-human finding from its details (open it from the Failed or Needs a
         human tab), with a note saying why. WCAG Checker doesn&rsquo;t make these decisions or check them: they are

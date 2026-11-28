@@ -13,6 +13,7 @@ import type { ContrastFinding, Report } from "@/lib/report";
 import { formatRatio, levelsWords } from "@/lib/words";
 import { ColourValue } from "./Bits";
 import { Crop } from "./Crop";
+import { FaqList, type Question } from "./FaqList";
 import { Donut } from "./Dashboard";
 import { ScanBox } from "./ScanBox";
 import { Swatch } from "./Swatch";
@@ -334,7 +335,7 @@ export function WaysSection({ api, exampleHref }: { api: string | null; exampleH
 
 export function FaqSection({ report }: { report: Report }) {
   const summary = coverageSummary(report.coverage);
-  const questions: { q: string; a: React.ReactNode }[] = [
+  const questions: Question[] = [
     {
       q: "Does a clean scan mean there is nothing left to fix?",
       a: (
@@ -403,16 +404,7 @@ export function FaqSection({ report }: { report: Report }) {
           <h2 id="faq-heading">Before you scan</h2>
           <p className="section-lead">Straight answers about what WCAG Checker does and doesn&rsquo;t do.</p>
         </div>
-        <div className="faq-list">
-          {questions.map(({ q, a }, i) => (
-            <details key={q} className="faq-item" open={i === 0}>
-              <summary>
-                <h3>{q}</h3>
-              </summary>
-              <p>{a}</p>
-            </details>
-          ))}
-        </div>
+        <FaqList questions={questions} />
       </div>
     </section>
   );

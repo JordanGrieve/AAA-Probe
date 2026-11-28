@@ -270,15 +270,25 @@ summary:active {
 }
 
 /* Switched off until the hosted scan is live: dashed borders and the note say so, not colour.
-   The border is a pixel wider than a button's; a pixel less margin all round keeps the button's
-   outer edge, and its words, where they would be switched on. */
+   The border is wider than a button's by --edge-extra; the padding is less by as much, so the
+   button's size, and its words, stay where they would be switched on. */
 .button:disabled,
 .button.button-primary:disabled {
+  --edge-extra: calc(var(--border-medium) - var(--border-thin));
+
   color: var(--color-text);
   background: var(--color-sunken);
   border: var(--border-medium) dashed var(--color-control);
-  margin: calc(var(--border-thin) - var(--border-medium));
+  padding: calc(var(--space-2) - var(--edge-extra)) calc(var(--space-4) - var(--edge-extra));
   cursor: not-allowed;
+}
+
+.button.button-small:disabled {
+  padding: calc(var(--space-1) - var(--edge-extra)) calc(var(--space-3) - var(--edge-extra));
+}
+
+.button.button-large:disabled {
+  padding: calc(var(--space-3) - var(--edge-extra)) calc(var(--space-6) - var(--edge-extra));
 }
 
 .button[aria-disabled="true"] {
@@ -1783,8 +1793,14 @@ a.footer-link:visited {
   padding: 0 var(--space-5);
 }
 
-/* The whole question is the control, so it drops the site's button look for disclosures. */
-.faq-item summary {
+/* The question is a heading (components/FaqList.tsx) and the whole of it is the button, which
+   takes the heading's type rather than a button's look. */
+.faq-question {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.faq-question button {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1795,31 +1811,20 @@ a.footer-link:visited {
   padding: var(--space-2) 0;
   border: 0;
   background: none;
-  font-size: var(--text-md);
+  font: inherit;
+  letter-spacing: inherit;
+  color: var(--color-text);
   text-align: left;
   cursor: pointer;
-  list-style: none;
 }
 
-.faq-item summary:hover {
-  background: none;
-}
-
-.faq-item summary:hover h3 {
+.faq-question button:hover {
   text-decoration: underline;
-}
-
-.faq-item summary::before {
-  content: none;
-}
-
-.faq-item summary::-webkit-details-marker {
-  display: none;
 }
 
 /* Plus when shut, minus when open: two bars drawn by CSS (so not part of the question's name).
    Opening turns it half a turn as the upright bar shrinks away. */
-.faq-item summary::after {
+.faq-question button::after {
   content: "";
   flex: none;
   width: 1rem;
@@ -1827,52 +1832,54 @@ a.footer-link:visited {
   background:
     linear-gradient(var(--color-accent), var(--color-accent)) center / 100% 2px no-repeat,
     linear-gradient(var(--color-accent), var(--color-accent)) center / 2px 100% no-repeat;
-  transition:
-    transform 0.3s ease,
-    background-size 0.3s ease;
 }
 
-.faq-item[open] summary::after {
+.faq-question button[aria-expanded="true"]::after {
   transform: rotate(180deg);
   background-size:
     100% 2px,
     2px 0;
 }
 
-/* The answer opens and shuts by sliding its height, and fades in. ::details-content and
-   interpolate-size (animating to "auto") are newer CSS: a browser without them opens the answer
-   at once, as before. With reduced motion, nothing slides (2.3.3). */
-.faq-item {
+/* The answer opens and shuts by sliding its height, and fades in, once a question has been used
+   (.faq-moving), so nothing moves as the page loads. interpolate-size (sliding to "auto"),
+   @starting-style and a transition on display are newer CSS: a browser without them opens the
+   answer at once. The site-wide reduced-motion rule stops the slide (2.3.3). */
+.faq-list {
   interpolate-size: allow-keywords;
 }
 
-.faq-item::details-content {
-  block-size: 0;
+.faq-answer {
   overflow: clip;
+}
+
+.faq-answer[hidden] {
+  display: none;
+  block-size: 0;
   opacity: 0;
+}
+
+.faq-moving .faq-answer {
   transition:
     block-size 0.3s ease,
     opacity 0.3s ease,
-    content-visibility 0.3s allow-discrete;
+    display 0.3s allow-discrete;
 }
 
-.faq-item[open]::details-content {
-  block-size: auto;
-  opacity: 1;
+.faq-moving .faq-question button::after {
+  transition:
+    transform 0.3s ease,
+    background-size 0.3s ease;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .faq-item::details-content {
-    transition: none;
+@starting-style {
+  .faq-moving .faq-answer {
+    block-size: 0;
+    opacity: 0;
   }
 }
 
-.faq-item summary h3 {
-  margin: 0;
-  font-size: var(--text-md);
-}
-
-.faq-item p {
+.faq-answer p {
   margin: 0 0 var(--space-5);
   color: var(--color-muted);
 }

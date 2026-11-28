@@ -252,6 +252,21 @@ test.describe("finding detail", () => {
     await expect(detailHeading(page)).toBeFocused();
   });
 
+  test("opened from far down the list, shows its Back link clear of the sticky bars", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const report = fixtureJson("audit");
+    await page.goto("/example/audit/?tab=failed");
+    await row(page, report.failed[report.failed.length - 1]!)
+      .getByRole("link")
+      .click();
+    await expect(detailHeading(page)).toBeFocused();
+    const back = page.getByRole("link", { name: "Back to Failed" });
+    await expect(back).toBeInViewport();
+    const backTop = (await back.boundingBox())!.y;
+    const barBottom = await page.locator(".report-tabs").evaluate((el) => el.getBoundingClientRect().bottom);
+    expect(backTop).toBeGreaterThanOrEqual(barBottom);
+  });
+
   test("explains a needs-a-human contrast item, with worst and best ratios", async ({ page }) => {
     const review = fixtureJson("audit").needsHuman.find((r) => r.reason === "non-uniform-ground")!;
     await page.goto(`/example/audit/#${findingAnchor(review)}`);

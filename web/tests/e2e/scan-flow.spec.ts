@@ -70,6 +70,18 @@ function idFrom(page: Page): string {
 }
 
 test.describe("scan flow", () => {
+  test("the address box doesn't offer the person's own homepage, and shows a whole address as its example", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    for (const name of ["Scan a page", "Scan your page"]) {
+      const box = page.getByRole("form", { name }).getByLabel("Address of the page to scan");
+      await expect(box).toBeEnabled();
+      await expect(box).toHaveAttribute("autocomplete", "off");
+      await expect(box).toHaveAttribute("placeholder", "https://example.com/page");
+    }
+  });
+
   test("submits, shows each stage, then opens the report at its permalink", async ({ page }) => {
     await recordLiveRegion(page);
     const requests = auditRequests(page);

@@ -25,6 +25,11 @@ async function head(page: Page) {
   });
 }
 
+test("tells the browser the header's colour, for its own toolbar", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#ffffff");
+});
+
 test.describe("pages to be found from a search", () => {
   for (const [path, words] of [
     ["/", /WCAG 2\.2 accessibility and contrast checker/],

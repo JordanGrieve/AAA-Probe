@@ -11,9 +11,10 @@
 // links show as they are, so nothing is out of reach without it.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EXAMPLE_PATH, VIEWER_PATH } from "@/lib/links";
 import { Button, ButtonLink } from "./ui/Button";
+import { useHydrated } from "./useHydrated";
 
 /** True when `path` is the page at `href` or one under it ("/example/" covers "/example/audit/"). */
 export function isCurrent(path: string, href: string): boolean {
@@ -23,17 +24,6 @@ export function isCurrent(path: string, href: string): boolean {
 
 /** Where the links fold behind the Menu button: the same width as in globals.css. */
 const NARROW = "(width < 48rem)";
-
-const noSubscribe = () => () => {};
-
-/** False in the HTML the server wrote, true once the page's JavaScript has taken over. */
-function useHydrated(): boolean {
-  return useSyncExternalStore(
-    noSubscribe,
-    () => true,
-    () => false,
-  );
-}
 
 export function SiteNav({ scanOn }: { scanOn: boolean }) {
   const path = usePathname() ?? "/";

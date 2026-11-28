@@ -136,8 +136,15 @@ function LoadedReport({
   useEffect(() => {
     if (openAnchor !== null) {
       lastOpen.current = openAnchor;
-      detailHeading.current?.focus();
-      return;
+      // Show the detail from its top, Back link and all: the page's scroll padding keeps it clear
+      // of the sticky header and tab bar. Scrolling to the heading alone (as focusing it, or the
+      // browser following the link to it, would) leaves the Back link under the bar, so the
+      // heading takes focus without scrolling, and the detail is scrolled to in the next frame,
+      // after the browser's own scroll to the link's target.
+      const heading = detailHeading.current;
+      heading?.focus({ preventScroll: true });
+      const frame = requestAnimationFrame(() => heading?.closest(".detail")?.scrollIntoView({ block: "start" }));
+      return () => cancelAnimationFrame(frame);
     }
     const previous = lastOpen.current;
     lastOpen.current = null;

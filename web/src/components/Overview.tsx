@@ -94,8 +94,10 @@ function Conditions({ report }: { report: Report }) {
       : []),
   ];
   return (
-    <Card aria-labelledby="conditions-heading" className="conditions">
-      <h3 id="conditions-heading">How the page was scanned</h3>
+    // A section under its heading, not named: a named section is a landmark, and the overview's
+    // cards are found by their headings.
+    <Card className="conditions">
+      <h3>How the page was scanned</h3>
       <dl className="facts">
         <div>
           <dt>Address</dt>

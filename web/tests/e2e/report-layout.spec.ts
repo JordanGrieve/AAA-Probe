@@ -158,6 +158,43 @@ test.describe("header band", () => {
     await expect(band(page).getByRole("status")).toHaveText("");
   });
 
+  test("says Copied again for every copy, not only the first", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto(`/example/audit/#${findingAnchor(audit.failed[0]!)}`);
+    const copy = page
+      .locator("section.detail")
+      .getByRole("button", { name: /^Copy CSS/ })
+      .first();
+    const link = band(page).getByRole("button", { name: "Copy link" });
+    // Every text each live region takes, in order: a message said again must be put in again.
+    const record = (status: ReturnType<Page["locator"]>) =>
+      status.evaluate((el) => {
+        const said: (string | null)[] = [];
+        (el as HTMLElement & { said?: (string | null)[] }).said = said;
+        new MutationObserver(() => said.push(el.textContent)).observe(el, {
+          childList: true,
+          characterData: true,
+          subtree: true,
+        });
+      });
+    const said = (status: ReturnType<Page["locator"]>) =>
+      status.evaluate((el) => (el as HTMLElement & { said?: (string | null)[] }).said ?? []);
+
+    const copyStatus = copy.locator("xpath=following-sibling::*[@role='status']");
+    await record(copyStatus);
+    await copy.click();
+    await expect(copyStatus).toHaveText("Copied.");
+    await copy.click();
+    await expect.poll(async () => (await said(copyStatus)).filter((text) => text === "Copied.").length).toBe(2);
+
+    const linkStatus = band(page).getByRole("status");
+    await record(linkStatus);
+    await link.click();
+    await expect(linkStatus).toHaveText("Link copied.");
+    await band(page).getByRole("button", { name: "Copied", exact: true }).click();
+    await expect.poll(async () => (await said(linkStatus)).filter((text) => text === "Link copied.").length).toBe(2);
+  });
+
   test("draws the screenshot frame's buttons in the macOS colours", async ({ page }) => {
     await page.goto("/example/audit/");
     const colours = await band(page)
@@ -397,6 +434,14 @@ test.describe("overview", () => {
     ]);
     // The last, the point of the row, has the heaviest edge.
     expect(await cards.nth(3).evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe("2px");
+  });
+
+  test("its cards are found by their headings, not as landmarks of their own", async ({ page }) => {
+    await page.goto("/example/audit/");
+    for (const name of ["How the page was scanned", "Your decisions"]) {
+      await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+      await expect(page.getByRole("region", { name, exact: true })).toHaveCount(0);
+    }
   });
 
   test("with nothing failed, says so plainly and draws no result: a 0 in a ring, no tick", async ({ page }) => {

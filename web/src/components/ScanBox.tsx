@@ -41,9 +41,9 @@ export function ScanBox({
             name="url"
             type="url"
             inputMode="url"
-            autoComplete="url"
+            autoComplete="off"
             spellCheck={false}
-            placeholder="https://"
+            placeholder="https://example.com/page"
             disabled
             aria-describedby={`${id}-coming`}
           />
@@ -90,9 +90,9 @@ function LiveScanBox({ api, id, name }: { api: string; id: string; name: string 
           name="url"
           type="url"
           inputMode="url"
-          autoComplete="url"
+          autoComplete="off"
           spellCheck={false}
-          placeholder="https://"
+          placeholder="https://example.com/page"
           aria-invalid={addressProblem ? true : undefined}
           aria-describedby={problem === null ? `${id}-hint` : `${id}-problem ${id}-hint`}
         />
