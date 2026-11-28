@@ -65,10 +65,19 @@ export function SiteNav({ scanOn }: { scanOn: boolean }) {
       if (!narrow.matches) setOpen(false);
     };
     narrow.addEventListener("change", widened);
+    // Escape closes it from wherever focus is: in the menu, or on the header's logo link,
+    // which stays reachable while it is open.
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      button.current?.focus();
+    };
+    document.addEventListener("keydown", escape);
     return () => {
       for (const element of behind) element?.removeAttribute("inert");
       root.style.overflow = overflow;
       narrow.removeEventListener("change", widened);
+      document.removeEventListener("keydown", escape);
     };
   }, [open]);
 
@@ -84,12 +93,6 @@ export function SiteNav({ scanOn }: { scanOn: boolean }) {
       data-ready={hydrated ? "" : undefined}
       data-open={open ? "" : undefined}
       data-animate={animate ? "" : undefined}
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && open) {
-          setOpen(false);
-          button.current?.focus();
-        }
-      }}
     >
       <button
         ref={button}

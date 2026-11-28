@@ -56,7 +56,6 @@ export function ReflowView({ report, reflowImageUrl, failedHref, humanHref }: Pr
               style={{ aspectRatio: `${evidence.width} / ${evidence.height}`, width: `${evidence.width}px` }}
             >
               {/* A plain img: the screenshot is a local file or object URL, with no optimiser to go through. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 className="tab-map-image"
                 src={reflowImageUrl}

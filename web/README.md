@@ -2,8 +2,9 @@
 
 A static Next.js site that opens Probe's reports in the browser. Styled in design direction A
 (light, indigo accent, chosen 22 November 2026): one stylesheet, `src/app/globals.css`, built
-on CSS custom properties (its section 1, "Tokens": colours with their contrast ratios noted,
-type scale, spacing, radius, shadows), and a few shared pieces in `src/components/Ui.tsx`
+on the design tokens in `src/app/tokens.css` (CSS custom properties: colours with their
+contrast ratios noted, type scale, spacing, radius, shadows, layers; Stylelint refuses raw
+values anywhere else, see [STANDARDS.md](STANDARDS.md)), and a few shared pieces in `src/components/Ui.tsx`
 (`Card`, `Pill` for counts, `PageHeader`) with button classes (`.button`, `.button-primary`,
 `.button-small`, `.button-large`). Plain CSS, no UI framework.
 
@@ -142,9 +143,12 @@ Node 22 or newer, from this folder:
 | Develop (http://localhost:3000) | `npm run dev` |
 | Build the static site into `out/` | `npm run build` |
 | Serve the build (http://127.0.0.1:3000) | `npm run serve` |
-| Lint | `npm run lint` |
+| Lint (ESLint, jsx-a11y strict, no warnings) | `npm run lint` |
+| Lint the CSS (design tokens only) | `npm run lint:css` |
+| No checks switched off in the code | `npm run check:suppressions` |
 | Type check | `npm run typecheck` |
 | Unit tests (Vitest) | `npm test` |
+| All of the above, as the pre-push hook runs them | `npm run check` |
 | Build with the hosted scan on, against the mock API, into `out-scan/` | `npm run build:scan` |
 | The mock API (http://127.0.0.1:3199) | `npm run mock-api` |
 | Browser tests (Playwright, on both builds) | `npm run build` and `npm run build:scan`, then `npx playwright install chromium` once, then `npm run test:e2e` |
@@ -366,17 +370,22 @@ scripts/mock-api.mjs  the hosted scanner's API, faked (Node only); mock-api-pres
 scripts/build-scan.mjs  the build with NEXT_PUBLIC_PROBE_API set, into out-scan/
 ```
 
+The coding standards, and which check enforces each, are in [STANDARDS.md](STANDARDS.md).
+`npm ci` installs two git hooks (`.husky/`): before a commit, ESLint and Stylelint on the staged
+files; before a push, `npm run check`.
+
 ## Dependencies
 
 Runtime: `next`, `react`, `react-dom`, and `fflate` (unzipping a `.zip` of reports in the
 browser; small, no dependencies). Development: TypeScript (6, as typescript-eslint doesn't
-support 7 yet), ESLint with `eslint-config-next`, `json-schema-to-typescript`, Vitest and
-Playwright.
+support 7 yet), ESLint with `eslint-config-next` and `eslint-plugin-jsx-a11y`, Stylelint with
+`stylelint-declaration-strict-value`, Husky and lint-staged, `json-schema-to-typescript`, Vitest
+and Playwright.
 
 ## CI
 
-`.github/workflows/web.yml` runs on changes to `web/`, `schema/` or itself: install, lint, type
-check, unit tests, both builds (`out/`, and `out-scan/` with the mock API), browser tests, then
+`.github/workflows/web.yml` runs on changes to `web/`, `schema/` or itself: install, an audit of
+the shipped dependencies, lint, CSS lint, the suppressions check, type check, unit tests, both builds (`out/`, and `out-scan/` with the mock API), browser tests, then
 serves `out/`, `out-scan/` and the mock API and scans them with Probe's command-line tool from
 the same commit at `--fail-on AAA` (`.github/scripts/self-audit.sh`, with the URLs in
 `.github/scripts/self-audit-urls.txt`) on the landing page, the viewer's start page, every example page, each tab, filtered views,

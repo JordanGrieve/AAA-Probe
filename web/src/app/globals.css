@@ -1,7 +1,8 @@
 /*
  * Probe's one stylesheet: design direction A (light, indigo accent), chosen 22 November 2026.
  *
- * 1. Tokens: colours, type, spacing, radius, shadows. Change a value here, not in a rule.
+ * 1. Tokens: colours, type, spacing, radius, shadows, layers, in tokens.css. Change a value
+ *    there, not in a rule: stylelint refuses raw colours, sizes and weights here.
  * 2. Base elements.
  * 3. Components: buttons, cards, pills, page header, notice, forms.
  * 4. Site frame: header, footer, page widths.
@@ -14,87 +15,6 @@
  * noted beside the tokens. Primary controls are at least 44 by 44 CSS pixels (2.5.5).
  */
 
-/* ---------- 1. Tokens ---------- */
-:root {
-  color-scheme: light;
-
-  /* Colour */
-  --color-bg: #f5f6fa;            /* page */
-  --color-surface: #ffffff;       /* cards */
-  --color-sunken: #eef0f5;        /* tracks, code, quiet fills */
-  --color-text: #111827;          /* 17.7:1 on white, 16.2:1 on --color-bg, 15.1:1 on --color-sunken */
-  --color-muted: #374151;         /* 10.3:1 on white, 9.5:1 on --color-bg, 8.8:1 on --color-sunken */
-  --color-line: #d6d9e3;          /* decorative edges of cards only, never the only boundary of a control */
-  --color-control: #6b7280;       /* control borders: 4.8:1 on white, 4.4:1 on --color-bg */
-  --color-accent: #3730a3;        /* 10.8:1 on white, 9.9:1 on --color-bg */
-  --color-accent-strong: #2a2482;  /* hover on the accent */
-  --color-accent-ink: #ffffff;    /* text on the accent: 10.8:1 */
-  --color-accent-soft: #eceafd;   /* --color-accent on it 9.1:1, --color-text 15.4:1 */
-  --color-link: #3730a3;
-  --color-notice-bg: #fff6d6;     /* --color-notice-ink on it 16.4:1 */
-  --color-notice-ink: #1f1a00;
-  --color-problem-bg: #fdf0ef;    /* --color-text on it 16.0:1 */
-  --color-problem-edge: #9b1c1c;  /* 7.6:1 on white: the edge of a problem, with its words */
-  --color-mark: #a1006b;          /* the outline on screenshot crops, with a white ring: 7.7:1 on white */
-  --color-focus: #3730a3;
-
-  /* Chart parts: each at least 3:1 on white and on --color-sunken, each with its own pattern */
-  /* Status colours, always solid: green good, orange needs attention, red bad. Grey is neither
-     (not tested, only a person). Every chart names each colour beside it with its count. */
-  --chart-1: #b91c1c;             /* Failed, red: 6.5:1 on white */
-  --chart-2: #a3540a;             /* Needs a human, orange: 5.4:1 on white */
-  --chart-3: #4b5563;             /* Not tested, grey: 7.6:1 on white */
-  --chart-good: #15803d;          /* Checked, green: 5.0:1 on white */
-  /* Coverage, how far automation reached each criterion, in the results' own colours: green
-     checked, orange partly checked, red only a person (the same red and orange as the donut). */
-  --chart-partly: var(--chart-2);
-  --chart-person: var(--chart-1);
-
-  /* Type */
-  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, "Cascadia Code", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
-  --text-xs: 0.8125rem;
-  --text-sm: 0.875rem;
-  --text-md: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.375rem;
-  --text-2xl: 1.75rem;
-  --text-3xl: clamp(1.875rem, 1.2rem + 2.6vw, 2.875rem);
-  --leading: 1.55;
-  --leading-tight: 1.2;
-  --weight-normal: 400;
-  --weight-medium: 600;
-  --weight-bold: 700;
-  --weight-heavy: 800;
-
-  /* Space */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-7: 2rem;
-  --space-8: 3rem;
-  --space-9: 4rem;
-
-  /* Shape */
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-pill: 999px;
-  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.06);
-  --shadow-md: 0 4px 14px rgba(17, 24, 39, 0.08);
-  --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.12);
-
-  /* Layout */
-  --page-max: 78rem;
-  --page-narrow: 46rem;
-  --target: 44px;                 /* 2.5.5 */
-  --header-h: 4rem;               /* the site header's height, kept clear when it sticks */
-}
-
 /* ---------- 2. Base ---------- */
 *,
 *::before,
@@ -104,7 +24,7 @@
 
 html {
   font-family: var(--font-sans);
-  font-size: 100%;
+  font-size: var(--text-root);
   line-height: var(--leading);
   color: var(--color-text);
   background: var(--color-bg);
@@ -182,13 +102,13 @@ code,
 pre,
 .url {
   font-family: var(--font-mono);
-  font-size: 0.92em;
+  font-size: var(--text-code);
 }
 
 code {
   background: var(--color-sunken);
   padding: 0.05em 0.3em;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
 
 .code-block {
@@ -219,7 +139,7 @@ code {
   position: absolute;
   left: var(--space-4);
   top: -100rem;
-  z-index: 50;
+  z-index: var(--layer-skip-link);
   background: var(--color-surface);
   color: var(--color-link);
   padding: var(--space-2) var(--space-4);
@@ -401,17 +321,6 @@ details[open] > summary::before {
   border: 1px solid var(--color-line);
 }
 
-.tag {
-  display: inline-block;
-  padding: 0.1em 0.55em;
-  border-radius: var(--radius-sm);
-  background: var(--color-sunken);
-  color: var(--color-text);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
-  letter-spacing: 0.02em;
-}
-
 /* Page header: heading and facts on the left, actions on the right, wrapping when narrow. */
 .page-header {
   display: flex;
@@ -454,10 +363,6 @@ details[open] > summary::before {
 
 .page-actions {
   flex: 0 1 auto;
-}
-
-.meta-sep {
-  padding: 0 0.4em;
 }
 
 /* The notice: what an automated scan can and can't show. Bold, a thick edge, a pale ground. */
@@ -542,6 +447,32 @@ input[type="url"] {
   max-width: 100%;
 }
 
+/* Chrome draws its own arrow a few pixels from the border, ignoring the padding, so the select
+   draws its arrow itself: two half-squares of --color-text making a downward triangle, inset
+   from the right by the same --space-3 as the text on the left, with room kept for it. */
+select {
+  --arrow: 5px;
+  appearance: none;
+  padding-right: calc(var(--space-3) * 2 + var(--arrow) * 2);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--color-text) 50%),
+    linear-gradient(135deg, var(--color-text) 50%, transparent 50%);
+  background-position:
+    calc(100% - var(--space-3) - var(--arrow)) 50%,
+    calc(100% - var(--space-3)) 50%;
+  background-size: var(--arrow) var(--arrow);
+  background-repeat: no-repeat;
+}
+
+/* In Windows' high contrast themes the gradient's colour isn't the theme's: use the system's own
+   arrow, drawn in the theme's colours. */
+@media (forced-colors: active) {
+  select {
+    appearance: auto;
+    background-image: none;
+  }
+}
+
 input[type="file"] {
   font: inherit;
   color: var(--color-text);
@@ -572,7 +503,7 @@ input[type="file"]::file-selector-button {
   .site-header {
     position: sticky;
     top: 0;
-    z-index: 20;
+    z-index: var(--layer-header);
     box-shadow: var(--shadow-sm);
     transition: top 0.25s ease;
   }
@@ -643,7 +574,7 @@ a.brand:visited {
 /* The wordmark: Sora, self-hosted by next/font, falling back to the site's own sans. */
 .brand-name {
   font-family: var(--font-brand), var(--font-sans);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
   letter-spacing: -0.02em;
 }
 
@@ -697,12 +628,6 @@ a.site-nav-link:visited {
   background: var(--color-accent);
 }
 
-/* A link to another site: a small arrow after it, drawn by CSS and left out of its name. */
-.site-nav-away::after {
-  content: "↗" / "";
-  font-size: 0.85em;
-}
-
 .site-nav-cta {
   margin-left: var(--space-3);
 }
@@ -727,7 +652,7 @@ a.site-nav-link:visited {
   width: 1.125rem;
   height: 2px;
   background: currentColor;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
 }
 
 .menu-icon::before,
@@ -738,7 +663,7 @@ a.site-nav-link:visited {
   width: 100%;
   height: 2px;
   background: currentColor;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
 }
 
 .menu-icon::before {
@@ -773,7 +698,7 @@ a.site-nav-link:visited {
   .site-name,
   .site-nav-wrap[data-ready] .menu-button {
     position: relative;
-    z-index: 40;
+    z-index: var(--layer-menu-button);
   }
 
   /* The panel covers the whole window and slides in from the right. Shut, it waits off to the
@@ -782,7 +707,7 @@ a.site-nav-link:visited {
   .site-nav-wrap[data-ready] .site-nav {
     position: fixed;
     inset: 0;
-    z-index: 30;
+    z-index: var(--layer-nav);
     flex-direction: column;
     flex-wrap: nowrap;
     align-items: stretch;
@@ -1005,7 +930,7 @@ a.footer-link:visited {
   width: 1.25rem;
   height: 1.25rem;
   border: 2px solid var(--color-accent);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   color: var(--color-accent);
   font: 800 0.75rem/1 Georgia, serif;
 }
@@ -1361,7 +1286,7 @@ a.footer-link:visited {
 }
 
 .band h2 {
-  font-size: clamp(1.75rem, 1.4rem + 1vw, 2.125rem);
+  font-size: var(--text-section);
   line-height: 1.15;
   letter-spacing: -0.01em;
   margin: 0 0 var(--space-3);
@@ -1520,7 +1445,7 @@ a.footer-link:visited {
   flex: none;
   width: 1.5rem;
   height: 1.5rem;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--color-accent);
   color: var(--color-accent-ink);
   font-size: var(--text-sm);
@@ -1656,7 +1581,7 @@ a.footer-link:visited {
 
 .coverage-stat .bar-value {
   text-align: left;
-  font-size: 2.5rem;
+  font-size: var(--text-figure-lg);
   line-height: 1;
   letter-spacing: -0.02em;
 }
@@ -1667,7 +1592,7 @@ a.footer-link:visited {
 }
 
 .coverage-stat-main .bar-value {
-  font-size: 3.25rem;
+  font-size: var(--text-figure-xl);
 }
 
 .coverage-stat-name {
@@ -1683,7 +1608,7 @@ a.footer-link:visited {
   width: 0.9rem;
   height: 0.9rem;
   border: 1px solid var(--color-control);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
 }
 
 .coverage-stat-note {
@@ -1748,32 +1673,6 @@ a.footer-link:visited {
 
 .way-button {
   align-self: flex-start;
-}
-
-.snippet {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-}
-
-.snippet-code {
-  justify-self: stretch;
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  overflow-x: auto;
-  background: var(--color-text);
-  color: #f3f4f6; /* 15.9:1 on --color-text */
-  border-radius: var(--radius-md);
-  font-size: var(--text-sm);
-  line-height: 1.6;
-}
-
-.snippet-code code {
-  background: none;
-  color: inherit;
-  padding: 0;
-  font-size: inherit;
 }
 
 /* Questions: each opens in place. */
@@ -2129,7 +2028,7 @@ a.footer-link:visited {
   grid-area: title;
   margin: 0;
   font-family: var(--font-brand, var(--font-sans));
-  font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.25rem);
+  font-size: var(--text-section);
   font-weight: var(--weight-heavy);
   line-height: 1.15;
 }
@@ -2267,17 +2166,17 @@ a.footer-link:visited {
   flex: none;
   width: 10px;
   height: 10px;
-  border-radius: 50%;
-  background: #ff5f57;
-  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.15);
+  border-radius: var(--radius-round);
+  background: var(--color-dot-close);
+  box-shadow: inset 0 0 0 0.5px var(--color-dot-edge);
 }
 
 .shot-dot:nth-child(2) {
-  background: #febc2e;
+  background: var(--color-dot-minimise);
 }
 
 .shot-dot:nth-child(3) {
-  background: #28c840;
+  background: var(--color-dot-zoom);
 }
 
 .shot-host {
@@ -2288,7 +2187,7 @@ a.footer-link:visited {
   white-space: nowrap;
   overflow-wrap: normal;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--text-2xs);
   color: var(--color-muted);
 }
 
@@ -2404,7 +2303,7 @@ a.report-tab[aria-current="page"] {
   .report-tabs {
     position: sticky;
     top: var(--header-now, var(--header-h));
-    z-index: 15;
+    z-index: var(--layer-tabs);
     box-shadow: var(--shadow-sm);
     transition: top 0.25s ease;
   }
@@ -2481,7 +2380,7 @@ a.report-tab[aria-current="page"] {
 }
 
 .stat-value {
-  font-size: 2.125rem;
+  font-size: var(--text-figure);
   font-weight: var(--weight-heavy);
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -2507,7 +2406,7 @@ a.report-tab[aria-current="page"] {
 
 /* Empty, as the criteria nobody's automation reached: white with a control-coloured edge. */
 .pattern-empty {
-  background: #ffffff;
+  background: var(--color-surface);
   border: 2px solid var(--color-control);
 }
 
@@ -2530,7 +2429,7 @@ a.report-tab[aria-current="page"] {
   width: 2rem;
   height: 2rem;
   border: 2px solid var(--color-control);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--color-surface);
   color: var(--color-text);
   font-weight: var(--weight-heavy);
@@ -2720,7 +2619,7 @@ a.report-tab[aria-current="page"] {
   height: 1em;
   vertical-align: -0.15em;
   border: 1px solid var(--color-control);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
 }
 
 .selector {
@@ -2954,7 +2853,7 @@ a.report-tab[aria-current="page"] {
   flex: none;
   width: 1.1rem;
   height: 1.1rem;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
 
 /* Each part's solid colour, beside its name and count. */
@@ -3406,8 +3305,8 @@ a.finding-row:visited {
      (3:1 on white and on dark) and never covers the text it points at. */
   outline: 3px solid var(--color-mark);
   outline-offset: 2px;
-  box-shadow: 0 0 0 2px #ffffff;
-  border-radius: 2px;
+  box-shadow: 0 0 0 2px var(--color-ring);
+  border-radius: var(--radius-xs);
   pointer-events: none;
 }
 
@@ -3699,8 +3598,8 @@ a.finding-row:visited {
 .tab-marker {
   position: absolute;
   outline: 2px solid var(--color-mark);
-  box-shadow: 0 0 0 1px #ffffff, inset 0 0 0 1px #ffffff;
-  border-radius: 2px;
+  box-shadow: 0 0 0 1px var(--color-ring), inset 0 0 0 1px var(--color-ring);
+  border-radius: var(--radius-xs);
   pointer-events: none;
 }
 
@@ -3749,7 +3648,7 @@ a.finding-row:visited {
   border-radius: var(--radius-pill);
   background: var(--color-accent);
   color: var(--color-accent-ink);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   text-align: center;
 }
 
@@ -3774,8 +3673,8 @@ a.finding-row:visited {
   border-radius: var(--radius-pill);
   background: var(--color-accent);
   color: var(--color-accent-ink);
-  box-shadow: 0 0 0 2px #ffffff;
-  font-size: 0.75rem;
+  box-shadow: 0 0 0 2px var(--color-ring);
+  font-size: var(--text-2xs);
   font-weight: var(--weight-bold);
   line-height: 1.4rem;
   text-align: center;
@@ -3972,7 +3871,7 @@ a.finding-row:visited {
   flex: none;
   width: 1.5rem;
   height: 1.5rem;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   border: 2px solid var(--color-control);
   display: inline-grid;
   place-items: center;
@@ -3987,8 +3886,8 @@ a.finding-row:visited {
   content: "";
   width: 0.35rem;
   height: 0.65rem;
-  border-right: 2px solid #ffffff;
-  border-bottom: 2px solid #ffffff;
+  border-right: 2px solid var(--color-accent-ink);
+  border-bottom: 2px solid var(--color-accent-ink);
   transform: rotate(45deg) translate(-1px, -1px);
 }
 
@@ -4006,7 +3905,7 @@ a.finding-row:visited {
   content: "";
   width: 0.5rem;
   height: 0.5rem;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--color-accent);
 }
 
@@ -4132,8 +4031,8 @@ a.finding-row:visited {
 
 @media print {
   html {
-    font-size: 10.5pt;
-    background: #ffffff;
+    font-size: var(--text-print);
+    background: var(--color-surface);
   }
 
   body {
@@ -4175,7 +4074,7 @@ a.finding-row:visited {
   /* The header band whole, whatever tab is showing: a plain block on white, its screenshot small. */
   .report-band {
     border: 0;
-    border-bottom: 1px solid #6b7280;
+    border-bottom: 1px solid var(--color-control);
   }
 
   .report-band-inner {
@@ -4186,7 +4085,7 @@ a.finding-row:visited {
   .band-shot {
     max-width: 90mm;
     box-shadow: none;
-    border-color: #6b7280;
+    border-color: var(--color-control);
     break-inside: avoid;
   }
 
@@ -4203,7 +4102,7 @@ a.finding-row:visited {
   .filters,
   .coverage .table-scroll {
     box-shadow: none;
-    border-color: #6b7280;
+    border-color: var(--color-control);
   }
 
   /* Backgrounds that carry meaning (the notice, colour chips, the charts) print as shown. */
@@ -4296,7 +4195,7 @@ a.finding-row:visited {
 
   .coverage-table {
     min-width: 0;
-    font-size: 8.5pt;
+    font-size: var(--text-print-sm);
     table-layout: fixed;
   }
 
@@ -4385,8 +4284,8 @@ a.finding-row:visited {
   margin: 0 0 var(--space-5);
   color: var(--color-accent);
   font-family: var(--font-brand), var(--font-sans);
-  font-size: clamp(5rem, 3.5rem + 7vw, 9rem);
-  font-weight: 800;
+  font-size: var(--text-giant);
+  font-weight: var(--weight-heavy);
   line-height: 1;
   letter-spacing: -0.04em;
 }

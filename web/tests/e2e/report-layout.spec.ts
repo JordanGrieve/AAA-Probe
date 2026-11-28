@@ -293,6 +293,37 @@ test.describe("tabs", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(280);
   });
 
+  test("a select's arrow sits as far in from its right edge as its text from its left", async ({ page }) => {
+    // Chrome's own arrow sits a few pixels from the border whatever the padding, so the site
+    // draws its own (globals.css, select). The arrow is the rightmost --color-text ink in the box.
+    await page.goto("/example/audit/?tab=failed");
+    const select = page.locator("#filter-probe");
+    await expect(select).toBeVisible();
+    const png = (await select.screenshot()).toString("base64");
+    const gap = await page.evaluate(async (data) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext("2d")!;
+      context.drawImage(image, 0, 0);
+      const pixels = context.getImageData(0, 0, image.width, image.height).data;
+      let rightmost = -1;
+      for (let y = 0; y < image.height; y++) {
+        for (let x = 0; x < image.width; x++) {
+          const i = (y * image.width + x) * 4;
+          // Darker than the control border (#6b7280): only --color-text (#111827) ink.
+          if (pixels[i]! + pixels[i + 1]! + pixels[i + 2]! < 150) rightmost = Math.max(rightmost, x);
+        }
+      }
+      return image.width - 1 - rightmost;
+    }, png);
+    const space3 = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--space-3")) * 16);
+    expect(gap).toBeGreaterThanOrEqual(space3);
+  });
+
   test("wrap on a 320px window with no sideways scrolling, and don't stick there", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto("/example/audit/");

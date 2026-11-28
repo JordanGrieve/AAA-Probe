@@ -15,13 +15,21 @@
     "build": "next build",
     "prebuild:scan": "npm run types",
     "build:scan": "node scripts/build-scan.mjs",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 0",
+    "lint:css": "stylelint \"src/**/*.css\"",
+    "check:suppressions": "node scripts/check-suppressions.mjs",
     "pretypecheck": "npm run types",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "check": "npm run lint && npm run lint:css && npm run check:suppressions && npm run typecheck && npm test",
     "serve": "node scripts/serve.mjs out 3000",
-    "mock-api": "node scripts/mock-api.mjs 3199"
+    "mock-api": "node scripts/mock-api.mjs 3199",
+    "prepare": "cd .. && husky web/.husky"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,mjs}": "eslint --max-warnings 0",
+    "*.css": "stylelint"
   },
   "dependencies": {
     "fflate": "0.8.3",
@@ -36,7 +44,12 @@
     "@types/react-dom": "19.3.0",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "husky": "9.1.7",
     "json-schema-to-typescript": "16.0.0",
+    "lint-staged": "17.6.1",
+    "stylelint": "18.1.0",
+    "stylelint-declaration-strict-value": "1.13.0",
     "typescript": "6.0.3",
     "vitest": "5.1.1"
   }

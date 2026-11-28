@@ -126,7 +126,6 @@ export function ReportHeader({ report, pageKey, imageUrl, headingRef, actions, c
               <span className="shot-host">{frameLabel(target.finalUrl)}</span>
             </div>
             {/* A plain img: the screenshot is a local file, an object URL or the scanner's own address. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               className="shot-image"
               src={imageUrl}

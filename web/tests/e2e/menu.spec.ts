@@ -61,6 +61,18 @@ test.describe("site menu on a narrow window", () => {
     await expect(menu(page)).toBeFocused();
   });
 
+  test("closes on Escape from the header's logo link too, which is outside the menu", async ({ page }) => {
+    await page.goto("/");
+    await menu(page).click();
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "true");
+    const home = page.getByRole("banner").getByRole("link").first();
+    await home.focus();
+    await expect(home).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(menu(page)).toBeFocused();
+  });
+
   test("closes when a link is chosen, and when the window widens past the menu", async ({ page }) => {
     await page.goto("/");
     await menu(page).click();

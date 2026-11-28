@@ -33,7 +33,6 @@ export function ExampleIntro() {
             <span className="shot-dot" />
             <span className="shot-host">steller</span>
           </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             className="shot-image"
             src="/demo/steller.webp"

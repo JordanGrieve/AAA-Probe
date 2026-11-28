@@ -63,7 +63,6 @@ export function KeyboardView({ report, imageUrl, failedHref, humanHref }: Props)
         <figure className="tab-map">
           <div className="tab-map-frame" style={{ aspectRatio: `${report.evidence.width} / ${report.evidence.height}` }}>
             {/* A plain img: the screenshot is a local file or object URL, with no optimiser to go through. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               className="tab-map-image"
               src={imageUrl}
