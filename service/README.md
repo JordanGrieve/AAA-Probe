@@ -68,7 +68,10 @@ on your own machine. Use the CLI for that.
   `probe.worker.max-attempts` (3) claims it fails as `internal` (the dead letter).
   `jobs.RateLimits` is the rate limit's SQL.
 - `audit.PageAudit`: settles the page, then runs axe-core, the contrast probe, the keyboard walk
-  and voice control checks, takes the screenshot, and last the reflow check (`audit.ReflowAudit`,
+  and voice control checks, reads the page's structure (`audit.StructureAudit`,
+  `probes/structure.js`: the headings and landmarks from Chromium's accessibility tree, with a
+  skipped heading level, an empty heading, no level 1 heading or several, no main landmark and
+  text outside every landmark left to a person, never failed), takes the screenshot, and last the reflow check (`audit.ReflowAudit`,
   `probes/reflow.js`): the window narrowed to 320 CSS pixels (a 1280 pixel window at 400% zoom,
   WCAG 1.4.10), the outermost elements that then reach past its right edge listed (ordinary
   content failed; tables, code, maps, video and drawings for a person), and a second screenshot

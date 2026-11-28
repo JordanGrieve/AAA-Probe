@@ -19,6 +19,9 @@ import reflow320 from "../../fixtures/reflow-320.jpg";
 import revealJson from "../../fixtures/reveal.json";
 import revealJpg from "../../fixtures/reveal.jpg";
 import reveal320 from "../../fixtures/reveal-320.jpg";
+import structureJson from "../../fixtures/structure.json";
+import structureJpg from "../../fixtures/structure.jpg";
+import structure320 from "../../fixtures/structure-320.jpg";
 import { checkReport } from "./report";
 import type { ViewPage } from "./view-page";
 
@@ -37,6 +40,13 @@ const EXAMPLES: { name: string; title: string; json: unknown; image: { src: stri
     narrow: interaction320,
   },
   { name: "reflow", title: "Demo page: narrow screens", json: reflowJson, image: reflowJpg, narrow: reflow320 },
+  {
+    name: "structure",
+    title: "Demo page: headings and landmarks",
+    json: structureJson,
+    image: structureJpg,
+    narrow: structure320,
+  },
 ];
 
 /**

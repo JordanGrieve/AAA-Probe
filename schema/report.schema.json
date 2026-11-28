@@ -19,14 +19,15 @@
     "axe",
     "interaction",
     "reflow",
+    "structure",
     "fixGroups",
     "evidence",
     "coverage"
   ],
   "properties": {
     "schemaVersion": {
-      "description": "The version of the report's shape. A change that would break a reader raises it, so a reader built for an older shape can say so instead of showing something wrong. 2 added interaction and the interaction-rule fix group, and renamed a fix group's axeRule to rule. 3 added reflow and the reflow-rule fix group.",
-      "const": 3
+      "description": "The version of the report's shape. A change that would break a reader raises it, so a reader built for an older shape can say so instead of showing something wrong. 2 added interaction and the interaction-rule fix group, and renamed a fix group's axeRule to rule. 3 added reflow and the reflow-rule fix group. 4 added structure.",
+      "const": 4
     },
     "notice": {
       "description": "What an automated scan can and cannot show, to be displayed with the results.",
@@ -111,6 +112,17 @@
       "oneOf": [
         {
           "$ref": "#/$defs/reflow"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "structure": {
+      "description": "The page structure check: headings and landmarks; null when it did not run.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/structure"
         },
         {
           "type": "null"
@@ -664,6 +676,120 @@
         }
       }
     },
+    "structure": {
+      "description": "The page structure check: the headings and landmarks the page gives assistive technology, read from Chromium's accessibility tree, and what a person should look at in them. Every finding needs a human: WCAG doesn't require a particular structure.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rulesRun", "headings", "landmarks", "outsideLimited", "needsHuman"],
+      "properties": {
+        "rulesRun": {
+          "description": "The structure rules that ran, in a fixed order.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "headings": {
+          "description": "The headings shown, in document order: the page's outline.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/heading"
+          }
+        },
+        "landmarks": {
+          "description": "The landmark regions, in document order.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/landmark"
+          }
+        },
+        "outsideLimited": {
+          "description": "The content-outside-landmarks findings stopped at their limit (10), so there may be more.",
+          "type": "boolean"
+        },
+        "needsHuman": {
+          "description": "What a person must judge: skipped heading levels, empty headings, no level 1 heading or several, no main landmark, content outside every landmark.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ruleFinding"
+          }
+        }
+      }
+    },
+    "heading": {
+      "description": "One heading in the page's outline.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "text", "selector", "html", "box"],
+      "properties": {
+        "level": {
+          "description": "1 to 6, from the tag or aria-level.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "text": {
+          "description": "Its accessible name: what a screen reader reads. Empty for a heading with none.",
+          "type": "string"
+        },
+        "selector": {
+          "description": "A CSS selector for the heading.",
+          "type": "string",
+          "minLength": 1
+        },
+        "html": {
+          "description": "The start of the heading's HTML.",
+          "type": "string"
+        },
+        "box": {
+          "description": "Where it is on the evidence screenshot, or null.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/box"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "landmark": {
+      "description": "One landmark region.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "name", "selector", "html", "box"],
+      "properties": {
+        "role": {
+          "description": "Its ARIA role.",
+          "enum": ["banner", "navigation", "main", "complementary", "contentinfo", "search", "form", "region"]
+        },
+        "name": {
+          "description": "Its accessible name, or empty.",
+          "type": "string"
+        },
+        "selector": {
+          "description": "A CSS selector for the landmark.",
+          "type": "string",
+          "minLength": 1
+        },
+        "html": {
+          "description": "The start of the landmark's HTML.",
+          "type": "string"
+        },
+        "box": {
+          "description": "Where it is on the evidence screenshot, or null.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/box"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
     "reflow": {
       "description": "The reflow check (WCAG 1.4.10): the page laid out again 320 CSS pixels wide, the width of a 1280 pixel window zoomed to 400%, and what then passes the window's right edge. Failed: ordinary content that makes the page scroll sideways or is cut off at the edge. Needs a human: content WCAG allows to need two dimensions (a table, code, a map, a video, a drawing), or a page that scrolls sideways for no element the check could find. Content that scrolls inside its own box is not counted.",
       "type": "object",
@@ -844,7 +970,7 @@
       "properties": {
         "probe": {
           "description": "The probe that checked it: axe (axe-core), or keyboard or voice (Probe's own).",
-          "enum": ["axe", "keyboard", "voice", "reflow"]
+          "enum": ["axe", "keyboard", "voice", "reflow", "structure"]
         },
         "rule": {
           "description": "The rule id: axe-core's, such as image-alt, or Probe's, such as focus-visible.",
@@ -1265,7 +1391,7 @@
       "properties": {
         "probe": {
           "description": "contrast, keyboard or voice (Probe's own) or axe (axe-core).",
-          "enum": ["contrast", "axe", "keyboard", "voice", "reflow"]
+          "enum": ["contrast", "axe", "keyboard", "voice", "reflow", "structure"]
         },
         "rule": {
           "description": "The rule's id, as in about.rule.",

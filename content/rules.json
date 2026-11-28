@@ -1,5 +1,5 @@
 {
-  "description": "What each rule Probe reports means, in Probe's own words: one entry per rule Probe can report (its own contrast probe, its keyboard, voice and reflow checks, and every axe-core rule it runs). The engine copies an entry into each finding as `about`. An explanation, never a fix. An axe-core rule's criteria must match axe-core's own tags for it (RuleContentTest checks this). UK English, plain words, no WCAG jargon in `summary`.",
+  "description": "What each rule Probe reports means, in Probe's own words: one entry per rule Probe can report (its own contrast probe, its keyboard, voice, reflow and page structure checks, and every axe-core rule it runs). The engine copies an entry into each finding as `about`. An explanation, never a fix. An axe-core rule's criteria must match axe-core's own tags for it (RuleContentTest checks this). UK English, plain words, no WCAG jargon in `summary`.",
   "rules": [
     {
       "id": "text-contrast",
@@ -96,6 +96,46 @@
       "summary": "On a narrow screen, such as a small phone or a zoomed-in window, some content runs past the right edge, so people must scroll sideways or can't see it.",
       "affects": "people who zoom in to read, including many with low vision, and people on small phone screens",
       "owners": ["design", "development"]
+    },
+    {
+      "id": "heading-level-skip",
+      "probe": "structure",
+      "criteria": ["1.3.1"],
+      "summary": "A heading skips a level, such as a level 4 straight after a level 2, so the outline suggests a section that isn't there.",
+      "affects": "people using screen readers, who often move through a page by its headings",
+      "owners": ["content", "development"]
+    },
+    {
+      "id": "heading-empty",
+      "probe": "structure",
+      "criteria": ["1.3.1", "2.4.6"],
+      "summary": "A heading has no text, so it marks a section without saying what the section is about.",
+      "affects": "people using screen readers, who hear an empty heading when they move by headings",
+      "owners": ["content", "development"]
+    },
+    {
+      "id": "heading-one",
+      "probe": "structure",
+      "criteria": ["1.3.1"],
+      "summary": "The page has no level 1 heading, or several, so it is less clear which heading says what the whole page is about.",
+      "affects": "people using screen readers, who often jump to the level 1 heading first",
+      "owners": ["content", "development"]
+    },
+    {
+      "id": "landmark-main",
+      "probe": "structure",
+      "criteria": ["1.3.1", "2.4.1"],
+      "summary": "The page doesn't mark where its main content is, so people can't jump past the header and menus to it.",
+      "affects": "people using screen readers and other assistive technology that moves by landmark",
+      "owners": ["development"]
+    },
+    {
+      "id": "content-outside-landmarks",
+      "probe": "structure",
+      "criteria": ["1.3.1"],
+      "summary": "Some content sits outside the page's marked regions, so people moving from region to region can miss it.",
+      "affects": "people using screen readers who move around the page by landmark",
+      "owners": ["development"]
     },
     {
       "id": "area-alt",

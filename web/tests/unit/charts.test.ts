@@ -33,7 +33,7 @@ describe("measuredBars", () => {
   it("is the three counts, in order, with their names", () => {
     expect(measuredBars(fixtureJson("audit"))).toEqual([
       { key: "failed", label: "Failed", value: 7 },
-      { key: "needs-human", label: "Needs a human", value: 2 },
+      { key: "needs-human", label: "Needs a human", value: 4 },
       { key: "not-tested", label: "Not tested", value: 1 },
     ]);
   });
@@ -181,7 +181,7 @@ describe("coverageBars", () => {
       { key: "partly-checked", label: "Partly checked", value: byStatus("partly-checked") },
       { key: "not-checked", label: "Not checked: needs a person", value: byStatus("not-checked") },
     ]);
-    expect(values(result.bars)).toEqual({ checked: 2, "partly-checked": 31, "not-checked": 53 });
+    expect(values(result.bars)).toEqual({ checked: 2, "partly-checked": 32, "not-checked": 52 });
     expect(result.obsolete).toBe(1);
     expect(result.levels).toEqual(["A", "AA", "AAA"]);
     expect(barTotal(result.bars) + result.obsolete).toBe(coverage.criteria.length);

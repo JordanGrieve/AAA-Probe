@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Report } from "../src/lib/report";
 
-export const FIXTURE_NAMES = ["audit", "axe", "fix-groups", "reveal", "interaction", "reflow"] as const;
+export const FIXTURE_NAMES = ["audit", "axe", "fix-groups", "reveal", "interaction", "reflow", "structure"] as const;
 export type FixtureName = (typeof FIXTURE_NAMES)[number];
 
 export function fixturePath(file: string): string {

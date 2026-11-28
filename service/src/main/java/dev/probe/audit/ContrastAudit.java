@@ -130,6 +130,7 @@ public class ContrastAudit {
                 null, // PageAudit adds axe-core's results
                 null, // PageAudit adds the keyboard and voice checks
                 null, // and the reflow check
+                null, // and the page structure check
                 fixGroups, // and ranks axe's rule groups in with these
                 null, // and the evidence screenshot, when asked for
                 null); // and the coverage, once axe's rules are known

@@ -28,7 +28,7 @@ public final class RuleContent {
     /**
      * One rule as written in the file.
      *
-     * @param probe which probe reports it: "contrast", "axe", "keyboard", "voice" or "reflow"
+     * @param probe which probe reports it: "contrast", "axe", "keyboard", "voice", "reflow" or "structure"
      */
     record Entry(String id, String probe, List<String> criteria, String summary, String affects, List<Owner> owners) {
 
@@ -59,7 +59,7 @@ public final class RuleContent {
         return entry.about();
     }
 
-    /** Which probe reports this rule: "contrast", "axe", "keyboard", "voice" or "reflow". */
+    /** Which probe reports this rule: "contrast", "axe", "keyboard", "voice", "reflow" or "structure". */
     static String probe(String rule) {
         Entry entry = BY_ID.get(rule);
         if (entry == null) {

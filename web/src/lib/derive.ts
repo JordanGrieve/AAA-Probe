@@ -17,7 +17,7 @@ import {
 
 export interface Counts {
   failed: { total: number; contrast: number; axe: number; interaction: number; reflow: number };
-  needsHuman: { total: number; contrast: number; axe: number; interaction: number; reflow: number };
+  needsHuman: { total: number; contrast: number; axe: number; interaction: number; reflow: number; structure: number };
   notTested: { total: number; contrast: number };
   exempt: number;
   /** False when axe-core didn't run, so its rules weren't checked at all. */
@@ -26,6 +26,8 @@ export interface Counts {
   interactionRan: boolean;
   /** False when the reflow check didn't run (a report from before it existed). */
   reflowRan: boolean;
+  /** False when the page structure check didn't run (a report from before it existed). */
+  structureRan: boolean;
 }
 
 export function countsFor(report: Report): Counts {
@@ -35,6 +37,7 @@ export function countsFor(report: Report): Counts {
   const interactionHuman = report.interaction?.needsHuman.length ?? 0;
   const reflowFailed = report.reflow?.failed.length ?? 0;
   const reflowHuman = report.reflow?.needsHuman.length ?? 0;
+  const structureHuman = report.structure?.needsHuman.length ?? 0;
   return {
     failed: {
       total: report.failed.length + axeFailed + interactionFailed + reflowFailed,
@@ -44,17 +47,19 @@ export function countsFor(report: Report): Counts {
       reflow: reflowFailed,
     },
     needsHuman: {
-      total: report.needsHuman.length + axeHuman + interactionHuman + reflowHuman,
+      total: report.needsHuman.length + axeHuman + interactionHuman + reflowHuman + structureHuman,
       contrast: report.needsHuman.length,
       axe: axeHuman,
       interaction: interactionHuman,
       reflow: reflowHuman,
+      structure: structureHuman,
     },
     notTested: { total: report.notTested.length, contrast: report.notTested.length },
     exempt: report.exempt.length,
     axeRan: report.axe !== null,
     interactionRan: report.interaction !== null,
     reflowRan: report.reflow !== null,
+    structureRan: report.structure !== null,
   };
 }
 

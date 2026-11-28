@@ -33,7 +33,7 @@ test.describe("header band", () => {
     await expect(band(page).locator(".band-source")).toHaveText("Report · example");
     await expect(band(page).locator(".address-text")).toHaveText(audit.target.finalUrl);
     await expect(band(page).getByRole("list", { name: "How it was scanned" }).getByRole("listitem")).toHaveText([
-      "28 November 2026, 12:40 UTC",
+      "28 November 2026, 13:28 UTC",
       audit.conditions.browser,
       "1280×720 CSS pixels",
       "Light scheme",
@@ -314,11 +314,11 @@ test.describe("overview", () => {
   test("leads with one plain sentence, the criteria for a person and four counts", async ({ page }) => {
     await page.goto("/example/audit/");
     await expect(page.getByTestId("overview-sentence")).toHaveText(
-      "WCAG Checker found 7 failures in what it measured. 2 findings need a person to judge, and 1 piece of text wasn't tested, with its reason.",
+      "WCAG Checker found 7 failures in what it measured. 4 findings need a person to judge, and 1 piece of text wasn't tested, with its reason.",
     );
-    await expect(page.getByTestId("overview-criteria")).toHaveText("And 53 of the 86 WCAG 2.2 criteria can only be checked by a person.");
+    await expect(page.getByTestId("overview-criteria")).toHaveText("And 52 of the 86 WCAG 2.2 criteria can only be checked by a person.");
     const cards = page.getByRole("list", { name: "Counts" }).getByRole("listitem");
-    await expect(cards.locator(".stat-value")).toHaveText(["7", "2", "1", "53"]);
+    await expect(cards.locator(".stat-value")).toHaveText(["7", "4", "1", "52"]);
     await expect(cards.locator(".stat-label")).toHaveText(["Failed", "Needs a human", "Not tested", "Criteria for a person"]);
     // The last, the point of the row, has the heaviest edge.
     expect(await cards.nth(3).evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe("2px");
@@ -327,7 +327,7 @@ test.describe("overview", () => {
   test("with nothing failed, says so plainly and draws no result: a 0 in a ring, no tick", async ({ page }) => {
     await openReport(page, zeroFailures(), true);
     await expect(page.getByTestId("overview-sentence")).toHaveText(
-      "Nothing WCAG Checker measured failed. 2 findings need a person to judge, and 1 piece of text wasn't tested, with its reason.",
+      "Nothing WCAG Checker measured failed. 4 findings need a person to judge, and 1 piece of text wasn't tested, with its reason.",
     );
     await expect(page.getByTestId("chart-levels").getByTestId("chart-empty")).toHaveText("0No failures at any level");
     await expect(page.getByTestId("chart-principles").getByTestId("chart-empty")).toHaveText("0No failures under any principle");

@@ -131,7 +131,7 @@ public final class Reports {
                 new Target(url, url, "Test page", Instant.parse("2026-11-21T12:00:00Z")),
                 new Conditions("Chromium 140.0", 1280, 720, "light", true, "load event", 1, null),
                 new Summary(failed.size(), needsHuman.size(), 0, notTested.size(), 3),
-                failed, needsHuman, List.of(), notTested, List.of(), null, null, null, List.of(), null, null);
+                failed, needsHuman, List.of(), notTested, List.of(), null, null, null, null, List.of(), null, null);
         return report.withCoverage(CoverageMap.of(report, Map.of()));
     }
 

@@ -10,18 +10,10 @@ import { bannedWordsIn } from "../wording";
 
 const API = "http://127.0.0.1:3199";
 // The audits the mock knows from the start.
-const presets = JSON.parse(
-  readFileSync(
-    new URL("../../scripts/mock-api-presets.json", import.meta.url),
-    "utf-8",
-  ),
-) as {
-  done: Record<"fix-groups" | "audit" | "axe" | "reveal" | "reflow", string>;
+const presets = JSON.parse(readFileSync(new URL("../../scripts/mock-api-presets.json", import.meta.url), "utf-8")) as {
+  done: Record<"fix-groups" | "audit" | "axe" | "reveal" | "reflow" | "structure", string>;
   running: string;
-  failed: Record<
-    "blocked-address" | "load-failed" | "site-blocked" | "timeout" | "internal",
-    string
-  >;
+  failed: Record<"blocked-address" | "load-failed" | "site-blocked" | "timeout" | "internal", string>;
   missing: string;
 };
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
@@ -37,30 +29,19 @@ async function recordLiveRegion(page: Page) {
       const text = region?.textContent ?? null;
       if (text !== null && text !== last) said.push(text);
       last = text;
-    }).observe(document, {
-      subtree: true,
-      childList: true,
-      characterData: true,
-    });
+    }).observe(document, { subtree: true, childList: true, characterData: true });
   });
 }
 
 async function liveSaid(page: Page): Promise<string[]> {
-  return page.evaluate(
-    () => (window as unknown as { liveSaid: string[] }).liveSaid,
-  );
+  return page.evaluate(() => (window as unknown as { liveSaid: string[] }).liveSaid);
 }
 
 /** Every GET of an audit the page makes, by the time it was made. */
 function auditRequests(page: Page): string[] {
   const urls: string[] = [];
   page.on("request", (request) => {
-    if (
-      request.method() === "GET" &&
-      request.url().startsWith(`${API}/v1/audits/`) &&
-      !request.url().endsWith("/screenshot") &&
-      !request.url().endsWith("/screenshot-320")
-    ) {
+    if (request.method() === "GET" && request.url().startsWith(`${API}/v1/audits/`) && !/\/screenshot(-320)?$/.test(request.url())) {
       urls.push(request.url());
     }
   });
@@ -80,64 +61,36 @@ async function scan(page: Page, address: string) {
 
 function idFrom(page: Page): string {
   const id = new URL(page.url()).searchParams.get("id");
-  expect(
-    id,
-    `the page's address, ${page.url()}, should carry an id`,
-  ).not.toBeNull();
+  expect(id, `the page's address, ${page.url()}, should carry an id`).not.toBeNull();
   return id as string;
 }
 
 test.describe("scan flow", () => {
-  test("submits, shows each stage, then opens the report at its permalink", async ({
-    page,
-  }) => {
+  test("submits, shows each stage, then opens the report at its permalink", async ({ page }) => {
     await recordLiveRegion(page);
     const requests = auditRequests(page);
     await scan(page, "https://example.com/happy-path");
 
     await expect(page).toHaveURL(new RegExp(`/scan/\\?id=${UUID}$`));
     const id = idFrom(page);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Scanning a page",
-    );
-    await expect(page.locator(".scan-url")).toHaveText(
-      "Page: https://example.com/happy-path",
-    );
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scanning a page");
+    await expect(page.locator(".scan-url")).toHaveText("Page: https://example.com/happy-path");
 
     // The current step is marked in words and with aria-current, not by colour alone.
-    const steps = page
-      .getByRole("list", { name: "Progress" })
-      .getByRole("listitem");
+    const steps = page.getByRole("list", { name: "Progress" }).getByRole("listitem");
     await expect(steps).toHaveCount(4);
-    await expect(steps).toHaveText([
-      "Queued (done)",
-      "Starting browser (done)",
-      "Loading page (now)",
-      "Measuring (next)",
-    ]);
-    await expect(page.locator(".scan-steps [aria-current='step']")).toHaveText(
-      / \(now\)$/,
-    );
+    await expect(steps).toHaveText(["Queued (done)", "Starting browser (done)", "Loading page (now)", "Measuring (next)"]);
+    await expect(page.locator(".scan-steps [aria-current='step']")).toHaveText(/ \(now\)$/);
 
     // Done: the report, its screenshot from the API, and the permalink in the address bar.
-    const report = page.getByRole("heading", {
-      level: 1,
-      name: "Fix groups fixture",
-    });
+    const report = page.getByRole("heading", { level: 1, name: "Fix groups fixture" });
     await expect(report).toBeVisible();
     await expect(page).toHaveURL(`/r/?id=${id}`);
     await expect(report).toBeFocused();
     await expect(page.getByTestId("chart-measured")).toBeVisible();
     const crop = page.locator("img.crop-image").first();
-    await expect(crop).toHaveAttribute(
-      "src",
-      `${API}/v1/audits/${id}/screenshot`,
-    );
-    expect(
-      await crop.evaluate(
-        (img: HTMLImageElement) => img.complete && img.naturalWidth > 0,
-      ),
-    ).toBe(true);
+    await expect(crop).toHaveAttribute("src", `${API}/v1/audits/${id}/screenshot`);
+    expect(await crop.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
 
     // Said once per change, not on every poll.
     expect(await liveSaid(page)).toEqual([
@@ -156,103 +109,64 @@ test.describe("scan flow", () => {
     expect(requests).toHaveLength(6);
 
     // The report's tabs and filters live in the address next to the id.
-    await page
-      .getByRole("navigation", { name: "In this report" })
-      .getByRole("link", { name: /^Not tested/ })
-      .click();
+    await page.getByRole("navigation", { name: "In this report" }).getByRole("link", { name: /^Not tested/ }).click();
     await expect(page).toHaveURL(`/r/?id=${id}&tab=not-tested`);
 
     // The permalink opens the same report on a fresh load.
     await page.reload();
     await expect(report).toBeVisible();
-    await expect(
-      page
-        .getByRole("navigation", { name: "In this report" })
-        .getByRole("link", { name: /^Not tested/ }),
-    ).toHaveAttribute("aria-current", "page");
-    await expect(
-      page.getByTestId("report-band").locator(".band-source"),
-    ).toHaveText("Report · scanned by WCAG Checker's hosted scanner");
-    expect(bannedWordsIn(await page.locator("body").innerText(), true)).toEqual(
-      [],
-    );
+    await expect(page.getByRole("navigation", { name: "In this report" }).getByRole("link", { name: /^Not tested/ })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByTestId("report-band").locator(".band-source")).toHaveText("Report · scanned by WCAG Checker's hosted scanner");
+    expect(bannedWordsIn(await page.locator("body").innerText(), true)).toEqual([]);
   });
 
-  test("goes back to the earlier scan when the same address is submitted again", async ({
-    page,
-  }) => {
+  test("goes back to the earlier scan when the same address is submitted again", async ({ page }) => {
     await scan(page, "https://reveal.test/twice");
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Reveal on scroll" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Reveal on scroll" })).toBeVisible();
     const first = idFrom(page);
     await scan(page, "https://reveal.test/twice");
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Reveal on scroll" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Reveal on scroll" })).toBeVisible();
     expect(idFrom(page)).toBe(first);
   });
 
   for (const code of FAILURE_CODES) {
-    test(`says in plain words why a scan failed with ${code}`, async ({
-      page,
-    }) => {
+    test(`says in plain words why a scan failed with ${code}`, async ({ page }) => {
       await scan(page, `https://fail-${code}.test/`);
       const heading = page.getByRole("heading", { level: 1 });
       await expect(heading).toHaveText("The scan didn’t finish");
-      await expect(page.getByTestId("failure-sentence")).toHaveText(
-        SCAN_FAILURES[code],
-      );
+      await expect(page.getByTestId("failure-sentence")).toHaveText(SCAN_FAILURES[code]);
       await expect(page.getByText(/^What the scanner said: /)).toBeVisible();
       // The person was watching, so focus goes to what happened.
       await expect(heading).toBeFocused();
-      await expect(
-        page.getByRole("button", { name: "Scan again" }),
-      ).toBeVisible();
-      await expect(
-        page.getByRole("link", { name: "Scan a different address" }),
-      ).toHaveAttribute("href", "/");
-      expect(
-        bannedWordsIn(await page.locator("main").innerText(), true),
-      ).toEqual([]);
+      await expect(page.getByRole("button", { name: "Scan again" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Scan a different address" })).toHaveAttribute("href", "/");
+      expect(bannedWordsIn(await page.locator("main").innerText(), true)).toEqual([]);
     });
   }
 
   test("starts the same address again from a failed scan", async ({ page }) => {
     await scan(page, "https://fail-timeout.test/again");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "The scan didn’t finish",
-    );
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("The scan didn’t finish");
     const first = idFrom(page);
     await page.getByRole("button", { name: "Scan again" }).click();
     await expect(page).not.toHaveURL(new RegExp(first));
     await expect(page).toHaveURL(new RegExp(`/scan/\\?id=${UUID}$`));
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "The scan didn’t finish",
-    );
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("The scan didn’t finish");
   });
 
-  test("shows a refused address next to the box, and puts focus back in it", async ({
-    page,
-  }) => {
+  test("shows a refused address next to the box, and puts focus back in it", async ({ page }) => {
     await scan(page, "https://invalid-url.test/");
     const box = heroBox(page).getByLabel("Address of the page to scan");
     const problem = page.locator("#scan-problem");
-    await expect(problem).toHaveText(
-      "Couldn't find a site called invalid-url.test.",
-    );
+    await expect(problem).toHaveText("Couldn't find a site called invalid-url.test.");
     await expect(page).toHaveURL("/");
     await expect(box).toHaveAttribute("aria-invalid", "true");
-    await expect(box).toHaveAccessibleDescription(
-      /^Couldn't find a site called invalid-url\.test\./,
-    );
+    await expect(box).toHaveAccessibleDescription(/^Couldn't find a site called invalid-url\.test\./);
     await expect(box).toBeFocused();
 
     await box.fill("https://blocked-address.test/");
     await box.press("Enter");
-    await expect(problem).toHaveText(
-      "blocked-address.test points to a private address, which WCAG Checker doesn't scan.",
-    );
+    await expect(problem).toHaveText("blocked-address.test points to a private address, which WCAG Checker doesn't scan.");
     await expect(box).toBeFocused();
 
     await box.fill("   ");
@@ -261,30 +175,20 @@ test.describe("scan flow", () => {
     await expect(box).toBeFocused();
   });
 
-  test("scans from the box at the end of the landing page too, with its own message and ids", async ({
-    page,
-  }) => {
+  test("scans from the box at the end of the landing page too, with its own message and ids", async ({ page }) => {
     await page.goto("/");
     const end = page.getByRole("form", { name: "Scan your page" });
     const box = end.getByLabel("Address of the page to scan");
     await box.fill("https://invalid-url.test/");
     await end.getByRole("button", { name: "Scan" }).click();
-    await expect(page.locator("#scan-again-problem")).toHaveText(
-      "Couldn't find a site called invalid-url.test.",
-    );
+    await expect(page.locator("#scan-again-problem")).toHaveText("Couldn't find a site called invalid-url.test.");
     await expect(box).toBeFocused();
-    await expect(box).toHaveAccessibleDescription(
-      /^Couldn't find a site called invalid-url\.test\./,
-    );
+    await expect(box).toHaveAccessibleDescription(/^Couldn't find a site called invalid-url\.test\./);
     // The box at the top is left alone.
-    await expect(
-      heroBox(page).getByLabel("Address of the page to scan"),
-    ).not.toHaveAttribute("aria-invalid");
+    await expect(heroBox(page).getByLabel("Address of the page to scan")).not.toHaveAttribute("aria-invalid");
     await expect(page.locator("#scan-problem")).toHaveText("");
     // Every id on the page is used once.
-    const ids = await page
-      .locator("[id]")
-      .evaluateAll((all) => all.map((el) => el.id));
+    const ids = await page.locator("[id]").evaluateAll((all) => all.map((el) => el.id));
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
 
     // An address of its own: the mock API answers the same address with the same audit.
@@ -293,9 +197,7 @@ test.describe("scan flow", () => {
     await expect(page).toHaveURL(new RegExp(`/scan/\\?id=${UUID}$`));
   });
 
-  test("says how long to wait when too many scans were started, leaving focus on the button", async ({
-    page,
-  }) => {
+  test("says how long to wait when too many scans were started, leaving focus on the button", async ({ page }) => {
     await scan(page, "https://rate-limited.test/");
     const box = heroBox(page).getByLabel("Address of the page to scan");
     await expect(page.locator("#scan-problem")).toHaveText(
@@ -303,64 +205,41 @@ test.describe("scan flow", () => {
     );
     await expect(box).toHaveAccessibleDescription(/^Too many scans/);
     await expect(box).not.toHaveAttribute("aria-invalid");
-    await expect(
-      heroBox(page).getByRole("button", { name: "Scan" }),
-    ).toBeFocused();
+    await expect(heroBox(page).getByRole("button", { name: "Scan" })).toBeFocused();
   });
 
-  test("says which limit refused a scan: the site's, or everyone's for the day", async ({
-    page,
-  }) => {
+  test("says which limit refused a scan: the site's, or everyone's for the day", async ({ page }) => {
     await scan(page, "https://site-limited.test/");
     await expect(page.locator("#scan-problem")).toHaveText(
       "This site has been scanned as many times as WCAG Checker allows in a day. Try again in 2 hours.",
     );
-    await heroBox(page)
-      .getByLabel("Address of the page to scan")
-      .fill("https://daily-limited.test/");
+    await heroBox(page).getByLabel("Address of the page to scan").fill("https://daily-limited.test/");
     await heroBox(page).getByRole("button", { name: "Scan" }).click();
-    await expect(page.locator("#scan-problem")).toHaveText(
-      "WCAG Checker has run as many scans as it can today. Try again in 10 hours.",
-    );
+    await expect(page.locator("#scan-problem")).toHaveText("WCAG Checker has run as many scans as it can today. Try again in 10 hours.");
   });
 
-  test("sends a fresh bot check token with every scan, and says so when the check refused one", async ({
-    page,
-  }) => {
+  test("sends a fresh bot check token with every scan, and says so when the check refused one", async ({ page }) => {
     const sent: unknown[] = [];
     page.on("request", (request) => {
-      if (request.method() === "POST" && request.url() === `${API}/v1/audits`)
-        sent.push(request.postDataJSON());
+      if (request.method() === "POST" && request.url() === `${API}/v1/audits`) sent.push(request.postDataJSON());
     });
     await scan(page, "https://bot-check.test/");
     await expect(page.locator("#scan-problem")).toHaveText(
       "WCAG Checker couldn't confirm that a person started this scan. Reload the page and try again.",
     );
-    await expect(
-      heroBox(page).getByRole("button", { name: "Scan" }),
-    ).toBeFocused();
+    await expect(heroBox(page).getByRole("button", { name: "Scan" })).toBeFocused();
 
     // The refused token was spent; the next scan carries a new one, which the mock accepts.
-    await heroBox(page)
-      .getByLabel("Address of the page to scan")
-      .fill("https://example.com/bot-check-then-fine");
+    await heroBox(page).getByLabel("Address of the page to scan").fill("https://example.com/bot-check-then-fine");
     await heroBox(page).getByRole("button", { name: "Scan" }).click();
     await expect(page).toHaveURL(new RegExp(`/scan/\\?id=${UUID}$`));
-    const tokens = sent.map(
-      (body) => (body as { turnstileToken?: string }).turnstileToken,
-    );
+    const tokens = sent.map((body) => (body as { turnstileToken?: string }).turnstileToken);
     expect(tokens).toHaveLength(2);
-    expect(
-      tokens.every(
-        (token) => typeof token === "string" && /^mock-token-\d+$/.test(token),
-      ),
-    ).toBe(true);
+    expect(tokens.every((token) => typeof token === "string" && /^mock-token-\d+$/.test(token))).toBe(true);
     expect(new Set(tokens).size).toBe(2);
   });
 
-  test("the page for an unknown address has its own scan box", async ({
-    page,
-  }) => {
+  test("the page for an unknown address has its own scan box", async ({ page }) => {
     const response = await page.goto("/no-such-page/");
     expect(response?.status()).toBe(404);
     // The scan box itself, with its own ids (the home page's box keeps "scan").
@@ -369,184 +248,111 @@ test.describe("scan flow", () => {
     await expect(page.locator("#scan-url")).toHaveCount(0);
   });
 
-  test("says so when the scanner is down, and points to the viewer", async ({
-    page,
-  }) => {
+  test("says so when the scanner is down, and points to the viewer", async ({ page }) => {
     await page.route(`${API}/**`, (route) => route.abort("connectionrefused"));
     await scan(page, "https://example.com/down");
     const problem = page.locator("#scan-problem");
-    await expect(problem).toContainText(
-      "WCAG Checker's scanner can't be reached right now. The scan didn’t start.",
-    );
-    await expect(
-      problem.getByRole("link", { name: "open a report file" }),
-    ).toHaveAttribute("href", "/view/");
+    await expect(problem).toContainText("WCAG Checker's scanner can't be reached right now. The scan didn’t start.");
+    await expect(problem.getByRole("link", { name: "open a report file" })).toHaveAttribute("href", "/view/");
 
     // A progress page whose scanner goes away says the same once it has retried.
     await page.goto(`/scan/?id=${presets.running}`);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "The scanner can’t be reached",
-      { timeout: 15_000 },
-    );
-    await expect(
-      page.getByRole("link", { name: "open a report file" }),
-    ).toHaveAttribute("href", "/view/");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("The scanner can’t be reached", { timeout: 15_000 });
+    await expect(page.getByRole("link", { name: "open a report file" })).toHaveAttribute("href", "/view/");
     await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   });
 
   test("opens a finished scan from its permalink", async ({ page }) => {
     await page.goto(`/r/?id=${presets.done.audit}`);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Audit fixture",
-    );
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Audit fixture" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Audit fixture");
+    await expect(page.getByRole("heading", { level: 1, name: "Audit fixture" })).toBeVisible();
     await expect(page).toHaveURL(`/r/?id=${presets.done.audit}`);
     // An ordinary page load: focus isn't moved.
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Audit fixture" }),
-    ).not.toBeFocused();
+    await expect(page.getByRole("heading", { level: 1, name: "Audit fixture" })).not.toBeFocused();
   });
 
-  test("downloads a finished scan's report as a .zip that the viewer opens again, screenshot and all", async ({
-    page,
-  }) => {
+  test("downloads a finished scan's report as a .zip that the viewer opens again, screenshot and all", async ({ page }) => {
     await page.goto(`/r/?id=${presets.done.audit}`);
     const band = page.getByTestId("report-band");
-    const [download] = await Promise.all([
-      page.waitForEvent("download"),
-      band.getByRole("button", { name: "Download report" }).click(),
-    ]);
-    expect(download.suggestedFilename()).toMatch(
-      /^wcag-checker-[\w.-]+-\d{4}-\d{2}-\d{2}\.zip$/,
-    );
-    await expect(band.locator(".download-report [role=status]")).toHaveText(
-      "Saved as a .zip. Open it later in Open a report.",
-    );
+    const [download] = await Promise.all([page.waitForEvent("download"), band.getByRole("button", { name: "Download report" }).click()]);
+    expect(download.suggestedFilename()).toMatch(/^wcag-checker-[\w.-]+-\d{4}-\d{2}-\d{2}\.zip$/);
+    await expect(band.locator(".download-report [role=status]")).toHaveText("Saved as a .zip. Open it later in Open a report.");
     // Playwright keeps the download under a name of its own: open it under the name it was saved as.
-    const saved = {
-      name: download.suggestedFilename(),
-      mimeType: "application/zip",
-      buffer: readFileSync(await download.path()),
-    };
+    const saved = { name: download.suggestedFilename(), mimeType: "application/zip", buffer: readFileSync(await download.path()) };
 
     await page.goto("/view/");
     await page.getByLabel("Choose report files or a .zip").setInputFiles(saved);
     await expect(page.locator("#report-heading")).toHaveText("Audit fixture");
     // The screenshot came with it: the header shows it, and no note says it's missing.
-    await expect(
-      page.getByTestId("report-band").locator(".shot-image"),
-    ).toBeVisible();
+    await expect(page.getByTestId("report-band").locator(".shot-image")).toBeVisible();
     await expect(page.locator(".notes")).toHaveCount(0);
   });
 
-  test("shows the page 320 pixels wide on the Narrow screen tab, with each finding cropped from that screenshot", async ({
-    page,
-  }) => {
+  test("shows the page 320 pixels wide on the Narrow screen tab, with each finding cropped from that screenshot", async ({ page }) => {
     await page.goto(`/r/?id=${presets.done.reflow}`);
-    await page
-      .getByRole("navigation", { name: /report/i })
-      .getByRole("link", { name: "Narrow screen" })
-      .click();
-    await expect(
-      page.getByRole("heading", {
-        level: 2,
-        name: "Narrow screen: the page 320 pixels wide",
-      }),
-    ).toBeVisible();
-    await expect(page.getByTestId("reflow-lead")).toHaveText(
-      /^At 320 pixels wide, .* the page was [\d,]+ pixels wide, so it scrolls sideways\.$/,
-    );
-    const shot = page.getByRole("img", {
-      name: /^Screenshot of the page 320 pixels wide/,
-    });
+    await page.getByRole("navigation", { name: "In this report" }).getByRole("link", { name: "Narrow screen" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Narrow screen: the page 320 pixels wide" })).toBeVisible();
+    await expect(page.getByTestId("reflow-lead")).toHaveText(/^At 320 pixels wide, .* the page was [\d,]+ pixels wide, so it scrolls sideways\.$/);
+    const shot = page.getByRole("img", { name: /^Screenshot of the page 320 pixels wide/ });
     await expect(shot).toBeVisible();
-    await expect(shot).toHaveAttribute(
-      "src",
-      new RegExp(`/v1/audits/${presets.done.reflow}/screenshot-320$`),
-    );
+    await expect(shot).toHaveAttribute("src", new RegExp(`/v1/audits/${presets.done.reflow}/screenshot-320$`));
     // The screenshot scrolls inside its own box: the report itself doesn't scroll sideways.
     await page.setViewportSize({ width: 320, height: 640 });
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth),
-    ).toBeLessThanOrEqual(320);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     await page.setViewportSize({ width: 1280, height: 720 });
 
-    await page
-      .getByTestId("reflow-counts")
-      .getByRole("link", { name: "2 failures" })
-      .click();
+    await page.getByTestId("reflow-counts").getByRole("link", { name: "2 failures" }).click();
     await page.locator(".finding-row").first().click();
-    await expect(page.locator(".detail-where h3")).toHaveText(
-      "Where it is on the page, 320 pixels wide",
-    );
-    await expect(page.locator(".detail-where img")).toHaveAttribute(
-      "src",
-      new RegExp(`/screenshot-320$`),
-    );
+    await expect(page.locator(".detail-where h3")).toHaveText("Where it is on the page, 320 pixels wide");
+    await expect(page.locator(".detail-where img")).toHaveAttribute("src", /\/screenshot-320$/);
   });
 
-  test("downloads the reflow check's screenshot with the report", async ({
-    page,
-  }) => {
+  test("downloads the reflow check's screenshot with the report", async ({ page }) => {
     await page.goto(`/r/?id=${presets.done.reflow}`);
     const band = page.getByTestId("report-band");
-    const [download] = await Promise.all([
-      page.waitForEvent("download"),
-      band.getByRole("button", { name: "Download report" }).click(),
-    ]);
-    const files = Object.keys(
-      unzipSync(new Uint8Array(readFileSync(await download.path()))),
-    ).sort();
+    const [download] = await Promise.all([page.waitForEvent("download"), band.getByRole("button", { name: "Download report" }).click()]);
+    const files = Object.keys(unzipSync(new Uint8Array(readFileSync(await download.path())))).sort();
     expect(files).toEqual(["reflow-320.jpg", "reflow.jpg", "report.json"]);
   });
 
-  test("sends a permalink of a scan still running to its progress page", async ({
-    page,
-  }) => {
-    await page.goto(`/r/?id=${presets.running}`);
-    await expect(page).toHaveURL(`/scan/?id=${presets.running}`);
-    await expect(page.locator(".scan-steps [aria-current='step']")).toHaveText(
-      "Loading page (now)",
-    );
+  test("shows the page's headings and landmarks on the Page structure tab", async ({ page }) => {
+    await page.goto(`/r/?id=${presets.done.structure}`);
+    await page.getByRole("navigation", { name: "In this report" }).getByRole("link", { name: "Page structure" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Page structure: headings and landmarks" })).toBeVisible();
+    await expect(page.getByTestId("structure-lead")).toHaveText("The page has 7 headings and 5 landmarks.");
+    const outline = page.getByRole("list", { name: "Headings" });
+    await expect(outline.getByRole("listitem").first()).toContainText("H1 Structure fixture");
+    await expect(outline).toContainText("(no text)");
+    await expect(page.getByRole("list", { name: "Landmarks" }).getByRole("listitem")).toHaveCount(5);
+    await expect(page.locator("#structure").getByRole("link", { name: /^It is a level 4 heading straight after a level 2/ })).toBeVisible();
+    await page.getByTestId("structure-counts").getByRole("link").click();
+    await expect(page).toHaveURL(/tab=needs-human/);
   });
 
-  test("says there is no such scan for an unknown permalink", async ({
-    page,
-  }) => {
+  test("sends a permalink of a scan still running to its progress page", async ({ page }) => {
+    await page.goto(`/r/?id=${presets.running}`);
+    await expect(page).toHaveURL(`/scan/?id=${presets.running}`);
+    await expect(page.locator(".scan-steps [aria-current='step']")).toHaveText("Loading page (now)");
+  });
+
+  test("says there is no such scan for an unknown permalink", async ({ page }) => {
     for (const id of [presets.missing, "not-a-uuid"]) {
       await page.goto(`/r/?id=${id}`);
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-        "No scan with this id",
-      );
-      await expect(
-        page.getByRole("link", { name: "Start a new scan" }),
-      ).toHaveAttribute("href", "/");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("No scan with this id");
+      await expect(page.getByRole("link", { name: "Start a new scan" })).toHaveAttribute("href", "/");
     }
     await page.goto("/r/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "No scan named",
-    );
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("No scan named");
   });
 
   test("shows a failed scan from its permalink", async ({ page }) => {
     await page.goto(`/r/?id=${presets.failed["load-failed"]}`);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "The scan didn’t finish",
-    );
-    await expect(page.getByTestId("failure-sentence")).toHaveText(
-      SCAN_FAILURES["load-failed"],
-    );
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("The scan didn’t finish");
+    await expect(page.getByTestId("failure-sentence")).toHaveText(SCAN_FAILURES["load-failed"]);
   });
 
-  test("every scan page in the self-audit (.github/scripts/self-audit-urls.txt) shows what it is there for", async ({
-    page,
-  }) => {
-    const urls = readFileSync(
-      new URL("../../../.github/scripts/self-audit-urls.txt", import.meta.url),
-      "utf-8",
-    );
+  test("every scan page in the self-audit (.github/scripts/self-audit-urls.txt) shows what it is there for", async ({ page }) => {
+    const urls = readFileSync(new URL("../../../.github/scripts/self-audit-urls.txt", import.meta.url), "utf-8");
     const paths = urls
       .split("\n")
       .map((line) => line.trim())
@@ -568,9 +374,7 @@ test.describe("scan flow", () => {
     ];
     for (const [index, path] of paths.entries()) {
       await page.goto(path);
-      await expect(page.getByRole("heading", { level: 1 }), path).toHaveText(
-        expected[index] as string,
-      );
+      await expect(page.getByRole("heading", { level: 1 }), path).toHaveText(expected[index] as string);
     }
     await expect(page.getByTestId("failure-sentence")).toBeVisible();
   });
@@ -578,11 +382,7 @@ test.describe("scan flow", () => {
   test("the progress page fits a 320px-wide window", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(`/scan/?id=${presets.running}`);
-    await expect(
-      page.locator(".scan-steps [aria-current='step']"),
-    ).toBeVisible();
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth),
-    ).toBeLessThanOrEqual(320);
+    await expect(page.locator(".scan-steps [aria-current='step']")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   });
 });

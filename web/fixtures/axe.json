@@ -1,5 +1,5 @@
 {
-  "schemaVersion" : 3,
+  "schemaVersion" : 4,
   "notice" : "An automated scan can't show a page is accessible. It shows what was measured.",
   "tool" : {
     "name" : "probe",
@@ -9,7 +9,7 @@
     "requestedUrl" : "file:///probe/test-pages/probes/selftest/axe.html",
     "finalUrl" : "file:///probe/test-pages/probes/selftest/axe.html",
     "title" : "axe fixture",
-    "scannedAt" : "2026-11-28T12:40:50.005982600Z"
+    "scannedAt" : "2026-11-28T13:28:36.937825400Z"
   },
   "conditions" : {
     "browser" : "Chromium 156.0.8078.4",
@@ -295,6 +295,35 @@
       "clipped" : false
     }
   },
+  "structure" : {
+    "rulesRun" : [ "heading-level-skip", "heading-empty", "heading-one", "landmark-main", "content-outside-landmarks" ],
+    "headings" : [ {
+      "level" : 1,
+      "text" : "axe fixture",
+      "selector" : "html > body > main > h1",
+      "html" : "<h1>axe fixture</h1>",
+      "box" : {
+        "x" : 8.0,
+        "y" : 21.4375,
+        "width" : 1264.0,
+        "height" : 37.0
+      }
+    } ],
+    "landmarks" : [ {
+      "role" : "main",
+      "name" : "",
+      "selector" : "html > body > main",
+      "html" : "<main>\n    <h1>axe fixture</h1>\n\n    <img data-case=\"an image with no alt text fails image-alt (1.1.1, A)\" data-expect-rule=\"image-alt\" data-expect-state=\"failed\" src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" width=\"10\" height=\"10\">\n\n    <button data-case=\"a button with no name fails button-name …",
+      "box" : {
+        "x" : 8.0,
+        "y" : 21.4375,
+        "width" : 1264.0,
+        "height" : 321.4375
+      }
+    } ],
+    "outsideLimited" : false,
+    "needsHuman" : [ ]
+  },
   "fixGroups" : [ {
     "id" : "axe-rule-image-alt",
     "kind" : "axe-rule",
@@ -544,6 +573,21 @@
       }, {
         "probe" : "axe",
         "rule" : "th-has-data-cells"
+      }, {
+        "probe" : "structure",
+        "rule" : "heading-level-skip"
+      }, {
+        "probe" : "structure",
+        "rule" : "heading-empty"
+      }, {
+        "probe" : "structure",
+        "rule" : "heading-one"
+      }, {
+        "probe" : "structure",
+        "rule" : "landmark-main"
+      }, {
+        "probe" : "structure",
+        "rule" : "content-outside-landmarks"
       } ],
       "failed" : 0,
       "needsHuman" : 0
@@ -892,6 +936,9 @@
       }, {
         "probe" : "keyboard",
         "rule" : "skip-link-target"
+      }, {
+        "probe" : "structure",
+        "rule" : "landmark-main"
       } ],
       "failed" : 0,
       "needsHuman" : 0
@@ -950,9 +997,12 @@
       "criterion" : "2.4.6",
       "name" : "Headings and Labels",
       "level" : "AA",
-      "status" : "not-checked",
-      "note" : "A person must check that headings and labels describe their topic or purpose.",
-      "rules" : [ ],
+      "status" : "partly-checked",
+      "note" : "WCAG Checker lists every heading and flags those with no text; a person must check that headings and labels describe their topic or purpose.",
+      "rules" : [ {
+        "probe" : "structure",
+        "rule" : "heading-empty"
+      } ],
       "failed" : 0,
       "needsHuman" : 0
     }, {

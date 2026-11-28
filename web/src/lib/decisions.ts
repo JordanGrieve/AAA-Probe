@@ -295,6 +295,7 @@ export function pageDecisions(report: Report, decisions: readonly Decision[]): P
     ...(report.axe?.needsHuman ?? []),
     ...(report.interaction?.needsHuman ?? []),
     ...(report.reflow?.needsHuman ?? []),
+    ...(report.structure?.needsHuman ?? []),
   ];
   const counts: PageDecisionCounts = {
     needsHuman: { total: human.length, decided: 0, open: human.length },

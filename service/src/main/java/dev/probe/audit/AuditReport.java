@@ -63,6 +63,7 @@ public record AuditReport(
         Axe axe,
         Interaction interaction,
         Reflow reflow,
+        Structure structure,
         List<FixGroup> fixGroups,
         Evidence evidence,
         Coverage coverage) {
@@ -70,32 +71,38 @@ public record AuditReport(
     /**
      * The report shape this engine writes. Must equal {@code schemaVersion} in the schema file.
      * 2 added {@code interaction} and the {@code interaction-rule} fix group, and renamed a fix
-     * group's {@code axeRule} to {@code rule}. 3 added {@code reflow}.
+     * group's {@code axeRule} to {@code rule}. 3 added {@code reflow}. 4 added {@code structure}.
      */
-    public static final int SCHEMA_VERSION = 3;
+    public static final int SCHEMA_VERSION = 4;
+
+    /** The same report with the page structure check's results added. */
+    public AuditReport withStructure(Structure results) {
+        return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
+                limitations, axe, interaction, reflow, results, fixGroups, evidence, coverage);
+    }
 
     /** The same report with the reflow check's results added. */
     public AuditReport withReflow(Reflow results) {
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
-                limitations, axe, interaction, results, fixGroups, evidence, coverage);
+                limitations, axe, interaction, results, structure, fixGroups, evidence, coverage);
     }
 
     /** The same report with the keyboard walk's and voice control checks' results added. */
     public AuditReport withInteraction(Interaction results) {
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
-                limitations, axe, results, reflow, fixGroups, evidence, coverage);
+                limitations, axe, results, reflow, structure, fixGroups, evidence, coverage);
     }
 
     /** The same report with axe-core's results added. */
     public AuditReport withAxe(Axe axeResults) {
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
-                limitations, axeResults, interaction, reflow, fixGroups, evidence, coverage);
+                limitations, axeResults, interaction, reflow, structure, fixGroups, evidence, coverage);
     }
 
     /** The same report with this coverage in place of its own. */
     public AuditReport withCoverage(Coverage newCoverage) {
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
-                limitations, axe, interaction, reflow, fixGroups, evidence, newCoverage);
+                limitations, axe, interaction, reflow, structure, fixGroups, evidence, newCoverage);
     }
 
     /**
@@ -163,7 +170,7 @@ public record AuditReport(
     /** The same report with these fix groups in place of its own. */
     public AuditReport withFixGroups(List<FixGroup> groups) {
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary, failed, needsHuman, exempt, notTested,
-                limitations, axe, interaction, reflow, groups, evidence, coverage);
+                limitations, axe, interaction, reflow, structure, groups, evidence, coverage);
     }
 
     /**
@@ -176,11 +183,12 @@ public record AuditReport(
                 axe.failed().stream().map(f -> f.withBox(boxes.get(f.selector()))).toList(),
                 axe.needsHuman().stream().map(f -> f.withBox(boxes.get(f.selector()))).toList());
         Interaction boxedInteraction = interaction == null ? null : interaction.withBoxes(boxes);
+        Structure boxedStructure = structure == null ? null : structure.withBoxes(boxes);
         return new AuditReport(schemaVersion, notice, tool, target, conditions, summary,
                 failed.stream().map(f -> f.withBox(boxes.get(f.selector()))).toList(),
                 needsHuman.stream().map(h -> h.withBox(boxes.get(h.selector()))).toList(),
                 exempt.stream().map(f -> f.withBox(boxes.get(f.selector()))).toList(),
-                notTested, limitations, boxedAxe, boxedInteraction, reflow, fixGroups, screenshot, coverage);
+                notTested, limitations, boxedAxe, boxedInteraction, reflow, boxedStructure, fixGroups, screenshot, coverage);
     }
 
     /**
@@ -212,7 +220,7 @@ public record AuditReport(
                 new Settled(settled.scrollSteps(), settled.reachedBottom(), settled.animationsStillRunning(),
                         settled.endlessAnimationsPaused()));
         return new AuditReport(schemaVersion, notice, tool, target, settledConditions, summary, failed, needsHuman, exempt,
-                notTested, limitations, axe, interaction, reflow, fixGroups, evidence, coverage);
+                notTested, limitations, axe, interaction, reflow, structure, fixGroups, evidence, coverage);
     }
 
     /**
@@ -349,6 +357,49 @@ public record AuditReport(
      */
     public record Reflow(List<String> rulesRun, int width, int pageWidth, boolean cutOff, boolean limited,
             List<RuleFinding> failed, List<RuleFinding> needsHuman, Evidence evidence) {}
+
+    /**
+     * The page structure check: the headings and landmarks the page gives assistive technology,
+     * from Chromium's accessibility tree, and what a person should look at in them.
+     *
+     * @param rulesRun the rules that ran, in a fixed order
+     * @param headings the headings shown, in document order: the page's outline
+     * @param landmarks the landmark regions, in document order
+     * @param outsideLimited the list of content outside every landmark stopped at its limit (10)
+     * @param needsHuman what a person must judge: skipped levels, empty headings, no level 1
+     *     heading or several, no main landmark, content outside every landmark. Never failed:
+     *     WCAG doesn't require a particular structure
+     */
+    public record Structure(List<String> rulesRun, List<Heading> headings, List<Landmark> landmarks,
+            boolean outsideLimited, List<RuleFinding> needsHuman) {
+
+        Structure withBoxes(Map<String, Box> boxes) {
+            return new Structure(rulesRun,
+                    headings.stream().map(h -> new Heading(h.level(), h.text(), h.selector(), h.html(), boxes.get(h.selector()))).toList(),
+                    landmarks.stream().map(l -> new Landmark(l.role(), l.name(), l.selector(), l.html(), boxes.get(l.selector()))).toList(),
+                    outsideLimited,
+                    needsHuman.stream().map(f -> f.withBox(boxes.get(f.selector()))).toList());
+        }
+    }
+
+    /**
+     * One heading in the page's outline.
+     *
+     * @param level 1 to 6, from the tag or aria-level
+     * @param text its accessible name: what a screen reader reads; empty for a heading with none
+     * @param box where it is on the evidence screenshot, or null
+     */
+    public record Heading(int level, String text, String selector, String html, Box box) {}
+
+    /**
+     * One landmark region.
+     *
+     * @param role its ARIA role: banner, navigation, main, complementary, contentinfo, search,
+     *     form or region
+     * @param name its accessible name, or empty
+     * @param box where it is on the evidence screenshot, or null
+     */
+    public record Landmark(String role, String name, String selector, String html, Box box) {}
 
     /**
      * @param ended why the walk stopped

@@ -3726,6 +3726,33 @@ a.finding-row:visited {
   max-width: 100%;
 }
 
+/* The Page structure tab's heading outline: each heading indented by its level (inline style),
+   its level in a small tile, so the outline reads at a glance and in words. */
+.structure-outline {
+  list-style: none;
+  padding: var(--space-3) var(--space-4);
+}
+
+.structure-heading {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-control);
+}
+
+.structure-heading:last-child {
+  border-bottom: 0;
+}
+
+.structure-level {
+  display: inline-block;
+  min-width: 2.25rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-weight: 600;
+  text-align: center;
+}
+
 /* The window's right edge at 320 pixels: what is right of it reached past the edge. */
 .reflow-edge {
   position: absolute;

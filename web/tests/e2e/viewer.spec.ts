@@ -104,7 +104,7 @@ test.describe("viewer start page", () => {
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Save as PDF" })).toBeFocused();
     const nav = page.getByRole("navigation", { name: "In this report" });
-    for (const name of ["Overview", "What to fix first 4", "Failed 15", "Needs a human 0", "Not tested 0", "Keyboard", "Narrow screen", "Coverage"]) {
+    for (const name of ["Overview", "What to fix first 4", "Failed 15", "Needs a human 2", "Not tested 0", "Page structure", "Keyboard", "Narrow screen", "Coverage"]) {
       await page.keyboard.press("Tab");
       await expect(nav.getByRole("link", { name, exact: true })).toBeFocused();
     }
@@ -309,8 +309,9 @@ test.describe("example report", () => {
       `Overview`,
       `What to fix first${audit.fixGroups.length}`,
       `Failed${audit.failed.length}`,
-      `Needs a human${audit.needsHuman.length}`,
+      `Needs a human${audit.needsHuman.length + (audit.structure?.needsHuman.length ?? 0)}`,
       `Not tested${audit.notTested.length}`,
+      "Page structure",
       "Keyboard",
       "Narrow screen",
       "Coverage",
@@ -351,7 +352,7 @@ test.describe("example report", () => {
     // The links wrap as tiles in two even columns, every one inside the window and 44px tall.
     const links = page.getByRole("navigation", { name: "In this report" }).getByRole("link");
     const boxes = await links.evaluateAll((all) => all.map((a) => a.getBoundingClientRect().toJSON() as DOMRect));
-    expect(boxes).toHaveLength(8);
+    expect(boxes).toHaveLength(9);
     for (const [i, box] of boxes.entries()) {
       expect(box.height, `link ${i}`).toBeGreaterThanOrEqual(44);
       expect(box.left, `link ${i}`).toBeGreaterThanOrEqual(0);
@@ -435,14 +436,14 @@ test.describe("opening files", () => {
 
   test("refuses a report from a newer version of WCAG Checker with a clear message", async ({ page }) => {
     await page.goto("/view/");
-    const newer = { ...fixtureJson("reveal"), schemaVersion: 4 };
+    const newer = { ...fixtureJson("reveal"), schemaVersion: 5 };
     await page.getByLabel("Choose report files or a .zip").setInputFiles({
       name: "page-001.json",
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify(newer)),
     });
     await expect(page.locator(".report .problem")).toContainText(
-      "This report was made by a newer version of WCAG Checker (report format 4). This viewer reads format 3",
+      "This report was made by a newer version of WCAG Checker (report format 5). This viewer reads format 4",
     );
   });
 });

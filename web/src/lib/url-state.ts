@@ -23,8 +23,8 @@ export interface CoverageFilters {
 }
 
 /** The report's tabs, in the order the tab bar shows them. Three of them are the findings lists. */
-export type ReportTab = "overview" | "fix-first" | Tab | "keyboard" | "reflow" | "coverage";
-export const REPORT_TABS: readonly ReportTab[] = ["overview", "fix-first", ...TABS, "keyboard", "reflow", "coverage"];
+export type ReportTab = "overview" | "fix-first" | Tab | "structure" | "keyboard" | "reflow" | "coverage";
+export const REPORT_TABS: readonly ReportTab[] = ["overview", "fix-first", ...TABS, "structure", "keyboard", "reflow", "coverage"];
 
 /** Whether a tab is one of the three findings lists (Failed, Needs a human, Not tested). */
 export function isFindingsTab(tab: ReportTab): tab is Tab {
@@ -129,6 +129,9 @@ export function tabForFragment(fragment: string | null, current: ReportTab): Rep
     case "reflow":
     case "reflow-heading":
       return "reflow";
+    case "structure":
+    case "structure-heading":
+      return "structure";
     case "coverage":
     case "coverage-heading":
       return "coverage";
@@ -146,5 +149,6 @@ export const TAB_HEADINGS: Record<ReportTab, string> = {
   "not-tested": "findings-heading",
   keyboard: "keyboard-heading",
   reflow: "reflow-heading",
+  structure: "structure-heading",
   coverage: "coverage-heading",
 };

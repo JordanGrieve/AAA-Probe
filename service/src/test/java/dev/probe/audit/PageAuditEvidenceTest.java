@@ -36,7 +36,24 @@ class PageAuditEvidenceTest {
         return new PageAudit(new PageSettler(), new AxeAudit(new AxeProbe(FixtureCases.JSON)),
                 new ContrastAudit(new ContrastProbe(FixtureCases.JSON)),
                 new InteractionAudit(new InteractionProbe(FixtureCases.JSON)), new PageEvidence(),
-                new ReflowAudit(new dev.probe.probes.reflow.ReflowProbe(FixtureCases.JSON), new PageEvidence()));
+                new ReflowAudit(new dev.probe.probes.reflow.ReflowProbe(FixtureCases.JSON), new PageEvidence()),
+                new StructureAudit(new dev.probe.probes.structure.StructureProbe(FixtureCases.JSON)));
+    }
+
+    /** The page structure check's headings and landmarks are boxed on the main screenshot. */
+    @Test
+    void theHeadingsAndLandmarksGetBoxesOnTheScreenshot() throws Exception {
+        URI page = PageAuditEvidenceTest.class.getResource("/probes/selftest/structure.html").toURI();
+        AuditReport report = new PageLoader().withPage(page, p -> audit().run(p, page, folder.resolve("structure.jpg")));
+
+        assertThat(report.structure().headings()).isNotEmpty()
+                .filteredOn(h -> !h.text().isEmpty()).allSatisfy(h -> assertThat(h.box()).as(h.selector()).isNotNull());
+        assertThat(report.structure().landmarks()).isNotEmpty().allSatisfy(l -> assertThat(l.box()).as(l.selector()).isNotNull());
+        AuditReport.CriterionCoverage info = report.coverage().criteria().stream()
+                .filter(c -> c.criterion().equals("1.3.1")).findFirst().orElseThrow();
+        assertThat(info.rules()).contains(new AuditReport.CheckedBy("structure", "heading-level-skip"));
+        assertThat(info.needsHuman()).isGreaterThanOrEqualTo((int) report.structure().needsHuman().stream()
+                .filter(f -> f.criteria().contains("1.3.1")).count());
     }
 
     /**

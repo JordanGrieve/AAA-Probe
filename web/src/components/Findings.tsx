@@ -370,7 +370,7 @@ function RowTile({ entry }: { entry: Entry }) {
   }
 }
 
-const RULE_TILES: Record<RuleProbe, string> = { axe: "</>", keyboard: "⇥", voice: "“ ”", reflow: "↔" };
+const RULE_TILES: Record<RuleProbe, string> = { axe: "</>", keyboard: "⇥", voice: "“ ”", reflow: "↔", structure: "H" };
 
 function RowEvidence({ entry }: { entry: Entry }) {
   const item = entry.item;

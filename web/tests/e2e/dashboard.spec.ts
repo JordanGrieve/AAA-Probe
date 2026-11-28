@@ -88,13 +88,13 @@ test.describe("overview charts", () => {
     // The longest bar fills its track.
     expect(first!.width).toBeCloseTo(track!.width, 0);
     expect(second!.width / first!.width).toBeCloseTo(3 / 8, 1);
-    // The same in the coverage chart's bars (2, 30, 54), which have a 1px-bordered track.
+    // The same in the coverage chart's bars (2, 32, 52), which have a 1px-bordered track.
     const coverage = chart(page, "chart-coverage").locator(".bar-row");
     const coverageTrack = await coverage.nth(2).locator(".bar-track").boundingBox();
     const most = await coverage.nth(2).locator(".bar-fill").boundingBox();
     const partly = await coverage.nth(1).locator(".bar-fill").boundingBox();
     expect(most!.width).toBeCloseTo(coverageTrack!.width - 2, 0);
-    expect(partly!.width / most!.width).toBeCloseTo(30 / 54, 1);
+    expect(partly!.width / most!.width).toBeCloseTo(32 / 52, 1);
     // A level with no failures draws no bar at all.
     await expect(chart(page, "chart-levels").locator('.bar-row[data-key="A"] .bar-fill')).toHaveCount(0);
   });
