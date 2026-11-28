@@ -16,7 +16,7 @@ test("an unknown address answers 404 with a page that says so, kept out of searc
   expect(bannedWordsIn(await page.locator("main").innerText(), true)).toEqual([]);
 });
 
-test("offers the ways on, each a link that opens, at least 44px tall", async ({ page }) => {
+test("offers the ways on, each a link that opens, at least 44 by 44px", async ({ page }) => {
   await page.goto("/no-such-page/");
   // This build has no hosted scan, so the main button goes home.
   const main = page.locator("main");
@@ -26,7 +26,10 @@ test("offers the ways on, each a link that opens, at least 44px tall", async ({ 
   // The big 404 is a picture of the code: the heading says it in words.
   await expect(main.locator(".not-found-code")).toHaveAttribute("aria-hidden", "true");
   for (const link of await links.all()) {
-    expect((await link.boundingBox())!.height, await link.innerText()).toBeGreaterThanOrEqual(44);
+    const box = (await link.boundingBox())!;
+    expect(box.height, await link.innerText()).toBeGreaterThanOrEqual(44);
+    // "Home" is a short word: the target is still 44px wide (2.5.5).
+    expect(box.width, await link.innerText()).toBeGreaterThanOrEqual(44);
   }
   for (const [index, path] of ["/", "/view/", "/example/", "/accessibility-overlays/"].entries()) {
     await page.goto("/no-such-page/");

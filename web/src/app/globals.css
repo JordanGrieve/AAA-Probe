@@ -32,9 +32,11 @@ html {
   text-size-adjust: 100%;
 }
 
+/* Words break only when one is wider than its line (break-word doesn't shrink a box's smallest
+   width, as anywhere would); addresses, selectors and code may break anywhere (below). */
 body {
   margin: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -44,8 +46,17 @@ main {
   flex: 1 0 auto;
 }
 
+/* The skip link's landing point. A click inside main focuses it too, which needs no ring; from
+   the keyboard (:focus-visible) a ring shows where the skip went, drawn just inside main's edge:
+   outside it, it would sit past the window's sides and under the sticky header. */
 main:focus {
   outline: none;
+}
+
+main[tabindex="-1"]:focus-visible {
+  outline: var(--border-medium) solid var(--color-focus);
+  outline-offset: calc(-1 * var(--border-medium));
+  box-shadow: none;
 }
 
 h1,
@@ -105,6 +116,12 @@ pre,
   font-size: var(--text-code);
 }
 
+/* Addresses and code have no spaces to break at: they may break anywhere. */
+code,
+.url {
+  overflow-wrap: anywhere;
+}
+
 code {
   background: var(--color-sunken);
   padding: 0.05em 0.3em;
@@ -125,7 +142,15 @@ code {
 :focus-visible {
   outline: var(--border-thick) solid var(--color-focus);
   outline-offset: var(--focus-gap);
-  box-shadow: 0 0 0 2px var(--color-surface);
+  box-shadow: 0 0 0 var(--focus-gap) var(--color-surface);
+}
+
+/* A state drawn with an edge inside the border (--inner-edge: Copy link once copied, the page
+   list's current page) keeps that edge when focused, with the ring's white gap outside it. */
+:focus-visible:is(.button.button-copied, .page-list button[aria-current="true"]) {
+  box-shadow:
+    var(--inner-edge),
+    0 0 0 var(--focus-gap) var(--color-surface);
 }
 
 /* Headings and panels that take focus from script or a link: the same ring. */
@@ -222,6 +247,18 @@ a.button.button-primary {
   background: var(--color-accent-strong);
 }
 
+/* Pressed: a deeper ground while the pointer or key is held down, so a press shows it took. */
+.button:active:not(:disabled, [aria-disabled="true"]),
+.page-list button:active,
+input[type="file"]::file-selector-button:active,
+summary:active {
+  background: var(--color-pressed);
+}
+
+.button.button-primary:active:not(:disabled, [aria-disabled="true"]) {
+  background: var(--color-accent-pressed);
+}
+
 .button-small {
   padding: var(--space-1) var(--space-3);
   font-size: var(--text-sm);
@@ -232,12 +269,15 @@ a.button.button-primary {
   font-size: var(--text-lg);
 }
 
-/* Switched off until the hosted scan is live: dashed borders and the note say so, not colour. */
+/* Switched off until the hosted scan is live: dashed borders and the note say so, not colour.
+   The border is a pixel wider than a button's; a pixel less margin all round keeps the button's
+   outer edge, and its words, where they would be switched on. */
 .button:disabled,
 .button.button-primary:disabled {
   color: var(--color-text);
   background: var(--color-sunken);
   border: var(--border-medium) dashed var(--color-control);
+  margin: calc(var(--border-thin) - var(--border-medium));
   cursor: not-allowed;
 }
 
@@ -252,11 +292,13 @@ a.button.button-primary {
   align-items: flex-start;
 }
 
-/* A link standing on its own (in a list of links, after a paragraph): at least 44px tall (2.5.5). */
+/* A link standing on its own (in a list of links, after a paragraph): at least 44px each way
+   (2.5.5), however short its words ("Home"). */
 .target-link {
   display: inline-flex;
   align-items: center;
   min-height: var(--target);
+  min-width: var(--target);
 }
 
 /* A page's large heading: the landing page's, the example's, the 404 page's, an article's. */
@@ -1120,9 +1162,11 @@ a.footer-link:visited {
   }
 }
 
+/* An address to change: the frame's edge a pixel thicker, drawn inside its border so nothing
+   moves, in the problem's colour, with the words under the box. */
 .scan-row-invalid {
-  border-width: var(--border-thick);
   border-color: var(--color-problem-edge);
+  box-shadow: inset 0 0 0 calc(var(--border-thick) - var(--border-medium)) var(--color-problem-edge);
 }
 
 .scan-box-off .scan-row {
@@ -1949,7 +1993,8 @@ a.footer-link:visited {
 /* Dragging over: a solid thicker border and a tinted ground, not colour alone. */
 .drop-zone.dragging {
   border-style: solid;
-  border-width: var(--border-thick);
+  /* The extra pixel of edge is drawn inside the border, so the zone's contents don't move. */
+  box-shadow: inset 0 0 0 calc(var(--border-thick) - var(--border-medium)) var(--color-control);
   background: var(--color-accent-soft);
 }
 
@@ -2003,8 +2048,13 @@ a.footer-link:visited {
 }
 
 /* The page on show: a thick indigo edge and bold text, not colour alone. */
+/* The thick edge is the border plus an edge drawn inside it (--inner-edge), so the words don't
+   move when the page on show changes. */
 .page-list button[aria-current="true"] {
-  border: var(--border-thick) solid var(--color-accent);
+  --inner-edge: inset 0 0 0 calc(var(--border-thick) - var(--border-thin)) var(--color-accent);
+
+  border-color: var(--color-accent);
+  box-shadow: var(--inner-edge);
   background: var(--color-accent-soft);
   font-weight: var(--weight-heavy);
 }
@@ -2304,6 +2354,18 @@ a.report-tab[aria-current="page"] {
   color: var(--color-accent);
   font-weight: var(--weight-heavy);
   border-bottom-color: var(--color-accent);
+}
+
+/* Forced colours draw a transparent border in the theme's text colour, which would put a line
+   under every tab: the others take the ground's colour, and the current tab the highlight's. */
+@media (forced-colors: active) {
+  .report-tab {
+    border-bottom-color: Canvas;
+  }
+
+  a.report-tab[aria-current="page"] {
+    border-bottom-color: Highlight;
+  }
 }
 
 /* The current tab's label is heavier, so wider. Each label reserves its heavy width up front with
@@ -2654,9 +2716,11 @@ a.report-tab[aria-current="page"] {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  --inner-edge: inset 0 0 0 var(--border-thin) var(--color-accent);
+
   color: var(--color-accent);
   border-color: var(--color-accent);
-  box-shadow: inset 0 0 0 1px var(--color-accent);
+  box-shadow: var(--inner-edge);
   font-weight: var(--weight-bold);
 }
 
@@ -2869,6 +2933,15 @@ a.report-tab[aria-current="page"] {
   width: 1.1rem;
   height: 1.1rem;
   border-radius: var(--radius-xs);
+}
+
+/* Forced colours drop background colours, which is all a key is: keep its own colours, with an
+   edge in the theme's text colour so it shows on any ground. */
+@media (forced-colors: active) {
+  .key-sample {
+    forced-color-adjust: none;
+    border: var(--border-thin) solid CanvasText;
+  }
 }
 
 /* Each part's solid colour, beside its name and count. */
@@ -4030,7 +4103,8 @@ a.finding-row:visited {
   }
 }
 
-/* Nothing here animates; this keeps it that way for anything a browser might add. */
+/* With reduced motion, nothing moves: the menu's slide, the questions' slide, the header's
+   slide and anything a browser might add all stop here, in one place (2.3.3). */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
