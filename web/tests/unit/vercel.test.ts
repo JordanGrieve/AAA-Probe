@@ -17,9 +17,13 @@ describe("vercel.json's ignored build step", () => {
   // beside it. Vercel runs the command in web/ on the commit it would build: exit 0 skips the
   // build, anything else builds.
   const repo = mkdtempSync(join(tmpdir(), "probe-ignore-"));
+  // Without git's own variables: inside a git hook (the pre-push check runs these tests) git sets
+  // GIT_DIR and others, which would point these commands at the real repository instead.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")));
   const git = (...args: string[]) => {
     const run = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...args], {
       cwd: repo,
+      env,
     });
     if (run.status !== 0) throw new Error(`git ${args.join(" ")}: ${run.stderr}`);
   };
@@ -29,10 +33,10 @@ describe("vercel.json's ignored build step", () => {
     git("add", "-A");
     git("commit", "-q", "-m", path);
   };
-  const builds = (env: string) => {
+  const builds = (vercelEnv: string) => {
     const run = spawnSync("bash", ["-c", config.ignoreCommand ?? "exit 1"], {
       cwd: join(repo, "web"),
-      env: { ...process.env, VERCEL_ENV: env },
+      env: { ...env, VERCEL_ENV: vercelEnv },
     });
     return run.status !== 0;
   };
