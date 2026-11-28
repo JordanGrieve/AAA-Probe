@@ -57,16 +57,20 @@ accessible: anything new also gets a keyboard run-through and a screen reader ch
 
 ## CSS: tokens only
 
-- `src/app/tokens.css` is the one place a colour, font size, font weight, font family, radius,
-  shadow or layer (`z-index`) is written as a raw value. `globals.css` uses them through
-  `var(--…)`.
+- `src/app/tokens.css` is the one place a colour, font size, weight or family, line height,
+  letter spacing, radius, border width, space or layer (`z-index`) is written as a raw value.
+  `globals.css` uses them through `var(--…)`.
 - Before adding a token, use the nearest one that exists. A new token is for a new kind of
   thing, not for a value one pixel away from an existing one.
-- Spacing uses `--space-1` to `--space-9`.
+- Spacing (margin, padding, gap) uses `--space-1` to `--space-9`. Three exceptions: padding or
+  gap under 1em inside a badge or inline code (it scales with its text, which a token can't),
+  a 1px nudge that lines up neighbouring borders, and a printed page's margin in mm.
+- Five breakpoints: 30rem, 48rem, 56rem, 64rem and 80rem, written as ranges, `(width < 48rem)`
+  below and `(width >= 48rem)` from it up, so no width matches both.
 
 Checked by Stylelint (`stylelint.config.mjs`): any raw colour outside `tokens.css` (hex, a name,
-`rgb()`, `hsl()` and the rest) fails, and so does a raw font size, weight, family, radius or
-`z-index`. Spacing, line height and borders are not machine-checked yet; see "Next steps".
+`rgb()`, `hsl()` and the rest) fails, and so does any raw value for the properties above, in a
+shorthand or not, and any other breakpoint or `min-width`/`max-width` media query.
 
 ## Components: reuse before writing
 
@@ -138,8 +142,6 @@ Found by the review of 28 November 2026 and not yet done:
    `Card` is bypassed 13 times; the state tag, the evidence list, the screenshot with markers,
    the filter select and the colour-sample pair are each built 3 or 4 times. Make each one a
    component, then add an ESLint rule that refuses the hand-written classes outside it.
-2. **More tokens enforced.** Line heights (24 raw values), letter spacing, border widths, and
-   breakpoints (8 widths, two of them 47.99rem and 48rem).
-3. **Duplicate CSS.** 8 groups of identical rule blocks (the large page headings, the 44px
+2. **Duplicate CSS.** 8 groups of identical rule blocks (the large page headings, the 44px
    link targets, the small capital labels).
-4. **Dead code.** knip, for about 40 exports used only in their own file or in tests.
+3. **Dead code.** knip, for about 40 exports used only in their own file or in tests.

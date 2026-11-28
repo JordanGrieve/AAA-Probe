@@ -21,7 +21,7 @@ export function isCurrent(path: string, href: string): boolean {
 }
 
 /** Where the links fold behind the Menu button: the same width as in globals.css. */
-const NARROW = "(max-width: 47.99rem)";
+const NARROW = "(width < 48rem)";
 
 const noSubscribe = () => () => {};
 

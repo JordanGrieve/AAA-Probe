@@ -1,18 +1,39 @@
 // Stylelint keeps the stylesheets on the design tokens in src/app/tokens.css.
 //
-// - tokens.css is the one file where a colour, font size, weight, family, radius or layer is
-//   written as a raw value.
-// - Everywhere else a colour of any kind (hex, a name, rgb(), hsl()...) is refused, and the
-//   single-value properties below must use var(--…).
+// - tokens.css is the one file where a colour, font size, weight, family, line height, letter
+//   spacing, radius, border width, space or layer is written as a raw value.
+// - Everywhere else a colour of any kind (hex, a name, rgb(), hsl()...) is refused, the
+//   properties below must use var(--…), and media queries use only the five breakpoints.
 //
 // See STANDARDS.md, "CSS: tokens only".
 
 /** Keywords that are not design decisions: resets, and the system colours of forced-colours mode. */
 const KEYWORDS =
-  /^(0|inherit|initial|unset|revert|none|currentcolor|transparent|auto|normal|Canvas|CanvasText|Highlight|HighlightText|LinkText|VisitedText|ActiveText|ButtonText|ButtonFace|ButtonBorder|GrayText|Field|FieldText|Mark|MarkText|AccentColor|AccentColorText|SelectedItem|SelectedItemText)$/i;
+  /^(0|inherit|initial|unset|revert|none|currentcolor|transparent|auto|normal|thin|medium|thick|Canvas|CanvasText|Highlight|HighlightText|LinkText|VisitedText|ActiveText|ButtonText|ButtonFace|ButtonBorder|GrayText|Field|FieldText|Mark|MarkText|AccentColor|AccentColorText|SelectedItem|SelectedItemText)$/i;
 
-/** A value that uses a token: `var(--text-sm)`. */
+/** A value that uses a token: `var(--text-sm)`, `calc(-1 * var(--space-2))`. */
 const USES_A_TOKEN = /var\(--/;
+
+/**
+ * Spacing that scales with the text it sits in, under 1em: the padding inside a badge or a
+ * piece of inline code, which a rem token can't do.
+ */
+const TEXT_RELATIVE = /^-?0?\.\d+em$/;
+
+/** A one-pixel nudge: lining an element's border up with its neighbour's. */
+const HAIRLINE = /^-?1px$/;
+
+/** A printed page's margin, in millimetres (only @page uses mm). */
+const PRINT_MARGIN = /^\d+(\.\d+)?mm$/;
+
+/** Margins and paddings, shorthand and every side. */
+const SPACING_MARGIN_PADDING = /^(margin|padding)(-(top|right|bottom|left|block|inline)(-(start|end))?)?$/;
+
+/** Gaps between grid and flex items. */
+const SPACING_GAP = /^(row-|column-)?gap$/;
+
+/** The breakpoints, as tokens.css lists them. */
+const BREAKPOINTS = ["30rem", "48rem", "56rem", "64rem", "80rem"];
 
 /** @type {import("stylelint").Config} */
 const config = {
@@ -23,18 +44,44 @@ const config = {
     "color-no-hex": true,
     "color-named": "never",
     "function-disallowed-list": ["rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color"],
-    // Single-value properties take a token. (The plugin splits shorthands such as
-    // `border: 1px solid var(--…)` word by word, so shorthands are covered by the colour rules
-    // above instead.) The plugin takes patterns as "/…/flags" strings: String() of a RegExp is that.
+    // Type, shape, layers, and the width of every border and outline take a token. Shorthands
+    // (border: 1px solid …, padding: a b) are expanded and each part checked. The plugin takes
+    // patterns as "/…/flags" strings: String() of a RegExp is exactly that.
     "scale-unlimited/declaration-strict-value": [
-      ["font-size", "font-weight", "font-family", "z-index", /radius$/].map(String),
+      [
+        "font-size",
+        "font-weight",
+        "font-family",
+        "line-height",
+        "letter-spacing",
+        "z-index",
+        /radius$/,
+        /^border(-(top|right|bottom|left|block|inline)(-(start|end))?)?-width$/,
+        "outline-width",
+        "outline-offset",
+        SPACING_MARGIN_PADDING,
+        SPACING_GAP,
+      ].map(String),
       {
-        ignoreValues: [USES_A_TOKEN, KEYWORDS].map(String),
+        // The allowances for text-relative, hairline and print values are for spacing only:
+        // "" is every other property.
+        ignoreValues: {
+          "": [USES_A_TOKEN, KEYWORDS].map(String),
+          [String(SPACING_MARGIN_PADDING)]: [USES_A_TOKEN, KEYWORDS, TEXT_RELATIVE, HAIRLINE, PRINT_MARGIN].map(String),
+          [String(SPACING_GAP)]: [USES_A_TOKEN, KEYWORDS, TEXT_RELATIVE].map(String),
+        },
         ignoreFunctions: false,
+        expandShorthand: true,
         disableFix: true,
         message: 'Use a design token from tokens.css, var(--…), for "${property}", not "${value}".',
       },
     ],
+    // Only the five breakpoints, written as ranges: (width < 48rem), (width >= 48rem).
+    "media-feature-name-value-allowed-list": {
+      width: BREAKPOINTS,
+      height: ["25rem"],
+    },
+    "media-feature-name-disallowed-list": ["min-width", "max-width", "min-height", "max-height"],
   },
   overrides: [
     {

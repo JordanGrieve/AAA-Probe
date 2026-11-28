@@ -55,7 +55,7 @@ h4,
 h5 {
   line-height: var(--leading-tight);
   margin: var(--space-6) 0 var(--space-3);
-  letter-spacing: -0.01em;
+  letter-spacing: var(--tracking-tight);
 }
 
 h1 {
@@ -117,21 +117,21 @@ code {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   border-radius: var(--radius-sm);
-  border-left: 4px solid var(--color-control);
+  border-left: var(--border-thick) solid var(--color-control);
   margin: 0 0 var(--space-3);
 }
 
 /* Focus: a 3px ring with a white gap, on every control (2.4.7, 2.4.13). */
 :focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
+  outline: var(--border-thick) solid var(--color-focus);
+  outline-offset: var(--focus-gap);
   box-shadow: 0 0 0 2px var(--color-surface);
 }
 
 /* Headings and panels that take focus from script or a link: the same ring. */
 [tabindex="-1"]:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 4px;
+  outline: var(--border-thick) solid var(--color-focus);
+  outline-offset: calc(var(--focus-gap) * 2);
 }
 
 /* Above the sticky header and the menu (z-index 40 at most), so nothing covers it once focused (2.4.11). */
@@ -143,7 +143,7 @@ code {
   background: var(--color-surface);
   color: var(--color-link);
   padding: var(--space-2) var(--space-4);
-  border: 2px solid var(--color-accent);
+  border: var(--border-medium) solid var(--color-accent);
   border-radius: var(--radius-md);
   font-weight: var(--weight-bold);
 }
@@ -185,14 +185,14 @@ summary {
   font-weight: var(--weight-medium);
   color: var(--color-text);
   background: var(--color-surface);
-  border: 1px solid var(--color-control);
+  border: var(--border-thin) solid var(--color-control);
   border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-4);
   min-height: var(--target);
   min-width: var(--target);
   cursor: pointer;
   text-decoration: none;
-  line-height: 1.3;
+  line-height: var(--leading-snug);
 }
 
 a.button {
@@ -237,7 +237,7 @@ a.button.button-primary {
 .button.button-primary:disabled {
   color: var(--color-text);
   background: var(--color-sunken);
-  border: 2px dashed var(--color-control);
+  border: var(--border-medium) dashed var(--color-control);
   cursor: not-allowed;
 }
 
@@ -269,8 +269,8 @@ summary::before {
   content: "";
   width: 0.5em;
   height: 0.5em;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
+  border-right: var(--border-medium) solid currentColor;
+  border-bottom: var(--border-medium) solid currentColor;
   transform: rotate(-45deg);
   flex: none;
 }
@@ -282,7 +282,7 @@ details[open] > summary::before {
 /* Cards: white, a light edge, 12px corners. */
 .card {
   background: var(--color-surface);
-  border: 1px solid var(--color-line);
+  border: var(--border-thin) solid var(--color-line);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
   box-shadow: var(--shadow-sm);
@@ -307,7 +307,7 @@ details[open] > summary::before {
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
-  line-height: 1.5;
+  line-height: var(--leading);
 }
 
 .pill-accent {
@@ -318,7 +318,7 @@ details[open] > summary::before {
 .pill-neutral {
   background: var(--color-surface);
   color: var(--color-muted);
-  border: 1px solid var(--color-line);
+  border: var(--border-thin) solid var(--color-line);
 }
 
 /* Page header: heading and facts on the left, actions on the right, wrapping when narrow. */
@@ -347,7 +347,7 @@ details[open] > summary::before {
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
   color: var(--color-muted);
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
   margin-bottom: var(--space-1);
 }
@@ -369,7 +369,7 @@ details[open] > summary::before {
 .notice {
   background: var(--color-notice-bg);
   color: var(--color-notice-ink);
-  border-left: 6px solid var(--color-text);
+  border-left: var(--border-edge) solid var(--color-text);
   border-radius: var(--radius-sm);
   padding: var(--space-3) var(--space-4);
   font-size: var(--text-lg);
@@ -380,7 +380,7 @@ details[open] > summary::before {
 .problem,
 .unavailable,
 .failure-sentence {
-  border-left: 6px solid var(--color-problem-edge);
+  border-left: var(--border-edge) solid var(--color-problem-edge);
   background: var(--color-problem-bg);
   border-radius: var(--radius-sm);
   padding: var(--space-3) var(--space-4);
@@ -402,7 +402,7 @@ details[open] > summary::before {
   grid-template-columns: minmax(8rem, 13rem) 1fr;
   gap: var(--space-1) var(--space-4);
   padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: var(--border-thin) solid var(--color-line);
 }
 
 .facts > div:last-child {
@@ -419,7 +419,7 @@ details[open] > summary::before {
 
 .facts dd ul {
   margin: 0;
-  padding-left: 1.25rem;
+  padding-left: var(--space-5);
 }
 
 /* Forms. */
@@ -440,7 +440,7 @@ input[type="url"] {
   font: inherit;
   color: var(--color-text);
   background: var(--color-surface);
-  border: 1px solid var(--color-control);
+  border: var(--border-thin) solid var(--color-control);
   border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-3);
   min-height: var(--target);
@@ -486,7 +486,7 @@ input[type="file"]::file-selector-button {
 /* ---------- 4. Site frame ---------- */
 .site-header {
   background: var(--color-surface);
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: var(--border-thin) solid var(--color-line);
 }
 
 /* The header sticks to the top, sliding away as the page scrolls down and back as soon as it
@@ -495,7 +495,7 @@ input[type="file"]::file-selector-button {
    much of it (1.4.10). Where it sticks, the page keeps its height clear when it scrolls to a
    link or a focused control (--header-now, measured), so nothing focused is hidden under it
    (2.4.11, 2.4.12); focus inside the header brings it back. */
-@media (min-height: 25rem) {
+@media (height >= 25rem) {
   html {
     scroll-padding-top: calc(var(--header-now, var(--header-h)) + var(--space-4));
   }
@@ -517,7 +517,7 @@ input[type="file"]::file-selector-button {
   }
 }
 
-@media (min-width: 56rem) {
+@media (width >= 56rem) {
   .site-header-inner {
     min-height: var(--header-h);
   }
@@ -575,7 +575,7 @@ a.brand:visited {
 .brand-name {
   font-family: var(--font-brand), var(--font-sans);
   font-weight: var(--weight-heavy);
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-tight);
 }
 
 .site-nav {
@@ -688,7 +688,7 @@ a.site-nav-link:visited {
   transform: rotate(-45deg);
 }
 
-@media (max-width: 47.99rem) {
+@media (width < 48rem) {
   .site-nav-wrap[data-ready] .menu-button {
     display: inline-flex;
   }
@@ -746,7 +746,7 @@ a.site-nav-link:visited {
 
   /* Each link slides in a moment after the one before it. */
   .site-nav-wrap[data-ready] .site-nav > li {
-    border-bottom: 1px solid var(--color-line);
+    border-bottom: var(--border-thin) solid var(--color-line);
     opacity: 0;
     /* Within the panel's side padding (1.25rem), so the slide never overflows it. */
     transform: translateX(1rem);
@@ -824,7 +824,7 @@ a.site-nav-link:visited {
    with the notice and the privacy promise. */
 .site-footer {
   background: var(--color-surface);
-  border-top: 1px solid var(--color-line);
+  border-top: var(--border-thin) solid var(--color-line);
   margin-top: var(--space-9);
   color: var(--color-muted);
 }
@@ -874,7 +874,7 @@ a.site-nav-link:visited {
   margin: 0 0 var(--space-2);
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
   color: var(--color-muted);
 }
@@ -910,7 +910,7 @@ a.footer-link:visited {
   align-items: center;
   gap: var(--space-3) var(--space-6);
   padding-top: var(--space-4);
-  border-top: 1px solid var(--color-line);
+  border-top: var(--border-thin) solid var(--color-line);
 }
 
 /* The notice, with an "i" drawn by CSS (left out of what is read), as on the report page. */
@@ -929,7 +929,7 @@ a.footer-link:visited {
   flex: none;
   width: 1.25rem;
   height: 1.25rem;
-  border: 2px solid var(--color-accent);
+  border: var(--border-medium) solid var(--color-accent);
   border-radius: var(--radius-round);
   color: var(--color-accent);
   font:
@@ -942,7 +942,7 @@ a.footer-link:visited {
   max-width: 36rem;
 }
 
-@media (max-width: 48rem) {
+@media (width < 48rem) {
   .footer-top {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -959,7 +959,7 @@ a.footer-link:visited {
 /* ---------- 5. Landing page ---------- */
 .hero {
   background: var(--color-surface);
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: var(--border-thin) solid var(--color-line);
   padding: var(--space-9) 0;
 }
 
@@ -976,14 +976,14 @@ a.footer-link:visited {
   color: var(--color-accent);
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
-  letter-spacing: 0.08em;
+  letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
 }
 
 .hero h1 {
   font-size: var(--text-3xl);
-  line-height: 1.12;
-  letter-spacing: -0.02em;
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-tight);
   margin: var(--space-4) 0 var(--space-4);
 }
 
@@ -1013,7 +1013,7 @@ a.footer-link:visited {
   gap: var(--space-2);
   padding: var(--space-2);
   background: var(--color-surface);
-  border: 2px solid var(--color-control);
+  border: var(--border-medium) solid var(--color-control);
   border-radius: var(--radius-lg);
 }
 
@@ -1040,7 +1040,7 @@ a.footer-link:visited {
 
 /* The field sits inside the frame: the frame shows focus, so the field's own ring is inset. */
 .scan-row input:focus-visible {
-  outline-offset: -2px;
+  outline-offset: calc(var(--focus-gap) * -1);
   box-shadow: none;
 }
 
@@ -1063,7 +1063,7 @@ a.footer-link:visited {
 }
 
 .scan-row-invalid {
-  border-width: 3px;
+  border-width: var(--border-thick);
   border-color: var(--color-problem-edge);
 }
 
@@ -1086,7 +1086,7 @@ a.footer-link:visited {
 /* A refused address, too many scans, the scanner down: a thick edge and the words, not colour. */
 .scan-problem {
   margin-top: var(--space-3);
-  border-left: 6px solid var(--color-problem-edge);
+  border-left: var(--border-edge) solid var(--color-problem-edge);
   background: var(--color-problem-bg);
   border-radius: var(--radius-sm);
   padding: var(--space-3) var(--space-4);
@@ -1124,8 +1124,8 @@ a.footer-link:visited {
   content: "";
   width: 0.4em;
   height: 0.75em;
-  border-right: 3px solid var(--color-accent);
-  border-bottom: 3px solid var(--color-accent);
+  border-right: var(--border-thick) solid var(--color-accent);
+  border-bottom: var(--border-thick) solid var(--color-accent);
   transform: rotate(45deg) translateY(-0.1em);
   flex: none;
 }
@@ -1143,7 +1143,7 @@ a.footer-link:visited {
 .preview-kicker {
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
-  letter-spacing: 0.05em;
+  letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
   color: var(--color-muted);
 }
@@ -1162,7 +1162,7 @@ a.footer-link:visited {
 /* The dashboard in miniature: white panels on the page's grey, as a report's overview. */
 .preview-head {
   padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: var(--border-thin) solid var(--color-line);
 }
 
 .preview-board {
@@ -1179,7 +1179,7 @@ a.footer-link:visited {
   min-width: 0;
   padding: var(--space-4);
   background: var(--color-surface);
-  border: 1px solid var(--color-line);
+  border: var(--border-thin) solid var(--color-line);
   border-radius: var(--radius-md);
 }
 
@@ -1243,7 +1243,7 @@ a.footer-link:visited {
 
 .preview-fix-title {
   font-weight: var(--weight-bold);
-  line-height: 1.3;
+  line-height: var(--leading-snug);
 }
 
 .preview-fix-why {
@@ -1257,7 +1257,7 @@ a.footer-link:visited {
   font-weight: var(--weight-medium);
   color: var(--color-muted);
   max-width: 6rem;
-  line-height: 1.25;
+  line-height: var(--leading-tight);
 }
 
 .preview-fix-count .bar-value {
@@ -1283,14 +1283,14 @@ a.footer-link:visited {
 
 .band-white {
   background: var(--color-surface);
-  border-top: 1px solid var(--color-line);
-  border-bottom: 1px solid var(--color-line);
+  border-top: var(--border-thin) solid var(--color-line);
+  border-bottom: var(--border-thin) solid var(--color-line);
 }
 
 .band h2 {
   font-size: var(--text-section);
-  line-height: 1.15;
-  letter-spacing: -0.01em;
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-tight);
   margin: 0 0 var(--space-3);
 }
 
@@ -1366,7 +1366,7 @@ a.footer-link:visited {
   margin: 0;
   min-width: 0;
   background: var(--color-surface);
-  border: 1px solid var(--color-line);
+  border: var(--border-thin) solid var(--color-line);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-lg);
   padding: var(--space-6);
@@ -1461,7 +1461,7 @@ a.footer-link:visited {
   margin: var(--space-8) 0 0;
   padding: var(--space-4) var(--space-5);
   background: var(--color-surface);
-  border: 1px solid var(--color-line);
+  border: var(--border-thin) solid var(--color-line);
   border-radius: var(--radius-lg);
   color: var(--color-muted);
 }
@@ -1485,8 +1485,8 @@ a.footer-link:visited {
   max-width: 26ch;
   font-size: var(--text-2xl);
   font-weight: var(--weight-bold);
-  line-height: 1.25;
-  letter-spacing: -0.01em;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
   color: var(--color-text);
 }
 
@@ -1523,7 +1523,7 @@ a.footer-link:visited {
   display: flex;
   height: 3rem;
   margin-top: var(--space-4);
-  border: 1px solid var(--color-control);
+  border: var(--border-thin) solid var(--color-control);
   border-radius: var(--radius-md);
   overflow: hidden;
   background: var(--color-surface);
@@ -1550,7 +1550,7 @@ a.footer-link:visited {
 
 /* A white line between the parts, so neighbouring colours never have to tell apart by contrast. */
 .coverage-bar .coverage-seg + .coverage-seg {
-  border-left: 2px solid var(--color-surface);
+  border-left: var(--border-medium) solid var(--color-surface);
 }
 
 .limits-visual .coverage-scale {
@@ -1577,20 +1577,20 @@ a.footer-link:visited {
   gap: var(--space-1);
   padding: var(--space-4);
   background: var(--color-surface);
-  border: 1px solid var(--color-line);
+  border: var(--border-thin) solid var(--color-line);
   border-radius: var(--radius-lg);
 }
 
 .coverage-stat .bar-value {
   text-align: left;
   font-size: var(--text-figure-lg);
-  line-height: 1;
-  letter-spacing: -0.02em;
+  line-height: var(--leading-none);
+  letter-spacing: var(--tracking-tight);
 }
 
 /* The criteria only a person can test: the point of the section, so the biggest. */
 .coverage-stat-main {
-  border: 2px solid var(--color-text);
+  border: var(--border-medium) solid var(--color-text);
 }
 
 .coverage-stat-main .bar-value {
@@ -1609,13 +1609,13 @@ a.footer-link:visited {
   flex: none;
   width: 0.9rem;
   height: 0.9rem;
-  border: 1px solid var(--color-control);
+  border: var(--border-thin) solid var(--color-control);
   border-radius: var(--radius-xs);
 }
 
 .coverage-stat-note {
   font-size: var(--text-sm);
-  line-height: 1.4;
+  line-height: var(--leading-snug);
   color: var(--color-muted);
 }
 
@@ -1665,7 +1665,7 @@ a.footer-link:visited {
 .way .way-useful {
   margin-top: auto;
   padding-top: var(--space-4);
-  border-top: 1px solid var(--color-line);
+  border-top: var(--border-thin) solid var(--color-line);
   font-size: var(--text-sm);
 }
 
@@ -1692,7 +1692,7 @@ a.footer-link:visited {
 
 .faq-item {
   background: var(--color-surface);
-  border: 1px solid var(--color-line);
+  border: var(--border-thin) solid var(--color-line);
   border-radius: var(--radius-lg);
   padding: 0 var(--space-5);
 }
@@ -1819,7 +1819,7 @@ a.footer-link:visited {
   border-radius: var(--radius-lg);
 }
 
-@media (max-width: 56rem) {
+@media (width < 56rem) {
   .measure-row,
   .limits,
   .faq,
@@ -1842,7 +1842,7 @@ a.footer-link:visited {
   }
 }
 
-@media (max-width: 30rem) {
+@media (width < 30rem) {
   /* The tiles wrap here, so an arrow could start a line: their labels say the order. */
   .measure-swatches li + li::before {
     content: none;
@@ -1892,7 +1892,7 @@ a.footer-link:visited {
 }
 
 .drop-zone {
-  border: 2px dashed var(--color-control);
+  border: var(--border-medium) dashed var(--color-control);
   border-radius: var(--radius-md);
   padding: var(--space-4);
   margin-bottom: var(--space-4);
@@ -1902,7 +1902,7 @@ a.footer-link:visited {
 /* Dragging over: a solid thicker border and a tinted ground, not colour alone. */
 .drop-zone.dragging {
   border-style: solid;
-  border-width: 4px;
+  border-width: var(--border-thick);
   background: var(--color-accent-soft);
 }
 
@@ -1922,7 +1922,7 @@ a.footer-link:visited {
 }
 
 .notes {
-  border-left: 6px solid var(--color-control);
+  border-left: var(--border-edge) solid var(--color-control);
   background: var(--color-surface);
   border-radius: var(--radius-sm);
   padding: var(--space-3) var(--space-4);
@@ -1957,7 +1957,7 @@ a.footer-link:visited {
 
 /* The page on show: a thick indigo edge and bold text, not colour alone. */
 .page-list button[aria-current="true"] {
-  border: 3px solid var(--color-accent);
+  border: var(--border-thick) solid var(--color-accent);
   background: var(--color-accent-soft);
   font-weight: var(--weight-heavy);
 }
@@ -1999,8 +1999,8 @@ a.footer-link:visited {
 
 .report-band {
   background: var(--color-surface);
-  border-top: 1px solid var(--color-line);
-  border-bottom: 1px solid var(--color-line);
+  border-top: var(--border-thin) solid var(--color-line);
+  border-bottom: var(--border-thin) solid var(--color-line);
 }
 
 .report-band-inner {
@@ -2032,7 +2032,7 @@ a.footer-link:visited {
   font-family: var(--font-brand, var(--font-sans));
   font-size: var(--text-section);
   font-weight: var(--weight-heavy);
-  line-height: 1.15;
+  line-height: var(--leading-display);
 }
 
 .band-address {
@@ -2129,7 +2129,7 @@ a.footer-link:visited {
   gap: var(--space-3);
   margin: var(--space-5) 0 0;
   padding-top: var(--space-4);
-  border-top: 1px solid var(--color-line);
+  border-top: var(--border-thin) solid var(--color-line);
   font-weight: var(--weight-bold);
   color: var(--color-text);
 }
@@ -2148,7 +2148,7 @@ a.footer-link:visited {
   max-width: 34rem;
   overflow: hidden;
   background: var(--color-surface);
-  border: 1px solid var(--color-line);
+  border: var(--border-thin) solid var(--color-line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
 }
@@ -2156,10 +2156,10 @@ a.footer-link:visited {
 .shot-bar {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   background: var(--color-sunken);
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: var(--border-thin) solid var(--color-line);
 }
 
 /* The window buttons in macOS colours: close, minimise, zoom. Decoration only (hidden from
@@ -2201,7 +2201,7 @@ a.footer-link:visited {
   object-position: top;
 }
 
-@media (min-width: 56rem) {
+@media (width >= 56rem) {
   .report-band-full.has-shot .report-band-inner {
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.85fr);
     grid-template-areas:
@@ -2225,7 +2225,7 @@ a.footer-link:visited {
    alone). Two columns on narrow windows, so nothing scrolls sideways at 320px. */
 .report-tabs {
   background: var(--color-surface);
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: var(--border-thin) solid var(--color-line);
 }
 
 .report-tabs-list {
@@ -2244,7 +2244,7 @@ a.footer-link:visited {
   gap: var(--space-2);
   min-height: 3rem;
   padding: var(--space-2) var(--space-3);
-  border-bottom: 3px solid transparent;
+  border-bottom: var(--border-thick) solid transparent;
   color: var(--color-text);
   font-weight: var(--weight-medium);
   text-decoration: none;
@@ -2282,7 +2282,7 @@ a.report-tab[aria-current="page"] {
   pointer-events: none;
 }
 
-@media (min-width: 48rem) {
+@media (width >= 48rem) {
   .report-tabs-list {
     display: flex;
     flex-wrap: wrap;
@@ -2301,7 +2301,7 @@ a.report-tab[aria-current="page"] {
    scrolls, and up to the top while the header is slid away. The page's scroll padding then keeps
    both clear of whatever a link or focus scrolls to (2.4.11): --tabs-now is the bar's measured
    height (components/ReportTabs.tsx). */
-@media (min-width: 48rem) and (min-height: 25rem) {
+@media (width >= 48rem) and (height >= 25rem) {
   .report-tabs {
     position: sticky;
     top: var(--header-now, var(--header-h));
@@ -2384,7 +2384,7 @@ a.report-tab[aria-current="page"] {
 .stat-value {
   font-size: var(--text-figure);
   font-weight: var(--weight-heavy);
-  line-height: 1;
+  line-height: var(--leading-none);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2403,13 +2403,13 @@ a.report-tab[aria-current="page"] {
 
 /* The criteria only a person can test: the point of the row, so the heaviest edge. */
 .stat-card-heavy {
-  border: 2px solid var(--color-text);
+  border: var(--border-medium) solid var(--color-text);
 }
 
 /* Empty, as the criteria nobody's automation reached: white with a control-coloured edge. */
 .pattern-empty {
   background: var(--color-surface);
-  border: 2px solid var(--color-control);
+  border: var(--border-medium) solid var(--color-control);
 }
 
 /* A chart with nothing to draw because nothing failed: a plain 0 in a ring, and the words. */
@@ -2430,7 +2430,7 @@ a.report-tab[aria-current="page"] {
   place-items: center;
   width: 2rem;
   height: 2rem;
-  border: 2px solid var(--color-control);
+  border: var(--border-medium) solid var(--color-control);
   border-radius: var(--radius-round);
   background: var(--color-surface);
   color: var(--color-text);
@@ -2501,13 +2501,13 @@ a.report-tab[aria-current="page"] {
 .level-box {
   display: inline-block;
   padding: 0 0.45em;
-  border: 1px solid var(--color-text);
+  border: var(--border-thin) solid var(--color-text);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
   color: var(--color-text);
   font-size: var(--text-xs);
   font-weight: var(--weight-heavy);
-  line-height: 1.5;
+  line-height: var(--leading);
   vertical-align: 0.1em;
   white-space: nowrap;
 }
@@ -2525,7 +2525,7 @@ a.report-tab[aria-current="page"] {
   font-weight: var(--weight-heavy);
 }
 
-@media (max-width: 30rem) {
+@media (width < 30rem) {
   .fix-group {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2553,7 +2553,7 @@ a.report-tab[aria-current="page"] {
 .swatch-arrow {
   font-size: var(--text-xl);
   font-weight: var(--weight-bold);
-  line-height: 72px;
+  line-height: var(--swatch-height);
 }
 
 .swatch {
@@ -2567,9 +2567,9 @@ a.report-tab[aria-current="page"] {
   display: block;
   width: 248px;
   max-width: 100%;
-  height: 72px;
+  height: var(--swatch-height);
   border-radius: var(--radius-md);
-  outline: 1px solid var(--color-control);
+  outline: var(--border-thin) solid var(--color-control);
 }
 
 .swatch-label {
@@ -2608,7 +2608,7 @@ a.report-tab[aria-current="page"] {
 
 .members ul {
   margin-top: var(--space-3);
-  padding-left: 1.25rem;
+  padding-left: var(--space-5);
 }
 
 .members li {
@@ -2620,7 +2620,7 @@ a.report-tab[aria-current="page"] {
   width: 1em;
   height: 1em;
   vertical-align: -0.15em;
-  border: 1px solid var(--color-control);
+  border: var(--border-thin) solid var(--color-control);
   border-radius: var(--radius-xs);
 }
 
@@ -2674,7 +2674,7 @@ a.report-tab[aria-current="page"] {
   align-items: start;
 }
 
-@media (min-width: 80rem) {
+@media (width >= 80rem) {
   .charts {
     grid-template-columns: 1.15fr 1fr 1fr;
   }
@@ -2703,7 +2703,7 @@ a.report-tab[aria-current="page"] {
 }
 
 .measured-detail {
-  padding-left: 1.25rem;
+  padding-left: var(--space-5);
   margin-top: var(--space-3);
 }
 
@@ -2732,7 +2732,7 @@ a.report-tab[aria-current="page"] {
   display: block;
   height: 1rem;
   background: var(--color-sunken);
-  border: 1px solid var(--color-control);
+  border: var(--border-thin) solid var(--color-control);
   border-radius: var(--radius-pill);
   overflow: hidden;
 }
@@ -2808,7 +2808,7 @@ a.report-tab[aria-current="page"] {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  line-height: 1.05;
+  line-height: var(--leading-none);
   pointer-events: none;
 }
 
@@ -2890,7 +2890,7 @@ a.report-tab[aria-current="page"] {
   align-items: center;
   margin: 0;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-line);
+  border: var(--border-thin) solid var(--color-line);
   border-radius: var(--radius-md);
 }
 
@@ -2943,7 +2943,7 @@ a.report-tab[aria-current="page"] {
   grid-area: count;
   margin: 0;
   text-align: right;
-  line-height: 1.2;
+  line-height: var(--leading-tight);
 }
 
 .fix-card-count .bar-value {
@@ -2967,7 +2967,7 @@ a.report-tab[aria-current="page"] {
   overflow: hidden;
 }
 
-@media (max-width: 30rem) {
+@media (width < 30rem) {
   .fix-cards .fix-card {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
@@ -3004,7 +3004,7 @@ a.report-tab[aria-current="page"] {
 
 .data-table th,
 .data-table td {
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: var(--border-thin) solid var(--color-line);
   padding: var(--space-2);
   text-align: left;
   vertical-align: top;
@@ -3020,7 +3020,7 @@ a.report-tab[aria-current="page"] {
 
 /* ---------- 8. Findings and the finding detail ---------- */
 .decision-counts {
-  border-left: 6px solid var(--color-control);
+  border-left: var(--border-edge) solid var(--color-control);
   background: var(--color-surface);
   border-radius: var(--radius-sm);
   padding: var(--space-3) var(--space-4);
@@ -3091,7 +3091,7 @@ a.report-tab[aria-current="page"] {
 }
 
 .finding + .finding {
-  border-top: 1px solid var(--color-line);
+  border-top: var(--border-thin) solid var(--color-line);
 }
 
 .finding-row {
@@ -3172,8 +3172,8 @@ a.finding-row:visited {
   width: 0.55rem;
   height: 0.55rem;
   margin-right: var(--space-1);
-  border-right: 2px solid var(--color-accent);
-  border-bottom: 2px solid var(--color-accent);
+  border-right: var(--border-medium) solid var(--color-accent);
+  border-bottom: var(--border-medium) solid var(--color-accent);
   transform: rotate(-45deg);
 }
 
@@ -3191,14 +3191,14 @@ a.finding-row:visited {
 }
 
 .fixes {
-  padding-left: 1.25rem;
+  padding-left: var(--space-5);
 }
 
 .fixes li {
   margin-bottom: var(--space-2);
 }
 
-@media (max-width: 40rem) {
+@media (width < 48rem) {
   .finding-row {
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
@@ -3230,7 +3230,7 @@ a.finding-row:visited {
 }
 
 .not-tested-items {
-  padding-left: 1.25rem;
+  padding-left: var(--space-5);
 }
 
 .not-tested-items .selector {
@@ -3289,7 +3289,7 @@ a.finding-row:visited {
   border-radius: var(--radius-md);
   /* An outline, not a border: aspect-ratio sizes the border box, so a border would squash
      the crop vertically and the element's outline would drift off its box. */
-  outline: 1px solid var(--color-control);
+  outline: var(--border-thin) solid var(--color-control);
   margin: 1px 0 var(--space-2);
   background: var(--color-sunken);
 }
@@ -3304,8 +3304,8 @@ a.finding-row:visited {
   position: absolute;
   /* Drawn outside the element's box, with a white ring in the gap, so it shows on any page
      (3:1 on white and on dark) and never covers the text it points at. */
-  outline: 3px solid var(--color-mark);
-  outline-offset: 2px;
+  outline: var(--border-thick) solid var(--color-mark);
+  outline-offset: var(--focus-gap);
   box-shadow: 0 0 0 2px var(--color-ring);
   border-radius: var(--radius-xs);
   pointer-events: none;
@@ -3351,7 +3351,7 @@ a.finding-row:visited {
 }
 
 /* The finding and where it is on the page in the wide column; your decision and sharing beside. */
-@media (min-width: 64rem) {
+@media (width >= 64rem) {
   .detail-columns {
     grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
   }
@@ -3412,7 +3412,7 @@ a.finding-row:visited {
 }
 
 /* Words beside the picture where there is room; under it on a narrow window (320px, 1.4.10). */
-@media (min-width: 36rem) {
+@media (width >= 30rem) {
   .swatch-pair-detail .swatch {
     flex-direction: row;
     align-items: center;
@@ -3435,7 +3435,7 @@ a.finding-row:visited {
   width: 248px;
   max-width: 100%;
   text-align: center;
-  line-height: 1.2;
+  line-height: var(--leading-tight);
   transform: rotate(90deg);
 }
 
@@ -3496,7 +3496,7 @@ a.finding-row:visited {
 
 .coverage .table-scroll {
   background: var(--color-surface);
-  border: 1px solid var(--color-line);
+  border: var(--border-thin) solid var(--color-line);
   border-radius: var(--radius-lg);
 }
 
@@ -3515,7 +3515,7 @@ a.finding-row:visited {
 
 .coverage-table th,
 .coverage-table td {
-  border-top: 1px solid var(--color-line);
+  border-top: var(--border-thin) solid var(--color-line);
   padding: var(--space-2) var(--space-3);
   text-align: left;
   vertical-align: top;
@@ -3548,7 +3548,7 @@ a.finding-row:visited {
 
 .coverage-table ul {
   margin: 0;
-  padding-left: 1.1rem;
+  padding-left: var(--space-5);
 }
 
 /* ---------- 9a. Keyboard: the order Tab takes ---------- */
@@ -3581,7 +3581,7 @@ a.finding-row:visited {
   position: relative;
   width: 100%;
   max-width: 44rem;
-  outline: 1px solid var(--color-control);
+  outline: var(--border-thin) solid var(--color-control);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
@@ -3597,7 +3597,7 @@ a.finding-row:visited {
 /* Like the finding's crop outline: accent with a white ring, so it shows on light and dark pages. */
 .tab-marker {
   position: absolute;
-  outline: 2px solid var(--color-mark);
+  outline: var(--border-medium) solid var(--color-mark);
   box-shadow:
     0 0 0 1px var(--color-ring),
     inset 0 0 0 1px var(--color-ring);
@@ -3636,7 +3636,7 @@ a.finding-row:visited {
 
 .structure-heading {
   padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--color-control);
+  border-bottom: var(--border-thin) solid var(--color-control);
 }
 
 .structure-heading:last-child {
@@ -3669,16 +3669,16 @@ a.finding-row:visited {
   position: absolute;
   top: -0.7rem;
   left: -0.7rem;
-  min-width: 1.4rem;
-  height: 1.4rem;
-  padding: 0 0.25rem;
+  min-width: var(--marker-size);
+  height: var(--marker-size);
+  padding: 0 var(--space-1);
   border-radius: var(--radius-pill);
   background: var(--color-accent);
   color: var(--color-accent-ink);
   box-shadow: 0 0 0 2px var(--color-ring);
   font-size: var(--text-2xs);
   font-weight: var(--weight-bold);
-  line-height: 1.4rem;
+  line-height: var(--marker-size);
   text-align: center;
 }
 
@@ -3693,7 +3693,7 @@ a.finding-row:visited {
   gap: var(--space-3);
   align-items: flex-start;
   padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: var(--border-thin) solid var(--color-line);
 }
 
 .tab-stop:last-child {
@@ -3702,13 +3702,13 @@ a.finding-row:visited {
 
 .tab-stop-number {
   flex: none;
-  min-width: 2rem;
-  height: 2rem;
+  min-width: var(--step-size);
+  height: var(--step-size);
   border-radius: var(--radius-pill);
   background: var(--color-accent);
   color: var(--color-accent-ink);
   font-weight: var(--weight-bold);
-  line-height: 2rem;
+  line-height: var(--step-size);
   text-align: center;
 }
 
@@ -3756,7 +3756,7 @@ a.finding-row:visited {
 
 /* ---------- 10. Decisions ---------- */
 .decision {
-  border-top: 1px solid var(--color-line);
+  border-top: var(--border-thin) solid var(--color-line);
   margin-top: var(--space-4);
   padding-top: var(--space-3);
 }
@@ -3767,7 +3767,7 @@ a.finding-row:visited {
 
 /* A decision that no longer applies: a thick border and a heading word, not colour alone. */
 .decision-line.recheck {
-  border-left: 6px solid var(--color-text);
+  border-left: var(--border-edge) solid var(--color-text);
   padding-left: var(--space-3);
 }
 
@@ -3780,7 +3780,7 @@ a.finding-row:visited {
 }
 
 .decision-form fieldset {
-  border: 1px solid var(--color-control);
+  border: var(--border-thin) solid var(--color-control);
   border-radius: var(--radius-md);
   margin: 0 0 var(--space-4);
   padding: var(--space-2) var(--space-4);
@@ -3860,7 +3860,7 @@ a.finding-row:visited {
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-line);
+  border: var(--border-thin) solid var(--color-line);
   border-radius: var(--radius-md);
 }
 
@@ -3874,7 +3874,7 @@ a.finding-row:visited {
   width: 1.5rem;
   height: 1.5rem;
   border-radius: var(--radius-round);
-  border: 2px solid var(--color-control);
+  border: var(--border-medium) solid var(--color-control);
   display: inline-grid;
   place-items: center;
 }
@@ -3888,19 +3888,19 @@ a.finding-row:visited {
   content: "";
   width: 0.35rem;
   height: 0.65rem;
-  border-right: 2px solid var(--color-accent-ink);
-  border-bottom: 2px solid var(--color-accent-ink);
+  border-right: var(--border-medium) solid var(--color-accent-ink);
+  border-bottom: var(--border-medium) solid var(--color-accent-ink);
   transform: rotate(45deg) translate(-1px, -1px);
 }
 
 .scan-step-now {
-  border: 2px solid var(--color-accent);
+  border: var(--border-medium) solid var(--color-accent);
   background: var(--color-accent-soft);
   font-weight: var(--weight-heavy);
 }
 
 .scan-step-now .scan-step-marker {
-  border: 3px solid var(--color-accent);
+  border: var(--border-thick) solid var(--color-accent);
 }
 
 .scan-step-now .scan-step-marker::after {
@@ -3937,15 +3937,15 @@ a.finding-row:visited {
 .scan-card-unreachable,
 .scan-card-gave-up,
 .scan-card-unexpected {
-  border-top: 6px solid var(--color-problem-edge);
+  border-top: var(--border-edge) solid var(--color-problem-edge);
 }
 
 .scan-card-unavailable {
-  border-top: 6px solid var(--color-control);
+  border-top: var(--border-edge) solid var(--color-control);
 }
 
 /* ---------- Narrow windows (320px is 400% zoom of 1280px: 1.4.10) ---------- */
-@media (max-width: 56rem) {
+@media (width < 56rem) {
   .hero {
     padding: var(--space-7) 0;
   }
@@ -3956,7 +3956,7 @@ a.finding-row:visited {
   }
 }
 
-@media (max-width: 30rem) {
+@media (width < 30rem) {
   .site-header-inner,
   .site-footer-inner,
   .container,
@@ -3993,7 +3993,7 @@ a.finding-row:visited {
   }
 
   .swatch-arrow {
-    line-height: 1.5;
+    line-height: var(--leading);
   }
 }
 
@@ -4076,7 +4076,7 @@ a.finding-row:visited {
   /* The header band whole, whatever tab is showing: a plain block on white, its screenshot small. */
   .report-band {
     border: 0;
-    border-bottom: 1px solid var(--color-control);
+    border-bottom: var(--border-thin) solid var(--color-control);
   }
 
   .report-band-inner {
@@ -4203,7 +4203,7 @@ a.finding-row:visited {
 
   .coverage-table th,
   .coverage-table td {
-    padding: 0.25rem 0.35rem;
+    padding: var(--space-1) var(--space-2);
   }
 
   .coverage-table .col-criterion {
@@ -4243,8 +4243,8 @@ a.finding-row:visited {
 
 .article h1 {
   font-size: var(--text-3xl);
-  line-height: 1.12;
-  letter-spacing: -0.02em;
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-tight);
   margin: 0 0 var(--space-4);
 }
 
@@ -4288,8 +4288,8 @@ a.finding-row:visited {
   font-family: var(--font-brand), var(--font-sans);
   font-size: var(--text-giant);
   font-weight: var(--weight-heavy);
-  line-height: 1;
-  letter-spacing: -0.04em;
+  line-height: var(--leading-none);
+  letter-spacing: var(--tracking-tighter);
 }
 
 .not-found-lens {
@@ -4299,8 +4299,8 @@ a.finding-row:visited {
 
 .not-found h1 {
   font-size: var(--text-3xl);
-  line-height: 1.12;
-  letter-spacing: -0.02em;
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-tight);
   margin: 0 0 var(--space-4);
 }
 
@@ -4340,7 +4340,7 @@ a.finding-row:visited {
 
 .example-intro {
   background: var(--color-surface);
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: var(--border-thin) solid var(--color-line);
 }
 
 .example-intro-inner {
@@ -4354,8 +4354,8 @@ a.finding-row:visited {
 
 .example-intro h1 {
   font-size: var(--text-3xl);
-  line-height: 1.12;
-  letter-spacing: -0.02em;
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-tight);
   margin: 0 0 var(--space-4);
 }
 
@@ -4370,7 +4370,7 @@ a.finding-row:visited {
   max-width: none;
 }
 
-@media (min-width: 56rem) {
+@media (width >= 56rem) {
   .example-intro-inner {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--space-8);
@@ -4417,7 +4417,7 @@ a.finding-row:visited {
 
 .example-intro-caption {
   padding: var(--space-2) var(--space-3);
-  border-top: 1px solid var(--color-line);
+  border-top: var(--border-thin) solid var(--color-line);
   font-size: var(--text-sm);
   color: var(--color-muted);
 }
