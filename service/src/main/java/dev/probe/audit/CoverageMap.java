@@ -80,6 +80,13 @@ public final class CoverageMap {
                     }
                 }
             }
+            if (report.reflow() != null) {
+                for (String rule : report.reflow().rulesRun()) {
+                    if (RuleContent.about(rule).criteria().contains(c.criterion())) {
+                        rules.add(new CheckedBy(RuleContent.probe(rule), rule));
+                    }
+                }
+            }
             entries.add(new CriterionCoverage(c.criterion(), c.name(), c.level(), status(c, rules), c.note(),
                     List.copyOf(rules), failed(report, c.criterion()), needsHuman(report, c.criterion())));
         }
@@ -105,6 +112,9 @@ public final class CoverageMap {
         if (report.interaction() != null) {
             count += (int) report.interaction().failed().stream().filter(f -> f.criteria().contains(criterion)).count();
         }
+        if (report.reflow() != null) {
+            count += (int) report.reflow().failed().stream().filter(f -> f.criteria().contains(criterion)).count();
+        }
         return count;
     }
 
@@ -115,6 +125,9 @@ public final class CoverageMap {
         }
         if (report.interaction() != null) {
             count += (int) report.interaction().needsHuman().stream().filter(f -> f.criteria().contains(criterion)).count();
+        }
+        if (report.reflow() != null) {
+            count += (int) report.reflow().needsHuman().stream().filter(f -> f.criteria().contains(criterion)).count();
         }
         return count;
     }

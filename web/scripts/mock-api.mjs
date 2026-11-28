@@ -10,7 +10,8 @@
 // What happens is chosen by the host name of the submitted address (README, "The mock API"):
 //   anything else             queued, then each stage, then done with the fix-groups report
 //   audit.test, axe.test,     the same, with that fixture's report
-//   reveal.test, fix-groups.test
+//   reveal.test, fix-groups.test,
+//   reflow.test
 //   stuck.test                stops at "loading-page" and stays there
 //   fail-blocked-address.test, fail-load-failed.test, fail-site-blocked.test, fail-timeout.test,
 //   fail-internal.test
@@ -50,9 +51,11 @@ const allowedOrigins = new Set(
 );
 
 const fixture = (file) => new URL(`../fixtures/${file}`, import.meta.url);
-const FIXTURES = ["fix-groups", "audit", "axe", "reveal"];
+const FIXTURES = ["fix-groups", "audit", "axe", "reveal", "reflow"];
 const reports = Object.fromEntries(FIXTURES.map((name) => [name, JSON.parse(readFileSync(fixture(`${name}.json`), "utf-8"))]));
 const screenshots = Object.fromEntries(FIXTURES.map((name) => [name, readFileSync(fixture(`${name}.jpg`))]));
+// The reflow check's screenshots, 320 pixels wide (each report's reflow.evidence).
+const narrowShots = Object.fromEntries(FIXTURES.map((name) => [name, readFileSync(fixture(`${name}-320.jpg`))]));
 const presets = JSON.parse(readFileSync(new URL("./mock-api-presets.json", import.meta.url), "utf-8"));
 
 // The real service's failure messages (worker/AuditWorker.java, jobs/AuditJobs.java).
@@ -155,6 +158,7 @@ function view(audit) {
     failure: now.status === "failed" ? { code: now.failure, message: FAILURE_MESSAGES[now.failure](host) } : null,
     report: now.status === "done" ? reports[now.fixture] : null,
     screenshot: now.status === "done" ? `/v1/audits/${audit.id}/screenshot` : null,
+    reflowScreenshot: now.status === "done" ? `/v1/audits/${audit.id}/screenshot-320` : null,
   };
 }
 
@@ -286,11 +290,12 @@ createServer(async (request, response) => {
       audit.step += 1;
       return send(response, 200, body);
     }
-    // /v1/audits/{id}/screenshot
+    // /v1/audits/{id}/screenshot and /v1/audits/{id}/screenshot-320
     const now = current(audit);
-    if (parts[3] !== "screenshot" || now.status !== "done") return notFound(response);
+    const shots = { screenshot: screenshots, "screenshot-320": narrowShots }[parts[3]];
+    if (shots === undefined || now.status !== "done") return notFound(response);
     response.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=86400, immutable" });
-    return response.end(screenshots[now.fixture]);
+    return response.end(shots[now.fixture]);
   }
   error(response, 404, "not-found", "No such address in the API.");
 }).listen(port, "127.0.0.1", () => {

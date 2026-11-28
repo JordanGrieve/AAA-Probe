@@ -284,11 +284,17 @@ export interface PageDecisionCounts {
 /** What the decisions do on one page: the same rules as `probe summary` (PageDecisions.java). */
 export function pageDecisions(report: Report, decisions: readonly Decision[]): PageDecisionCounts {
   const page = report.target.requestedUrl;
-  const failed: AnyFinding[] = [...report.failed, ...(report.axe?.failed ?? []), ...(report.interaction?.failed ?? [])];
+  const failed: AnyFinding[] = [
+    ...report.failed,
+    ...(report.axe?.failed ?? []),
+    ...(report.interaction?.failed ?? []),
+    ...(report.reflow?.failed ?? []),
+  ];
   const human: AnyFinding[] = [
     ...report.needsHuman,
     ...(report.axe?.needsHuman ?? []),
     ...(report.interaction?.needsHuman ?? []),
+    ...(report.reflow?.needsHuman ?? []),
   ];
   const counts: PageDecisionCounts = {
     needsHuman: { total: human.length, decided: 0, open: human.length },

@@ -243,9 +243,11 @@ GET /v1/audits/{id}
        "createdAt", "finishedAt": null | time,
        "failure": null | {"code": "blocked-address" | "load-failed" | "site-blocked" | "timeout" | "internal", "message"},
        "report": null | <report.schema.json>,
-       "screenshot": null | "/v1/audits/{id}/screenshot"}
+       "screenshot": null | "/v1/audits/{id}/screenshot",
+       "reflowScreenshot": null | "/v1/audits/{id}/screenshot-320"}
   404 {"error": "not-found", "message": "..."}
-GET /v1/audits/{id}/screenshot    image/jpeg
+GET /v1/audits/{id}/screenshot        image/jpeg
+GET /v1/audits/{id}/screenshot-320    image/jpeg: the reflow check's, the page 320 CSS pixels wide
 ```
 
 - CORS allows the viewer's origins only.

@@ -10,6 +10,19 @@ import type { ViewPage } from "@/lib/view-page";
 
 type State = "idle" | "working" | "done" | "no-screenshot" | "failed";
 
+/** A screenshot's bytes, or null when there is none or it can't be fetched (the zip is saved without it). */
+async function image(url: string | null): Promise<Uint8Array | null> {
+  if (url === null) return null;
+  try {
+    // Not from the cache: the report's <img> fetched it without CORS, and that cached copy can't
+    // be read by a script.
+    const answer = await fetch(url, { cache: "no-store" });
+    return answer.ok ? new Uint8Array(await answer.arrayBuffer()) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function DownloadReport({ page }: { page: ViewPage }) {
   const [state, setState] = useState<State>("idle");
   const report = page.report;
@@ -18,19 +31,10 @@ export function DownloadReport({ page }: { page: ViewPage }) {
   async function download() {
     if (report === null || state === "working") return;
     setState("working");
-    let screenshot: Uint8Array | null = null;
-    if (page.imageUrl !== null && report.evidence !== null) {
-      try {
-        // Not from the cache: the report's <img> fetched it without CORS, and that cached copy
-        // can't be read by a script.
-        const answer = await fetch(page.imageUrl, { cache: "no-store" });
-        if (answer.ok) screenshot = new Uint8Array(await answer.arrayBuffer());
-      } catch {
-        // Saved without it; the status says so.
-      }
-    }
+    const screenshot = report.evidence === null ? null : await image(page.imageUrl);
+    const reflowScreenshot = report.reflow?.evidence ? await image(page.reflowImageUrl) : null;
     try {
-      const zip = reportZip(report, screenshot);
+      const zip = reportZip(report, screenshot, reflowScreenshot);
       const url = URL.createObjectURL(new Blob([zip.data as BlobPart], { type: "application/zip" }));
       const link = document.createElement("a");
       link.href = url;

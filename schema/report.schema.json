@@ -18,14 +18,15 @@
     "limitations",
     "axe",
     "interaction",
+    "reflow",
     "fixGroups",
     "evidence",
     "coverage"
   ],
   "properties": {
     "schemaVersion": {
-      "description": "The version of the report's shape. A change that would break a reader raises it, so a reader built for an older shape can say so instead of showing something wrong. 2 added interaction and the interaction-rule fix group, and renamed a fix group's axeRule to rule.",
-      "const": 2
+      "description": "The version of the report's shape. A change that would break a reader raises it, so a reader built for an older shape can say so instead of showing something wrong. 2 added interaction and the interaction-rule fix group, and renamed a fix group's axeRule to rule. 3 added reflow and the reflow-rule fix group.",
+      "const": 3
     },
     "notice": {
       "description": "What an automated scan can and cannot show, to be displayed with the results.",
@@ -105,8 +106,19 @@
         }
       ]
     },
+    "reflow": {
+      "description": "The reflow check (WCAG 1.4.10): the page laid out 320 CSS pixels wide; null when it did not run.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/reflow"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "fixGroups": {
-      "description": "What to fix first: the failures in failed, axe.failed and interaction.failed, grouped so that one change clears each group, and ranked: level A before AA before AAA, then most failures cleared, then contrast before axe rules before keyboard and voice rules, then list order. Adds no findings. There is no score.",
+      "description": "What to fix first: the failures in failed, axe.failed, interaction.failed and reflow.failed, grouped so that one change clears each group, and ranked: level A before AA before AAA, then most failures cleared, then contrast before axe rules before keyboard and voice rules before the reflow rule, then list order. Adds no findings. There is no score.",
       "type": "array",
       "items": {
         "$ref": "#/$defs/fixGroup"
@@ -652,6 +664,65 @@
         }
       }
     },
+    "reflow": {
+      "description": "The reflow check (WCAG 1.4.10): the page laid out again 320 CSS pixels wide, the width of a 1280 pixel window zoomed to 400%, and what then passes the window's right edge. Failed: ordinary content that makes the page scroll sideways or is cut off at the edge. Needs a human: content WCAG allows to need two dimensions (a table, code, a map, a video, a drawing), or a page that scrolls sideways for no element the check could find. Content that scrolls inside its own box is not counted.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rulesRun", "width", "pageWidth", "cutOff", "limited", "failed", "needsHuman", "evidence"],
+      "properties": {
+        "rulesRun": {
+          "description": "The reflow rules that ran: reflow.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "width": {
+          "description": "The window's width inside, in CSS pixels: 320.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "pageWidth": {
+          "description": "How wide the page was at that width, in CSS pixels; more than width when it scrolls sideways or cuts something off.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "cutOff": {
+          "description": "The page hides what passes the window's edge instead of letting it scroll there, so what passes it can't be seen.",
+          "type": "boolean"
+        },
+        "limited": {
+          "description": "The check listed as many elements as it lists (20), so there may be more.",
+          "type": "boolean"
+        },
+        "failed": {
+          "description": "Elements that push the page sideways, or are cut off at the edge.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ruleFinding"
+          }
+        },
+        "needsHuman": {
+          "description": "Elements a person must judge.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ruleFinding"
+          }
+        },
+        "evidence": {
+          "description": "The screenshot taken at that width, saved next to the report; null when none was taken. The findings' boxes are on this image, not on the report's main screenshot.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/evidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
     "interaction": {
       "description": "Probe's keyboard walk and voice control checks: Tab pressed through the page from the top, each stop photographed with focus and without, and form fields' labels read against their accessible names. Not a screen reader or voice control run: what they rely on, measured.",
       "type": "object",
@@ -773,7 +844,7 @@
       "properties": {
         "probe": {
           "description": "The probe that checked it: axe (axe-core), or keyboard or voice (Probe's own).",
-          "enum": ["axe", "keyboard", "voice"]
+          "enum": ["axe", "keyboard", "voice", "reflow"]
         },
         "rule": {
           "description": "The rule id: axe-core's, such as image-alt, or Probe's, such as focus-visible.",
@@ -855,8 +926,8 @@
           "minLength": 1
         },
         "kind": {
-          "description": "contrast: failing text with the same ink that misses the same lowest level. axe-rule: every element failing one axe-core rule. interaction-rule: every element failing one of Probe's keyboard or voice rules.",
-          "enum": ["contrast", "axe-rule", "interaction-rule"]
+          "description": "contrast: failing text with the same ink that misses the same lowest level. axe-rule: every element failing one axe-core rule. interaction-rule: every element failing one of Probe's keyboard or voice rules. reflow-rule: every element failing the reflow rule.",
+          "enum": ["contrast", "axe-rule", "interaction-rule", "reflow-rule"]
         },
         "level": {
           "description": "The lowest WCAG level every member misses. Null only for an axe rule that carries no level tag.",
@@ -883,7 +954,7 @@
           }
         },
         "findings": {
-          "description": "Each member's index in failed (contrast), axe.failed (axe-rule) or interaction.failed (interaction-rule).",
+          "description": "Each member's index in failed (contrast), axe.failed (axe-rule), interaction.failed (interaction-rule) or reflow.failed (reflow-rule).",
           "type": "array",
           "items": {
             "type": "integer",
@@ -1194,7 +1265,7 @@
       "properties": {
         "probe": {
           "description": "contrast, keyboard or voice (Probe's own) or axe (axe-core).",
-          "enum": ["contrast", "axe", "keyboard", "voice"]
+          "enum": ["contrast", "axe", "keyboard", "voice", "reflow"]
         },
         "rule": {
           "description": "The rule's id, as in about.rule.",

@@ -333,8 +333,8 @@ export function levelLimitLabel(limit: "A" | "AA" | null): string {
   }
 }
 
-/** The checks behind a rule finding: axe-core, or Probe's own keyboard walk and voice control check. */
-export type RuleProbe = "axe" | "keyboard" | "voice";
+/** The checks behind a rule finding: axe-core, or WCAG Checker's own keyboard, voice control and reflow checks. */
+export type RuleProbe = "axe" | "keyboard" | "voice" | "reflow";
 
 export function probeLabel(probe: "contrast" | RuleProbe): string {
   switch (probe) {
@@ -346,6 +346,8 @@ export function probeLabel(probe: "contrast" | RuleProbe): string {
       return "WCAG Checker's keyboard check";
     case "voice":
       return "WCAG Checker's voice control check";
+    case "reflow":
+      return "WCAG Checker's reflow check";
   }
 }
 

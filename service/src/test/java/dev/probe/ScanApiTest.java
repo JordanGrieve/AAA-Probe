@@ -116,6 +116,16 @@ class ScanApiTest {
         BufferedImage image = ImageIO.read(new ByteArrayInputStream(screenshot.body()));
         assertThat(image.getWidth()).isEqualTo(report.at("/evidence/width").asInt()).isEqualTo(1280);
         assertThat(image.getHeight()).isEqualTo(report.at("/evidence/height").asInt());
+
+        // The reflow check's own screenshot, 320 pixels wide, at its own address.
+        assertThat(report.at("/reflow/evidence/file").asString()).isEqualTo("screenshot-320.jpg");
+        assertThat(audit.get("reflowScreenshot").asString()).isEqualTo("/v1/audits/" + id + "/screenshot-320");
+        HttpResponse<byte[]> narrow = http.send(request(audit.get("reflowScreenshot").asString()).build(),
+                HttpResponse.BodyHandlers.ofByteArray());
+        assertThat(narrow.statusCode()).isEqualTo(200);
+        assertThat(narrow.headers().firstValue("Content-Type")).hasValue("image/jpeg");
+        BufferedImage narrowImage = ImageIO.read(new ByteArrayInputStream(narrow.body()));
+        assertThat(narrowImage.getWidth()).isEqualTo(report.at("/reflow/evidence/width").asInt()).isEqualTo(320);
     }
 
     /** The same page again within ten minutes, even written differently, is the same audit: no second browser. */
@@ -187,9 +197,10 @@ class ScanApiTest {
         assertThat(response.statusCode()).isEqualTo(200);
         JsonNode audit = JSON.readTree(response.body());
         assertThat(audit.propertyNames()).containsExactlyInAnyOrder(
-                "id", "url", "status", "stage", "createdAt", "finishedAt", "failure", "report", "screenshot");
+                "id", "url", "status", "stage", "createdAt", "finishedAt", "failure", "report", "screenshot",
+                "reflowScreenshot");
         assertThat(audit.get("status").asString()).isEqualTo("queued");
-        for (String empty : List.of("stage", "finishedAt", "failure", "report", "screenshot")) {
+        for (String empty : List.of("stage", "finishedAt", "failure", "report", "screenshot", "reflowScreenshot")) {
             assertThat(audit.get(empty).isNull()).as(empty).isTrue();
         }
     }

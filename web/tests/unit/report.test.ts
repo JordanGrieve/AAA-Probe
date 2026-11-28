@@ -19,17 +19,27 @@ describe("parseReportText", () => {
   });
 
   it("rejects a report from a newer version of WCAG Checker, saying so", () => {
-    const newer = { ...fixtureJson("reveal"), schemaVersion: 3 };
+    const newer = { ...fixtureJson("reveal"), schemaVersion: 4 };
     const result = checkReport(newer, "page-001.json");
     expect(result).toEqual({
       ok: false,
-      message: expect.stringContaining("This report was made by a newer version of WCAG Checker (report format 3)"),
+      message: expect.stringContaining("This report was made by a newer version of WCAG Checker (report format 4)"),
     });
   });
 
-  it("opens a format 1 report, from before the keyboard and voice checks, as format 2", () => {
+  it("opens a format 2 report, from before the reflow check, as format 3", () => {
+    const { reflow: _gone, ...format2 } = fixtureJson("reflow");
+    expect(_gone).not.toBeNull();
+    const result = checkReport(JSON.parse(JSON.stringify({ ...format2, schemaVersion: 2 })), "old.json");
+    if (!result.ok) throw new Error(result.message);
+    expect(result.report.schemaVersion).toBe(3);
+    expect(result.report.reflow).toBeNull();
+  });
+
+  it("opens a format 1 report, from before the keyboard and voice checks, as format 3", () => {
     const current = fixtureJson("axe");
-    const { interaction: _gone, ...rest } = current;
+    const { interaction: _gone, reflow: _reflowGone, ...rest } = current;
+    expect(_reflowGone).not.toBeNull();
     expect(_gone).not.toBeNull();
     const format1 = {
       ...rest,
@@ -38,8 +48,9 @@ describe("parseReportText", () => {
     };
     const result = checkReport(JSON.parse(JSON.stringify(format1)), "old.json");
     if (!result.ok) throw new Error(result.message);
-    expect(result.report.schemaVersion).toBe(2);
+    expect(result.report.schemaVersion).toBe(3);
     expect(result.report.interaction).toBeNull();
+    expect(result.report.reflow).toBeNull();
     expect(result.report.fixGroups.map((g) => g.rule)).toEqual(current.fixGroups.map((g) => g.rule));
     expect(result.report.fixGroups.every((g) => !("axeRule" in g))).toBe(true);
   });
@@ -54,7 +65,7 @@ describe("parseReportText", () => {
 
   it("rejects a WCAG Checker report from before versions, as older", () => {
     const { schemaVersion: _dropped, ...unversioned } = fixtureJson("reveal");
-    expect(_dropped).toBe(2);
+    expect(_dropped).toBe(3);
     expect(checkReport(unversioned, "old.json")).toEqual({
       ok: false,
       message: expect.stringContaining("was made by an older version of WCAG Checker, from before reports carried a format version"),

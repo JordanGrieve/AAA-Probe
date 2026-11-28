@@ -8,14 +8,14 @@ import type { ContrastFinding, HumanReview, NotTested, Report, RuleFinding } fro
 
 export type Owner = "design" | "development" | "content";
 export type Level = "A" | "AA" | "AAA";
-export type Probe = "contrast" | "axe" | "keyboard" | "voice";
+export type Probe = "contrast" | "axe" | "keyboard" | "voice" | "reflow";
 
 /** The three tabs, of equal weight. Exempt text is shown under them, outside the tabs. */
 export type Tab = "failed" | "needs-human" | "not-tested";
 export const TABS: readonly Tab[] = ["failed", "needs-human", "not-tested"];
 
 export const OWNERS: readonly Owner[] = ["design", "development", "content"];
-export const PROBES: readonly Probe[] = ["contrast", "axe", "keyboard", "voice"];
+export const PROBES: readonly Probe[] = ["contrast", "axe", "keyboard", "voice", "reflow"];
 
 /** One finding, whichever list of the report it came from. */
 export type DetailFinding =
@@ -68,17 +68,19 @@ function entry(item: DetailFinding): Entry {
 }
 
 /**
- * Every finding in report order: failed (contrast, then axe-core, then keyboard and voice), needs a
- * human (the same), exempt.
+ * Every finding in report order: failed (contrast, then axe-core, then keyboard and voice, then
+ * reflow), needs a human (the same), exempt.
  */
 export function entriesFor(report: Report): Entry[] {
   return [
     ...report.failed.map((finding) => entry({ kind: "contrast", state: "failed", finding })),
     ...(report.axe?.failed ?? []).map((finding) => entry({ kind: "rule", state: "failed", finding })),
     ...(report.interaction?.failed ?? []).map((finding) => entry({ kind: "rule", state: "failed", finding })),
+    ...(report.reflow?.failed ?? []).map((finding) => entry({ kind: "rule", state: "failed", finding })),
     ...report.needsHuman.map((finding) => entry({ kind: "contrast-review", state: "needs-human", finding })),
     ...(report.axe?.needsHuman ?? []).map((finding) => entry({ kind: "rule", state: "needs-human", finding })),
     ...(report.interaction?.needsHuman ?? []).map((finding) => entry({ kind: "rule", state: "needs-human", finding })),
+    ...(report.reflow?.needsHuman ?? []).map((finding) => entry({ kind: "rule", state: "needs-human", finding })),
     ...report.exempt.map((finding) => entry({ kind: "contrast", state: "exempt", finding })),
   ];
 }

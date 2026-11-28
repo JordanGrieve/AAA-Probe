@@ -23,6 +23,7 @@ import tools.jackson.databind.json.JsonMapper;
  *   page-001.json   the CLI's stdout: the report (empty if the scan failed)
  *   page-001.err    the CLI's stderr: why it failed, if it did
  *   page-001.jpg    the evidence screenshot (--screenshot), named in the report; not read here
+ *   page-001-320.jpg  the reflow check's screenshot, 320 pixels wide, named in the report
  * </pre>
  * Pages are found by their .url file, so the screenshots and any other file are passed over.
  * A separate process per page means a page that hangs is stopped without losing the others.

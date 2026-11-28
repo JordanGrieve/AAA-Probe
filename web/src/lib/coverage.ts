@@ -72,7 +72,7 @@ export function coverageMatches(criterion: CriterionCoverage, filters: CoverageF
 /** "axe-core: image-alt, label" and "Probe's contrast check: text-contrast", one line per check. */
 export function rulesRanWords(criterion: CriterionCoverage): string[] {
   const lines: string[] = [];
-  for (const probe of ["contrast", "keyboard", "voice", "axe"] as const) {
+  for (const probe of ["contrast", "keyboard", "voice", "reflow", "axe"] as const) {
     const rules = criterion.rules.filter((r) => r.probe === probe).map((r) => r.rule);
     if (rules.length > 0) lines.push(`${probeLabel(probe)}: ${rules.join(", ")}`);
   }

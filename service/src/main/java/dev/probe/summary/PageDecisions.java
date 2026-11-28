@@ -90,6 +90,14 @@ public record PageDecisions(List<Entry> dismissed, List<Entry> decided, List<Ent
                 match(byKey, FindingKey.key(f), f.rule(), f.selector(), FindingKey.fingerprint(f), false, found);
             }
         }
+        if (report.reflow() != null) {
+            for (RuleFinding f : report.reflow().failed()) {
+                match(byKey, FindingKey.key(f), f.rule(), f.selector(), FindingKey.fingerprint(f), true, found);
+            }
+            for (RuleFinding f : report.reflow().needsHuman()) {
+                match(byKey, FindingKey.key(f), f.rule(), f.selector(), FindingKey.fingerprint(f), false, found);
+            }
+        }
         for (Entry entry : found) {
             matched.add(entry.decision().key());
             if (!entry.decision().fingerprint().equals(entry.fingerprintNow())) {

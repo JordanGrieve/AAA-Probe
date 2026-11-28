@@ -1,5 +1,5 @@
 {
-  "description": "What each rule Probe reports means, in Probe's own words: one entry per rule Probe can report (its own contrast probe, its keyboard and voice checks, and every axe-core rule it runs). The engine copies an entry into each finding as `about`. An explanation, never a fix. An axe-core rule's criteria must match axe-core's own tags for it (RuleContentTest checks this). UK English, plain words, no WCAG jargon in `summary`.",
+  "description": "What each rule Probe reports means, in Probe's own words: one entry per rule Probe can report (its own contrast probe, its keyboard, voice and reflow checks, and every axe-core rule it runs). The engine copies an entry into each finding as `about`. An explanation, never a fix. An axe-core rule's criteria must match axe-core's own tags for it (RuleContentTest checks this). UK English, plain words, no WCAG jargon in `summary`.",
   "rules": [
     {
       "id": "text-contrast",
@@ -88,6 +88,14 @@
       "summary": "Some form fields have a hidden name that leaves out the label shown next to them, so saying the label in voice control doesn't reach them.",
       "affects": "people using voice control, and screen reader users who can also see the screen",
       "owners": ["content", "development"]
+    },
+    {
+      "id": "reflow",
+      "probe": "reflow",
+      "criteria": ["1.4.10"],
+      "summary": "On a narrow screen, such as a small phone or a zoomed-in window, some content runs past the right edge, so people must scroll sideways or can't see it.",
+      "affects": "people who zoom in to read, including many with low vision, and people on small phone screens",
+      "owners": ["design", "development"]
     },
     {
       "id": "area-alt",

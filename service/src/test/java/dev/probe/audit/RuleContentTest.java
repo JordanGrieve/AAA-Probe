@@ -76,7 +76,7 @@ class RuleContentTest {
     void theContrastProbeHasItsOwnEntry() {
         assertThat(written("contrast")).containsExactly(RuleContent.CONTRAST_RULE);
         assertThat(RuleContent.about(RuleContent.CONTRAST_RULE).criteria()).containsExactly("1.4.3", "1.4.6");
-        assertThat(RuleContent.entries()).extracting(RuleContent.Entry::probe).allMatch(p -> Set.of("axe", "contrast", "keyboard", "voice").contains(p));
+        assertThat(RuleContent.entries()).extracting(RuleContent.Entry::probe).allMatch(p -> Set.of("axe", "contrast", "keyboard", "voice", "reflow").contains(p));
     }
 
     /**

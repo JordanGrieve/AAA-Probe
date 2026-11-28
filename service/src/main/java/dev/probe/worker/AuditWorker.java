@@ -167,7 +167,9 @@ public class AuditWorker {
                         return audit.run(page, url, screenshot);
                     });
             byte[] jpeg = Files.exists(screenshot) ? Files.readAllBytes(screenshot) : null;
-            finished(claim, jobs.finish(claim, json.writeValueAsString(report), jpeg));
+            Path reflow = PageAudit.reflowScreenshot(screenshot);
+            byte[] reflowJpeg = Files.exists(reflow) ? Files.readAllBytes(reflow) : null;
+            finished(claim, jobs.finish(claim, json.writeValueAsString(report), jpeg, reflowJpeg));
         } catch (PageLoader.BlockedException e) {
             // The page, or an address it redirected to, is one the guard refuses.
             FailureCode code = e.refusal().blockedAddress() ? FailureCode.BLOCKED_ADDRESS : FailureCode.LOAD_FAILED;

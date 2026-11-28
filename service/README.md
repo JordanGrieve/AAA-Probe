@@ -67,6 +67,15 @@ on your own machine. Use the CLI for that.
   A worker that dies loses its audit when the lease runs out; another worker retries it. After
   `probe.worker.max-attempts` (3) claims it fails as `internal` (the dead letter).
   `jobs.RateLimits` is the rate limit's SQL.
+- `audit.PageAudit`: settles the page, then runs axe-core, the contrast probe, the keyboard walk
+  and voice control checks, takes the screenshot, and last the reflow check (`audit.ReflowAudit`,
+  `probes/reflow.js`): the window narrowed to 320 CSS pixels (a 1280 pixel window at 400% zoom,
+  WCAG 1.4.10), the outermost elements that then reach past its right edge listed (ordinary
+  content failed; tables, code, maps, video and drawings for a person), and a second screenshot
+  at that width beside the first (`screenshot-320.jpg`), stored in `reflow_screenshot` and served
+  at `/v1/audits/{id}/screenshot-320`. Content that scrolls inside its own box, and anything
+  fixed to the window, isn't counted; a page that hides what passes the edge is reported as
+  cutting it off.
 - `worker.AuditWorker`: claims, checks the URL again, runs `PageAudit` with a screenshot under
   a hard deadline (`probe.timeout`, 120s), records the stage as it goes, and stores the report
   (`jsonb`) and screenshot (`bytea`). At the deadline it kills that audit's browser and the

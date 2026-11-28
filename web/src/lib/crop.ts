@@ -1,3 +1,5 @@
+import type { Report } from "./report";
+
 // Where to crop the evidence screenshot for one finding, and where its outline goes.
 // Everything is in the screenshot's CSS pixels (one image pixel per CSS pixel, per the schema).
 // The component turns the result into percentages, so the crop scales with the page.
@@ -145,4 +147,19 @@ function percent(fraction: number): string {
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+/**
+ * The screenshot a finding's box is on: the reflow check's own, taken 320 pixels wide, for its
+ * findings, and the report's main screenshot for every other.
+ */
+export function shotFor(
+  finding: { probe: string },
+  report: Pick<Report, "evidence" | "reflow">,
+  imageUrl: string | null,
+  reflowImageUrl: string | null,
+): { evidence: Report["evidence"]; imageUrl: string | null } {
+  return finding.probe === "reflow"
+    ? { evidence: report.reflow?.evidence ?? null, imageUrl: reflowImageUrl }
+    : { evidence: report.evidence, imageUrl };
 }

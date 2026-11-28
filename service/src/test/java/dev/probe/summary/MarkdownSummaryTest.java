@@ -36,6 +36,25 @@ class MarkdownSummaryTest {
                 .contains("**2 failures at this level fail the job.**");
     }
 
+    /** The reflow check's findings get their own lists, and count towards failing the job. */
+    @Test
+    void listsWhatPassesTheEdgeAt320PixelsWide() {
+        AuditReport.RuleFinding wide = new AuditReport.RuleFinding("reflow", "reflow", List.of("1.4.10"), "AA", null,
+                "Content runs past the right edge at 320px wide", "https://www.w3.org/WAI/WCAG22/Understanding/reflow.html",
+                "main > div.wide", "<div class=\"wide\">", List.of("At 320px wide it is 600px wide and reaches 296px past"
+                        + " the right edge, so the page scrolls sideways."), null, dev.probe.audit.RuleContent.about("reflow"));
+        AuditReport base = report(PAGE, List.of(), List.of(), List.of());
+        AuditReport withReflow = base.withReflow(new AuditReport.Reflow(List.of("reflow"), 320, 616, false, false,
+                List.of(wide), List.of(), null));
+
+        String summary = render(FailOn.AA, scanned(withReflow));
+
+        assertThat(summary)
+                .contains("#### Reflow at 320px wide: failed (1)\n\nAt 320px wide the page was 616px wide, so it scrolls sideways.")
+                .contains("| `main > div.wide` | At 320px wide it is 600px wide and reaches 296px past the right edge,")
+                .contains("**1 failure at this level fails the job.**");
+    }
+
     /** One line per group, in the report's order, above the full lists. */
     @Test
     void showsWhatToFixFirstAboveTheFindings() {
@@ -173,7 +192,7 @@ class MarkdownSummaryTest {
         AuditReport base = report(PAGE, List.of(), List.of(), List.of());
         AuditReport ignored = new AuditReport(base.schemaVersion(), base.notice(), base.tool(), base.target(),
                 new AuditReport.Conditions("Chromium 140.0", 1280, 720, "light", false, "load event", 1, null),
-                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe(), base.interaction(), base.fixGroups(), base.evidence(), base.coverage());
+                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe(), base.interaction(), base.reflow(), base.fixGroups(), base.evidence(), base.coverage());
 
         assertThat(render(FailOn.AAA, scanned(ignored))).contains("light colour scheme (requested, but the page did not see it)");
     }
@@ -182,7 +201,7 @@ class MarkdownSummaryTest {
         AuditReport base = report(PAGE, List.of(), List.of(), List.of());
         return new AuditReport(base.schemaVersion(), base.notice(), base.tool(), base.target(),
                 new AuditReport.Conditions("Chromium 140.0", 1280, 720, "light", true, "load event, a scroll", 1, settled),
-                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe(), base.interaction(), base.fixGroups(), base.evidence(), base.coverage());
+                base.summary(), base.failed(), base.needsHuman(), base.exempt(), base.notTested(), base.limitations(), base.axe(), base.interaction(), base.reflow(), base.fixGroups(), base.evidence(), base.coverage());
     }
 
     @Test

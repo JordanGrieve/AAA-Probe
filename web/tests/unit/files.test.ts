@@ -23,6 +23,25 @@ function entry(files: Record<string, Uint8Array>, name: string): Uint8Array {
 }
 
 describe("buildSet", () => {
+  it("pairs a report with its reflow screenshot too, when it was opened", () => {
+    const set = buildSet([
+      { path: "reflow.json", data: fixtureBytes("reflow.json") },
+      { path: "reflow.jpg", data: fixtureBytes("reflow.jpg") },
+      { path: "reflow-320.jpg", data: fixtureBytes("reflow-320.jpg") },
+    ]);
+    expect(set.pages[0]?.reflowScreenshot?.path).toBe("reflow-320.jpg");
+    expect(set.notes).toEqual([]);
+  });
+
+  it("opens a report without its reflow screenshot, with no crops for those findings", () => {
+    const set = buildSet([
+      { path: "reflow.json", data: fixtureBytes("reflow.json") },
+      { path: "reflow.jpg", data: fixtureBytes("reflow.jpg") },
+    ]);
+    expect(set.pages[0]?.report).not.toBeNull();
+    expect(set.pages[0]?.reflowScreenshot).toBeNull();
+  });
+
   it("pairs a report with the screenshot it names", () => {
     const set = buildSet([
       { path: "reveal.json", data: fixtureBytes("reveal.json") },
