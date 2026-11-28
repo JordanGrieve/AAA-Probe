@@ -1,0 +1,29 @@
+{
+  "displayName": "probe-warning: API not answering",
+  "documentation": {
+    "mimeType": "text/markdown",
+    "content": "The API's health check has failed from several places for 10 minutes. If a tripwire or the budget closed it, its own email says so (a closed API answers 403). Otherwise the API is down: look at its logs and recent deploys."
+  },
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "Health check failing",
+      "conditionThreshold": {
+        "filter": "resource.type = \"uptime_url\" AND metric.type = \"monitoring.googleapis.com/uptime_check/check_passed\" AND metric.labels.check_id = \"__CHECK_ID__\"",
+        "aggregations": [
+          {
+            "alignmentPeriod": "1200s",
+            "perSeriesAligner": "ALIGN_NEXT_OLDER",
+            "crossSeriesReducer": "REDUCE_COUNT_FALSE",
+            "groupByFields": ["resource.label.*"]
+          }
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 1,
+        "duration": "600s",
+        "trigger": { "count": 1 }
+      }
+    }
+  ],
+  "alertStrategy": { "autoClose": "3600s" }
+}

@@ -1,0 +1,22 @@
+{
+  "displayName": "probe-warning: server errors",
+  "documentation": {
+    "mimeType": "text/markdown",
+    "content": "The API answered more than 50 requests with a server error (5xx) in 10 minutes. Scans may be failing for everyone. Nothing has been closed. Look at the API's logs (server errors are still logged in full)."
+  },
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "API 5xx answers over 50 in 10 minutes",
+      "conditionThreshold": {
+        "filter": "resource.type = \"cloud_run_revision\" AND resource.labels.service_name = \"probe-api\" AND metric.type = \"run.googleapis.com/request_count\" AND metric.labels.response_code_class = \"5xx\"",
+        "aggregations": [{ "alignmentPeriod": "600s", "perSeriesAligner": "ALIGN_SUM", "crossSeriesReducer": "REDUCE_SUM" }],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 50,
+        "duration": "0s",
+        "trigger": { "count": 1 }
+      }
+    }
+  ],
+  "alertStrategy": { "autoClose": "3600s" }
+}

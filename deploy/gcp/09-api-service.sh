@@ -17,11 +17,16 @@ if [ -z "$ALLOWED_ORIGINS" ]; then
 fi
 image=$(last_image)
 
-# The bot check's secret, once 13-bot-check.sh has stored it, so a redeploy keeps the check on.
+# The bot check's secret (13-bot-check.sh stores it). Without it the API refuses to start in
+# prod, so a deploy without it stops here, with the reason, instead of leaving a broken revision.
+# (Before, a failed lookup quietly deployed the API with the bot check off.)
 secrets="PROBE_DB_URL=$DB_SECRET:latest"
-if gc secrets describe "$BOT_CHECK_SECRET" > /dev/null 2>&1; then
-  secrets="$secrets,PROBE_TURNSTILE_SECRET=$BOT_CHECK_SECRET:latest"
+if ! gc secrets describe "$BOT_CHECK_SECRET" > /dev/null; then
+  echo "The bot check's secret $BOT_CHECK_SECRET can't be read (above): run 13-bot-check.sh first," >&2
+  echo "or check you are signed in to the right project. Nothing was deployed." >&2
+  exit 1
 fi
+secrets="$secrets,PROBE_TURNSTILE_SECRET=$BOT_CHECK_SECRET:latest"
 
 # --min-instances 0: scales to zero when idle (a request then waits for a cold start, a few
 #   seconds). --max-instances 3: a ceiling on cost; each instance handles --concurrency 40.
@@ -43,6 +48,10 @@ gc run deploy "$SERVICE" \
   --set-secrets="$secrets" \
   --set-env-vars="^@^PROBE_ENVIRONMENT=prod@PROBE_GCP_PROJECT=$PROJECT_ID@PROBE_GCP_REGION=$REGION@PROBE_WORKER_JOB=$JOB@PROBE_API_ALLOWED_ORIGINS=$ALLOWED_ORIGINS" \
   --labels=app=probe
+
+# The service's own ceiling, as well as the revision's: 3 instances across every revision
+# taking traffic (it was 20, left from when the service was created).
+gc run services update "$SERVICE" --region="$REGION" --max=3 > /dev/null
 
 url=$(gc run services describe "$SERVICE" --region="$REGION" --format='value(status.url)')
 echo
