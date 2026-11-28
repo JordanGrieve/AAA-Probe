@@ -95,7 +95,8 @@ The small primitives are in `src/components/ui/`:
 | `Tag` | A number or a few words in a small shape: `tone` accent, neutral, quiet or outline, `size` small, medium, large, tile or tile-large (not "badge": the wording check refuses the word) |
 | `StateTag`, `LevelTag` | Which list a finding is in ("Failed", "Needs a human"); a WCAG level in a box, with "Level" for screen readers |
 | `Bar`, `StackedBar` | One count as a fill against the largest; the coverage of every criterion as parts of one bar |
-| `FilterSelect`, `LevelFilter` | A labelled filter whose first option is no filter; the WCAG level filter |
+| `FilterSelect`, `LevelFilter`, `ClearFilters` | A labelled filter whose first option is no filter; the WCAG level filter; "Clear the filters", always in the row, switched off with `aria-disabled` when there is nothing to clear |
+| `ConfirmDialog` | A question before something that can't be undone: a native modal `<dialog>`, the safe answer first with focus, Escape answers no |
 | `Unavailable` | Something that can't be shown or done, said plainly, with what to do instead |
 | `PageHeader` | A page's heading with an optional kicker, facts and actions |
 
