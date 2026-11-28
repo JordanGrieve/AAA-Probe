@@ -254,9 +254,9 @@ describe("keeping changes in the browser", () => {
 });
 
 describe("opening a decisions file with the reports", () => {
-  it("reads it by its name and doesn't take it for a report", () => {
+  it("reads it by its name and doesn't take it for a report", async () => {
     const file = serialize([decide(grey, "false-positive")]);
-    const set = buildSet([
+    const set = await buildSet([
       { path: "audit.json", data: fixtureBytes("audit.json") },
       { path: "audit.jpg", data: fixtureBytes("audit.jpg") },
       { path: "probe-decisions.json", data: strToU8(file) },
@@ -266,8 +266,8 @@ describe("opening a decisions file with the reports", () => {
     expect(set.notes).toEqual([]);
   });
 
-  it("says why an invalid one isn't used", () => {
-    const set = buildSet([
+  it("says why an invalid one isn't used", async () => {
+    const set = await buildSet([
       { path: "audit.json", data: fixtureBytes("audit.json") },
       { path: "probe-decisions.json", data: strToU8('{"decisionsVersion": 1, "decisions": [{}]}') },
     ]);
@@ -276,8 +276,8 @@ describe("opening a decisions file with the reports", () => {
     expect(set.notes.join(" ")).toContain("decisions[0].page is missing");
   });
 
-  it("can be opened on its own", () => {
-    const set = buildSet([{ path: "probe-decisions.json", data: strToU8(serialize([])) }]);
+  it("can be opened on its own", async () => {
+    const set = await buildSet([{ path: "probe-decisions.json", data: strToU8(serialize([])) }]);
     expect(set.pages).toEqual([]);
     expect(set.decisions).toEqual({ name: "probe-decisions.json", decisions: [] });
     expect(set.notes).toEqual([]);

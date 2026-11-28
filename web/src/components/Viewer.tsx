@@ -67,8 +67,8 @@ export function Viewer({ example, examplePage: exampleName }: Props) {
     setOpened((count) => count + 1);
   }
 
-  function openFiles(files: InputFile[]) {
-    const set = buildSet(files);
+  async function openFiles(files: InputFile[]) {
+    const set = await buildSet(files);
     // A decisions file opened on its own applies to the reports already open.
     if (set.pages.length === 0 && (set.decisions !== null || set.decisionsProblem !== null) && pages !== null) {
       openDecisions(set.decisions, set.decisionsProblem, requestedUrls(pages));

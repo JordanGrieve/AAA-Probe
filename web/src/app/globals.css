@@ -1913,6 +1913,11 @@ a.footer-link:visited {
   padding: var(--space-4) var(--space-5);
 }
 
+/* "Reading files…" while a large .zip opens: empty (and taking no room) the rest of the time. */
+.open-status {
+  margin: 0;
+}
+
 .open-panel.compact h2 {
   font-size: var(--text-lg);
 }

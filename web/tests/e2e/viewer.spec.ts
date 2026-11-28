@@ -470,6 +470,62 @@ test.describe("opening files", () => {
       "This report was made by a newer version of WCAG Checker (report format 6). This viewer reads format 5",
     );
   });
+
+  test("says it is reading while the files are read, then shows the report", async ({ page }) => {
+    // Hold every file read until the test lets it go, so the reading state can be seen.
+    await page.addInitScript(() => {
+      const read = Blob.prototype.arrayBuffer;
+      let release: () => void = () => {};
+      const held = new Promise<void>((resolve) => (release = resolve));
+      Object.assign(window, { releaseReads: () => release() });
+      Blob.prototype.arrayBuffer = async function (this: Blob) {
+        await held;
+        return read.call(this);
+      };
+    });
+    await page.goto("/view/");
+    const panel = page.locator(".open-panel");
+    await expect(panel).not.toHaveAttribute("aria-busy");
+    await page.getByLabel("Choose report files or a .zip").setInputFiles({
+      name: "reveal.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(fixtureBytes("reveal.json")),
+    });
+    await expect(panel.getByRole("status")).toHaveText("Reading files…");
+    await expect(panel).toHaveAttribute("aria-busy", "true");
+
+    await page.evaluate(() => (window as unknown as { releaseReads: () => void }).releaseReads());
+    await expect(page.locator("#report-heading")).toHaveText("Reveal on scroll");
+    await expect(page.locator(".open-panel")).not.toHaveAttribute("aria-busy");
+    await expect(page.locator(".open-panel").getByRole("status")).toHaveText("");
+  });
+
+  test("keeps the drop zone marked while a drag moves over the parts inside it", async ({ page }) => {
+    await page.goto("/view/");
+    const zone = page.locator(".drop-zone");
+    // What the browser sends as a drag comes in over the zone, then over the hint inside it,
+    // then leaves: entering the hint is a dragleave on the zone, which must not unmark it.
+    const drag = (type: string, target: string, related: string | null) =>
+      page.evaluate(
+        ([kind, on, from]) => {
+          const element = document.querySelector(on)!;
+          const relatedTarget = from === null ? null : document.querySelector(from);
+          element.dispatchEvent(
+            new DragEvent(kind, { bubbles: true, cancelable: true, relatedTarget, dataTransfer: new DataTransfer() }),
+          );
+        },
+        [type, target, related] as const,
+      );
+    await drag("dragenter", ".drop-zone", null);
+    await drag("dragover", ".drop-zone", null);
+    await expect(zone).toHaveClass(/dragging/);
+    await drag("dragenter", ".drop-hint", ".drop-zone");
+    await drag("dragleave", ".drop-zone", ".drop-hint");
+    await expect(zone).toHaveClass(/dragging/);
+    await drag("dragover", ".drop-hint", null);
+    await drag("dragleave", ".drop-hint", null);
+    await expect(zone).not.toHaveClass(/dragging/);
+  });
 });
 
 test.describe("built pages", () => {
