@@ -30,10 +30,38 @@ const a11yStrict = {
   },
 };
 
+// The classes the shared components draw (STANDARDS.md, "Components: reuse before writing"): a
+// button, a card or a tag written by hand skips the component, so its props, its native element
+// and its fixes stop reaching that copy. They are refused as a word of a className, in a string or
+// a template, anywhere but the component that owns them. The old names (pill, state-tag,
+// level-box, rule-tile) are refused too, so they don't come back.
+const OWNED_CLASS =
+  "/(^|\\s)(button|button-primary|button-small|button-large|card|tag|tag-[a-z-]+|state-tag|pill|level-box|rule-tile)(\\s|$)/";
+const ownedClasses = {
+  files: ["src/**/*.tsx"],
+  ignores: ["src/components/ui/Button.tsx", "src/components/ui/Card.tsx", "src/components/ui/Tag.tsx"],
+  rules: {
+    "no-restricted-syntax": [
+      "error",
+      {
+        selector: `JSXAttribute[name.name="className"] Literal[value=${OWNED_CLASS}]`,
+        message:
+          "Use the component that owns this class (Button, ButtonLink, Card, Tag, StateTag, LevelTag in src/components/ui/).",
+      },
+      {
+        selector: `JSXAttribute[name.name="className"] TemplateElement[value.raw=${OWNED_CLASS}]`,
+        message:
+          "Use the component that owns this class (Button, ButtonLink, Card, Tag, StateTag, LevelTag in src/components/ui/).",
+      },
+    ],
+  },
+};
+
 const config = [
   ...nextVitals,
   ...nextTs,
   a11yStrict,
+  ownedClasses,
   {
     rules: {
       // The site is a static export (next.config.ts, output: "export"): next/image's optimiser
