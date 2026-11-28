@@ -3,7 +3,7 @@
 // elements outlined and the window's edge marked. The outlines are decoration (hidden from
 // assistive technology): the list says the same in words.
 import { entriesFor, type Entry } from "@/lib/findings";
-import { markerPlace } from "@/lib/keyboard";
+import { markerPlace } from "@/lib/crop";
 import { edgePlace, reflowSentence } from "@/lib/reflow";
 import type { Report } from "@/lib/report";
 import { plural } from "@/lib/words";

@@ -14,6 +14,7 @@ import { NO_FILTERS, findByAnchor, tabCounts } from "@/lib/findings";
 import { printMarginCss } from "@/lib/print";
 import type { Report } from "@/lib/report";
 import { TAB_HEADINGS, isFindingsTab, tabForFragment, type ReportTab, type ViewState } from "@/lib/url-state";
+import { TAB_LABELS } from "@/lib/words";
 import type { ViewPage } from "@/lib/view-page";
 import { Coverage } from "./Coverage";
 import { DecisionControl } from "./DecisionControl";
@@ -25,7 +26,7 @@ import { FixFirstView, fixGroupsOf } from "./FixFirst";
 import { KeyboardView } from "./KeyboardView";
 import { Overview } from "./Overview";
 import { ReportHeader } from "./ReportHeader";
-import { ReportTabs, TAB_LABELS } from "./ReportTabs";
+import { ReportTabs } from "./ReportTabs";
 import type { ViewChange } from "./useAddress";
 import { Card, PageHeader } from "./Ui";
 

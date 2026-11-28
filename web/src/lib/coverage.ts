@@ -4,7 +4,7 @@
 import { withinLevel } from "./findings";
 import type { Report } from "./report";
 import type { CoverageFilters, CoverageStatus } from "./url-state";
-import { probeLabel } from "./words";
+import { plural, pluralWord, probeLabel } from "./words";
 
 export type CriterionCoverage = Report["coverage"]["criteria"][number];
 
@@ -32,9 +32,8 @@ export function coverageSummary(coverage: Report["coverage"]): CoverageSummary {
 
 /** The one-line summary that leads the coverage view. */
 export function coverageSummaryText(summary: CoverageSummary): string {
-  const criteria = summary.total === 1 ? "criterion" : "criteria";
-  const other =
-    summary.needPerson === 1 ? "The other 1 needs a person." : `The other ${summary.needPerson} need a person.`;
+  const criteria = pluralWord(summary.total, "criterion", "criteria");
+  const other = `The other ${plural(summary.needPerson, "needs", "need")} a person.`;
   return `Automated checks looked at ${summary.looked} of ${summary.total} WCAG 2.2 ${criteria} at least in part. ${other}`;
 }
 

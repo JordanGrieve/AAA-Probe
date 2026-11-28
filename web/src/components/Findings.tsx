@@ -49,6 +49,7 @@ import {
   ruleFoundHeading,
   type RuleProbe,
   ruleUndecided,
+  TAB_LABELS,
 } from "@/lib/words";
 import { ColourValue, ElementCode, quoted } from "./Bits";
 import { CopyButton } from "./CopyButton";
@@ -65,12 +66,6 @@ interface Props {
   tab: Tab | null;
   onViewChange: (next: ViewState) => void;
 }
-
-export const TAB_NAMES: Record<Tab, string> = {
-  failed: "Failed",
-  "needs-human": "Needs a human",
-  "not-tested": "Not tested",
-};
 
 /**
  * The id of a row's link to its detail. The detail's "Back" link points here, so the browser
@@ -95,7 +90,7 @@ export function Findings({ report, page, view, tab, onViewChange }: Props) {
   };
   const active = counts[shown];
   const status =
-    `${TAB_NAMES[shown]}: showing ${filtered ? `${active.shown} of ${active.total}` : `all ${active.total}`}.` +
+    `${TAB_LABELS[shown]}: showing ${filtered ? `${active.shown} of ${active.total}` : `all ${active.total}`}.` +
     (filtered ? ` ${filterWords(filters)}` : "");
 
   return (
@@ -105,7 +100,7 @@ export function Findings({ report, page, view, tab, onViewChange }: Props) {
       className={tab === null ? "findings screen-hidden" : "findings"}
     >
       <h2 id="findings-heading" tabIndex={-1} className="screen-only">
-        {TAB_NAMES[shown]}
+        {TAB_LABELS[shown]}
       </h2>
       {page.screenshotProblem !== null && <p className="problem">{page.screenshotProblem}</p>}
 
@@ -124,7 +119,7 @@ export function Findings({ report, page, view, tab, onViewChange }: Props) {
           data-tab={each}
         >
           <h2 className="print-only">
-            {TAB_NAMES[each]} ({counts[each].total})
+            {TAB_LABELS[each]} ({counts[each].total})
           </h2>
           {each === "not-tested" ? (
             <NotTestedPanel items={report.notTested} filters={filters} />

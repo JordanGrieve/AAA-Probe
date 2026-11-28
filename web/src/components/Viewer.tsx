@@ -8,6 +8,7 @@ import { examplePage, examplePages } from "@/lib/example";
 import { buildSet, type InputFile } from "@/lib/files";
 import { findByAnchor } from "@/lib/findings";
 import { pageLabel, type ViewPage } from "@/lib/view-page";
+import { plural } from "@/lib/words";
 import { ExampleIntro } from "./ExampleIntro";
 import { OpenPanel } from "./OpenPanel";
 import { ReportView } from "./ReportView";
@@ -62,7 +63,7 @@ export function Viewer({ example, examplePage: exampleName }: Props) {
     setPages(next);
     const firstReport = next.findIndex((p) => p.report !== null);
     setSelected(firstReport < 0 ? 0 : firstReport);
-    setStatus(next.length === 1 ? "Opened 1 page." : `Opened ${next.length} pages.`);
+    setStatus(`Opened ${plural(next.length, "page", "pages")}.`);
     setOpened((count) => count + 1);
   }
 

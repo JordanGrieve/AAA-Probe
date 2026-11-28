@@ -15,7 +15,7 @@ import {
 import { barLength, barTotal, coverageBars } from "@/lib/charts";
 import type { Report } from "@/lib/report";
 import { COVERAGE_STATUSES, type CoverageFilters, type CoverageStatus } from "@/lib/url-state";
-import { levelLimitLabel, plural } from "@/lib/words";
+import { levelLimitLabel, plural, pluralWord } from "@/lib/words";
 
 interface Props {
   coverage: Report["coverage"];
@@ -59,14 +59,14 @@ export function Coverage({ coverage, filters, onChange }: Props) {
           </span>
         ))}
         {summary.obsolete.length > 0 &&
-          ` · ${summary.obsolete.join(" and ")} ${summary.obsolete.length === 1 ? "is" : "are"} obsolete`}
+          ` · ${summary.obsolete.join(" and ")} ${pluralWord(summary.obsolete.length, "is", "are")} obsolete`}
       </p>
       <p className="coverage-summary">{coverageSummaryText(summary)}</p>
       <p>
         Even where a criterion is checked, the note says what a person still needs to look at. A criterion with no
         findings here hasn&rsquo;t been shown to be met: it means automated checks found nothing to report.
         {summary.obsolete.length > 0
-          ? ` ${summary.obsolete.join(" and ")} ${summary.obsolete.length === 1 ? "is" : "are"} obsolete in WCAG 2.2, so there is nothing to check.`
+          ? ` ${summary.obsolete.join(" and ")} ${pluralWord(summary.obsolete.length, "is", "are")} obsolete in WCAG 2.2, so there is nothing to check.`
           : ""}
       </p>
       <dl className="facts compact status-key">

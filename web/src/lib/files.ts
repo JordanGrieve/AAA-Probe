@@ -9,6 +9,7 @@
 import { unzipSync } from "fflate";
 import { type Decision, isDecisionsFileName, parseDecisionsText } from "./decisions";
 import { parseReportText, type Report } from "./report";
+import { plural, pluralWord } from "./words";
 
 export interface InputFile {
   /** The path as given: a bare name for chosen files, "folder/name" from a folder or a zip. */
@@ -121,7 +122,7 @@ export function buildSet(input: InputFile[]): LoadedSet {
   if (extraDecisionFiles.length > 0) {
     notes.push(
       `Only one decisions file is read at a time, so ${extraDecisionFiles.map((f) => f.path).join(", ")} ` +
-        `${extraDecisionFiles.length === 1 ? "was" : "were"} left out. ${decisionFile?.path ?? ""} was used.`,
+        `${pluralWord(extraDecisionFiles.length, "was", "were")} left out. ${decisionFile?.path ?? ""} was used.`,
     );
     extraDecisionFiles.forEach((f) => used.add(f.path));
   }
@@ -210,9 +211,7 @@ export function buildSet(input: InputFile[]): LoadedSet {
 
   const ignored = files.filter((f) => !used.has(f.path)).map((f) => f.path);
   if (ignored.length > 0) {
-    notes.push(
-      `Left out ${ignored.length === 1 ? "1 file" : `${ignored.length} files`} that no report names: ${ignored.join(", ")}.`,
-    );
+    notes.push(`Left out ${plural(ignored.length, "file", "files")} that no report names: ${ignored.join(", ")}.`);
   }
   // A decisions file on its own is fine: it applies to the reports already open.
   if (pages.length === 0 && decisionFile === undefined) {

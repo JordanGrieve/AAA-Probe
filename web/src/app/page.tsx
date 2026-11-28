@@ -17,7 +17,7 @@ import { EXAMPLE_PATH } from "@/lib/links";
 import type { Report } from "@/lib/report";
 import { scanApiBase } from "@/lib/scan-api";
 import { SITE_NAME, SITE_URL, pageMetadata } from "@/lib/site";
-import { formatScanDate } from "@/lib/words";
+import { formatScanDate, pluralWord } from "@/lib/words";
 
 export const metadata: Metadata = pageMetadata({
   path: "/",
@@ -167,7 +167,7 @@ function Preview({ report, href }: { report: Report; href: string }) {
               </span>
               <span className="preview-fix-count">
                 <span className="bar-value">{fix.value}</span>{" "}
-                {fix.value === 1 ? "failure it clears" : "failures it clears"}
+                {pluralWord(fix.value, "failure it clears", "failures it clears")}
               </span>
             </div>
           </div>

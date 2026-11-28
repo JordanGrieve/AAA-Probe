@@ -20,7 +20,7 @@ import {
 } from "@/lib/charts";
 import { countsFor, type Counts, type GroupView } from "@/lib/derive";
 import type { Report } from "@/lib/report";
-import { levelsWords, plural, probeLabel } from "@/lib/words";
+import { levelsWords, plural, pluralWord, probeLabel } from "@/lib/words";
 import { Swatch } from "./Swatch";
 
 export function Dashboard({ report }: { report: Report }) {
@@ -103,12 +103,12 @@ export function Donut({ bars }: { bars: Bar[] }) {
             text, WCAG Checker's own scan couldn't tell its background from the ring's). */}
         <p className="donut-middle" aria-hidden="true">
           <span className="donut-total">{total}</span>
-          <span className="donut-unit">{total === 1 ? "finding" : "findings"}</span>
+          <span className="donut-unit">{pluralWord(total, "finding", "findings")}</span>
         </p>
       </div>
       <div className="donut-key">
         <p className="donut-sum">
-          <span className="bar-value">{total}</span> {total === 1 ? "finding" : "findings"} in all
+          <span className="bar-value">{total}</span> {pluralWord(total, "finding", "findings")} in all
         </p>
         <ul className="chart-key">
           {bars.map((bar, i) => (
@@ -252,7 +252,7 @@ function FixesChart({ report, failed }: { report: Report; failed: number }) {
   if (top.more > 0) notes.push(`${plural(top.more, "more fix clears", "more fixes clear")} fewer.`);
   if (top.noSingleFix > 0) {
     notes.push(
-      `${plural(top.noSingleFix, "group of failures has", "groups of failures have")} no one change that clears ${top.noSingleFix === 1 ? "it" : "them"}: see What to fix first.`,
+      `${plural(top.noSingleFix, "group of failures has", "groups of failures have")} no one change that clears ${pluralWord(top.noSingleFix, "it", "them")}: see What to fix first.`,
     );
   }
   return (
@@ -314,7 +314,7 @@ function FixCard({ bar, largest }: { bar: TopFixes["bars"][number]; largest: num
       </div>
       <p className="fix-card-count">
         <span className="bar-value">{bar.value}</span>
-        <span className="fix-card-unit">{bar.value === 1 ? "failure it clears" : "failures it clears"}</span>
+        <span className="fix-card-unit">{pluralWord(bar.value, "failure it clears", "failures it clears")}</span>
       </p>
       {/* Kept for the bar's length, against the largest: a thin bar along the card's foot. */}
       <span className="fix-card-bar" aria-hidden="true">

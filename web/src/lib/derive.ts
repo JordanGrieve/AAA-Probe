@@ -1,19 +1,11 @@
 // What the overview shows, worked out from a report. Pure functions, tested in tests/unit.
 // Nothing here adds to the report's findings or ranks them differently: the engine ranks fix
 // groups, and the viewer shows them in its order.
+import { colourName, lighter } from "./colour";
 import { describeElement, elementCounts } from "./element";
 import { findingAnchor } from "./finding-key";
 import type { ContrastFinding, FixGroup, Report, RuleFinding } from "./report";
-import {
-  colourCode,
-  colourName,
-  formatRatio,
-  lighter,
-  probeLabel,
-  type RuleProbe,
-  truncate,
-  unavailableGroupFixReason,
-} from "./words";
+import { colourCode, formatRatio, probeLabel, type RuleProbe, truncate, unavailableGroupFixReason } from "./words";
 
 export interface Counts {
   failed: { total: number; contrast: number; axe: number; interaction: number; reflow: number };

@@ -14,19 +14,8 @@
 // Not printed: the printout has every view, one after another.
 import { useEffect, useRef, type MouseEvent } from "react";
 import { REPORT_TABS, type ReportTab } from "@/lib/url-state";
+import { TAB_LABELS } from "@/lib/words";
 import { Pill } from "./Ui";
-
-export const TAB_LABELS: Record<ReportTab, string> = {
-  overview: "Overview",
-  "fix-first": "What to fix first",
-  failed: "Failed",
-  "needs-human": "Needs a human",
-  "not-tested": "Not tested",
-  structure: "Page structure",
-  keyboard: "Keyboard",
-  reflow: "Narrow screen",
-  coverage: "Coverage",
-};
 
 interface Props {
   current: ReportTab;

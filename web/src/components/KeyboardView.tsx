@@ -2,7 +2,8 @@
 // the page's screenshot and listed, each stop with the keyboard and voice findings about it.
 // The numbers on the picture are decoration (hidden from assistive technology): the list says
 // the same, in order, in words.
-import { framesSentence, markerPlace, stopViews, walkSentence, type StopView } from "@/lib/keyboard";
+import { markerPlace } from "@/lib/crop";
+import { framesSentence, stopViews, walkSentence, type StopView } from "@/lib/keyboard";
 import type { Report } from "@/lib/report";
 import { plural } from "@/lib/words";
 

@@ -8,6 +8,7 @@ import {
   CROP_PADDING,
   cropFor,
   cropLayout,
+  markerPlace,
   shotFor,
 } from "@/lib/crop";
 import { fixtureJson } from "../fixtures";
@@ -140,5 +141,30 @@ describe("shotFor", () => {
       evidence: audit.evidence,
       imageUrl: "main.jpg",
     });
+  });
+});
+
+describe("markerPlace", () => {
+  const evidence = { file: "x.jpg", width: 1000, height: 2000, clipped: false };
+
+  it("places a box in percentages of the screenshot", () => {
+    expect(markerPlace({ x: 100, y: 500, width: 200, height: 40 }, evidence)).toEqual({
+      left: 10,
+      top: 25,
+      width: 20,
+      height: 2,
+    });
+  });
+
+  it("cuts a box at the screenshot's edge, and has no place for one outside it or without a box", () => {
+    expect(markerPlace({ x: 900, y: 1990, width: 200, height: 40 }, evidence)).toEqual({
+      left: 90,
+      top: 99.5,
+      width: 10,
+      height: 0.5,
+    });
+    expect(markerPlace({ x: 10, y: 2500, width: 20, height: 20 }, evidence)).toBeNull();
+    expect(markerPlace(null, evidence)).toBeNull();
+    expect(markerPlace({ x: 1, y: 1, width: 1, height: 1 }, null)).toBeNull();
   });
 });

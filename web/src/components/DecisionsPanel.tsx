@@ -7,7 +7,7 @@ import { useState } from "react";
 import { forgetEdits, pendingCount, removeDecision, useDecisionState } from "@/lib/decision-store";
 import { DECISIONS_FILE_NAME, decisionWords, pageDecisions, serialize } from "@/lib/decisions";
 import type { Report } from "@/lib/report";
-import { plural } from "@/lib/words";
+import { plural, pluralWord } from "@/lib/words";
 
 export function DecisionCounts({ report }: { report: Report }) {
   const { merged } = useDecisionState();
@@ -74,8 +74,9 @@ export function DecisionsPanel({ report }: { report: Report }) {
       {current.fileProblem !== null && <p className="problem">{current.fileProblem}</p>}
       {counts.notUsed > 0 && (
         <p>
-          {plural(counts.notUsed, "decision", "decisions")} on a failure {counts.notUsed === 1 ? "changes" : "change"}{" "}
-          nothing: only false positive or not applicable dismiss a failure.
+          {plural(counts.notUsed, "decision", "decisions")} on a failure{" "}
+          {pluralWord(counts.notUsed, "changes", "change")} nothing: only false positive or not applicable dismiss a
+          failure.
         </p>
       )}
       {counts.noLongerFound.length > 0 && (
