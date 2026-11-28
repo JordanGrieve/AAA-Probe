@@ -221,12 +221,15 @@ test.describe("overview charts", () => {
     }
   });
 
-  test("print with their tables open", async ({ page }) => {
+  test("print each chart with its numbers", async ({ page }) => {
     await page.goto("/example/audit/");
     await page.emulateMedia({ media: "print" });
+    const charts = page.locator("#at-a-glance");
     for (const title of CHARTS) {
-      await expect(page.getByRole("table", { name: title })).toBeVisible();
+      await expect(charts.getByRole("heading", { name: title })).toBeVisible();
     }
-    await expect(page.locator("#at-a-glance .bar-fill").first()).toBeVisible();
+    await expect(charts.locator(".bar-fill").first()).toBeVisible();
+    // The numbers are printed beside each drawing, so no table repeats them.
+    await expect(charts.getByRole("table")).toHaveCount(0);
   });
 });
