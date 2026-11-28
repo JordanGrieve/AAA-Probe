@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Noise</title>
+<style>
+  html, body { margin: 0; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<!--
+  A page JPEG can hardly compress: 1280 by 12000 pixels of random colours. At quality 80 its
+  screenshot is many megabytes, far over PageEvidence.MAX_BYTES. #top sits at the very top,
+  #bottom near the end, below anything a shrunk screenshot keeps.
+-->
+<div id="top" style="position: absolute; left: 10px; top: 10px; width: 50px; height: 50px;"></div>
+<div id="bottom" style="position: absolute; left: 10px; top: 11900px; width: 50px; height: 50px;"></div>
+<canvas id="noise" width="1280" height="12000"></canvas>
+<script>
+  const canvas = document.getElementById('noise');
+  const context = canvas.getContext('2d');
+  const image = context.createImageData(canvas.width, canvas.height);
+  // getRandomValues fills at most 65536 bytes per call.
+  for (let at = 0; at < image.data.length; at += 65536) {
+    crypto.getRandomValues(image.data.subarray(at, Math.min(at + 65536, image.data.length)));
+  }
+  for (let i = 3; i < image.data.length; i += 4) {
+    image.data[i] = 255;
+  }
+  context.putImageData(image, 0, 0);
+</script>
+</body>
+</html>

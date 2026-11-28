@@ -45,10 +45,15 @@ class AuditController {
     private final ClientAddress clientAddress;
     private final JsonMapper json;
     private final int maxQueued;
+    private final String screenshotCaching;
 
+    /**
+     * @param retention how long an audit is kept (probe.retention): a browser may keep its
+     *     screenshots that long, since they never change
+     */
     AuditController(UrlGuard guard, AuditJobs jobs, WorkerLauncher launcher, RateLimiter rateLimiter,
             BotCheck botCheck, ClientAddress clientAddress, JsonMapper json,
-            @Value("${probe.api.max-queued}") int maxQueued) {
+            @Value("${probe.api.max-queued}") int maxQueued, @Value("${probe.retention}") Duration retention) {
         this.guard = guard;
         this.jobs = jobs;
         this.launcher = launcher;
@@ -57,6 +62,7 @@ class AuditController {
         this.clientAddress = clientAddress;
         this.json = json;
         this.maxQueued = maxQueued;
+        this.screenshotCaching = "private, max-age=" + retention.toSeconds() + ", immutable";
     }
 
     /**
@@ -77,14 +83,16 @@ class AuditController {
      *   <li>the URL's shape (no DNS, no database): a malformed URL is refused for free;</li>
      *   <li>the cache (one indexed read): a cached audit is answered without counting it
      *       against any limit or asking for the bot check, since it starts nothing;</li>
-     *   <li>the client's limits, per hour and per day: from here on every submission counts,
+     *   <li>the client's limits, per hour and per day, then its network's: from here on every submission counts,
      *       refused or not, because the next steps call Cloudflare and make a DNS lookup on the
      *       client's behalf;</li>
      *   <li>the bot check (a call to Cloudflare), when it is on;</li>
-     *   <li>the queue length: when the queue is full everyone is told to come back later;</li>
+     *   <li>the queue length: when the queue is full everyone is told to come back later; and
+     *       the month's worker time (one read): once it is used up, no scan starts this month;</li>
      *   <li>the full check, with DNS;</li>
-     *   <li>the site's daily limit, then everyone's: counted only for an address that will
-     *       really be scanned, so refused addresses never use up a site's or the day's scans;</li>
+     *   <li>the site's daily limit, then everyone's for the day and the month: counted only for an
+     *       address that will really be scanned, so refused addresses never use up a site's, the
+     *       day's or the month's scans;</li>
      *   <li>the insert.</li>
      * </ol>
      */
@@ -97,18 +105,23 @@ class AuditController {
             return ResponseEntity.ok(cached.get());
         }
         refuseIf(rateLimiter.forClient(clientAddress.of(request)), "Too many scans from your address.");
+        refuseIf(rateLimiter.forNetwork(clientAddress.networkOf(request)), "Too many scans from your network.");
         botCheck.check(body == null ? null : body.turnstileToken(), clientAddress.visitor(request));
         if (jobs.queued() >= maxQueued) {
             throw new ApiErrors.RateLimited(new RateLimiter.Refusal(RateLimiter.Limit.BUSY, BUSY_RETRY),
                     "WCAG Checker is busy with other scans.");
         }
+        refuseIf(rateLimiter.workerTimeLeft(), MONTH_USED_UP);
         URI url = guard.check(raw);
         refuseIf(rateLimiter.forSite(url), "WCAG Checker has scanned this site as many times as it allows in a day.");
         refuseIf(rateLimiter.forEveryone(), "WCAG Checker has run as many scans as it can today.");
+        refuseIf(rateLimiter.forTheMonth(), MONTH_USED_UP);
         UUID id = jobs.insert(url.toString());
         launcher.launch();
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(new AuditJobs.Submitted(id, "queued"));
     }
+
+    static final String MONTH_USED_UP = "WCAG Checker has run as many scans as it can this month.";
 
     private static void refuseIf(Optional<RateLimiter.Refusal> refusal, String why) {
         if (refusal.isPresent()) {
@@ -162,21 +175,34 @@ class AuditController {
 
     @GetMapping("/v1/audits/{id}/screenshot-320")
     ResponseEntity<byte[]> reflowScreenshot(@PathVariable String id) {
-        byte[] jpeg = jobs.reflowScreenshot(parseId(id)).orElseThrow(ApiErrors.NotFound::new);
-        return ResponseEntity.ok()
-                .contentType(MediaType.IMAGE_JPEG)
-                .header(HttpHeaders.CACHE_CONTROL, "private, max-age=86400, immutable")
-                .body(jpeg);
+        UUID audit = parseId(id);
+        spendOnScreenshot(jobs.reflowScreenshotSize(audit));
+        return jpeg(jobs.reflowScreenshot(audit));
     }
 
     @GetMapping("/v1/audits/{id}/screenshot")
     ResponseEntity<byte[]> screenshot(@PathVariable String id) {
-        byte[] jpeg = jobs.screenshot(parseId(id)).orElseThrow(ApiErrors.NotFound::new);
+        UUID audit = parseId(id);
+        spendOnScreenshot(jobs.screenshotSize(audit));
+        return jpeg(jobs.screenshot(audit));
+    }
+
+    /**
+     * Counts a screenshot against the hour's budget for screenshots sent (RateLimiter.forScreenshot)
+     * before it is read, so a refused one costs neither the database's traffic nor ours. Its size
+     * comes first: no such screenshot is not found, whatever the budget.
+     */
+    private void spendOnScreenshot(Optional<Long> size) {
+        refuseIf(rateLimiter.forScreenshot(size.orElseThrow(ApiErrors.NotFound::new)),
+                "WCAG Checker has sent as many screenshots as it can this hour.");
+    }
+
+    /** A finished audit's screenshot never changes, so the browser may keep it as long as the audit is kept. */
+    private ResponseEntity<byte[]> jpeg(Optional<byte[]> jpeg) {
         return ResponseEntity.ok()
                 .contentType(MediaType.IMAGE_JPEG)
-                // A finished audit's screenshot never changes.
-                .header(HttpHeaders.CACHE_CONTROL, "private, max-age=86400, immutable")
-                .body(jpeg);
+                .header(HttpHeaders.CACHE_CONTROL, screenshotCaching)
+                .body(jpeg.orElseThrow(ApiErrors.NotFound::new));
     }
 
     /** Anything that is not a UUID cannot be an audit, so it is not found rather than a 400. */

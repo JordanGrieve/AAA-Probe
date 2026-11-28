@@ -8,6 +8,7 @@ import com.microsoft.playwright.options.ScreenshotType;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -36,6 +37,14 @@ public class PageEvidence {
     public static final int MAX_HEIGHT = 15_000;
     /** JPEG quality, 0 to 100: small files with text still readable. */
     static final int JPEG_QUALITY = 80;
+    /**
+     * The largest screenshot kept, in bytes. An ordinary page's is well under it; one JPEG can
+     * hardly compress (photos edge to edge, noise) is taken again at {@link #SMALLER_QUALITIES},
+     * then with less of the page, until it fits. It is stored, and served to every visitor.
+     */
+    public static final long MAX_BYTES = 2L * 1024 * 1024;
+    /** The qualities tried, in turn, when a screenshot at {@link #JPEG_QUALITY} is over {@link #MAX_BYTES}. */
+    static final int[] SMALLER_QUALITIES = {65, 50};
 
     private static final String BOXES = PageSettler.readScript("boxes.js");
     private static final String SCROLL_TO_TOP = "() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' })";
@@ -45,7 +54,8 @@ public class PageEvidence {
 
     /**
      * Scrolls to the top, finds each selector's box, then writes the screenshot as a JPEG to
-     * {@code file}. Playwright creates missing parent folders.
+     * {@code file}, creating missing parent folders. At most {@link #MAX_HEIGHT} pixels tall and
+     * {@link #MAX_BYTES} long: see there for how a bigger one is made smaller.
      *
      * @param selectors the findings' selectors; the boxes come back in the same order
      */
@@ -59,21 +69,20 @@ public class PageEvidence {
         int pageHeight = ((Number) size.get("height")).intValue();
         boolean clipped = pageHeight > MAX_HEIGHT;
 
-        Page.ScreenshotOptions options = new Page.ScreenshotOptions()
-                .setFullPage(true)
-                .setType(ScreenshotType.JPEG)
-                .setQuality(JPEG_QUALITY)
-                // One image pixel per CSS pixel, so the boxes need no scaling.
-                .setScale(ScreenshotScale.CSS)
-                // The same as the contrast probe's screenshots, so this shows what was measured.
-                .setAnimations(ScreenshotAnimations.DISABLED)
-                .setCaret(ScreenshotCaret.HIDE)
-                .setPath(file);
-        if (clipped) {
-            // With fullPage, the clip is in page coordinates: this keeps the top MAX_HEIGHT pixels.
-            options.setClip(0, 0, pageWidth, MAX_HEIGHT);
+        int height = Math.min(pageHeight, MAX_HEIGHT);
+        byte[] jpeg = screenshot(page, JPEG_QUALITY, pageWidth, height, clipped);
+        for (int i = 0; jpeg.length > MAX_BYTES && i < SMALLER_QUALITIES.length; i++) {
+            jpeg = screenshot(page, SMALLER_QUALITIES[i], pageWidth, height, clipped);
         }
-        byte[] jpeg = page.screenshot(options);
+        // Still too big at the lowest quality: keep less of the page. A JPEG's size grows with its
+        // area, so cut the height in proportion, with some to spare, until it fits.
+        int lowest = SMALLER_QUALITIES[SMALLER_QUALITIES.length - 1];
+        while (jpeg.length > MAX_BYTES && height > 1) {
+            height = Math.max(1, Math.min(height - 1, (int) (height * 0.9 * MAX_BYTES / jpeg.length)));
+            clipped = true;
+            jpeg = screenshot(page, lowest, pageWidth, height, true);
+        }
+        write(file, jpeg);
 
         int[] imageSize = jpegSize(jpeg);
         Screenshot screenshot = new Screenshot(imageSize[0], imageSize[1], clipped);
@@ -82,6 +91,39 @@ public class PageEvidence {
             onImage.add(box != null && box.overlaps(screenshot.width(), screenshot.height()) ? box : null);
         }
         return new Capture(screenshot, onImage);
+    }
+
+    /**
+     * One full-page screenshot at this quality: the whole page, or with {@code clip} only its top
+     * {@code height} pixels (with fullPage, the clip is in page coordinates).
+     */
+    private static byte[] screenshot(Page page, int quality, int width, int height, boolean clip) {
+        Page.ScreenshotOptions options = new Page.ScreenshotOptions()
+                .setFullPage(true)
+                .setType(ScreenshotType.JPEG)
+                .setQuality(quality)
+                // One image pixel per CSS pixel, so the boxes need no scaling.
+                .setScale(ScreenshotScale.CSS)
+                // The same as the contrast probe's screenshots, so this shows what was measured.
+                .setAnimations(ScreenshotAnimations.DISABLED)
+                .setCaret(ScreenshotCaret.HIDE);
+        if (clip) {
+            options.setClip(0, 0, width, height);
+        }
+        return page.screenshot(options);
+    }
+
+    /** Writes the screenshot, creating missing parent folders. */
+    private static void write(Path file, byte[] jpeg) {
+        try {
+            Path folder = file.toAbsolutePath().getParent();
+            if (folder != null) {
+                Files.createDirectories(folder);
+            }
+            Files.write(file, jpeg);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /**
@@ -131,7 +173,8 @@ public class PageEvidence {
      *
      * @param width image width in CSS pixels (the page's width)
      * @param height image height in CSS pixels, at most {@link #MAX_HEIGHT}
-     * @param clipped true when the page was taller than {@link #MAX_HEIGHT} and was cut off
+     * @param clipped true when the image doesn't show the whole page's height: it was taller than
+     *     {@link #MAX_HEIGHT}, or its screenshot was cut to fit in {@link #MAX_BYTES}
      */
     public record Screenshot(int width, int height, boolean clipped) {}
 

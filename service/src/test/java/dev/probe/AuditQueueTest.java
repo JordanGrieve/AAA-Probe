@@ -6,6 +6,8 @@ import dev.probe.audit.PageAudit;
 import dev.probe.browser.PageLoader;
 import dev.probe.guard.UrlGuard;
 import dev.probe.jobs.AuditJobs;
+import dev.probe.jobs.FailureCode;
+import dev.probe.jobs.RateLimits;
 import dev.probe.worker.AuditWorker;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -77,6 +79,51 @@ class AuditQueueTest {
     @BeforeEach
     void emptyTheQueue() {
         db.sql("DELETE FROM audits").update();
+        db.sql("DELETE FROM rate_limits").update();
+    }
+
+    /**
+     * Each attempt's time, from its claim to its end, is added to this month's worker time, which
+     * the API's monthly budget reads (probe.api.monthly-worker-time). Every way an attempt ends
+     * counts: finished, failed, put back in the queue, and a worker that died: its lease runs out
+     * and the audit is claimed again or dead-lettered. Times are set by moving started_at back.
+     */
+    @Test
+    void eachAttemptsTimeIsAddedToTheMonthsWorkerTime() {
+        UUID done = jobs.insert("https://done.test/");
+        UUID failed = jobs.insert("https://failed.test/");
+        UUID crashed = jobs.insert("https://crashed.test/");
+        UUID died = jobs.insert("https://died.test/");
+
+        assertThat(jobs.finish(claimStartedAgo(done, 90), "{}", null)).isTrue();
+        assertThat(jobs.fail(claimStartedAgo(failed, 30), FailureCode.LOAD_FAILED, "Couldn't load the page.")).isTrue();
+        assertThat(jobs.retryOrFail(claimStartedAgo(crashed, 20))).as("back in the queue").isTrue();
+        claimStartedAgo(crashed, 40);
+        expireLease(crashed);
+        // This claim also dead-letters crashed: its last attempt's lease ran out.
+        claimStartedAgo(died, 50);
+        expireLease(died);
+
+        // died's first attempt's lease ran out: the next claim takes it again.
+        AuditJobs.Claim again = jobs.claim().orElseThrow();
+
+        assertThat(again.id()).isEqualTo(died);
+        assertThat(jobs.find(crashed).orElseThrow().status()).isEqualTo("failed");
+        assertThat(workerSeconds()).as("90 + 30 + 20 + 40 + 50").isBetween(230L, 235L);
+    }
+
+    /** Claims the audit, which must be next in the queue, and says it started this many seconds ago. */
+    private AuditJobs.Claim claimStartedAgo(UUID id, int seconds) {
+        AuditJobs.Claim claim = jobs.claim().orElseThrow();
+        assertThat(claim.id()).isEqualTo(id);
+        db.sql("UPDATE audits SET started_at = now() - :seconds * interval '1 second' WHERE id = :id")
+                .param("seconds", seconds).param("id", id).update();
+        return claim;
+    }
+
+    private long workerSeconds() {
+        return db.sql("SELECT coalesce(sum(count), 0) FROM rate_limits WHERE client = :counter")
+                .param("counter", RateLimits.MONTH_WORKER_SECONDS).query(Long.class).single();
     }
 
     /**
@@ -227,7 +274,7 @@ class AuditQueueTest {
     /**
      * A worker that dies keeps its claim only until the lease runs out; then the audit is claimed
      * again, and the dead worker can no longer write to it. After the last allowed attempt
-     * (probe.worker.max-attempts, 3) it fails as internal instead: the dead letter.
+     * (probe.worker.max-attempts, 2) it fails as internal instead: the dead letter.
      */
     @Test
     void anExpiredLeaseIsRetriedThenDeadLettered() {
@@ -245,15 +292,12 @@ class AuditQueueTest {
         assertThat(jobs.find(id).orElseThrow().status()).isEqualTo("running");
 
         expireLease(id);
-        AuditJobs.Claim third = jobs.claim().orElseThrow();
-        assertThat(third.attempt()).isEqualTo(3);
-        expireLease(id);
 
-        assertThat(jobs.claim()).as("no fourth attempt").isEmpty();
+        assertThat(jobs.claim()).as("no third attempt").isEmpty();
         AuditJobs.Audit audit = jobs.find(id).orElseThrow();
         assertThat(audit.status()).isEqualTo("failed");
         assertThat(audit.failureCode()).isEqualTo("internal");
-        assertThat(audit.attemptCount()).isEqualTo(3);
+        assertThat(audit.attemptCount()).isEqualTo(2);
         assertThat(audit.finishedAt()).isNotNull();
     }
 
@@ -398,7 +442,7 @@ class AuditQueueTest {
 
     /** The same queue as the application's, with a different global cap. */
     private AuditJobs jobsWithCap(int maxRunning) {
-        return new AuditJobs(db, transaction, jobs.lease(), 3, maxRunning, Duration.ofMinutes(10));
+        return new AuditJobs(db, transaction, jobs.lease(), 2, maxRunning, Duration.ofMinutes(10));
     }
 
     /** What a crashed worker leaves behind once its lease has run out. */

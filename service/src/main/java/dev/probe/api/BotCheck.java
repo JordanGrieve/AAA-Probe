@@ -26,8 +26,9 @@ import tools.jackson.databind.json.JsonMapper;
  * unused and less than five minutes old. Each token works once.
  *
  * <p>On when {@code probe.api.turnstile.secret} is set (PROBE_TURNSTILE_SECRET, from Secret
- * Manager in production), off when it's empty. The site key in the viewer is public by design;
- * this secret key never leaves the API.
+ * Manager in production), off when it's empty, which is only allowed outside production: with
+ * {@code probe.api.turnstile.required} (profile prod) the API refuses to start without it. The
+ * site key in the viewer is public by design; this secret key never leaves the API.
  *
  * <p>A token must also be one the scan form asked for: Cloudflare says which action the widget
  * named ({@link #ACTION}, as in the viewer's useBotCheck) and which site it ran on, which must be
@@ -60,10 +61,19 @@ class BotCheck {
     private final JsonMapper json;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
 
+    /**
+     * @param required {@code probe.api.turnstile.required}, true in production (profile prod):
+     *     refuse to start without the secret, rather than run with the check off
+     */
     BotCheck(@Value("${probe.api.turnstile.secret}") String secret,
             @Value("${probe.api.turnstile.verify-url}") URI verifyUrl,
-            @Value("${probe.api.allowed-origins}") String[] allowedOrigins, JsonMapper json) {
+            @Value("${probe.api.allowed-origins}") String[] allowedOrigins, JsonMapper json,
+            @Value("${probe.api.turnstile.required}") boolean required) {
         this.secret = secret == null ? "" : secret.strip();
+        if (required && this.secret.isEmpty()) {
+            throw new IllegalStateException("PROBE_TURNSTILE_SECRET is empty, and in production the bot check must be on:"
+                    + " give the API Turnstile's secret key (deploy/gcp/13-bot-check.sh). The API won't start without it.");
+        }
         this.verifyUrl = verifyUrl;
         this.hostnames = hostnames(allowedOrigins);
         this.json = json;

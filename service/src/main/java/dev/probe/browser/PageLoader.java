@@ -71,12 +71,27 @@ public class PageLoader {
      * What a hosted scan may load.
      *
      * @param maxRedirects redirects followed for the page itself, and for each other request
-     * @param maxResponseBytes the largest single answer, by its declared Content-Length
-     * @param maxTotalBytes all the page's answers together, by their declared Content-Length.
-     *     Answers that do not declare a length (streamed ones) are not counted.
+     * @param maxResponseBytes the largest single answer, by its declared Content-Length, or for
+     *     an answer that declares none (a streamed one) by what arrived. The driver fetches an
+     *     answer whole before it can be measured, so a streamed one is stopped only once it has
+     *     arrived (or at the scan's deadline)
+     * @param maxTotalBytes all the page's answers together, measured the same way
+     * @param maxRequests requests the scan may send in all (each redirect hop and WebSocket is
+     *     one); more are stopped before they leave and fail in the page, and the scan goes on
+     * @param maxRequestsPerHost the same, to any one host
      */
-    public record Limits(int maxRedirects, long maxResponseBytes, long maxTotalBytes) {
+    public record Limits(int maxRedirects, long maxResponseBytes, long maxTotalBytes, int maxRequests, int maxRequestsPerHost) {
         public static final Limits DEFAULT = new Limits(10, 25L * 1024 * 1024, 100L * 1024 * 1024);
+
+        /** With the default request limits, those of probe.browser.max-requests and max-requests-per-host. */
+        public Limits(int maxRedirects, long maxResponseBytes, long maxTotalBytes) {
+            this(maxRedirects, maxResponseBytes, maxTotalBytes, 400, 100);
+        }
+
+        /** These limits with other request limits. */
+        public Limits withRequests(int requestsInAll, int requestsPerHost) {
+            return new Limits(maxRedirects, maxResponseBytes, maxTotalBytes, requestsInAll, requestsPerHost);
+        }
     }
 
     /**
@@ -142,8 +157,10 @@ public class PageLoader {
 
     /** The real one. {@code @Autowired} marks this as the constructor Spring uses. */
     @Autowired
-    public PageLoader(@Value("${probe.browser.proxy:}") String proxy, @Value("${probe.browser.sandbox:false}") boolean sandbox) {
-        this(Limits.DEFAULT, List.of(), Browsing.of(proxy, sandbox));
+    public PageLoader(@Value("${probe.browser.proxy:}") String proxy, @Value("${probe.browser.sandbox:false}") boolean sandbox,
+            @Value("${probe.browser.max-requests:400}") int maxRequests,
+            @Value("${probe.browser.max-requests-per-host:100}") int maxRequestsPerHost) {
+        this(Limits.DEFAULT.withRequests(maxRequests, maxRequestsPerHost), List.of(), Browsing.of(proxy, sandbox));
     }
 
     public PageLoader() {
@@ -242,7 +259,8 @@ public class PageLoader {
      *   <li>downloads are refused, dialogs (alert, confirm, prompt, beforeunload) dismissed and
      *       popups closed;</li>
      *   <li>WebRTC may not send UDP, which would reach any address without a request to check;</li>
-     *   <li>at most {@link Limits#maxRedirects()} redirects, and the size limits in {@link Limits}.</li>
+     *   <li>at most {@link Limits#maxRedirects()} redirects, and the size and request limits in
+     *       {@link Limits}.</li>
      * </ul>
      *
      * @param progress told each time the work moves on, on the calling thread

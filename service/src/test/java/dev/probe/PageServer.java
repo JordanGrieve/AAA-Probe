@@ -10,9 +10,11 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Serves the test classpath's fixture pages over HTTP, for the hosted scanner, which (unlike
@@ -24,7 +26,15 @@ final class PageServer {
 
     /** Every n that /loop has served. Tests start from different numbers, so they can tell their hops apart. */
     private static final Set<Integer> LOOPS = ConcurrentHashMap.newKeySet();
+    /** How many /hit requests were served, by their tag. */
+    private static final Map<String, AtomicInteger> HITS = new ConcurrentHashMap<>();
     private static final HttpServer SERVER = start();
+
+    /** How many /hit?tag=<tag> requests reached the server. */
+    static int hits(String tag) {
+        AtomicInteger count = HITS.get(tag);
+        return count == null ? 0 : count.get();
+    }
 
     /** How many /loop requests were served with n from {@code from} up to {@code from + 999}. */
     static long loopRequests(int from) {
@@ -73,6 +83,26 @@ final class PageServer {
                         + " ".repeat(Integer.parseInt(exchange.getRequestURI().getQuery().substring("n=".length()))))
                         .getBytes(StandardCharsets.UTF_8);
                 send(exchange, 200, "text/html; charset=utf-8", body);
+            });
+            // /chunked?n=<n> answers the same as /bytes, but sent in chunks with no Content-Length.
+            server.createContext("/chunked", exchange -> {
+                byte[] body = ("<!doctype html><title>Big</title>"
+                        + " ".repeat(Integer.parseInt(exchange.getRequestURI().getQuery().substring("n=".length()))))
+                        .getBytes(StandardCharsets.UTF_8);
+                try (exchange) {
+                    exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
+                    exchange.sendResponseHeaders(200, 0);
+                    try (OutputStream out = exchange.getResponseBody()) {
+                        out.write(body);
+                    }
+                }
+            });
+            // /hit?tag=<tag>&... answers a few bytes and counts the request under its tag.
+            server.createContext("/hit", exchange -> {
+                String query = exchange.getRequestURI().getQuery();
+                String tag = query.substring("tag=".length()).split("&")[0];
+                HITS.computeIfAbsent(tag, t -> new AtomicInteger()).incrementAndGet();
+                send(exchange, 200, "text/plain", "hit".getBytes(StandardCharsets.UTF_8));
             });
             // /download answers with a file to save, not a page to show.
             server.createContext("/download", exchange -> {

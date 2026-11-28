@@ -37,6 +37,8 @@ import org.springframework.stereotype.Component;
  *
  * <p>IPv6 visitors are counted by their /64 network, not their full address: one connection
  * usually has a whole /64 to itself and could rotate through it to dodge a per-address limit.
+ * New scans also count against a looser limit for the whole network ({@link #network}: an IPv4
+ * /24, an IPv6 /48), so someone holding a block of addresses can't multiply their scans by it.
  */
 @Component
 @Profile("api")
@@ -85,6 +87,28 @@ class ClientAddress {
         // (deploy/README.md, "Checking X-Forwarded-For"). Visitors' addresses are not logged otherwise.
         log.debug("X-Forwarded-For {} from peer {}: counted as {}", entries, peer, client);
         return client;
+    }
+
+    /** The key of this request's network, for the shared per-network limit (see {@link #network}). */
+    String networkOf(HttpServletRequest request) {
+        return network(client(request));
+    }
+
+    /**
+     * The network an address belongs to, for a looser limit shared by everyone in it: an IPv4
+     * address's /24 ("203.0.113.0/24"), an IPv6 address's /48 ("2001:db8:1::/48", what one site
+     * or customer is usually given), and anything that is not an address as "unknown".
+     */
+    static String network(String address) {
+        InetAddress parsed = parse(address);
+        if (parsed == null) {
+            return "unknown";
+        }
+        byte[] bytes = parsed.getAddress();
+        if (parsed instanceof Inet6Address) {
+            return String.format("%x:%x:%x::/48", word(bytes, 0), word(bytes, 2), word(bytes, 4));
+        }
+        return (bytes[0] & 0xff) + "." + (bytes[1] & 0xff) + "." + (bytes[2] & 0xff) + ".0/24";
     }
 
     private static final Logger log = LoggerFactory.getLogger(ClientAddress.class);
