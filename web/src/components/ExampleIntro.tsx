@@ -7,7 +7,7 @@ import { ButtonLink } from "./ui/Button";
 export function ExampleIntro() {
   return (
     <section className="example-intro print-hidden" aria-labelledby="example-heading">
-      <div className="page example-intro-inner">
+      <div className="page example-intro-inner" data-lift>
         <div className="example-intro-text">
           <p className="eyebrow">Example report</p>
           <h1 id="example-heading" className="display-heading">

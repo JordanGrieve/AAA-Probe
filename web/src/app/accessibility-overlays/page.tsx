@@ -89,19 +89,23 @@ export default function Overlays() {
         // JSON.stringify can't close the script element itself: "<" is escaped.
         dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA).replaceAll("<", "\\u003c") }}
       />
-      <p className="eyebrow">Accessibility overlays</p>
-      <h1 id="overlays-heading" className="display-heading">
+      <p className="eyebrow" data-lift>
+        Accessibility overlays
+      </p>
+      <h1 id="overlays-heading" className="display-heading" data-lift>
         {TITLE}
       </h1>
-      <p className="lead">
+      <p className="lead" data-lift>
         An accessibility overlay (also sold as a widget, toolbar or plugin) is a script added to a site that puts a
         button on every page and tries to repair problems as the page loads. It changes what one browser shows. It
         doesn&rsquo;t change the code that screen readers, keyboards and voice control rely on, so the problems are
         still there.
       </p>
-      <p className="article-meta">Sources checked {CHECKED_TEXT}.</p>
+      <p className="article-meta" data-lift>
+        Sources checked {CHECKED_TEXT}.
+      </p>
 
-      <section aria-labelledby="what-heading">
+      <section aria-labelledby="what-heading" data-lift>
         <h2 id="what-heading">What an overlay can and can&rsquo;t do</h2>
         <ul>
           <li>
@@ -125,7 +129,7 @@ export default function Overlays() {
         </ul>
       </section>
 
-      <section aria-labelledby="evidence-heading">
+      <section aria-labelledby="evidence-heading" data-lift>
         <h2 id="evidence-heading">What the evidence says</h2>
         <ul>
           <li>
@@ -157,7 +161,7 @@ export default function Overlays() {
         </ul>
       </section>
 
-      <section aria-labelledby="alongside-heading">
+      <section aria-labelledby="alongside-heading" data-lift>
         <h2 id="alongside-heading">If you already have one: working alongside it</h2>
         <p>Removing an overlay can wait on a contract or a decision. Until then:</p>
         <ol>
@@ -184,7 +188,7 @@ export default function Overlays() {
         </ol>
       </section>
 
-      <section aria-labelledby="remove-heading">
+      <section aria-labelledby="remove-heading" data-lift>
         <h2 id="remove-heading">Moving away from an overlay</h2>
         <ol>
           <li>
@@ -216,7 +220,7 @@ export default function Overlays() {
         </p>
       </section>
 
-      <section aria-labelledby="sources-heading">
+      <section aria-labelledby="sources-heading" data-lift>
         <h2 id="sources-heading">Sources</h2>
         <ul className="article-sources">
           {SOURCES.map((s) => (

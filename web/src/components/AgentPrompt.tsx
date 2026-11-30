@@ -33,7 +33,7 @@ export function AgentPrompt({ report }: { report: Report }) {
 
   return (
     // Not named, so not a landmark: its heading is how it is found, as for the overview's other cards.
-    <Card className="agent-prompt screen-only">
+    <Card className="agent-prompt screen-only" data-lift>
       <h3>Give this to your agent</h3>
       <p>
         Every failure and every item that needs a human on this page, as a Markdown prompt for a coding agent such as

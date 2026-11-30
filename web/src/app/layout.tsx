@@ -3,6 +3,7 @@ import { Sora } from "next/font/google";
 import Link from "next/link";
 import { BrandMark } from "@/components/BrandMark";
 import { HeaderScroll } from "@/components/HeaderScroll";
+import { JUMPED_SCRIPT, LiftIn } from "@/components/LiftIn";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteNav } from "@/components/SiteNav";
 import { scanApiBase } from "@/lib/scan-api";
@@ -50,12 +51,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   // Read at build time, written out in full so Next.js can put its value in.
   const scanOn = scanApiBase(process.env.NEXT_PUBLIC_PROBE_API) !== null;
   return (
-    // The script below adds data-js (and data-view-pending) to <html> before React starts. React
-    // never sees them in the built HTML; suppressHydrationWarning keeps the development server from
-    // warning about them (a production build doesn't).
+    // The scripts below mark <html> (data-js, data-view-pending, data-jumped) before React starts.
+    // React never sees the marks in the built HTML; suppressHydrationWarning keeps the development
+    // server from warning about them (a production build doesn't).
     <html lang="en-GB" className={brandFont.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: BEFORE_FIRST_PAINT }} />
+        {/* Before anything is drawn: opened at a #place, nothing rises (components/LiftIn.tsx). */}
+        <script dangerouslySetInnerHTML={{ __html: JUMPED_SCRIPT }} />
       </head>
       <body>
         <a className="skip-link" href="#main">
@@ -73,6 +76,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         </header>
         <HeaderScroll />
+        <LiftIn />
         <main id="main" tabIndex={-1}>
           {children}
         </main>

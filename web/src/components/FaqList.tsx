@@ -3,8 +3,9 @@
 // The landing page's questions (globals.css, "Questions"), each a heading with a button in it that
 // shows or hides its answer: the WAI-ARIA accordion pattern. A heading inside a <summary> is
 // dropped by some screen readers; a button inside a heading keeps both. The first answer starts
-// open. Without JavaScript every answer shows, so nothing is out of reach without it. An answer slides and fades open, but only once a question has been used, so nothing moves
-// as the page loads; with reduced motion, at once.
+// open. Without JavaScript every answer shows, so nothing is out of reach without it. An answer
+// slides and fades open, but only once a question has been used, so nothing moves as the page
+// loads; with reduced motion, at once.
 import { useId, useState, type ReactNode } from "react";
 import { useHydrated } from "./useHydrated";
 

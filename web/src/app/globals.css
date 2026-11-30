@@ -1828,7 +1828,10 @@ a.footer-link:visited {
 /* The answer opens and shuts by sliding its height, and fades in, once a question has been used
    (.faq-moving), so nothing moves as the page loads. interpolate-size (sliding to "auto"),
    @starting-style and a transition on display are newer CSS: a browser without them opens the
-   answer at once. The site-wide reduced-motion rule stops the slide (2.3.3). */
+   answer at once. The site-wide reduced-motion rule stops the slide (2.3.3).
+   The space under the answer is the text's padding, not a margin, so it is inside the height
+   that slides: a margin would stand outside it and jump in or out at once. The text drifts up a
+   little into place as it fades in, so it settles rather than appears. */
 .faq-list {
   interpolate-size: allow-keywords;
 }
@@ -1858,15 +1861,23 @@ a.footer-link:visited {
 
 .faq-moving .faq-answer {
   transition:
-    block-size 0.3s ease,
-    opacity 0.3s ease,
-    display 0.3s allow-discrete;
+    block-size var(--fold-duration) var(--ease-fold),
+    opacity var(--fold-duration) var(--ease-fold),
+    display var(--fold-duration) allow-discrete;
+}
+
+.faq-moving .faq-answer p {
+  transition: translate var(--fold-duration) var(--ease-fold);
+}
+
+.faq-answer[hidden] p {
+  translate: 0 calc(-1 * var(--space-2));
 }
 
 .faq-moving .faq-question button::after {
   transition:
-    transform 0.3s ease,
-    background-size 0.3s ease;
+    transform var(--fold-duration) var(--ease-fold),
+    background-size var(--fold-duration) var(--ease-fold);
 }
 
 @starting-style {
@@ -1874,10 +1885,15 @@ a.footer-link:visited {
     block-size: 0;
     opacity: 0;
   }
+
+  .faq-moving .faq-answer p {
+    translate: 0 calc(-1 * var(--space-2));
+  }
 }
 
 .faq-answer p {
-  margin: 0 0 var(--space-5);
+  margin: 0;
+  padding-bottom: var(--space-5);
   color: var(--color-muted);
 }
 
@@ -3853,11 +3869,43 @@ a.finding-row:visited {
   }
 }
 
-/* Lift-in: a part of the landing page marked data-lift rises a little way into place, fading in,
-   the first time it scrolls into view (components/LiftIn.tsx marks it waiting, then lifting).
+/* Lift-in: a part of a page marked data-lift rises a little way into place, fading in.
+   - As the page opens, what is in view rises, each part a moment after the one before it. This
+     is CSS alone, so it runs (and ends) without JavaScript.
+   - What is below the window waits (components/LiftIn.tsx marks it waiting) and lifts the first
+     time it scrolls into view (lifting); a part shown at once is marked shown.
+   - Opened at a place part-way down (an address with a #), nothing rises: the browser scrolls to
+     where a part is drawn, and a rise after that would carry it under the header (2.4.11). The
+     script in layout.tsx marks <html> data-jumped before anything is drawn.
    On screen only, and only where motion is wanted: printed, a waiting part shows as it is, and
-   with reduced motion nothing waits (2.3.3). `translate` leaves any transform a part has alone. */
+   with reduced motion nothing waits or rises (2.3.3). `translate` leaves any transform alone. */
+@keyframes lift-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--lift-distance);
+  }
+}
+
 @media screen and (prefers-reduced-motion: no-preference) {
+  html:not([data-jumped]) [data-lift]:not([data-lift-state]) {
+    /* Backwards: hidden through its turn's wait, and nothing held once in place. */
+    animation: lift-in var(--lift-duration) var(--ease-out) backwards;
+    animation-delay: calc(var(--lift-order, 0) * var(--lift-stagger));
+  }
+
+  /* Parts side by side or one under another rise in turn: the second, third and the rest. */
+  [data-lift] + [data-lift] {
+    --lift-order: 1;
+  }
+
+  [data-lift] + [data-lift] + [data-lift] {
+    --lift-order: 2;
+  }
+
+  [data-lift] + [data-lift] + [data-lift] + [data-lift] {
+    --lift-order: 3;
+  }
+
   [data-lift-state="waiting"] {
     opacity: 0;
     translate: 0 var(--lift-distance);
