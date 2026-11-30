@@ -162,6 +162,26 @@ Playwright starts: `tests/e2e/scan-flow.spec.ts`, and `tests/e2e/report-variants
 shows reports changed by hand (no screenshot, a long address, nothing failed, an old format) at a
 permalink by answering the page's request for the audit itself (project `scan-flow`).
 
+### No layout shift
+
+Nothing moves as a page loads: CLS is 0. `tests/e2e/layout-shift.spec.ts` (and
+`layout-shift-scan.spec.ts` on `out-scan/`) records every `layout-shift` entry on each page at a
+desktop (1280×800), a tablet (820×1180) and a phone (390×844) size, at full speed and on slow 4G
+(562.5ms round trip, 1.47 Mbit/s, the processor four times slower, as Lighthouse's), scrolling to
+the bottom and back, and on slow 4G also before the scripts have arrived (`tests/layout-shift.ts`).
+What keeps it at 0:
+
+- **A head script** (`app/layout.tsx`, run before the first paint) marks `<html>` `data-js`, so
+  what needs JavaScript (the narrow header's Menu, the questions' shut answers) is drawn in its
+  working state from the start rather than swapped in when React starts. Without JavaScript nothing
+  is marked and every link and answer shows.
+- **A link to a view** (`?tab=`, filters, `#finding-…`) also marks `data-view-pending`: the built
+  page can only show the overview, so a report and the footer stay invisible, holding their place,
+  until React has drawn the view asked for (`useViewState` clears it), or 8 seconds have passed.
+- **The scan page** is one box, at least a window tall, through every state, so the footer starts
+  below the window; the page's address follows the live line; an ended scan's body is drawn afresh;
+  a failed card's edge is drawn over its border, not as a thicker one.
+
 `npm run types` generates `src/generated/report.ts` from `../schema/report.schema.json`
 (json-schema-to-typescript). It runs before `dev`, `build` and `typecheck`, and the output is not
 committed, so a schema change the site doesn't follow fails the type check.
