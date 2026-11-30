@@ -12,11 +12,12 @@ describe("the site's address", () => {
 });
 
 describe("sitemap.xml", () => {
-  it("lists the home page, the report viewer and the overlays page, at the site's own address", () => {
+  it("lists the home page, the report viewer, the overlays page and the privacy page, at the site's own address", () => {
     expect(sitemap().map((entry) => entry.url)).toEqual([
       "https://www.wcagchecker.dev/",
       "https://www.wcagchecker.dev/view/",
       "https://www.wcagchecker.dev/accessibility-overlays/",
+      "https://www.wcagchecker.dev/privacy/",
     ]);
   });
 
