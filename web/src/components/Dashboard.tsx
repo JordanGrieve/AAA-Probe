@@ -273,7 +273,7 @@ function Chart({
   children: ReactNode;
 }) {
   return (
-    <Card className={wide ? "chart chart-wide" : "chart"} aria-labelledby={`${id}-heading`} data-testid={id}>
+    <Card className={wide ? "chart chart-wide" : "chart"} aria-labelledby={`${id}-heading`} data-testid={id} data-lift>
       <h4 id={`${id}-heading`}>{title}</h4>
       {children}
     </Card>

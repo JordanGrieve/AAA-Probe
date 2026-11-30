@@ -69,11 +69,11 @@ test.describe("with motion", () => {
     const link = card.getByRole("link").first();
     // In its place the moment it takes focus, before the browser scrolls to it: scrolled to while
     // still lowered, it would rise after.
-    const waitingOnFocus = await link.evaluate((el) => {
+    const stateOnFocus = await link.evaluate((el) => {
       (el as HTMLElement).focus();
-      return el.closest("[data-lift]")!.hasAttribute("data-lift-state");
+      return el.closest("[data-lift]")!.getAttribute("data-lift-state");
     });
-    expect(waitingOnFocus).toBe(false);
+    expect(stateOnFocus).toBe("shown");
     expect(await opacity(card)).toBe("1");
     expect(await lifted(card)).toBe("none");
     // Focusing it scrolls the page up to it: the header comes back, and the link is below it.
@@ -92,7 +92,7 @@ test.describe("with motion", () => {
       .getByRole("navigation", { name: "Footer" })
       .getByRole("link", { name: "What it can’t tell you" })
       .click();
-    await expect(head).not.toHaveAttribute("data-lift-state");
+    await expect(head).toHaveAttribute("data-lift-state", "shown");
     expect(await lifted(head)).toBe("none");
     // Where it was scrolled to, not a lift's distance above: the header's padding and 20px.
     await expect
@@ -106,6 +106,57 @@ test.describe("with motion", () => {
   });
 });
 
+/** The animation a part is given as the page opens: "lift-in", or "none". */
+const riseOf = (part: Locator) => part.evaluate((el) => getComputedStyle(el).animationName);
+
+/** How far a heading is below the header's padding: 20px when a link has landed on it exactly. */
+const belowPadding = (page: Page, selector: string) =>
+  page.evaluate((s) => {
+    const top = document.querySelector(s)!.getBoundingClientRect().top;
+    return Math.round(top - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop));
+  }, selector);
+
+test.describe("as a page opens", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  for (const path of ["/", "/accessibility-overlays/", "/privacy/", "/example/", "/example/audit/", "/no-such-page/"]) {
+    test(`${path}: what is in view rises into place, and ends in place`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto(path);
+      const first = page.locator("[data-lift]").first();
+      await expect(first).toBeInViewport();
+      expect(await riseOf(first)).toBe("lift-in");
+      await expect.poll(() => opacity(first)).toBe("1");
+      await expect.poll(() => lifted(first)).toBe("none");
+    });
+  }
+
+  test("opened at a place part-way down, nothing rises, so it lands exactly", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/#faq-heading");
+    // Opened at the place, the browser scrolls before the header has measured itself, so it can
+    // be a pixel out; a rise would leave it a whole lift (24px) out.
+    await page.waitForTimeout(1200);
+    const landed = await belowPadding(page, "#faq-heading");
+    expect(landed).toBeGreaterThanOrEqual(18);
+    expect(landed).toBeLessThanOrEqual(22);
+    for (const part of await page.locator("[data-lift]").all()) {
+      expect(await riseOf(part)).toBe("none");
+    }
+  });
+
+  test("a link from another page to a place on this one lands exactly", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/accessibility-overlays/");
+    await page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "Questions" }).click();
+    await expect(page).toHaveURL(/\/#faq-heading$/);
+    await expect.poll(() => belowPadding(page, "#faq-heading")).toBe(20);
+    // And it stays there: nothing rises after the jump.
+    await page.waitForTimeout(1200);
+    expect(await belowPadding(page, "#faq-heading")).toBe(20);
+  });
+});
+
 test.describe("with reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
@@ -113,6 +164,7 @@ test.describe("with reduced motion", () => {
     await open(page);
     expect(await page.locator("[data-lift]").count()).toBeGreaterThan(3);
     await expect(page.locator("[data-lift-state]")).toHaveCount(0);
+    expect(await riseOf(page.locator("[data-lift]").first())).toBe("none");
     const card = page.locator(".way").first();
     expect(await opacity(card)).toBe("1");
     expect(await lifted(card)).toBe("none");
@@ -120,15 +172,15 @@ test.describe("with reduced motion", () => {
 });
 
 test.describe("without JavaScript", () => {
-  test.use({ javaScriptEnabled: false });
+  test.use({ javaScriptEnabled: false, reducedMotion: "no-preference" });
 
-  test("everything shows as it is", async ({ page }) => {
+  test("everything ends up shown as it is", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
     const parts = page.locator("[data-lift]");
     expect(await parts.count()).toBeGreaterThan(3);
     for (const part of await parts.all()) {
-      expect(await opacity(part)).toBe("1");
+      await expect.poll(() => opacity(part)).toBe("1");
     }
   });
 });

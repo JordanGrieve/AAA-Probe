@@ -9,7 +9,6 @@ import {
   WaysSection,
   type Example,
 } from "@/components/LandingSections";
-import { LiftIn } from "@/components/LiftIn";
 import { ScanBox } from "@/components/ScanBox";
 import { FixSamples } from "@/components/FixCard";
 import { Card } from "@/components/ui/Card";
@@ -89,7 +88,7 @@ export default function Home() {
       />
       <section className="hero" aria-labelledby="hero-heading">
         <div className="container hero-inner">
-          <div className="hero-text">
+          <div className="hero-text" data-lift>
             <p className="eyebrow">Free WCAG 2.2 accessibility checker</p>
             <h1 id="hero-heading" className="display-heading">
               Check a web page against WCAG 2.2, and see how to fix what fails.
@@ -114,7 +113,6 @@ export default function Home() {
       <WaysSection api={api} exampleHref={exampleHref} />
       <FaqSection report={example} />
       <FinalBand api={api} />
-      <LiftIn />
     </div>
   );
 }
@@ -127,7 +125,7 @@ function Preview({ report, href }: { report: Report; href: string }) {
   const fix = topFixes(report).bars[0];
   const group = fix?.group;
   return (
-    <Card as="aside" className="preview" aria-labelledby="preview-heading">
+    <Card as="aside" className="preview" aria-labelledby="preview-heading" data-lift>
       <div className="preview-head">
         <p className="eyebrow eyebrow-muted eyebrow-small">Example report</p>
         <p className="preview-title" id="preview-heading">

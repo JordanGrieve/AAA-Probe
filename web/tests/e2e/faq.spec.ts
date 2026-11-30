@@ -12,24 +12,45 @@ async function answerOf(page: Page, button: Locator): Promise<Locator> {
 
 const height = (locator: Locator) => locator.evaluate((el) => el.getBoundingClientRect().height);
 
-test("slides an answer open and shut, part-way first", async ({ page }) => {
-  await page.goto("/");
-  const button = question(page);
-  const answer = await answerOf(page, button);
-  await expect(answer).toBeHidden();
-  await button.click();
-  expect(await answer.evaluate((el) => getComputedStyle(el).transitionDuration)).toMatch(/0\.3s/);
-  // Caught part-way: not yet its full height.
-  const early = await height(answer);
-  await page.waitForTimeout(450);
-  const full = await height(answer);
-  expect(early).toBeLessThan(full);
-  expect(full).toBeGreaterThan(20);
-  await expect(answer).toBeVisible();
+/** The answer's question, with everything under it, as tall as it is drawn. */
+const itemHeight = (button: Locator) =>
+  button.evaluate((el) => el.closest(".faq-item")!.getBoundingClientRect().height);
 
-  await button.click();
-  await expect(button).toHaveAttribute("aria-expanded", "false");
-  await expect(answer).toBeHidden();
+test.describe("with motion", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("slides an answer open and shut, part-way first", async ({ page }) => {
+    await page.goto("/");
+    const button = question(page);
+    const answer = await answerOf(page, button);
+    await expect(answer).toBeHidden();
+    await button.click();
+    expect(await answer.evaluate((el) => getComputedStyle(el).transitionDuration)).toMatch(/0\.45s/);
+    // Caught part-way: not yet its full height.
+    const early = await height(answer);
+    await page.waitForTimeout(700);
+    const full = await height(answer);
+    expect(early).toBeLessThan(full);
+    expect(full).toBeGreaterThan(20);
+    await expect(answer).toBeVisible();
+
+    await button.click();
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await expect(answer).toBeHidden();
+  });
+
+  test("slides all of the answer's space, so nothing jumps in or out", async ({ page }) => {
+    await page.goto("/");
+    const button = question(page);
+    const answer = await answerOf(page, button);
+    const shut = await itemHeight(button);
+    await button.click();
+    await expect.poll(() => answer.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+    await page.waitForTimeout(500);
+    // The question grew by exactly the answer's height: the space under the text is inside the
+    // answer, which slides, not a margin outside it, which would appear at once.
+    expect((await itemHeight(button)) - shut).toBeCloseTo(await height(answer), 0);
+  });
 });
 
 test("opens an answer at once with reduced motion", async ({ page }) => {
