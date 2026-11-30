@@ -20,6 +20,10 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     trace: "retain-on-failure",
+    // Pages rise into place as they open (components/LiftIn.tsx), so with motion on, where
+    // anything is depends on when it is measured. Tests of the motion itself turn it on with
+    // test.use({ reducedMotion: "no-preference" }): lift-in, faq and menu.
+    reducedMotion: "reduce",
   },
   projects: [
     {

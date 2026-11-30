@@ -30,14 +30,16 @@ export default function NotFound() {
   const api = scanApiBase(process.env.NEXT_PUBLIC_PROBE_API);
   return (
     <section className="container not-found" aria-labelledby="not-found-heading">
-      <p className="not-found-code" aria-hidden="true">
+      <p className="not-found-code" aria-hidden="true" data-lift>
         4<Lens />4
       </p>
-      <p className="eyebrow">Page not found</p>
-      <h1 id="not-found-heading" className="display-heading">
+      <p className="eyebrow" data-lift>
+        Page not found
+      </p>
+      <h1 id="not-found-heading" className="display-heading" data-lift>
         We looked, but this page isn&rsquo;t here
       </h1>
-      <p className="lead">
+      <p className="lead" data-lift>
         The address may be mistyped, or the page may have moved.{" "}
         {api === null ? "Carry on from one of these." : "Scan a page instead, or carry on from one of these."}
       </p>

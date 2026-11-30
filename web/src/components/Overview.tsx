@@ -65,6 +65,7 @@ export function Overview({ report }: { report: Report }) {
             key={stat.key}
             className={stat.key === "for-a-person" ? "stat-card stat-card-heavy" : "stat-card"}
             data-key={stat.key}
+            data-lift
           >
             <span className="stat-value">{stat.value}</span>{" "}
             <span className="stat-label">
@@ -95,7 +96,7 @@ function Conditions({ report }: { report: Report }) {
   return (
     // A section under its heading, not named: a named section is a landmark, and the overview's
     // cards are found by their headings.
-    <Card className="conditions">
+    <Card className="conditions" data-lift>
       <h3>How the page was scanned</h3>
       <dl className="facts">
         <div>

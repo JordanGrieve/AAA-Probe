@@ -100,6 +100,7 @@ test.describe("site menu on a narrow window", () => {
 });
 
 test.describe("site menu animation", () => {
+  test.use({ reducedMotion: "no-preference" });
   test.use({ viewport: { width: 390, height: 800 } });
 
   test("slides in from the right and out again, and doesn't slide as the page loads", async ({ page }) => {

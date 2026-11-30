@@ -1,21 +1,30 @@
 "use client";
 
-// Lifts the parts of a page marked data-lift a little way up into place, fading in, the first
-// time each scrolls up into view (globals.css, "Lift-in"). Renders nothing.
+// Lifts the parts of every page marked data-lift a little way up into place, fading in
+// (globals.css, "Lift-in"). As a page opens, CSS alone rises what is in view. This lifts each
+// part below the window the first time it scrolls up into view. Rendered once, in the layout,
+// and run again for each page. Renders nothing.
 //
-// Never at the cost of reading or reaching them:
-// - Only parts below the window as the page opens wait (data-lift-state="waiting"); what is in
-//   view, or above it (a link opened part-way down), shows as it is.
-// - A part coming into view from above is shown at once, already in its place. So is one that
-//   takes focus, and every part when a link jumps to a place on the page: the browser scrolls to
-//   where the part is drawn, and a rise after that would carry it under the sticky header
-//   (2.4.11, 2.4.12).
+// Never at the cost of reading or reaching a part:
+// - Only parts below the window as the page opens wait (data-lift-state="waiting").
+// - A part coming into view from above is shown at once, already in its place (shown). So is one
+//   that takes focus, and every part (and every rise still running) when a link jumps to a place
+//   on the page or the page opens at one: the browser scrolls to where a part is drawn, and a
+//   rise after that would carry it under the sticky header (2.4.11, 2.4.12).
 // - With reduced motion nothing waits (2.3.3). Without JavaScript nothing is marked, and in
 //   print the CSS shows a waiting part as it is.
-import { useEffect } from "react";
+import { usePathname } from "next/navigation";
+import { useLayoutEffect } from "react";
 
 /** The most parts that come into view together lift one after another; the rest with the last. */
 const MOST_IN_TURN = 4;
+
+/**
+ * The script layout.tsx runs before anything is drawn: opened at a place part-way down (an
+ * address with a #), nothing rises as the page opens. It can't wait for React: by then the
+ * browser has scrolled to the place.
+ */
+export const JUMPED_SCRIPT = 'if(location.hash.length>1)document.documentElement.setAttribute("data-jumped","")';
 
 /**
  * Whether a part coming into view lifts, given its top and the window's height: it does when it
@@ -33,23 +42,37 @@ export function jumpsWithinPage(link: string, page: string): boolean {
   return to.hash !== "" && to.origin === from.origin && to.pathname === from.pathname && to.search === from.search;
 }
 
+/** Puts a part in its place at once: any rise or lift it has running ends now. */
+function settle(part: Element) {
+  for (const animation of part.getAnimations()) animation.finish();
+}
+
 export function LiftIn() {
-  useEffect(() => {
+  const pathname = usePathname();
+
+  // A layout effect, so it runs before Next.js scrolls to a #place on the page it has opened.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const waiting = new Set(
-      Array.from(document.querySelectorAll<HTMLElement>("[data-lift]")).filter(
-        (part) => part.getBoundingClientRect().top >= window.innerHeight,
-      ),
-    );
-    if (waiting.size === 0) return;
+    const parts = Array.from(document.querySelectorAll<HTMLElement>("[data-lift]"));
+    // Opened at a place part-way down: everything in its place now, and nothing waits, as the
+    // browser or Next.js is about to scroll there (or has).
+    if (window.location.hash.length > 1) {
+      parts.forEach(settle);
+      return () => root.removeAttribute("data-jumped");
+    }
+    const waiting = new Set(parts.filter((part) => part.getBoundingClientRect().top >= window.innerHeight));
 
     const show = (part: HTMLElement) => {
       waiting.delete(part);
       observer.unobserve(part);
-      part.removeAttribute("data-lift-state");
+      part.setAttribute("data-lift-state", "shown");
       part.style.removeProperty("--lift-order");
     };
-    const showAll = () => [...waiting].forEach(show);
+    const showAll = () => {
+      [...waiting].forEach(show);
+      document.querySelectorAll("[data-lift]").forEach(settle);
+    };
 
     const observer = new IntersectionObserver((entries) => {
       let order = 0;
@@ -70,7 +93,9 @@ export function LiftIn() {
 
     const onFocus = (event: FocusEvent) => {
       const part = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-lift]") : null;
-      if (part !== null && waiting.has(part)) show(part);
+      if (part === null) return;
+      if (waiting.has(part)) show(part);
+      settle(part);
     };
     // Before the browser (or Next.js's router) scrolls to the place: in the capture phase.
     const onClick = (event: MouseEvent) => {
@@ -90,11 +115,13 @@ export function LiftIn() {
       document.removeEventListener("focusin", onFocus, true);
       document.removeEventListener("click", onClick, true);
       window.removeEventListener("hashchange", showAll);
+      // The next page rises as it opens, wherever this one was opened.
+      root.removeAttribute("data-jumped");
       document.querySelectorAll<HTMLElement>("[data-lift-state]").forEach((part) => {
         part.removeAttribute("data-lift-state");
         part.style.removeProperty("--lift-order");
       });
     };
-  }, []);
+  }, [pathname]);
   return null;
 }

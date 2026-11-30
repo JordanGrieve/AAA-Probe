@@ -118,11 +118,15 @@
   --marker-size: 1.4rem; /* the numbered marks on a screenshot */
   --step-size: 2rem; /* the numbered circles in a list of tab stops */
 
-  /* Motion: the lift-in as a part of the landing page first scrolls into view (LiftIn.tsx) */
-  --lift-distance: 1rem; /* how far below its place it starts */
-  --lift-duration: 0.6s;
-  --lift-stagger: 0.08s; /* between parts that come into view together */
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1); /* quick, then settling gently */
+  /* Motion: the lift-in as a page opens and as each part first scrolls into view (LiftIn.tsx) */
+  --lift-distance: 1.5rem; /* how far below its place it starts */
+  --lift-duration: 0.9s;
+  --lift-stagger: 0.1s; /* between parts that come into view together */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* quick, then a long, gentle settle */
+
+  /* Motion: an answer sliding open or shut (FaqList.tsx) */
+  --fold-duration: 0.45s;
+  --ease-fold: cubic-bezier(0.2, 0, 0, 1); /* eases in a little, then settles */
 
   /* Breakpoints can't be custom properties (a media query can't read var()), so these five
      are written in globals.css's media queries as they are, and Stylelint allows only them:
