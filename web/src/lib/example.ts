@@ -82,7 +82,6 @@ export function examplePages(): ViewPage[] {
       reflowImageUrl: narrow.src,
       screenshotProblem: null,
       problem: null,
-      unscanned: null,
     };
   });
 }

@@ -1,5 +1,5 @@
 {
-  "description": "Example decisions files (schema/decisions.schema.json), valid and not. Checked by the engine (DecisionsFileTest: against the schema and through dev.probe.summary.DecisionsFile) and by the viewer (web/tests/unit/decisions.test.ts, through web/src/lib/decisions.ts), so the schema and both readers agree on what a valid file is. Each invalid example says what its reader's message must mention. The readers check two things the schema can't: that a date is a real day, and that a page and key pair appears once; those examples are under invalidBeyondSchema.",
+  "description": "Example decisions files (schema/decisions.schema.json), valid and not. Checked by the engine (DecisionsFileTest: against the schema and through dev.probe.summary.DecisionsFile), so the schema and the reader agree on what a valid file is. Each invalid example says what the reader's message must mention. The reader checks two things the schema can't: that a date is a real day, and that a page and key pair appears once; those examples are under invalidBeyondSchema.",
   "valid": [
     {
       "about": "no decisions yet",

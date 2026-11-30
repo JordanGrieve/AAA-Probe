@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Viewer } from "@/components/Viewer";
+import { ExampleReport } from "@/components/ExampleReport";
 import { EXAMPLE_NAMES, examplePage } from "@/lib/example";
 import { NOT_INDEXED } from "@/lib/site";
 
@@ -18,5 +18,5 @@ export async function generateMetadata({ params }: { params: Promise<{ name: str
 
 export default async function ExamplePage({ params }: { params: Promise<{ name: string }> }) {
   const { name } = await params;
-  return <Viewer example={examplePage(name)} />;
+  return <ExampleReport page={examplePage(name)} />;
 }

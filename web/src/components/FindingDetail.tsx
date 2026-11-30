@@ -4,7 +4,7 @@
 // Written for people first: the element in words (with the selector and HTML behind "Show
 // code"), colours by name with their values, the page's own text drawn in each colour pair side
 // by side with its ratio, and a crop of the screenshot enlarged around the element.
-import type { ReactNode, RefObject } from "react";
+import type { RefObject } from "react";
 import { describeElement } from "@/lib/element";
 import type { Entry } from "@/lib/findings";
 import { keyedTexts } from "@/lib/list-keys";
@@ -42,11 +42,6 @@ interface Props {
   reflowImageUrl: string | null;
   headingRef: RefObject<HTMLHeadingElement | null>;
   /**
-   * Controls added after the evidence, such as recording a decision about this finding
-   * (FRONTEND-PLAN phase 2b). Rendered as given; this component knows nothing about them.
-   */
-  actions?: ReactNode;
-  /**
    * The way back to the list the finding is in: its address (that list's tab, the row's link
    * as the fragment), the list's name, and what to do first on a click (choose the tab).
    */
@@ -59,7 +54,7 @@ const STATE_WORDS: Record<Entry["state"], string> = {
   exempt: "Measured, but not required",
 };
 
-export function FindingDetail({ entry, report, imageUrl, reflowImageUrl, headingRef, actions, back }: Props) {
+export function FindingDetail({ entry, report, imageUrl, reflowImageUrl, headingRef, back }: Props) {
   const item = entry.item;
   const f = item.finding;
   const about = f.about;
@@ -133,13 +128,6 @@ export function FindingDetail({ entry, report, imageUrl, reflowImageUrl, heading
         </div>
 
         <div className="detail-side">
-          {/* Decisions slot: a control for recording a decision about this finding goes here. */}
-          {actions !== undefined && (
-            <Card as="div" className="detail-card detail-actions">
-              {actions}
-            </Card>
-          )}
-
           <Card as="div" className="detail-card">
             <h3>Share this finding</h3>
             <p>

@@ -101,7 +101,6 @@ The small primitives are in `src/components/ui/`:
 | `StateTag`, `LevelTag` | Which list a finding is in ("Failed", "Needs a human"); a WCAG level in a box, with "Level" for screen readers |
 | `Bar`, `StackedBar` | One count as a fill against the largest; the coverage of every criterion as parts of one bar |
 | `FilterSelect`, `LevelFilter`, `ClearFilters` | A labelled filter whose first option is no filter; the WCAG level filter; "Clear the filters", always in the row, switched off with `aria-disabled` when there is nothing to clear |
-| `ConfirmDialog` | A question before something that can't be undone: a native modal `<dialog>`, the safe answer first with focus, Escape answers no |
 | `Unavailable` | Something that can't be shown or done, said plainly, with what to do instead |
 | `PageHeader` | A page's heading with an optional kicker, facts and actions |
 
@@ -116,7 +115,8 @@ And beside them in `src/components/`, the report's own pieces:
 | `FixCard`, `FixSamples` | A fix that clears failures, as the overview's card; its samples, also in the landing page's preview |
 | `ReportHeader`, `CompactReportHeader` | A report's header band; the one-line one under an example's introduction (they share the buttons, `ReportActions`) |
 | `ScanProblemAlert` | Why a scan didn't start, under a scan button, with Cloudflare's bot check slot |
-| `Crop`, `CopyButton`, `CopyLinkButton` | A finding's crop of the screenshot; copying text or the page's link |
+| `Crop`, `CopyButton`, `CopyLinkButton` | A finding's crop of the screenshot; copying text (`size` as `Button`'s) or the page's link |
+| `AgentPrompt` | The report as a Markdown prompt for a coding agent, to download or copy (`lib/agent-prompt.ts`) |
 
 Checked by ESLint (`eslint.config.mjs`, `no-restricted-syntax`): a className that writes
 `button`, `button-primary`, `button-small`, `button-large`, `card`, `tag` or `tag-…` (or the

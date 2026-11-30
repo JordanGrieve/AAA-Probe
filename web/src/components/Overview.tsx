@@ -1,13 +1,13 @@
 // The report's overview tab: one plain sentence of what was measured, how many criteria only a
 // person can check, four counts as cards, then the charts (Dashboard), how the page was scanned
-// and the decisions recorded. Counts only, never a verdict or a grade (HANDOFF §10).
+// and the prompt to give a coding agent. Counts only, never a verdict or a grade (HANDOFF §10).
 import { coverageSummary } from "@/lib/coverage";
 import { countsFor } from "@/lib/derive";
 import { criteriaLine, overviewSentence } from "@/lib/overview";
 import type { Report } from "@/lib/report";
 import { limitationText, plural } from "@/lib/words";
+import { AgentPrompt } from "./AgentPrompt";
 import { Dashboard } from "./Dashboard";
-import { DecisionCounts, DecisionsPanel } from "./DecisionsPanel";
 import { Card } from "./ui/Card";
 
 export function Overview({ report }: { report: Report }) {
@@ -76,10 +76,9 @@ export function Overview({ report }: { report: Report }) {
           </Card>
         ))}
       </ul>
-      <DecisionCounts report={report} />
       <Dashboard report={report} />
       <Conditions report={report} />
-      <DecisionsPanel report={report} />
+      <AgentPrompt report={report} />
     </>
   );
 }

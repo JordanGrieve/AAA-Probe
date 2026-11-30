@@ -194,11 +194,10 @@ function fixLines(item: DetailFinding): string[] {
   }
 }
 
-function factLines(item: DetailFinding, page: PageContext): string[] {
+function factLines(item: DetailFinding, page: PageContext | null): string[] {
   const about = item.finding.about;
   return [
-    `- **Page:** ${urlText(page.url)}`,
-    `- **Scanned:** ${formatScanDate(page.scannedAt)}`,
+    ...(page === null ? [] : [`- **Page:** ${urlText(page.url)}`, `- **Scanned:** ${formatScanDate(page.scannedAt)}`]),
     `- **Element:** ${codeSpan(item.finding.selector)}`,
     `- **State:** ${stateWords(item)}`,
     `- **WCAG:** ${criteriaWords(item)}`,
@@ -209,8 +208,20 @@ function factLines(item: DetailFinding, page: PageContext): string[] {
 
 /** The finding as a Markdown section, for a document or a ticket. */
 export function findingMarkdown(item: DetailFinding, page: PageContext): string {
+  return findingSection(item, page, escapeInline(findingTitle(item)));
+}
+
+/**
+ * The finding as one of a numbered list from one page (lib/agent-prompt.ts), without the page
+ * and scan date, which the list states once.
+ */
+export function numberedFindingMarkdown(item: DetailFinding, number: number): string {
+  return findingSection(item, null, `${number}. ${escapeInline(findingTitle(item))}`);
+}
+
+function findingSection(item: DetailFinding, page: PageContext | null, heading: string): string {
   const lines = [
-    `### ${escapeInline(findingTitle(item))}`,
+    `### ${heading}`,
     "",
     ...factLines(item, page),
     "",

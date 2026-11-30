@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Probe decisions",
-  "description": "probe-decisions.json: what people decided about findings in Probe's reports, kept in the repository of the site that was scanned, so git records who changed each decision and when. The report viewer (web/) writes it; the command-line tool reads it (`probe summary --decisions`, dev.probe.summary.DecisionsFile). A decision applies to one finding on one page only, and only while the element still looks as it did when the decision was made (its fingerprint). Probe never decides anything itself: every entry is a person's call, with their note. Each page and key pair appears at most once (the readers check this; JSON Schema cannot).",
+  "description": "probe-decisions.json: what people decided about findings in Probe's reports, kept in the repository of the site that was scanned, so git records who changed each decision and when. People write it; the command-line tool reads it (`probe summary --decisions`, dev.probe.summary.DecisionsFile). A decision applies to one finding on one page only, and only while the element still looks as it did when the decision was made (its fingerprint). Probe never decides anything itself: every entry is a person's call, with their note. Each page and key pair appears at most once (the readers check this; JSON Schema cannot).",
   "type": "object",
   "additionalProperties": false,
   "required": ["decisionsVersion", "decisions"],
@@ -11,7 +11,7 @@
       "const": 1
     },
     "decisions": {
-      "description": "One entry per finding someone made a decision about. Order carries no meaning; the viewer writes them sorted by page, then key, so diffs stay small.",
+      "description": "One entry per finding someone made a decision about. Order carries no meaning; sorting them by page, then key, keeps diffs small.",
       "type": "array",
       "items": { "$ref": "#/$defs/decision" }
     }

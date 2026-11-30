@@ -28,14 +28,6 @@ function titleOf(report: Report): string {
   return title === "" ? report.target.finalUrl : title;
 }
 
-/**
- * A link to this view opens the same report only for the bundled examples and hosted scans; a
- * report opened from a file lives in this tab alone.
- */
-function shareable(pageKey: string): boolean {
-  return pageKey.startsWith("example/") || pageKey.startsWith("scan/");
-}
-
 export function ReportHeader({ report, pageKey, imageUrl, headingRef, actions }: Props) {
   const target = report.target;
   const c = report.conditions;
@@ -83,7 +75,7 @@ export function ReportHeader({ report, pageKey, imageUrl, headingRef, actions }:
           <li>{c.colorScheme === "dark" ? "Dark" : "Light"} scheme</li>
           <li>WCAG Checker {report.tool.version}</li>
         </ul>
-        <ReportActions shareable={shareable(pageKey)}>{actions}</ReportActions>
+        <ReportActions>{actions}</ReportActions>
         <ReportNotice report={report} />
         {shot && (
           <figure className="band-shot">
@@ -110,7 +102,7 @@ export function ReportHeader({ report, pageKey, imageUrl, headingRef, actions }:
  * One line under the example's introduction (ExampleIntro), which already shows a picture and has
  * the page's h1: the title as an h2, when and how big, the buttons, and the notice under them.
  */
-export function CompactReportHeader({ report, pageKey, headingRef, actions }: Omit<Props, "imageUrl">) {
+export function CompactReportHeader({ report, headingRef, actions }: Omit<Props, "imageUrl" | "pageKey">) {
   const target = report.target;
   const c = report.conditions;
   return (
@@ -125,7 +117,7 @@ export function CompactReportHeader({ report, pageKey, headingRef, actions }: Om
             {c.viewportHeight}
             <span className="visually-hidden"> CSS pixels</span>
           </p>
-          <ReportActions shareable={shareable(pageKey)}>{actions}</ReportActions>
+          <ReportActions>{actions}</ReportActions>
         </div>
         <ReportNotice report={report} />
       </div>
@@ -133,11 +125,11 @@ export function CompactReportHeader({ report, pageKey, headingRef, actions }: Om
   );
 }
 
-/** The report's buttons: Copy link (when a link opens it again), Save as PDF, then any given. Not printed. */
-function ReportActions({ shareable, children }: { shareable: boolean; children?: ReactNode }) {
+/** The report's buttons: Copy link, Save as PDF, then any given. Not printed. */
+function ReportActions({ children }: { children?: ReactNode }) {
   return (
     <div className="band-actions screen-only button-row">
-      {shareable && <CopyLinkButton />}
+      <CopyLinkButton />
       {/* The browser's print dialog, where "Save as PDF" is the destination; the print
           stylesheet lays the report out as a document. */}
       <Button onClick={() => window.print()}>Save as PDF</Button>

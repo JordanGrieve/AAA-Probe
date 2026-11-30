@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findingAnchor, findingKey, fingerprint } from "@/lib/finding-key";
+import { findingAnchor, findingKey } from "@/lib/finding-key";
 import { FIXTURE_NAMES, fixtureJson } from "../fixtures";
 
 /** The first item, or a failure naming what was missing: fixtures that lose findings must fail here. */
@@ -35,18 +35,6 @@ describe("findingKey", () => {
       const keys = all.map(findingKey);
       expect(new Set(keys).size, name).toBe(keys.length);
     }
-  });
-});
-
-describe("fingerprint", () => {
-  it("changes when the measured colours change", () => {
-    const grey = first(fixtureJson("audit").failed, "contrast failure");
-    expect(fingerprint({ ...grey, ink: "#000000" })).not.toBe(fingerprint(grey));
-  });
-
-  it("is the markup for axe findings", () => {
-    const rule = first(fixtureJson("axe").axe?.failed, "axe failure");
-    expect(fingerprint(rule)).toBe(rule.html);
   });
 });
 

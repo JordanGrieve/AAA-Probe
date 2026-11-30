@@ -28,7 +28,7 @@ export function Button({ variant, size, className, type = "button", ...rest }: C
 }
 
 /**
- * A link drawn as a button. A path on this site ("/view/", "/#scan-url") goes through next/link;
+ * A link drawn as a button. A path on this site ("/example/", "/#scan-url") goes through next/link;
  * a fragment ("#finding-…") or another site's address is a plain <a>, as a link there would be.
  */
 export function ButtonLink({

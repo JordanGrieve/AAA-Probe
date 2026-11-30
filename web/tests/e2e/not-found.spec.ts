@@ -22,7 +22,7 @@ test("offers the ways on, each a link that opens, at least 44 by 44px", async ({
   const main = page.locator("main");
   await expect(main.locator(".button-primary")).toHaveText("Go to the home page");
   const links = page.getByRole("navigation", { name: "Other pages" }).getByRole("link");
-  await expect(links).toHaveText(["Home", "Open a report", "Example report", "Why not an overlay"]);
+  await expect(links).toHaveText(["Home", "Example report", "Why not an overlay"]);
   // The big 404 is a picture of the code: the heading says it in words.
   await expect(main.locator(".not-found-code")).toHaveAttribute("aria-hidden", "true");
   for (const link of await links.all()) {
@@ -31,7 +31,7 @@ test("offers the ways on, each a link that opens, at least 44 by 44px", async ({
     // "Home" is a short word: the target is still 44px wide (2.5.5).
     expect(box.width, await link.innerText()).toBeGreaterThanOrEqual(44);
   }
-  for (const [index, path] of ["/", "/view/", "/example/", "/accessibility-overlays/"].entries()) {
+  for (const [index, path] of ["/", "/example/", "/accessibility-overlays/"].entries()) {
     await page.goto("/no-such-page/");
     const link = page.getByRole("navigation", { name: "Other pages" }).getByRole("link").nth(index);
     const response = await Promise.all([page.waitForURL((url) => url.pathname === path), link.click()]).then(() =>

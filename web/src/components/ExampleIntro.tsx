@@ -1,8 +1,7 @@
-// The introduction above a bundled example report (design B): what the example is, the ways to
+// The introduction above a bundled example report (design B): what the example is, how to
 // get a report of your own, and an illustration of a site design (labelled as one). It holds the page's h1; the report's
 // own header (CompactReportHeader) is one line under it.
 
-import { VIEWER_PATH } from "@/lib/links";
 import { ButtonLink } from "./ui/Button";
 
 export function ExampleIntro() {
@@ -22,7 +21,6 @@ export function ExampleIntro() {
             <ButtonLink href="/#scan-url" variant="primary">
               Scan your own page
             </ButtonLink>
-            <ButtonLink href={VIEWER_PATH}>Open a report file</ButtonLink>
           </div>
         </div>
         {/* An illustration, not the scanned page: the caption says so, and the report below is the

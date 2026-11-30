@@ -40,7 +40,6 @@ test.describe("landing page", () => {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hosted scan");
       await expect(page.locator(".unavailable")).toContainText("The hosted scan isn’t available on this site yet");
       await expect(page.getByRole("link", { name: "See an example report" })).toHaveAttribute("href", "/example/");
-      await expect(page.getByRole("link", { name: "open a report file" })).toHaveAttribute("href", "/view/");
       // Nothing is asked of any scanner.
       expect(requests.filter((url) => url.includes("/v1/audits"))).toEqual([]);
     });
@@ -166,11 +165,10 @@ test.describe("landing page", () => {
   test("links to each way of using WCAG Checker, and they open", async ({ page }) => {
     await page.goto("/");
     const ways = page.getByRole("region", { name: "Ways to use it" });
-    await expect(ways.getByRole("heading", { level: 3 })).toHaveText(["Scan a page here", "Open a report file"]);
-    await ways.getByRole("link", { name: "Open a report", exact: true }).click();
-    await expect(page).toHaveURL(/\/view\/$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("WCAG Checker report viewer");
-    await expect(page.getByLabel("Choose report files or a .zip")).toBeVisible();
+    await expect(ways.getByRole("heading", { level: 3 })).toHaveText(["Scan a page here", "Give it to your agent"]);
+    await ways.getByRole("link", { name: "See it in the example report" }).click();
+    await expect(page).toHaveURL(/\/example\/$/);
+    await expect(page.getByRole("heading", { name: "Give this to your agent" })).toBeVisible();
 
     await page.goto("/");
     await ways.getByRole("link", { name: "See an example report" }).click();
@@ -215,14 +213,13 @@ test.describe("landing page", () => {
   test("can be used from the keyboard, skipping the switched-off box", async ({ page }) => {
     await page.goto("/");
     const reached: string[] = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 5; i++) {
       await page.keyboard.press("Tab");
       reached.push(await page.evaluate(() => document.activeElement?.textContent?.trim() ?? "nothing"));
     }
     expect(reached).toEqual([
       "Skip to main content",
       "WCAG Checker",
-      "Open a report",
       "Example report",
       "see an example report",
       // The preview card beside the box: its one link.
@@ -281,8 +278,6 @@ test.describe("landing page", () => {
     await page.goto("/example/audit/");
     await expect(site.locator("[aria-current]")).toHaveCount(1);
     await expect(site.getByRole("link", { name: "Example report" })).toHaveAttribute("aria-current", "page");
-    await page.goto("/view/");
-    await expect(site.getByRole("link", { name: "Open a report" })).toHaveAttribute("aria-current", "page");
   });
 
   test("keeps every text at 7:1 and focus visible, on the page's own colours", async ({ page }) => {

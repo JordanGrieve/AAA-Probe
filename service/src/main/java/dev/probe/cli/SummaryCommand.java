@@ -30,7 +30,7 @@ import tools.jackson.databind.json.JsonMapper;
  * that did not happen must not look like one that found nothing.
  *
  * <p>{@code --decisions} names a {@code probe-decisions.json} (see {@link DecisionsFile}): the
- * decisions people recorded in the report viewer. A failed finding with a current false-positive
+ * decisions people wrote about findings. A failed finding with a current false-positive
  * or not-applicable decision no longer counts towards failing the run, and is listed with its
  * note; nothing is hidden.
  */

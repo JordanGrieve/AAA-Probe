@@ -3,7 +3,7 @@
 // how many, never a grade. The only place the .tag classes are written (eslint.config.mjs refuses
 // them, and the old .pill, .state-tag, .level-box and .rule-tile, anywhere else).
 import type { HTMLAttributes, ReactNode } from "react";
-import type { FindingState } from "@/lib/decisions";
+import type { DetailFinding } from "@/lib/findings";
 import { STATE_LABELS } from "@/lib/words";
 
 /**
@@ -54,7 +54,7 @@ export function StateTag({
   as,
   children,
 }: {
-  state: FindingState | "exempt";
+  state: DetailFinding["state"];
   as?: "span" | "p";
   children?: ReactNode;
 }) {

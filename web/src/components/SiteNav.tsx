@@ -12,7 +12,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { EXAMPLE_PATH, VIEWER_PATH } from "@/lib/links";
+import { EXAMPLE_PATH } from "@/lib/links";
 import { Button, ButtonLink } from "./ui/Button";
 import { useHydrated } from "./useHydrated";
 
@@ -76,10 +76,7 @@ export function SiteNav({ scanOn }: { scanOn: boolean }) {
     };
   }, [open]);
 
-  const links = [
-    { href: VIEWER_PATH, label: "Open a report" },
-    { href: EXAMPLE_PATH, label: "Example report" },
-  ];
+  const links = [{ href: EXAMPLE_PATH, label: "Example report" }];
   return (
     <nav
       ref={nav}

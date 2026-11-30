@@ -48,9 +48,7 @@ export function criteriaLine(summary: CoverageSummary): string {
 
 /** Where a report came from, from its page key: the small line above its title. */
 export function reportSource(pageKey: string): string {
-  if (pageKey.startsWith("example/")) return "Report · example";
-  if (pageKey.startsWith("scan/")) return "Report · scanned by WCAG Checker's hosted scanner";
-  return "Report · opened from a file, in this browser";
+  return pageKey.startsWith("example/") ? "Report · example" : "Report · scanned by WCAG Checker's hosted scanner";
 }
 
 /** Whether an address can be opened from the report: http and https only (not file:, not javascript:). */

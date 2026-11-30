@@ -17,13 +17,13 @@ test.describe("site menu on a narrow window", () => {
     await expect(menu(page)).toBeVisible();
     await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
     await expect(menu(page)).toHaveAttribute("aria-controls", "site-menu");
-    await expect(links).toHaveCount(2);
+    await expect(links).toHaveCount(1);
     for (const link of await links.all()) await expect(link).toBeHidden();
 
     await menu(page).click();
     await expect(menu(page)).toHaveAttribute("aria-expanded", "true");
     expect(await panel(page).boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 800 });
-    await expect(links).toHaveText(["Open a report", "Example report"]);
+    await expect(links).toHaveText(["Example report"]);
     for (const link of await links.all()) {
       await expect(link).toBeVisible();
       // Each a full-width line, at least 44px tall (2.5.5), inside the window (1.4.10).
@@ -55,7 +55,7 @@ test.describe("site menu on a narrow window", () => {
     await page.keyboard.press("Enter");
     await expect(menu(page)).toHaveAttribute("aria-expanded", "true");
     await page.keyboard.press("Tab");
-    await expect(site(page).getByRole("link", { name: "Open a report" })).toBeFocused();
+    await expect(site(page).getByRole("link", { name: "Example report" })).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
     await expect(menu(page)).toBeFocused();
@@ -84,7 +84,7 @@ test.describe("site menu on a narrow window", () => {
     await menu(page).click();
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(page.locator("main")).not.toHaveAttribute("inert");
-    await expect(site(page).getByRole("link", { name: "Open a report" })).toBeVisible();
+    await expect(site(page).getByRole("link", { name: "Example report" })).toBeVisible();
     await page.setViewportSize({ width: 390, height: 800 });
     await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
   });
@@ -93,7 +93,7 @@ test.describe("site menu on a narrow window", () => {
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 800 } });
     const page = await context.newPage();
     await page.goto("/");
-    await expect(site(page).getByRole("link", { name: "Open a report" })).toBeVisible();
+    await expect(site(page).getByRole("link", { name: "Example report" })).toBeVisible();
     await expect(menu(page)).toBeHidden();
     await context.close();
   });
@@ -146,5 +146,5 @@ test("shows the links, with no Menu button, on a wide window", async ({ page }) 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
   await expect(menu(page)).toBeHidden();
-  await expect(site(page).getByRole("link", { name: "Open a report" })).toBeVisible();
+  await expect(site(page).getByRole("link", { name: "Example report" })).toBeVisible();
 });

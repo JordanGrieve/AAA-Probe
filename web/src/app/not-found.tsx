@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ScanBox } from "@/components/ScanBox";
 import { ButtonLink } from "@/components/ui/Button";
-import { EXAMPLE_PATH, VIEWER_PATH } from "@/lib/links";
+import { EXAMPLE_PATH } from "@/lib/links";
 import { scanApiBase } from "@/lib/scan-api";
 import { OVERLAYS_PATH } from "@/lib/site";
 
@@ -57,11 +57,6 @@ export default function NotFound() {
           <li>
             <Link className="target-link" href="/">
               Home
-            </Link>
-          </li>
-          <li>
-            <Link className="target-link" href={VIEWER_PATH}>
-              Open a report
             </Link>
           </li>
           <li>

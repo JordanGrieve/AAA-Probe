@@ -1,30 +1,14 @@
 // The report's frame (design D2): the header band, the tab bar and the address that holds the
 // tab, the band the same on every tab, the sticky tabs leaving focus in sight, the overview's
-// sentence and its zero states, on the built viewer with the engine's real reports.
+// sentence, on the built example reports with the engine's real reports. Reports changed by
+// hand (no screenshot, a long address, nothing failed) are in report-variants.spec.ts.
 import { expect, test, type Page } from "@playwright/test";
 import { findingAnchor, findingKey } from "../../src/lib/finding-key";
-import type { Report } from "../../src/lib/report";
-import { fixtureBytes, fixtureJson } from "../fixtures";
-import { bannedWordsIn } from "../wording";
+import { fixtureJson } from "../fixtures";
 
 const audit = fixtureJson("audit");
 const nav = (page: Page) => page.getByRole("navigation", { name: "In this report" });
 const band = (page: Page) => page.getByTestId("report-band");
-
-/** Opens a report from "files", as someone would from /view/, with its screenshot or without. */
-async function openReport(page: Page, report: Report, withScreenshot: boolean) {
-  await page.goto("/view/");
-  const files = [{ name: "audit.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(report)) }];
-  if (withScreenshot)
-    files.push({ name: "audit.jpg", mimeType: "image/jpeg", buffer: Buffer.from(fixtureBytes("audit.jpg")) });
-  await page.getByLabel("Choose report files or a .zip").setInputFiles(files);
-  await expect(page.locator("#report-heading")).toHaveText(report.target.title);
-}
-
-/** The audit fixture with every failure taken out: nothing failed, the rest as it was. */
-function zeroFailures(): Report {
-  return { ...audit, target: { ...audit.target, title: "Nothing failed" }, failed: [], fixGroups: [] };
-}
 
 test.describe("header band", () => {
   test("has one h1, the page's title, with where the report came from, its address, the scan's details and the notice", async ({
@@ -69,41 +53,8 @@ test.describe("header band", () => {
     expect(frame!.x).toBeGreaterThan(text!.x + text!.width);
   });
 
-  test("leaves the screenshot's frame out when there is no screenshot, and the text takes the width", async ({
-    page,
-  }) => {
-    await openReport(page, audit, false);
-    await expect(band(page).locator(".band-shot")).toHaveCount(0);
-    await expect(band(page)).toHaveClass(/no-shot/);
-    await expect(band(page).locator(".band-source")).toHaveText("Report · opened from a file, in this browser");
-    const notice = await band(page).locator(".report-notice").boundingBox();
-    expect(notice!.width).toBeGreaterThan(1000);
-  });
-
-  test("offers to open the address only when it is a web address, and cuts a long one with the whole still there", async ({
-    page,
-  }) => {
+  test("offers no link to open a file: address (report-variants.spec.ts has web addresses)", async ({ page }) => {
     await page.goto("/example/audit/");
-    await expect(band(page).getByRole("link", { name: /^Open/ })).toHaveCount(0);
-
-    const long = `https://shop.example.com/collections/${"silk-sleepwear-".repeat(12)}?page=2`;
-    await openReport(page, { ...audit, target: { ...audit.target, finalUrl: long, requestedUrl: long } }, true);
-    const open = band(page).getByRole("link", { name: "Open the scanned page" });
-    await expect(open).toHaveAttribute("href", long);
-    const box = await open.boundingBox();
-    expect(box!.height).toBeGreaterThanOrEqual(44);
-    expect(box!.width).toBeGreaterThanOrEqual(44);
-    const address = band(page).locator(".address-text");
-    await expect(address).toHaveText(long);
-    expect(
-      await address.evaluate((el) => [getComputedStyle(el).textOverflow, el.scrollWidth > el.clientWidth]),
-    ).toEqual(["ellipsis", true]);
-    // Written out whole in "How the page was scanned".
-    await expect(page.locator(".conditions")).toContainText(long);
-
-    // Never for an address that isn't http or https.
-    const script = "javascript:alert(1)";
-    await openReport(page, { ...audit, target: { ...audit.target, finalUrl: script, requestedUrl: script } }, true);
     await expect(band(page).getByRole("link", { name: /^Open/ })).toHaveCount(0);
   });
 
@@ -438,31 +389,10 @@ test.describe("overview", () => {
 
   test("its cards are found by their headings, not as landmarks of their own", async ({ page }) => {
     await page.goto("/example/audit/");
-    for (const name of ["How the page was scanned", "Your decisions"]) {
+    for (const name of ["How the page was scanned", "Give this to your agent"]) {
       await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
       await expect(page.getByRole("region", { name, exact: true })).toHaveCount(0);
     }
-  });
-
-  test("with nothing failed, says so plainly and draws no result: a 0 in a ring, no tick", async ({ page }) => {
-    await openReport(page, zeroFailures(), true);
-    await expect(page.getByTestId("overview-sentence")).toHaveText(
-      "Nothing WCAG Checker measured failed. 4 findings need a person to judge, and 1 piece of text wasn't tested, with its reason.",
-    );
-    await expect(page.getByTestId("chart-levels").getByTestId("chart-empty")).toHaveText("0No failures at any level");
-    await expect(page.getByTestId("chart-principles").getByTestId("chart-empty")).toHaveText(
-      "0No failures under any principle",
-    );
-    await expect(page.getByTestId("chart-fixes").getByTestId("chart-empty")).toHaveText("0Nothing failed, so no fixes");
-    // No bars and no tables of zeros in those three; nothing drawn that reads as a pass.
-    for (const id of ["chart-levels", "chart-principles", "chart-fixes"]) {
-      await expect(page.getByTestId(id).locator(".bar-row, table, svg")).toHaveCount(0);
-    }
-    expect(bannedWordsIn(await page.locator(".report").innerText(), true)).toEqual([]);
-    await nav(page)
-      .getByRole("link", { name: /^What to fix first/ })
-      .click();
-    await expect(page.locator("#fix-first")).toContainText("Nothing failed, so there is nothing to fix first.");
   });
 });
 
@@ -476,7 +406,7 @@ test.describe("opened finding", () => {
     const main = (await page.locator("section.detail .detail-main").boundingBox())!;
     const frame = (await crop.boundingBox())!;
     expect(frame.width).toBeGreaterThanOrEqual(600);
-    // It is in the wide column, beside the decision and sharing, not under them.
+    // It is in the wide column, beside the sharing, not under it.
     expect(frame.x).toBeGreaterThanOrEqual(main.x);
     expect(frame.x + frame.width).toBeLessThanOrEqual(main.x + main.width);
     // Near the top: right under what's wrong, before the samples and the facts.

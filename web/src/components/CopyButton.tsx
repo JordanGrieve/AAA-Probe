@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button } from "./ui/Button";
+import { Button, type ButtonSize } from "./ui/Button";
 
 type CopyState = "idle" | "copied" | "failed";
 
@@ -32,12 +32,22 @@ function CopyStatus({ state }: { state: CopyState }) {
 }
 
 /** Copies `text` to the clipboard and says whether it worked. */
-export function CopyButton({ text, label, context }: { text: string; label: string; context: string }) {
+export function CopyButton({
+  text,
+  label,
+  context,
+  size = "small",
+}: {
+  text: string;
+  label: string;
+  context: string;
+  size?: ButtonSize;
+}) {
   const [state, copy] = useCopy();
   return (
     <span className="copy">
       {/* The name screen readers hear starts with the visible label (WCAG 2.5.3) and adds which item it is for. */}
-      <Button size="small" aria-label={`${label}, ${context}`} onClick={() => copy(text)}>
+      <Button size={size} aria-label={`${label}, ${context}`} onClick={() => copy(text)}>
         {label}
       </Button>
       <CopyStatus state={state} />

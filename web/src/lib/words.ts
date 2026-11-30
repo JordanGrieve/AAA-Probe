@@ -416,7 +416,7 @@ export function refusedText(code: "invalid-url" | "blocked-address"): string {
  * requests" would no longer be true there.
  */
 export function privacyText(scanOn: boolean, botCheckOn: boolean): string {
-  const stays = "nothing you open is uploaded: reports stay in your browser.";
+  const stays = "the prompt for your agent is made here in your browser.";
   if (!scanOn) return `No analytics or third-party requests, and ${stays}`;
   const scan = "A hosted scan sends WCAG Checker's scanner only the address you type.";
   if (!botCheckOn) return `No analytics or third-party requests, and ${stays} ${scan}`;

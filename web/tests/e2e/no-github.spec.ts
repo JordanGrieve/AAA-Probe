@@ -2,13 +2,7 @@
 // private: a visitor would only find GitHub's 404.
 import { expect, test } from "@playwright/test";
 
-for (const path of [
-  "/",
-  "/view/",
-  "/example/",
-  "/example/audit/?tab=failed",
-  "/scan/?id=00000000-0000-4000-8000-000000000001",
-]) {
+for (const path of ["/", "/example/", "/example/audit/?tab=failed", "/scan/?id=00000000-0000-4000-8000-000000000001"]) {
   test(`has no GitHub text or link on ${path}`, async ({ page }) => {
     await page.goto(path);
     await expect(page.locator("main")).toBeVisible();

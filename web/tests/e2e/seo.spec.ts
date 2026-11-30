@@ -33,7 +33,6 @@ test("tells the browser the header's colour, for its own toolbar", async ({ page
 test.describe("pages to be found from a search", () => {
   for (const [path, words] of [
     ["/", /WCAG 2\.2 accessibility and contrast checker/],
-    ["/view/", /Accessibility report viewer/],
     ["/accessibility-overlays/", /accessibility overlays and widgets/],
     ["/privacy/", /Privacy: what WCAG Checker keeps/],
   ] as const) {
@@ -57,12 +56,12 @@ test.describe("pages to be found from a search", () => {
 
   test("no two of them share a title or a description", async ({ page }) => {
     const seen = [];
-    for (const path of ["/", "/view/", "/accessibility-overlays/", "/privacy/"]) {
+    for (const path of ["/", "/accessibility-overlays/", "/privacy/"]) {
       await page.goto(path);
       seen.push(await head(page));
     }
-    expect(new Set(seen.map((m) => m.title)).size).toBe(4);
-    expect(new Set(seen.map((m) => m.description)).size).toBe(4);
+    expect(new Set(seen.map((m) => m.title)).size).toBe(3);
+    expect(new Set(seen.map((m) => m.description)).size).toBe(3);
   });
 
   test("the home page says what the site is in structured data, with no ratings or claims", async ({ page }) => {

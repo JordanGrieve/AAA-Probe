@@ -12,6 +12,11 @@
       ],
       "destination": "https://www.wcagchecker.dev/:path*",
       "permanent": true
+    },
+    {
+      "source": "/view/:path*",
+      "destination": "/",
+      "permanent": true
     }
   ],
   "headers": [

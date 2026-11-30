@@ -1,13 +1,12 @@
-// The built viewer in a real browser, with the engine's real reports from web/fixtures/.
+// The built example reports in a real browser, with the engine's real reports from web/fixtures/.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { strToU8, zipSync } from "fflate";
 import { SWATCH_CHIP, SWATCH_HEIGHT, SWATCH_WIDTH } from "../../src/components/Swatch";
 import { cropFor } from "../../src/lib/crop";
 import { findingAnchor, findingKey, type AnyFinding } from "../../src/lib/finding-key";
-import { fixtureBytes, fixtureJson } from "../fixtures";
+import { fixtureJson } from "../fixtures";
 import { bannedWordsIn } from "../wording";
 
 const OUT = fileURLToPath(new URL("../../out", import.meta.url));
@@ -49,55 +48,40 @@ async function showExample(page: Page, name: keyof typeof EXAMPLES) {
   await expect(page.getByRole("heading", { level: 1, name: EXAMPLES[name], exact: true })).toBeVisible();
 }
 
-test.describe("viewer start page", () => {
-  test("says nothing is uploaded, and has its landmarks", async ({ page }) => {
-    await page.goto("/view/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("WCAG Checker report viewer");
-    await expect(page.getByRole("main")).toContainText("nothing is uploaded");
-    await expect(page.getByRole("contentinfo")).toContainText("nothing you open is uploaded");
-    await expect(page.getByRole("banner")).toBeVisible();
-    await expect(
-      page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Open a report" }),
-    ).toHaveAttribute("href", "/view/");
+test.describe("example report", () => {
+  test("shows one example under an introduction, with nothing to choose between", async ({ page }) => {
+    await page.goto("/example/");
+    // The introduction holds the page's h1; the report's title is one line under it.
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("See what a scan shows");
+    await expect(page.locator("#report-heading")).toHaveText("Demo page");
+    expect(await page.locator("#report-heading").evaluate((el) => el.tagName)).toBe("H2");
+    const intro = page.getByRole("region", { name: "See what a scan shows" });
+    await expect(intro.getByRole("link", { name: "Scan your own page" })).toHaveAttribute("href", "/#scan-url");
+    // The picture is an illustration of a site design, and says so: it isn't the scanned page.
+    await expect(intro.getByRole("img")).toHaveAttribute("alt", /^The home page of Steller, a web design studio/);
+    await expect(intro.locator("figcaption")).toHaveText(
+      "Illustration only: the report below is a scan of WCAG Checker’s demo page, not of this design.",
+    );
+    await expect(intro.getByRole("img")).toHaveJSProperty("complete", true);
+    expect(await intro.getByRole("img").evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    // The example with every kind of result: the audit report, under its own title.
+    const report = fixtureJson("audit");
+    await expect(page.locator(".report-notice")).toHaveText(report.notice);
+    await expect(page.getByTestId("report-band")).not.toContainText("file:");
+    await expect(page.getByTestId("chart-measured").locator(".measured-detail li")).toHaveText([
+      /^Failed: /,
+      /^Needs a human: /,
+      /^Not tested: /,
+    ]);
+    // The counts live in the "What was measured" chart, once; no second set of count cards.
+    await expect(page.locator(".count-card")).toHaveCount(0);
   });
 
-  test("every control can be reached and used from the keyboard", async ({ page }) => {
-    await page.goto("/view/");
-    const reached: string[] = [];
-    for (let i = 0; i < 7; i++) {
-      await page.keyboard.press("Tab");
-      reached.push(
-        await page.evaluate(() => {
-          const el = document.activeElement as HTMLElement | null;
-          if (el === null) return "nothing";
-          return el.id !== "" ? `#${el.id}` : `${el.tagName.toLowerCase()}:${el.textContent?.trim()}`;
-        }),
-      );
-    }
-    expect(reached).toEqual([
-      "a:Skip to main content",
-      "a:WCAG Checker",
-      "a:Open a report",
-      "a:Example report",
-      "#open-files",
-      "#open-folder",
-      "button:View an example report",
-    ]);
-
-    // The skip link goes to main.
-    await page.goto("/view/");
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Enter");
-    await expect(page.locator("main")).toBeFocused();
-
-    // The example button works from the keyboard and takes focus to the report.
-    await page.getByRole("button", { name: "View an example report" }).focus();
-    await page.keyboard.press("Enter");
-    await expect(page.locator("#report-heading")).toBeFocused();
-    await expect(page.locator("#report-heading")).toHaveText("Demo page: shared colours");
-
-    // Then the header's buttons, the report's tabs (with their counts), each chart's controls in
-    // card order, and the decisions download; then the fix groups, once their tab is chosen.
+  test("every control of the report can be reached and used from the keyboard", async ({ page }) => {
+    await page.goto("/example/fix-groups/");
+    await page.locator("#report-heading").focus();
+    // The header's buttons, the report's tabs (with their counts), each chart's controls in card
+    // order, and the prompt for an agent; then the fix groups, once their tab is chosen.
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Copy link" })).toBeFocused();
     await page.keyboard.press("Tab");
@@ -118,17 +102,19 @@ test.describe("viewer start page", () => {
       await expect(nav.getByRole("link", { name, exact: true })).toBeFocused();
     }
     const charts = page.locator("#at-a-glance");
+    const agent = page.locator(".agent-prompt");
     const steps: [string, Locator][] = [
       ["what each count", charts.locator("summary", { hasText: "What each count is made of" })],
       ["coverage link", charts.getByRole("link", { name: "The coverage table" })],
       ["fix-first link", charts.getByRole("link", { name: "What to fix first" })],
+      ["download", agent.getByRole("button", { name: "Download accessibility-fixes.md" })],
+      ["copy", agent.getByRole("button", { name: "Copy prompt, for your agent" })],
+      ["show", agent.locator("summary", { hasText: "Show the prompt" })],
     ];
     for (const [what, target] of steps) {
       await page.keyboard.press("Tab");
       await expect(target, what).toBeFocused();
     }
-    await page.keyboard.press("Tab");
-    await expect(page.getByRole("button", { name: "Download probe-decisions.json" })).toBeFocused();
 
     // Back up to the tabs: What to fix first with Enter, then its first group's members open with
     // Enter, and the next group's copy button.
@@ -141,41 +127,6 @@ test.describe("viewer start page", () => {
     await page.keyboard.press("Tab");
     await expect(page.locator("details.members").first().getByRole("link").first()).toBeFocused();
   });
-});
-
-test.describe("example report", () => {
-  test("shows one example under an introduction, with nothing to choose between", async ({ page }) => {
-    await page.goto("/example/");
-    // The introduction holds the page's h1; the report's title is one line under it.
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("See what a scan shows");
-    await expect(page.locator("#report-heading")).toHaveText("Demo page");
-    expect(await page.locator("#report-heading").evaluate((el) => el.tagName)).toBe("H2");
-    await expect(page.getByRole("navigation", { name: /Pages/ })).toHaveCount(0);
-    const intro = page.getByRole("region", { name: "See what a scan shows" });
-    await expect(intro.getByRole("link", { name: "Scan your own page" })).toHaveAttribute("href", "/#scan-url");
-    await expect(intro.getByRole("link", { name: "Open a report file" })).toHaveAttribute("href", "/view/");
-    // The picture is an illustration of a site design, and says so: it isn't the scanned page.
-    await expect(intro.getByRole("img")).toHaveAttribute("alt", /^The home page of Steller, a web design studio/);
-    await expect(intro.locator("figcaption")).toHaveText(
-      "Illustration only: the report below is a scan of WCAG Checker’s demo page, not of this design.",
-    );
-    await expect(intro.getByRole("img")).toHaveJSProperty("complete", true);
-    expect(await intro.getByRole("img").evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-    // The example with every kind of result: the audit report, under its own title.
-    const report = fixtureJson("audit");
-    await expect(page.locator(".report-notice")).toHaveText(report.notice);
-    await expect(page.getByTestId("report-band")).not.toContainText("file:");
-    await expect(page.getByTestId("chart-measured").locator(".measured-detail li")).toHaveText([
-      /^Failed: /,
-      /^Needs a human: /,
-      /^Not tested: /,
-    ]);
-    // The counts live in the "What was measured" chart, once; no second set of count cards.
-    await expect(page.locator(".count-card")).toHaveCount(0);
-    // Only the example here: opening your own reports is the viewer's job (/view/).
-    await expect(page.locator(".open-panel")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Choose files to open" })).toHaveCount(0);
-  });
 
   test("has a page per example, each its one report under a title that means something", async ({ page }) => {
     for (const [name, title] of [
@@ -187,7 +138,6 @@ test.describe("example report", () => {
     ]) {
       await page.goto(`/example/${name}/`);
       await expect(page.getByRole("heading", { level: 1 }), name).toHaveText(title as string);
-      await expect(page.getByRole("navigation", { name: /Pages/ }), name).toHaveCount(0);
     }
   });
 
@@ -399,174 +349,52 @@ test.describe("example report", () => {
   });
 });
 
-test.describe("opening files", () => {
-  test("opens a results folder's zip, with its pages and screenshots", async ({ page }) => {
-    const audit = fixtureJson("audit");
-    const reveal = fixtureJson("reveal");
-    const zip = zipSync({
-      "page-001.url": strToU8(audit.target.requestedUrl),
-      "page-001.exit": strToU8("0"),
-      "page-001.json": strToU8(JSON.stringify({ ...audit, evidence: { ...audit.evidence, file: "page-001.jpg" } })),
-      "page-001.jpg": fixtureBytes("audit.jpg"),
-      "page-002.url": strToU8("http://127.0.0.1:59999/"),
-      "page-002.exit": strToU8("3"),
-      "page-002.json": strToU8(""),
-      "page-002.err": strToU8("Could not load the page: net::ERR_CONNECTION_REFUSED"),
-      "page-003.url": strToU8(reveal.target.requestedUrl),
-      "page-003.exit": strToU8("0"),
-      "page-003.json": strToU8(JSON.stringify({ ...reveal, evidence: { ...reveal.evidence, file: "page-003.jpg" } })),
-      "page-003.jpg": fixtureBytes("reveal.jpg"),
-    });
-    await page.goto("/view/");
-    await page.getByLabel("Choose report files or a .zip").setInputFiles({
-      name: "probe-reports.zip",
-      mimeType: "application/zip",
-      buffer: Buffer.from(zip),
-    });
-    const list = page.getByRole("navigation", { name: /Pages/ });
-    await expect(list.getByRole("button")).toHaveText([
-      "Audit fixture",
-      "Not scanned: http://127.0.0.1:59999/",
-      "Reveal on scroll",
+test.describe("the prompt for an agent", () => {
+  test("downloads the report's problems as a Markdown file, named for it", async ({ page }) => {
+    await page.goto("/example/fix-groups/");
+    const agent = page.locator(".agent-prompt");
+    await expect(agent.getByRole("heading", { level: 3 })).toHaveText("Give this to your agent");
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      agent.getByRole("button", { name: "Download accessibility-fixes.md" }).click(),
     ]);
-    await expect(page.locator("#report-heading")).toBeFocused();
-    // The screenshot named in the zip shows in the header band, and in the crops.
-    await expect(page.getByTestId("report-band").locator(".band-shot img")).toBeVisible();
-    await expect(row(page, audit.failed[0]!).locator(".crop-image")).toHaveCount(1);
-
-    await list.getByRole("button", { name: "Not scanned: http://127.0.0.1:59999/" }).click();
-    await expect(page.locator(".report")).toContainText("exit code 3");
-    await expect(page.locator(".report")).toContainText("net::ERR_CONNECTION_REFUSED");
+    expect(download.suggestedFilename()).toBe("accessibility-fixes.md");
+    const text = readFileSync(await download.path(), "utf-8");
+    // The title is the page's own text, so its colon is escaped: it can't start Markdown of its own.
+    expect(text.split("\n")[0]).toBe("# Fix the accessibility problems found on Demo page\\: shared colours");
+    expect(text).toContain("## Failed (15)");
+    expect(text).toContain("## Needs a human (2)");
+    await expect(agent.getByRole("status")).toHaveText("Downloaded accessibility-fixes.md.");
   });
 
-  test("opens a report without its screenshot, and says the crops need it", async ({ page }) => {
-    await page.goto("/view/");
-    await page.getByLabel("Choose report files or a .zip").setInputFiles({
-      name: "reveal.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(fixtureBytes("reveal.json")),
-    });
-    await expect(page.locator("#report-heading")).toHaveText("Reveal on scroll");
-    await expect(page.locator(".report .problem").first()).toContainText("names its screenshot reveal.jpg");
-    await expect(row(page, fixtureJson("reveal").failed[0]!).locator(".crop-note")).toHaveText(
-      /No crop: the screenshot \(reveal\.jpg\) wasn.t opened/,
-    );
+  test("copies the same prompt, and shows it only when asked", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/example/fix-groups/");
+    const agent = page.locator(".agent-prompt");
+    await expect(agent.locator("pre")).toHaveCount(0);
+    await agent.getByRole("button", { name: "Copy prompt, for your agent" }).click();
+    await expect(agent.locator(".copy-status")).toHaveText("Copied.");
+    // Windows' clipboard hands text back with \r\n line ends.
+    const copied = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n");
+    expect(copied.startsWith("# Fix the accessibility problems found on Demo page\\: shared colours\n")).toBe(true);
+
+    await agent.locator("summary", { hasText: "Show the prompt" }).click();
+    await expect(agent.locator("pre")).toBeVisible();
+    expect(await agent.locator("pre").textContent()).toBe(copied);
   });
 
-  test("refuses a report from a newer version of WCAG Checker with a clear message", async ({ page }) => {
-    await page.goto("/view/");
-    const newer = { ...fixtureJson("reveal"), schemaVersion: 6 };
-    await page.getByLabel("Choose report files or a .zip").setInputFiles({
-      name: "page-001.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(newer)),
-    });
-    await expect(page.locator(".report .problem")).toContainText(
-      "This report was made by a newer version of WCAG Checker (report format 6). This viewer reads format 5",
-    );
+  test("fits a 320px-wide window, the prompt open, without sideways scrolling", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("/example/fix-groups/");
+    await page.locator(".agent-prompt summary", { hasText: "Show the prompt" }).click();
+    await expect(page.locator(".agent-prompt pre")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   });
 
-  test("loads no example report's data until an example is asked for", async ({ page }) => {
-    const audit = fixtureJson("audit");
-    const scripts: Promise<string>[] = [];
-    page.on("response", (response) => {
-      if (response.request().resourceType() === "script") scripts.push(response.text());
-    });
-    await page.goto("/view/");
-    await expect(page.getByRole("heading", { name: "Open a report" })).toBeVisible();
-    await page.waitForLoadState("networkidle");
-    const holdsExample = async () => (await Promise.all(scripts)).some((text) => text.includes(audit.target.finalUrl));
-    expect(await holdsExample()).toBe(false);
-
-    // Asked for, the examples load then.
-    await page.getByRole("button", { name: "View an example report" }).click();
-    await expect(page.getByRole("navigation", { name: /Pages/ }).getByRole("button").first()).toHaveText(
-      EXAMPLES["fix-groups"],
-    );
-    expect(await holdsExample()).toBe(true);
-  });
-
-  test("a report the viewer can't draw says so, keeps the site around it, and offers a way on", async ({ page }) => {
-    // Passes the file checks (the right fields and lists) but a finding in it is empty.
-    const broken = { ...fixtureJson("audit"), failed: [{}] };
-    await page.goto("/view/");
-    await page.getByLabel("Choose report files or a .zip").setInputFiles({
-      name: "broken.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(broken)),
-    });
-    const heading = page.getByRole("heading", { level: 1 });
-    await expect(heading).toHaveText("This report couldn’t be shown");
-    await expect(heading).toBeFocused();
-    await expect(page.getByRole("banner")).toBeVisible();
-    await expect(page.getByRole("contentinfo")).toBeVisible();
-    expect(bannedWordsIn(await page.locator("main").innerText(), true)).toEqual([]);
-
-    // Trying again starts the viewer afresh, ready for another file.
-    await page.getByRole("button", { name: "Try again" }).click();
-    await expect(page.getByRole("heading", { name: "Open a report" })).toBeVisible();
-    await page.getByLabel("Choose report files or a .zip").setInputFiles({
-      name: "reveal.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(fixtureBytes("reveal.json")),
-    });
-    await expect(page.locator("#report-heading")).toHaveText("Reveal on scroll");
-  });
-
-  test("says it is reading while the files are read, then shows the report", async ({ page }) => {
-    // Hold every file read until the test lets it go, so the reading state can be seen.
-    await page.addInitScript(() => {
-      const read = Blob.prototype.arrayBuffer;
-      let release: () => void = () => {};
-      const held = new Promise<void>((resolve) => (release = resolve));
-      Object.assign(window, { releaseReads: () => release() });
-      Blob.prototype.arrayBuffer = async function (this: Blob) {
-        await held;
-        return read.call(this);
-      };
-    });
-    await page.goto("/view/");
-    const panel = page.locator(".open-panel");
-    await expect(panel).not.toHaveAttribute("aria-busy");
-    await page.getByLabel("Choose report files or a .zip").setInputFiles({
-      name: "reveal.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(fixtureBytes("reveal.json")),
-    });
-    await expect(panel.getByRole("status")).toHaveText("Reading files…");
-    await expect(panel).toHaveAttribute("aria-busy", "true");
-
-    await page.evaluate(() => (window as unknown as { releaseReads: () => void }).releaseReads());
-    await expect(page.locator("#report-heading")).toHaveText("Reveal on scroll");
-    await expect(page.locator(".open-panel")).not.toHaveAttribute("aria-busy");
-    await expect(page.locator(".open-panel").getByRole("status")).toHaveText("");
-  });
-
-  test("keeps the drop zone marked while a drag moves over the parts inside it", async ({ page }) => {
-    await page.goto("/view/");
-    const zone = page.locator(".drop-zone");
-    // What the browser sends as a drag comes in over the zone, then over the hint inside it,
-    // then leaves: entering the hint is a dragleave on the zone, which must not unmark it.
-    const drag = (type: string, target: string, related: string | null) =>
-      page.evaluate(
-        ([kind, on, from]) => {
-          const element = document.querySelector(on)!;
-          const relatedTarget = from === null ? null : document.querySelector(from);
-          element.dispatchEvent(
-            new DragEvent(kind, { bubbles: true, cancelable: true, relatedTarget, dataTransfer: new DataTransfer() }),
-          );
-        },
-        [type, target, related] as const,
-      );
-    await drag("dragenter", ".drop-zone", null);
-    await drag("dragover", ".drop-zone", null);
-    await expect(zone).toHaveClass(/dragging/);
-    await drag("dragenter", ".drop-hint", ".drop-zone");
-    await drag("dragleave", ".drop-zone", ".drop-hint");
-    await expect(zone).toHaveClass(/dragging/);
-    await drag("dragover", ".drop-hint", null);
-    await drag("dragleave", ".drop-hint", null);
-    await expect(zone).not.toHaveClass(/dragging/);
+  test("isn't printed: the printout has the findings themselves", async ({ page }) => {
+    await page.goto("/example/fix-groups/");
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".agent-prompt")).toBeHidden();
   });
 });
 

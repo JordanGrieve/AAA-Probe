@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Probe report",
-  "description": "One page's audit, as `probe <url>` prints it. The contract between the Java engine (service/, record dev.probe.audit.AuditReport) and the report viewer (web/). Every field is always present; fields that can be empty are null, never missing. Ratios are unrounded: anything displaying them must round down, never up. A change that would break a reader raises schemaVersion.",
+  "description": "One page's audit, as `probe <url>` prints it. The contract between the Java engine (service/, record dev.probe.audit.AuditReport) and the website (web/). Every field is always present; fields that can be empty are null, never missing. Ratios are unrounded: anything displaying them must round down, never up. A change that would break a reader raises schemaVersion.",
   "type": "object",
   "additionalProperties": false,
   "required": [

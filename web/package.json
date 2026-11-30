@@ -8,7 +8,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "types": "json2ts --input ../schema/report.schema.json --output src/generated/report.ts --bannerComment \"/* Generated from schema/report.schema.json by npm run types. Do not edit. */\" --no-additionalProperties && json2ts --input ../schema/decisions.schema.json --output src/generated/decisions.ts --bannerComment \"/* Generated from schema/decisions.schema.json by npm run types. Do not edit. */\" --no-additionalProperties",
+    "types": "json2ts --input ../schema/report.schema.json --output src/generated/report.ts --bannerComment \"/* Generated from schema/report.schema.json by npm run types. Do not edit. */\" --no-additionalProperties",
     "predev": "npm run types",
     "dev": "next dev",
     "prebuild": "npm run types",
@@ -41,7 +41,6 @@
     "*.{json,yml,yaml}": "prettier --write"
   },
   "dependencies": {
-    "fflate": "0.8.3",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1"

@@ -4,10 +4,9 @@
 // useBotCheck.tsx), then go to its progress page. Used
 // by the landing page's scan box and by "Scan again" after a scan fails. A refusal stays on the
 // page, as a problem the caller shows next to its control.
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { VIEWER_PATH, scanHref } from "@/lib/links";
+import { scanHref } from "@/lib/links";
 import { addressToScan, submitScan } from "@/lib/scan-api";
 import { BOT_CHECK_FAILED, SCAN_UNREACHABLE, rateLimitedText, refusedText } from "@/lib/words";
 import type { BotCheck, BotCheckSlot } from "./useBotCheck";
@@ -109,12 +108,7 @@ export function ScanProblemText({ problem }: { problem: ScanProblem }) {
     case "bot-check":
       return <>{problem.text}</>;
     case "unreachable":
-      return (
-        <>
-          {SCAN_UNREACHABLE} The scan didn&rsquo;t start. Try again in a few minutes, or{" "}
-          <Link href={VIEWER_PATH}>open a report file</Link> you already have.
-        </>
-      );
+      return <>{SCAN_UNREACHABLE} The scan didn&rsquo;t start. Try again in a few minutes.</>;
     case "unexpected":
       return (
         <>

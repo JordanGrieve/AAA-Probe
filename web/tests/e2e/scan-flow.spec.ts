@@ -3,7 +3,6 @@
 // playwright.config.ts starts. The submitted address's host name picks what the mock does.
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { unzipSync } from "fflate";
 import { FAILURE_CODES } from "../../src/lib/scan-api";
 import { SCAN_FAILURES } from "../../src/lib/words";
 import { bannedWordsIn } from "../wording";
@@ -280,19 +279,20 @@ test.describe("scan flow", () => {
     await expect(page.locator("#scan-url")).toHaveCount(0);
   });
 
-  test("says so when the scanner is down, and points to the viewer", async ({ page }) => {
+  test("says so when the scanner is down, and points to the example report", async ({ page }) => {
     await page.route(`${API}/**`, (route) => route.abort("connectionrefused"));
     await scan(page, "https://example.com/down");
     const problem = page.locator("#scan-problem");
-    await expect(problem).toContainText("WCAG Checker's scanner can't be reached right now. The scan didn’t start.");
-    await expect(problem.getByRole("link", { name: "open a report file" })).toHaveAttribute("href", "/view/");
+    await expect(problem).toContainText(
+      "WCAG Checker's scanner can't be reached right now. The scan didn’t start. Try again in a few minutes.",
+    );
 
     // A progress page whose scanner goes away says the same once it has retried.
     await page.goto(`/scan/?id=${presets.running}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("The scanner can’t be reached", {
       timeout: 15_000,
     });
-    await expect(page.getByRole("link", { name: "open a report file" })).toHaveAttribute("href", "/view/");
+    await expect(page.getByRole("link", { name: "see an example report" })).toHaveAttribute("href", "/example/");
     await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   });
 
@@ -303,34 +303,6 @@ test.describe("scan flow", () => {
     await expect(page).toHaveURL(`/r/?id=${presets.done.audit}`);
     // An ordinary page load: focus isn't moved.
     await expect(page.getByRole("heading", { level: 1, name: "Audit fixture" })).not.toBeFocused();
-  });
-
-  test("downloads a finished scan's report as a .zip that the viewer opens again, screenshot and all", async ({
-    page,
-  }) => {
-    await page.goto(`/r/?id=${presets.done.audit}`);
-    const band = page.getByTestId("report-band");
-    const [download] = await Promise.all([
-      page.waitForEvent("download"),
-      band.getByRole("button", { name: "Download report" }).click(),
-    ]);
-    expect(download.suggestedFilename()).toMatch(/^wcag-checker-[\w.-]+-\d{4}-\d{2}-\d{2}\.zip$/);
-    await expect(band.locator(".download-report [role=status]")).toHaveText(
-      "Saved as a .zip. Open it later in Open a report.",
-    );
-    // Playwright keeps the download under a name of its own: open it under the name it was saved as.
-    const saved = {
-      name: download.suggestedFilename(),
-      mimeType: "application/zip",
-      buffer: readFileSync(await download.path()),
-    };
-
-    await page.goto("/view/");
-    await page.getByLabel("Choose report files or a .zip").setInputFiles(saved);
-    await expect(page.locator("#report-heading")).toHaveText("Audit fixture");
-    // The screenshot came with it: the header shows it, and no note says it's missing.
-    await expect(page.getByTestId("report-band").locator(".shot-image")).toBeVisible();
-    await expect(page.locator(".notes")).toHaveCount(0);
   });
 
   test("shows the page 320 pixels wide on the Narrow screen tab, with each finding cropped from that screenshot", async ({
@@ -356,17 +328,6 @@ test.describe("scan flow", () => {
     await page.locator(".finding-row").first().click();
     await expect(page.locator(".detail-where h3")).toHaveText("Where it is on the page, 320 pixels wide");
     await expect(page.locator(".detail-where img")).toHaveAttribute("src", /\/screenshot-320$/);
-  });
-
-  test("downloads the reflow check's screenshot with the report", async ({ page }) => {
-    await page.goto(`/r/?id=${presets.done.reflow}`);
-    const band = page.getByTestId("report-band");
-    const [download] = await Promise.all([
-      page.waitForEvent("download"),
-      band.getByRole("button", { name: "Download report" }).click(),
-    ]);
-    const files = Object.keys(unzipSync(new Uint8Array(readFileSync(await download.path())))).sort();
-    expect(files).toEqual(["reflow-320.jpg", "reflow.jpg", "report.json"]);
   });
 
   test("shows the page's headings and landmarks on the Page structure tab", async ({ page }) => {
