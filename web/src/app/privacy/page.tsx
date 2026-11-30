@@ -55,17 +55,21 @@ function Email() {
 export default function Privacy() {
   return (
     <article className="container page-narrow article" aria-labelledby="privacy-heading">
-      <p className="eyebrow">Privacy</p>
-      <h1 id="privacy-heading" className="display-heading">
+      <p className="eyebrow" data-lift>
+        Privacy
+      </p>
+      <h1 id="privacy-heading" className="display-heading" data-lift>
         Privacy
       </h1>
-      <p className="lead">
+      <p className="lead" data-lift>
         What {SITE_NAME} keeps when you use it, for how long, who else handles it, and how to ask for it or have it
         deleted.
       </p>
-      <p className="article-meta">Last updated {PRIVACY_UPDATED_TEXT}.</p>
+      <p className="article-meta" data-lift>
+        Last updated {PRIVACY_UPDATED_TEXT}.
+      </p>
 
-      <section aria-labelledby="who-heading">
+      <section aria-labelledby="who-heading" data-lift>
         <h2 id="who-heading">Who runs {SITE_NAME}</h2>
         <p>
           {SITE_NAME} is run by {RUN_BY}, in the United Kingdom, who is responsible for the personal information this
@@ -74,7 +78,7 @@ export default function Privacy() {
         </p>
       </section>
 
-      <section aria-labelledby="short-heading">
+      <section aria-labelledby="short-heading" data-lift>
         <h2 id="short-heading">In short</h2>
         <ul>
           <li>No account, no sign-in, and no newsletter: {SITE_NAME} never asks for your name or email.</li>
@@ -87,7 +91,7 @@ export default function Privacy() {
         </ul>
       </section>
 
-      <section aria-labelledby="scan-heading">
+      <section aria-labelledby="scan-heading" data-lift>
         <h2 id="scan-heading">Scanning a page</h2>
         <p>When you start a scan:</p>
         <ul>
@@ -116,7 +120,7 @@ export default function Privacy() {
         </p>
       </section>
 
-      <section aria-labelledby="others-heading">
+      <section aria-labelledby="others-heading" data-lift>
         <h2 id="others-heading">Who else handles it</h2>
         <p>
           These companies handle information for {SITE_NAME}, only to provide their service, under their own data
@@ -133,7 +137,7 @@ export default function Privacy() {
         <p>Nothing is sold, and nothing is shared with anyone else.</p>
       </section>
 
-      <section aria-labelledby="why-heading">
+      <section aria-labelledby="why-heading" data-lift>
         <h2 id="why-heading">Why it is used</h2>
         <p>
           To scan the page you ask for and show you the report, and to keep the scanner working for everyone: the limits
@@ -142,7 +146,7 @@ export default function Privacy() {
         </p>
       </section>
 
-      <section aria-labelledby="rights-heading">
+      <section aria-labelledby="rights-heading" data-lift>
         <h2 id="rights-heading">Your rights</h2>
         <p>
           You can ask for a copy of the information {SITE_NAME} holds about you, ask for it to be corrected or deleted,

@@ -119,7 +119,7 @@ const belowPadding = (page: Page, selector: string) =>
 test.describe("as a page opens", () => {
   test.use({ reducedMotion: "no-preference" });
 
-  for (const path of ["/", "/accessibility-overlays/", "/example/", "/example/audit/", "/no-such-page/"]) {
+  for (const path of ["/", "/accessibility-overlays/", "/privacy/", "/example/", "/example/audit/", "/no-such-page/"]) {
     test(`${path}: what is in view rises into place, and ends in place`, async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.goto(path);
