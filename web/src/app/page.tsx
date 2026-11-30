@@ -9,6 +9,7 @@ import {
   WaysSection,
   type Example,
 } from "@/components/LandingSections";
+import { LiftIn } from "@/components/LiftIn";
 import { ScanBox } from "@/components/ScanBox";
 import { FixSamples } from "@/components/FixCard";
 import { Card } from "@/components/ui/Card";
@@ -113,6 +114,7 @@ export default function Home() {
       <WaysSection api={api} exampleHref={exampleHref} />
       <FaqSection report={example} />
       <FinalBand api={api} />
+      <LiftIn />
     </div>
   );
 }
