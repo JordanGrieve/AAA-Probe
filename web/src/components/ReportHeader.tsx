@@ -44,7 +44,7 @@ export function ReportHeader({ report, pageKey, imageUrl, headingRef, actions }:
   const classes = ["report-band", "band-white", "report-band-full", shot ? "has-shot" : "no-shot"];
   return (
     <header className={classes.join(" ")} data-testid="report-band">
-      <div className="report-band-inner page">
+      <div className="report-band-inner page" data-lift>
         <p className="band-source">{reportSource(pageKey)}</p>
         <h1 id="report-heading" ref={headingRef} tabIndex={-1} className="band-title">
           {title}
@@ -115,7 +115,7 @@ export function CompactReportHeader({ report, pageKey, headingRef, actions }: Om
   const c = report.conditions;
   return (
     <header className="report-band band-white report-band-compact" data-testid="report-band">
-      <div className="report-band-inner page">
+      <div className="report-band-inner page" data-lift>
         <div className="band-line">
           <h2 id="report-heading" ref={headingRef} tabIndex={-1} className="band-title">
             {titleOf(report)}

@@ -3,6 +3,7 @@ import { Sora } from "next/font/google";
 import Link from "next/link";
 import { BrandMark } from "@/components/BrandMark";
 import { HeaderScroll } from "@/components/HeaderScroll";
+import { JUMPED_SCRIPT, LiftIn } from "@/components/LiftIn";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteNav } from "@/components/SiteNav";
 import { scanApiBase } from "@/lib/scan-api";
@@ -34,7 +35,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   // Read at build time, written out in full so Next.js can put its value in.
   const scanOn = scanApiBase(process.env.NEXT_PUBLIC_PROBE_API) !== null;
   return (
-    <html lang="en-GB" className={brandFont.variable}>
+    // suppressHydrationWarning: the script below may mark <html> data-jumped before React starts.
+    <html lang="en-GB" className={brandFont.variable} suppressHydrationWarning>
+      <head>
+        {/* Before anything is drawn: opened at a #place, nothing rises (components/LiftIn.tsx). */}
+        <script dangerouslySetInnerHTML={{ __html: JUMPED_SCRIPT }} />
+      </head>
       <body>
         <a className="skip-link" href="#main">
           Skip to main content
@@ -51,6 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         </header>
         <HeaderScroll />
+        <LiftIn />
         <main id="main" tabIndex={-1}>
           {children}
         </main>

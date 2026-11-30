@@ -46,7 +46,7 @@ export function ScanPage({ api, mode }: { api: string | null; mode: Mode }) {
   if (api === null) {
     return (
       <div className="page page-narrow">
-        <Card as="div" className="scan-card scan-card-unavailable">
+        <Card as="div" className="scan-card scan-card-unavailable" data-lift>
           <h1>Hosted scan</h1>
           <Unavailable>
             The hosted scan isn&rsquo;t available on this site yet, so there is no scan to show.{" "}
@@ -63,7 +63,7 @@ export function ScanPage({ api, mode }: { api: string | null; mode: Mode }) {
     <Suspense
       fallback={
         <div className="page page-narrow">
-          <Card as="div" className="scan-card">
+          <Card as="div" className="scan-card" data-lift>
             <h1>{mode === "scan" ? "Scanning a page" : "Scan report"}</h1>
           </Card>
         </div>
@@ -82,7 +82,7 @@ function ScanById({ api, mode }: { api: string; mode: Mode }) {
   if (id === "") {
     return (
       <div className="page page-narrow">
-        <Card as="div" className="scan-card scan-card-unavailable">
+        <Card as="div" className="scan-card scan-card-unavailable" data-lift>
           <h1>No scan named</h1>
           <Unavailable>
             This address doesn&rsquo;t say which scan to show: it should end in <code>?id=</code> and the scan&rsquo;s
@@ -150,7 +150,7 @@ function AuditView({ api, id, mode, onTryAgain }: { api: string; id: string; mod
           remounted: screen readers announce changes to a region they already know. Once the scan
           is done the report is drawn above it, and the card is visually hidden: it holds only the
           live region, for screen readers. */}
-      <Card as="div" className={done ? "scan-card visually-hidden" : `scan-card scan-card-${state.kind}`}>
+      <Card as="div" className={done ? "scan-card visually-hidden" : `scan-card scan-card-${state.kind}`} data-lift>
         {!done && (
           <h1 ref={heading} tabIndex={-1}>
             {headingText(state, mode)}
