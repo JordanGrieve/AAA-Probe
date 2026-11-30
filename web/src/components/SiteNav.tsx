@@ -7,14 +7,13 @@
 // On a narrow window the links fold behind a "Menu" button (a disclosure: aria-expanded and
 // aria-controls). Open, they fill the window, sliding in from the right (at once with reduced
 // motion), and the page behind is inert. The button, still on top, closes it, as do Escape
-// (focus goes back to the button) and choosing a link. Until the page's JavaScript runs, the
-// links show as they are, so nothing is out of reach without it.
+// (focus goes back to the button) and choosing a link. Without JavaScript (no data-js on the page,
+// app/layout.tsx), the links show as they are, so nothing is out of reach without it.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { EXAMPLE_PATH } from "@/lib/links";
 import { Button, ButtonLink } from "./ui/Button";
-import { useHydrated } from "./useHydrated";
 
 /** True when `path` is the page at `href` or one under it ("/example/" covers "/example/audit/"). */
 export function isCurrent(path: string, href: string): boolean {
@@ -27,7 +26,6 @@ const NARROW = "(width < 48rem)";
 
 export function SiteNav({ scanOn }: { scanOn: boolean }) {
   const path = usePathname() ?? "/";
-  const hydrated = useHydrated();
   const [open, setOpen] = useState(false);
   // Set the first time the button is used: from then on, opening and closing slide.
   const [animate, setAnimate] = useState(false);
@@ -82,7 +80,6 @@ export function SiteNav({ scanOn }: { scanOn: boolean }) {
       ref={nav}
       aria-label="Site"
       className="site-nav-wrap"
-      data-ready={hydrated ? "" : undefined}
       data-open={open ? "" : undefined}
       data-animate={animate ? "" : undefined}
     >

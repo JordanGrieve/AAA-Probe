@@ -804,14 +804,14 @@ a.site-nav-link:visited {
 }
 
 @media (width < 48rem) {
-  .site-nav-wrap[data-ready] .menu-button {
+  :root[data-js] .site-nav-wrap .menu-button {
     display: inline-flex;
   }
 
   /* The logo and the Menu button stay above the open panel, so the button is always there to
      close it. */
   .site-name,
-  .site-nav-wrap[data-ready] .menu-button {
+  :root[data-js] .site-nav-wrap .menu-button {
     position: relative;
     z-index: var(--layer-menu-button);
   }
@@ -819,7 +819,7 @@ a.site-nav-link:visited {
   /* The panel covers the whole window and slides in from the right. Shut, it waits off to the
      right and is hidden (visibility), so its links are out of the tab order and the
      accessibility tree; visibility changes only once the slide out has finished. */
-  .site-nav-wrap[data-ready] .site-nav {
+  :root[data-js] .site-nav-wrap .site-nav {
     position: fixed;
     inset: 0;
     z-index: var(--layer-nav);
@@ -840,7 +840,7 @@ a.site-nav-link:visited {
     visibility: hidden;
   }
 
-  .site-nav-wrap[data-ready][data-open] .site-nav {
+  :root[data-js] .site-nav-wrap[data-open] .site-nav {
     transform: none;
     visibility: visible;
   }
@@ -860,14 +860,14 @@ a.site-nav-link:visited {
   }
 
   /* Each link slides in a moment after the one before it. */
-  .site-nav-wrap[data-ready] .site-nav > li {
+  :root[data-js] .site-nav-wrap .site-nav > li {
     border-bottom: var(--border-thin) solid var(--color-line);
     opacity: 0;
     /* Within the panel's side padding (1.25rem), so the slide never overflows it. */
     transform: translateX(1rem);
   }
 
-  .site-nav-wrap[data-ready][data-open] .site-nav > li {
+  :root[data-js] .site-nav-wrap[data-open] .site-nav > li {
     opacity: 1;
     transform: none;
   }
@@ -900,7 +900,7 @@ a.site-nav-link:visited {
     transition-delay: 0.2s;
   }
 
-  .site-nav-wrap[data-ready] .site-nav-link {
+  :root[data-js] .site-nav-wrap .site-nav-link {
     width: 100%;
     min-height: 4rem;
     padding: 0 var(--space-1);
@@ -908,27 +908,27 @@ a.site-nav-link:visited {
     color: var(--color-text);
   }
 
-  .site-nav-wrap[data-ready] a.site-nav-link:visited {
+  :root[data-js] .site-nav-wrap a.site-nav-link:visited {
     color: var(--color-text);
   }
 
-  .site-nav-wrap[data-ready] .site-nav-link[aria-current="page"] {
+  :root[data-js] .site-nav-wrap .site-nav-link[aria-current="page"] {
     color: var(--color-accent);
   }
 
-  .site-nav-wrap[data-ready] .site-nav-link[aria-current="page"]::after {
+  :root[data-js] .site-nav-wrap .site-nav-link[aria-current="page"]::after {
     left: var(--space-1);
     right: auto;
     bottom: 0.75rem;
     width: 2.5rem;
   }
 
-  .site-nav-wrap[data-ready] .site-nav > li.site-nav-cta {
+  :root[data-js] .site-nav-wrap .site-nav > li.site-nav-cta {
     margin: var(--space-6) 0 0;
     border-bottom: 0;
   }
 
-  .site-nav-wrap[data-ready] .site-nav-cta .button {
+  :root[data-js] .site-nav-wrap .site-nav-cta .button {
     width: 100%;
     min-height: 3.5rem;
     font-size: var(--text-lg);
@@ -1843,6 +1843,19 @@ a.footer-link:visited {
   opacity: 0;
 }
 
+/* Before React starts, an answer that starts shut is shut already when the page has JavaScript
+   (components/FaqList.tsx), plus sign and all, so nothing moves when React takes over. */
+:root[data-js] .faq-item[data-starts-shut] .faq-answer {
+  display: none;
+}
+
+:root[data-js] .faq-item[data-starts-shut] .faq-question button::after {
+  transform: none;
+  background-size:
+    100% 2px,
+    2px 100%;
+}
+
 .faq-moving .faq-answer {
   transition:
     block-size 0.3s ease,
@@ -1936,6 +1949,16 @@ a.footer-link:visited {
 }
 
 /* ---------- 6. The report ---------- */
+
+/* A link to a report's tab, filters or finding: the built page shows the overview until React
+   has drawn the view asked for, so the report and the footer are invisible (holding their place)
+   until then, rather than drawn and then moved (layout shift). app/layout.tsx sets the mark,
+   useViewState clears it. Screen only: print waits for nothing. */
+@media screen {
+  :root[data-view-pending]:has(.report) :is(main, .site-footer) {
+    visibility: hidden;
+  }
+}
 
 /*
  * The report (design D2): a white band across the window (the page's title, its address, how it
@@ -3642,9 +3665,26 @@ a.finding-row:visited {
 }
 
 /* ---------- 11. Hosted scan ---------- */
+/* At least a window tall in every state (components/ScanPage.tsx), so the footer starts below the
+   window and nothing in view moves when the progress gives way to the report (layout shift).
+   lvh: the window with the browser's bars tucked away, its tallest. */
+.scan-page {
+  /* Its own block formatting context, so the report's top margin stays inside it instead of
+     collapsing through and moving the whole box down when the report appears. */
+  display: flow-root;
+  min-height: 100vh;
+  min-height: 100lvh;
+}
+
 .scan-card {
+  position: relative;
   margin-top: var(--space-6);
   padding: var(--space-7);
+}
+
+/* The card's last part is in a wrapper (redrawn when the scan ends): no space left under it. */
+.scan-card > div > :last-child {
+  margin-bottom: 0;
 }
 
 .scan-card h1 {
@@ -3740,12 +3780,20 @@ a.finding-row:visited {
   gap: var(--space-3) var(--space-5);
 }
 
-.scan-card-failed,
-.scan-card-not-found,
-.scan-card-unreachable,
-.scan-card-gave-up,
-.scan-card-unexpected {
+/* A scan that ended without a report: a thick edge along the top, drawn over the card's own
+   border rather than as a thicker border, so the heading doesn't move down when a scan's card
+   changes to it (layout shift). A border, not a background, so it shows in forced colours. */
+.scan-card-failed::before,
+.scan-card-not-found::before,
+.scan-card-unreachable::before,
+.scan-card-gave-up::before,
+.scan-card-unexpected::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--border-thin)) calc(-1 * var(--border-thin)) auto;
   border-top: var(--border-edge) solid var(--color-problem-edge);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  pointer-events: none;
 }
 
 .scan-card-unavailable {
