@@ -19,6 +19,7 @@ test("says what WCAG Checker is, with its links in two groups, the notice and th
     "What it can’t tell you",
     "Questions",
     "Why not an overlay",
+    "Privacy",
   ]);
   await expect(footer.locator(".footer-notice")).toHaveText(
     "An automated scan can't show a page is accessible. It shows what was measured.",
