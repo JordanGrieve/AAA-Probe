@@ -3,7 +3,7 @@
 // visitor would get GitHub's 404.
 import Link from "next/link";
 import { EXAMPLE_PATH } from "@/lib/links";
-import { OVERLAYS_PATH, SITE_NAME } from "@/lib/site";
+import { OVERLAYS_PATH, PRIVACY_PATH, SITE_NAME } from "@/lib/site";
 import { TURNSTILE_SITE_KEY } from "@/lib/turnstile";
 import { privacyText } from "@/lib/words";
 import { BrandMark } from "./BrandMark";
@@ -42,6 +42,7 @@ export function SiteFooter({ scanOn }: { scanOn: boolean }) {
     { href: "/#limits-heading", label: "What it can’t tell you" },
     { href: "/#faq-heading", label: "Questions" },
     { href: OVERLAYS_PATH, label: "Why not an overlay" },
+    { href: PRIVACY_PATH, label: "Privacy" },
   ];
   return (
     <footer className="site-footer">

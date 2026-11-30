@@ -10,8 +10,11 @@ export const SITE_URL = "https://www.wcagchecker.dev";
 /** The page explaining why the site doesn't recommend accessibility overlays and widgets. */
 export const OVERLAYS_PATH = "/accessibility-overlays/";
 
+/** The privacy page: who runs the site, what it keeps and for how long, and people's rights. */
+export const PRIVACY_PATH = "/privacy/";
+
 /** The pages listed in the sitemap: the ones worth finding from a search. */
-export const INDEXED_PATHS = ["/", OVERLAYS_PATH] as const;
+export const INDEXED_PATHS = ["/", OVERLAYS_PATH, PRIVACY_PATH] as const;
 
 /**
  * Metadata for a page people should find from a search: its title, description, its one address
