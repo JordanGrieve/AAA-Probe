@@ -17,7 +17,6 @@ import { TAB_HEADINGS, isFindingsTab, tabForFragment, type ReportTab, type ViewS
 import { TAB_LABELS } from "@/lib/words";
 import type { ViewPage } from "@/lib/view-page";
 import { Coverage } from "./Coverage";
-import { DecisionControl } from "./DecisionControl";
 import { FindingDetail } from "./FindingDetail";
 import { ReflowView } from "./ReflowView";
 import { StructureView } from "./StructureView";
@@ -28,7 +27,6 @@ import { Overview } from "./Overview";
 import { CompactReportHeader, ReportHeader } from "./ReportHeader";
 import { ReportTabs } from "./ReportTabs";
 import type { ViewChange } from "./useAddress";
-import { Card } from "./ui/Card";
 import { PageHeader } from "./ui/PageHeader";
 
 /** How much of a newly chosen view must show above the bottom of the window, in CSS pixels. */
@@ -51,30 +49,15 @@ interface Props {
 
 export function ReportView(props: Props) {
   const { page, headingRef } = props;
-  if (page.unscanned !== null) {
+  if (page.report === null) {
     return (
       <article className="report report-simple page" aria-labelledby="report-heading">
         <PageHeader
           headingId="report-heading"
           headingRef={headingRef}
           level={1}
-          kicker="Not scanned: "
-          title={page.unscanned.url}
+          title="This report couldn’t be opened"
         />
-        <Card className="card-problem">
-          <p>
-            WCAG Checker couldn&rsquo;t scan this page (exit code {page.unscanned.exitCode}), so there is no report for
-            it. What WCAG Checker said:
-          </p>
-          <pre className="code-block">{page.unscanned.error}</pre>
-        </Card>
-      </article>
-    );
-  }
-  if (page.report === null) {
-    return (
-      <article className="report report-simple page" aria-labelledby="report-heading">
-        <PageHeader headingId="report-heading" headingRef={headingRef} level={1} title="This file couldn’t be opened" />
         <p className="problem">{page.problem}</p>
       </article>
     );
@@ -169,10 +152,7 @@ function LoadedReport({
   useEffect(() => {
     let opened: HTMLDetailsElement[] = [];
     const before = () => {
-      // Not the decision forms: they are screen-only controls, and opening one resets it.
-      opened = Array.from(
-        document.querySelectorAll<HTMLDetailsElement>(".report details:not([open]):not(.decision-form)"),
-      );
+      opened = Array.from(document.querySelectorAll<HTMLDetailsElement>(".report details:not([open])"));
       opened.forEach((d) => (d.open = true));
     };
     const after = () => {
@@ -221,7 +201,7 @@ function LoadedReport({
       {/* The printed sheets' running header and footer (lib/print.ts escapes the report's text). */}
       <style>{printMarginCss(report.target.finalUrl, report.target.scannedAt)}</style>
       {header === "compact" ? (
-        <CompactReportHeader report={report} pageKey={page.key} headingRef={headingRef} actions={actions} />
+        <CompactReportHeader report={report} headingRef={headingRef} actions={actions} />
       ) : (
         <ReportHeader
           report={report}
@@ -257,18 +237,6 @@ function LoadedReport({
                 if (view.tab !== findingTab) onViewChange({ ...view, tab: findingTab });
               },
             }}
-            actions={
-              // Exempt text isn't failed or for a human, so there is nothing to decide.
-              open.state === "exempt" ? undefined : (
-                // Keyed by the finding, so moving to another finding starts a fresh form.
-                <DecisionControl
-                  key={open.key}
-                  page={report.target.requestedUrl}
-                  finding={open.item.finding}
-                  state={open.state}
-                />
-              )
-            }
           />
         )}
 

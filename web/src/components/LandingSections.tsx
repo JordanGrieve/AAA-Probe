@@ -7,7 +7,6 @@ import Link from "next/link";
 import { coverageBars, measuredBars } from "@/lib/charts";
 import { coverageSummary } from "@/lib/coverage";
 import { findingAnchor } from "@/lib/finding-key";
-import { VIEWER_PATH } from "@/lib/links";
 import { OVERLAYS_PATH } from "@/lib/site";
 import type { ContrastFinding, Report } from "@/lib/report";
 import { formatRatio, levelsWords } from "@/lib/words";
@@ -280,7 +279,7 @@ export function WaysSection({ api, exampleHref }: { api: string | null; exampleH
         <div className="section-head" data-lift>
           <p className="eyebrow">Get started</p>
           <h2 id="use-heading">Ways to use it</h2>
-          <p className="section-lead">The same report, wherever you run it.</p>
+          <p className="section-lead">Read the report here, or hand it to your coding agent.</p>
         </div>
         <ul className="ways">
           <Card as="li" className="way" data-lift>
@@ -319,17 +318,17 @@ export function WaysSection({ api, exampleHref }: { api: string | null; exampleH
                 <path d="M14 3v4h4M9 12h6M9 16h6" />
               </svg>
             </span>
-            <h3>Open a report file</h3>
+            <h3>Give it to your agent</h3>
             <p>
-              Open a report, a folder of them, or a <code>.zip</code> of them. It stays in your browser: nothing is
-              uploaded.
+              Every report ends with its problems as a Markdown prompt for a coding agent such as Claude Code or Cursor:
+              each element, what was measured and the fixes checked in the page. Download the <code>.md</code> file or
+              copy it.
             </p>
             <p className="way-useful">
-              <strong>Useful for</strong> reopening a report you downloaded from a scan, and recording your decisions
-              about it.
+              <strong>Useful for</strong> fixing what failed in your own code, with what needs a human left to you.
             </p>
-            <ButtonLink className="way-button" href={VIEWER_PATH}>
-              Open a report
+            <ButtonLink className="way-button" href={exampleHref}>
+              See it in the example report
             </ButtonLink>
           </Card>
         </ul>
@@ -377,7 +376,7 @@ export function FaqSection({ report }: { report: Report }) {
       a: (
         <>
           Yes, with no sign-up. Each address can start 10 scans every 10 minutes, so the scanner stays available for
-          everyone. The report viewer is free too.
+          everyone.
         </>
       ),
     },

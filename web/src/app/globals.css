@@ -6,8 +6,8 @@
  * 2. Base elements.
  * 3. Components: buttons, cards, pills, page header, notice, forms.
  * 4. Site frame: header, footer, page widths.
- * 5. Landing page.  6. Viewer and report.  7. Charts.  8. Findings and detail.
- * 9. Coverage.  10. Decisions.  11. Hosted scan.  12. Print.
+ * 5. Landing page.  6. The report.  7. Charts.  8. Findings and detail.
+ * 9. Coverage.  10. The prompt for an agent.  11. Hosted scan.  12. Print.
  *
  * Contrast (the viewer runs Probe on itself in CI at fail-on AAA): every text colour is at
  * least 7:1 on every background it sits on (1.4.6), every boundary or mark a person needs to
@@ -145,9 +145,9 @@ code {
   box-shadow: 0 0 0 var(--focus-gap) var(--color-surface);
 }
 
-/* A state drawn with an edge inside the border (--inner-edge: Copy link once copied, the page
-   list's current page) keeps that edge when focused, with the ring's white gap outside it. */
-:focus-visible:is(.button.button-copied, .page-list button[aria-current="true"]) {
+/* A state drawn with an edge inside the border (--inner-edge: Copy link once copied) keeps that
+   edge when focused, with the ring's white gap outside it. */
+.button.button-copied:focus-visible {
   box-shadow:
     var(--inner-edge),
     0 0 0 var(--focus-gap) var(--color-surface);
@@ -203,8 +203,6 @@ code {
 
 /* Buttons: white with a 4.8:1 border, or the indigo primary. At least 44px each way. */
 .button,
-.page-list button,
-input[type="file"]::file-selector-button,
 summary {
   font: inherit;
   font-weight: var(--weight-medium);
@@ -228,8 +226,6 @@ a.button {
 }
 
 .button:hover,
-.page-list button:hover,
-input[type="file"]::file-selector-button:hover,
 summary:hover {
   background: var(--color-sunken);
 }
@@ -249,8 +245,6 @@ a.button.button-primary {
 
 /* Pressed: a deeper ground while the pointer or key is held down, so a press shows it took. */
 .button:active:not(:disabled, [aria-disabled="true"]),
-.page-list button:active,
-input[type="file"]::file-selector-button:active,
 summary:active {
   background: var(--color-pressed);
 }
@@ -602,16 +596,6 @@ select {
     appearance: auto;
     background-image: none;
   }
-}
-
-input[type="file"] {
-  font: inherit;
-  color: var(--color-text);
-  max-width: 100%;
-}
-
-input[type="file"]::file-selector-button {
-  margin-right: var(--space-3);
 }
 
 /* ---------- 4. Site frame ---------- */
@@ -1951,142 +1935,7 @@ a.footer-link:visited {
   }
 }
 
-/* ---------- 6. Viewer and report ---------- */
-.viewer-title {
-  margin-top: 0;
-}
-
-.open-panel h2 {
-  margin-top: 0;
-}
-
-.open-panel.compact {
-  padding: var(--space-4) var(--space-5);
-}
-
-/* "Reading files…" while a large .zip opens: empty (and taking no room) the rest of the time. */
-.open-status {
-  margin: 0;
-}
-
-.open-panel.compact h2 {
-  font-size: var(--text-lg);
-}
-
-.open-panel.compact .drop-zone {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3) var(--space-6);
-  align-items: flex-end;
-}
-
-.open-panel.compact .drop-hint {
-  flex-basis: 100%;
-  margin: 0;
-}
-
-.open-panel.compact .file-field {
-  margin: 0;
-}
-
-.drop-zone {
-  border: var(--border-medium) dashed var(--color-control);
-  border-radius: var(--radius-md);
-  padding: var(--space-4);
-  margin-bottom: var(--space-4);
-  background: var(--color-bg);
-}
-
-/* Dragging over: a solid thicker border and a tinted ground, not colour alone. */
-.drop-zone.dragging {
-  border-style: solid;
-  /* The extra pixel of edge is drawn inside the border, so the zone's contents don't move. */
-  box-shadow: inset 0 0 0 calc(var(--border-thick) - var(--border-medium)) var(--color-control);
-  background: var(--color-accent-soft);
-}
-
-.drop-hint {
-  font-weight: var(--weight-medium);
-}
-
-.file-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin-bottom: var(--space-4);
-}
-
-.file-field label {
-  font-weight: var(--weight-medium);
-}
-
-.notes {
-  border-left: var(--border-edge) solid var(--color-control);
-  background: var(--color-surface);
-  border-radius: var(--radius-sm);
-  padding: var(--space-3) var(--space-4);
-  margin: var(--space-4) 0;
-}
-
-.notes h2 {
-  font-size: var(--text-lg);
-  margin-top: 0;
-}
-
-.page-list {
-  margin-top: var(--space-6);
-}
-
-.page-list h2 {
-  font-size: var(--text-lg);
-}
-
-.page-list ol {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
-  gap: var(--space-3);
-}
-
-.page-list button {
-  width: 100%;
-  text-align: left;
-}
-
-/* The page on show: a thick indigo edge and bold text, not colour alone. */
-/* The thick edge is the border plus an edge drawn inside it (--inner-edge), so the words don't
-   move when the page on show changes. */
-.page-list button[aria-current="true"] {
-  --inner-edge: inset 0 0 0 calc(var(--border-thick) - var(--border-thin)) var(--color-accent);
-
-  border-color: var(--color-accent);
-  box-shadow: var(--inner-edge);
-  background: var(--color-accent-soft);
-  font-weight: var(--weight-heavy);
-}
-
-.page-url {
-  display: block;
-  color: var(--color-muted);
-  font-size: var(--text-sm);
-  margin-top: var(--space-1);
-}
-
-/* The viewer's own controls above a report: plain titled panels, no headings (the report's
-   title is the page's h1, and comes first). */
-.viewer-top {
-  padding-top: var(--space-6);
-}
-
-.open-title,
-.page-list-title,
-.notes-title {
-  margin: 0 0 var(--space-3);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-heavy);
-  line-height: var(--leading-tight);
-}
+/* ---------- 6. The report ---------- */
 
 /*
  * The report (design D2): a white band across the window (the page's title, its address, how it
@@ -2448,8 +2297,7 @@ a.report-tab[aria-current="page"] {
   margin: 0 0 var(--space-3);
 }
 
-.report-view > .card,
-.report-view > .decision-counts {
+.report-view > .card {
   margin-top: var(--space-6);
 }
 
@@ -3070,13 +2918,6 @@ a.report-tab[aria-current="page"] {
 }
 
 /* ---------- 8. Findings and the finding detail ---------- */
-.decision-counts {
-  border-left: var(--border-edge) solid var(--color-control);
-  background: var(--color-surface);
-  border-radius: var(--radius-sm);
-  padding: var(--space-3) var(--space-4);
-}
-
 /* Filters: the selects in a row on the page's ground, how many show under them. */
 .filters {
   margin: 0 0 var(--space-4);
@@ -3252,11 +3093,6 @@ a.finding-row:visited {
   transform: rotate(-45deg);
 }
 
-.finding > .decision {
-  margin: 0 var(--space-5) var(--space-3);
-  padding-top: var(--space-2);
-}
-
 .finding-print {
   padding: 0 var(--space-5) var(--space-4);
 }
@@ -3425,7 +3261,7 @@ a.finding-row:visited {
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* The finding and where it is on the page in the wide column; your decision and sharing beside. */
+/* The finding and where it is on the page in the wide column; sharing beside. */
 @media (width >= 64rem) {
   .detail-columns {
     grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
@@ -3504,16 +3340,6 @@ a.finding-row:visited {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
-}
-
-.detail-actions .decision {
-  border-top: none;
-  margin-top: 0;
-  padding-top: 0;
-}
-
-.detail-actions h3 {
-  margin-top: 0;
 }
 
 /* ---------- 9. Coverage ---------- */
@@ -3799,120 +3625,20 @@ a.finding-row:visited {
   gap: var(--space-2);
 }
 
-/* ---------- 10. Decisions ---------- */
-.decision {
-  border-top: var(--border-thin) solid var(--color-line);
-  margin-top: var(--space-4);
-  padding-top: var(--space-3);
-}
-
-.decision-line p {
-  margin-bottom: var(--space-2);
-}
-
-/* A decision that no longer applies: a thick border and a heading word, not colour alone. */
-.decision-line.recheck {
-  border-left: var(--border-edge) solid var(--color-text);
-  padding-left: var(--space-3);
-}
-
-.decision-form {
-  margin-bottom: var(--space-4);
-}
-
-.decision-form form {
-  margin-top: var(--space-3);
-}
-
-.decision-form fieldset {
-  border: var(--border-thin) solid var(--color-control);
-  border-radius: var(--radius-md);
-  margin: 0 0 var(--space-4);
-  padding: var(--space-2) var(--space-4);
-}
-
-.decision-form legend {
-  font-weight: var(--weight-bold);
-  padding: 0 var(--space-1);
-}
-
-.decision-form .field {
-  margin-bottom: var(--space-4);
-}
-
-.decision-form textarea,
-.decision-form input[type="text"] {
-  max-width: 40rem;
-  width: 100%;
-}
-
-/* The whole row is the label: a click anywhere on it, the gap included, picks the choice. */
-.choice {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  min-height: var(--target);
-  padding: var(--space-1) 0;
-  cursor: pointer;
-}
-
-.decision-form fieldset .problem {
-  margin: var(--space-2) 0;
-}
-
-.decision-form .field .problem {
-  margin: var(--space-2) 0 0;
-  max-width: 40rem;
-}
-
-.choice input[type="radio"] {
-  width: 1.5rem;
-  height: 1.5rem;
-  margin: 0;
-  flex: none;
-  accent-color: var(--color-accent);
-}
-
-.decision-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.no-longer-found li {
-  margin-bottom: var(--space-2);
-}
-
-/* Dialogs (components/ui/ConfirmDialog.tsx): a card over a dimmed page, the question first. */
-.confirm-dialog {
-  max-width: min(32rem, calc(100vw - var(--space-7)));
-  padding: var(--space-6);
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: var(--border-thin) solid var(--color-control);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
-}
-
-/* Centred in the window: a card's "last child has no bottom margin" rule mustn't reach it. */
-dialog.confirm-dialog:modal {
-  margin: auto;
-}
-
-.confirm-dialog::backdrop {
-  background: var(--color-backdrop);
-}
-
-.confirm-title {
+/* ---------- 10. The prompt for an agent (components/AgentPrompt.tsx) ---------- */
+.agent-prompt h3 {
   margin-top: 0;
-  font-size: var(--text-xl);
 }
 
-.confirm-buttons {
+.agent-prompt-buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: var(--space-5) 0 0;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.agent-prompt-preview pre {
+  margin: var(--space-3) 0 0;
 }
 
 /* ---------- 11. Hosted scan ---------- */
@@ -4158,9 +3884,6 @@ dialog.confirm-dialog:modal {
   .skip-link,
   .site-header,
   .site-footer,
-  .open-panel,
-  .page-list,
-  .notes,
   .report-tabs,
   button,
   select,
@@ -4172,6 +3895,10 @@ dialog.confirm-dialog:modal {
   .report {
     display: block;
     margin-top: 0;
+  }
+
+  .example-alone {
+    padding-top: 0;
   }
 
   /* The header band whole, whatever tab is showing: a plain block on white, its screenshot small. */
@@ -4424,9 +4151,9 @@ dialog.confirm-dialog:modal {
 }
 
 /* ---------- An example report's introduction (components/ExampleIntro.tsx, design B) ---------- */
-/* On an example page the viewer's own controls are only its status line: no space for them. */
-.viewer-top-example {
-  padding-top: 0;
+/* An example on its own (/example/<name>/, no introduction): room between the site header and the report. */
+.example-alone {
+  padding-top: var(--space-6);
 }
 
 .example-intro {

@@ -2,8 +2,7 @@
 // nothing, a pressed button looks pressed, the focus ring survives the copied state, the skip
 // link's landing point shows, text wraps at word ends, and forced-colours mode keeps the
 // current tab and the stat cards' keys visible.
-import { expect, test, type Locator, type Page } from "@playwright/test";
-import { fixtureBytes } from "../fixtures";
+import { expect, test, type Locator } from "@playwright/test";
 
 /** Where an element's text is drawn, in the window. */
 async function textBox(locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
@@ -17,7 +16,7 @@ async function textBox(locator: Locator): Promise<{ x: number; y: number; width:
 
 /**
  * Where `measured`'s text starts with and without `change` applied to `target`: the two must
- * match. (Its width may change: the page list's current page is in heavier type.)
+ * match. (Its width may change.)
  */
 async function expectNoShift(measured: Locator, target: Locator, change: (element: Element) => void) {
   const before = await textBox(measured);
@@ -26,31 +25,7 @@ async function expectNoShift(measured: Locator, target: Locator, change: (elemen
   expect({ x: after.x, y: after.y }).toEqual({ x: before.x, y: before.y });
 }
 
-async function openTwoReports(page: Page) {
-  await page.goto("/view/");
-  await page.getByLabel("Choose report files or a .zip").setInputFiles(
-    ["audit.json", "audit.jpg", "reveal.json", "reveal.jpg"].map((name) => ({
-      name,
-      mimeType: name.endsWith(".json") ? "application/json" : "image/jpeg",
-      buffer: Buffer.from(fixtureBytes(name)),
-    })),
-  );
-  await expect(page.getByRole("navigation", { name: /Pages/ }).getByRole("button")).toHaveCount(2);
-}
-
 test.describe("a state that thickens an edge moves nothing", () => {
-  test("the page list's current page", async ({ page }) => {
-    await openTwoReports(page);
-    const second = page.getByRole("navigation", { name: /Pages/ }).getByRole("button").nth(1);
-    await expect(second).not.toHaveAttribute("aria-current");
-    await expectNoShift(second, second, (el) => el.setAttribute("aria-current", "true"));
-  });
-
-  test("the drop zone while something is dragged over it", async ({ page }) => {
-    await page.goto("/view/");
-    await expectNoShift(page.locator(".drop-hint"), page.locator(".drop-zone"), (el) => el.classList.add("dragging"));
-  });
-
   test("the scan box with an address to change, and a switched-off button", async ({ page }) => {
     await page.goto("/");
     const box = page.getByRole("form", { name: "Scan a page" });

@@ -324,7 +324,6 @@ describe("auditViewPage", () => {
       reflowImageUrl: `${API}/v1/audits/${ID}/screenshot-320`,
       screenshotProblem: null,
       problem: null,
-      unscanned: null,
     });
   });
 

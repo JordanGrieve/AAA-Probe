@@ -11,7 +11,7 @@ export const SITE_URL = "https://www.wcagchecker.dev";
 export const OVERLAYS_PATH = "/accessibility-overlays/";
 
 /** The pages listed in the sitemap: the ones worth finding from a search. */
-export const INDEXED_PATHS = ["/", "/view/", OVERLAYS_PATH] as const;
+export const INDEXED_PATHS = ["/", OVERLAYS_PATH] as const;
 
 /**
  * Metadata for a page people should find from a search: its title, description, its one address

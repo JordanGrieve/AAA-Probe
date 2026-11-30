@@ -10,10 +10,7 @@ test("says what WCAG Checker is, with its links in two groups, the notice and th
   await expect(footer.locator(".footer-blurb")).toContainText("Measures a page against WCAG 2.2");
   const nav = footer.getByRole("navigation", { name: "Footer" });
   await expect(nav.getByRole("heading", { level: 2 })).toHaveText(["Use WCAG Checker", "About"]);
-  await expect(nav.getByRole("list", { name: "Use WCAG Checker" }).getByRole("link")).toHaveText([
-    "Open a report",
-    "Example report",
-  ]);
+  await expect(nav.getByRole("list", { name: "Use WCAG Checker" }).getByRole("link")).toHaveText(["Example report"]);
   await expect(nav.getByRole("list", { name: "About" }).getByRole("link")).toHaveText([
     "What WCAG Checker measures",
     "What it can’t tell you",
@@ -23,7 +20,7 @@ test("says what WCAG Checker is, with its links in two groups, the notice and th
   await expect(footer.locator(".footer-notice")).toHaveText(
     "An automated scan can't show a page is accessible. It shows what was measured.",
   );
-  await expect(footer).toContainText("nothing you open is uploaded");
+  await expect(footer).toContainText("the prompt for your agent is made here in your browser");
   // Nothing points into the GitHub repository while it is private.
   const hrefs = await footer.getByRole("link").evaluateAll((links) => links.map((a) => a.getAttribute("href") ?? ""));
   expect(hrefs.filter((href) => href.includes("github.com"))).toEqual([]);
@@ -43,8 +40,8 @@ test("links to places that are there, each a target at least 44px tall", async (
   }
   await links.filter({ hasText: "Questions" }).click();
   await expect(page.locator("#faq-heading")).toBeInViewport();
-  await page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "Open a report" }).click();
-  await expect(page).toHaveURL(/\/view\/$/);
+  await page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "Example report" }).click();
+  await expect(page).toHaveURL(/\/example\/$/);
 });
 
 test("stacks its two parts on a narrow window without sideways scrolling", async ({ page }) => {

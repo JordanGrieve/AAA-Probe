@@ -65,7 +65,7 @@ describe("the hosted scan's wording", () => {
 
   it("never promises no third-party requests once the scan form loads Cloudflare's bot check", () => {
     expect(privacyText(false, false)).toBe(
-      "No analytics or third-party requests, and nothing you open is uploaded: reports stay in your browser.",
+      "No analytics or third-party requests, and the prompt for your agent is made here in your browser.",
     );
     expect(privacyText(true, false)).toMatch(/^No analytics or third-party requests, .* only the address you type\.$/);
     const withBotCheck = privacyText(true, true);

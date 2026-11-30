@@ -1,13 +1,12 @@
 # The pages Probe scans of its own site (.github/scripts/self-audit.sh, from web.yml).
 #
-# The built viewer (port 8000): the landing page, the viewer's start page, the overlays page, each bundled example
+# The built site (port 8000): the landing page, the overlays page, each bundled example
 # report (each opens on its overview tab, with its charts), What to fix first, each findings tab,
 # filtered views (findings filters open the Failed tab), the coverage tab one status at a time
 # (the whole table is longer than Probe's screenshot budget for one page), and a finding detail
 # of each kind (failed contrast, contrast for a person, exempt, axe-core failed and needing a
 # person).
 http://127.0.0.1:8000/
-http://127.0.0.1:8000/view/
 http://127.0.0.1:8000/accessibility-overlays/
 http://127.0.0.1:8000/example/
 http://127.0.0.1:8000/example/audit/

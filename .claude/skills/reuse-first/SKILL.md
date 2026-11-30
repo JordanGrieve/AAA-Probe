@@ -49,13 +49,13 @@ Don't copy it.
 The sRGB curve exists once, in `Srgb`, and `SrgbTest` checks that its two directions agree.
 Don't write `0.04045` or `2.4` anywhere else.
 
-### Decisions (`probe-decisions.json`)
+### Decisions (`probe-decisions.json`, read by `probe summary` only)
 
 | Need | Use | Where |
 |---|---|---|
-| A finding's key (`<rule>\|<selector>`) and fingerprint | `FindingKey.key`, `FindingKey.fingerprint` (Java); `findingKey`, `fingerprint` (TS) | `summary/FindingKey.java`, `web/src/lib/finding-key.ts` |
-| Read and check a decisions file | `DecisionsFile.read` / `parse` (Java); `parseDecisionsText`, `checkDecisions` (TS) | `summary/DecisionsFile.java`, `web/src/lib/decisions.ts` |
-| What decisions do on one page (dismissed, decided, stale, not used, no longer found) | `PageDecisions.of(report, decisions)` (Java); `pageDecisions`, `statusFor` (TS) | `summary/PageDecisions.java`, `web/src/lib/decisions.ts` |
+| A finding's key (`<rule>\|<selector>`) and fingerprint | `FindingKey.key`, `FindingKey.fingerprint` (Java); the website has `findingKey` only, for its detail links | `summary/FindingKey.java`, `web/src/lib/finding-key.ts` |
+| Read and check a decisions file | `DecisionsFile.read` / `parse` | `summary/DecisionsFile.java` |
+| What decisions do on one page (dismissed, decided, stale, not used, no longer found) | `PageDecisions.of(report, decisions)` | `summary/PageDecisions.java` |
 | Counts with decisions applied (`failing`, `dismissed`, `needsHumanOpen`) | `Totals.of(pages, failOn, decisions)` | `summary/Totals.java` |
 
 ### Browser and probe calls (Java)

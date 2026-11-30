@@ -80,10 +80,10 @@ The report says what it did and where it fell short. Animations driven by JavaSc
 ## Decisions
 
 Some findings need a person: Probe can't judge text over a photo, and a measurement can be wrong
-for an element. The [report viewer](#report-viewer) lets you record a decision on a finding, with
-a note saying why, and download them as `probe-decisions.json`. Commit that file to your
-repository: git then records who made each decision and when, with no accounts and no database.
-`probe summary --decisions probe-decisions.json` applies them (see [Several pages](#several-pages-probe-summary)).
+for an element. Write your decisions on findings, each with a note saying why, in a
+`probe-decisions.json` and commit it to your repository: git then records who made each decision
+and when, with no accounts and no database. `probe summary --decisions probe-decisions.json`
+applies them (see [Several pages](#several-pages-probe-summary)).
 
 | Decision | On | Effect in `probe summary` |
 |---|---|---|
@@ -119,8 +119,9 @@ The file's shape is [`schema/decisions.schema.json`](schema/decisions.schema.jso
 }
 ```
 
-`key` is the finding's rule and selector; `fingerprint` is what the viewer saw. Let the viewer
-write both rather than typing them.
+`key` is the finding's rule and selector, `<about.rule>|<selector>` from the report.
+`fingerprint` is what the finding saw: for contrast, `<text>|<ink>|<ground>` (`worstGround` for
+a needs-a-human item); for every other rule, the element's `html`. Copy both from the report.
 
 **What `probe summary` prints** (Markdown): totals, then for each page:
 - **What to fix first:** the failures grouped so that one change clears each group, one line
@@ -195,26 +196,23 @@ not valid. "Needs a human" and "not tested" never fail it.
 
 **Privacy:** a screenshot shows whatever the page showed, which can include personal data (names, emails, account details). Probe writes it only to the file you name, next to the JSON report. Treat both the same way.
 
-## Report viewer
+## Website
 
-`web/` is a static site: a landing page at `/`, and at `/view/` a viewer that opens Probe's
-reports in the browser: a report and its screenshot, a folder of them (such as a
-`probe summary` results folder), or a `.zip` of them. Each report opens on five charts of what was measured, then the scan
-conditions, what to fix first (with before and after colour samples) and every finding,
-with the screenshot cropped around the element and outlined. There is also a bundled example
-(`/example/`). You can record a decision on each failed or needs-a-human finding and download
-them as `probe-decisions.json` for `probe summary` (see [Decisions](#decisions)); open that file
-together with the reports to see and change the decisions already made.
+`web/` is a static site: a landing page at `/` with the hosted scan's box, the hosted scan's
+reports (`/scan/`, `/r/`), and bundled example reports (`/example/`). Each report opens on five
+charts of what was measured, then the scan conditions, what to fix first (with before and after
+colour samples) and every finding, with the screenshot cropped around the element and outlined.
+The overview ends with **Give this to your agent**: the report's failures and needs-a-human items
+as a Markdown prompt for a coding agent, to download as a `.md` file or copy.
 
-Reports are read in your browser and never uploaded: the site has no server code. CI runs
-Probe on the built viewer at `--fail-on AAA` (`.github/workflows/web.yml`, with
-`.github/scripts/self-audit.sh`). See
+The site has no server code. CI runs Probe on the built site at `--fail-on AAA`
+(`.github/workflows/web.yml`, with `.github/scripts/self-audit.sh`). See
 [web/README.md](web/README.md) to run, test and build it.
 
 ## Hosted scanner
 
 The same engine as an HTTP API with a Postgres queue and a worker: `POST /v1/audits` with a URL,
-then poll `GET /v1/audits/{id}` for the report and screenshot. The viewer's scan box uses it. It
+then poll `GET /v1/audits/{id}` for the report and screenshot. The website's scan box uses it. It
 runs on Google Cloud Run ([deploy/README.md](deploy/README.md)); see
 [service/README.md](service/README.md) to run it locally.
 

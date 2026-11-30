@@ -66,7 +66,6 @@ describe("the header's words", () => {
     expect(reportSource("scan/00000000-0000-4000-8000-000000000001")).toBe(
       "Report · scanned by WCAG Checker's hosted scanner",
     );
-    expect(reportSource("page-001")).toBe("Report · opened from a file, in this browser");
   });
 
   it("offers to open web addresses only", () => {

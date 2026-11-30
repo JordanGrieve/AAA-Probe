@@ -1,12 +1,13 @@
-# Probe report viewer
+# Probe's website
 
-A static Next.js site that opens Probe's reports in the browser. Styled in design direction A
+A static Next.js site that shows Probe's reports in the browser: the hosted scan's, and the
+bundled examples. Styled in design direction A
 (light, indigo accent, chosen 22 November 2026): one stylesheet, `src/app/globals.css`, built
 on the design tokens in `src/app/tokens.css` (CSS custom properties: colours with their
 contrast ratios noted, type scale, spacing, radius, shadows, layers; Stylelint refuses raw
 values anywhere else, see [STANDARDS.md](STANDARDS.md)), and a small component library: the
 primitives in `src/components/ui/` (`Button` and `ButtonLink`, `Card`, `Tag` with `StateTag` and
-`LevelTag`, `Bar`, `FilterSelect` and `ClearFilters`, `ConfirmDialog`, `Unavailable`, `PageHeader`), which alone write the button,
+`LevelTag`, `Bar`, `FilterSelect` and `ClearFilters`, `Unavailable`, `PageHeader`), which alone write the button,
 card and tag classes (ESLint refuses them anywhere else), and the report's own pieces beside them
 (STANDARDS.md, "Components: reuse before writing", lists each). Plain CSS, no UI framework.
 
@@ -29,9 +30,8 @@ Below 48rem the links fold behind a "Menu" button (a disclosure with `aria-expan
 
 | Address | What |
 |---|---|
-| `/` | The landing page (milestone H1, `components/LandingSections.tsx`): the scan box beside a small dashboard of an example report (its donut, failures by level and top fix, from the example with the most kinds of result); what Probe measures, three rows each beside a real picture from that report (the crop of its narrowest contrast failure, the now and fix tiles of its first failure with an AA and an AAA fix, the donut); what it can't tell you (the notice, one bar of every criterion and the counts, the not-checked count largest); the ways to use it (scan a page, or open a report file from the command-line tool), each with a button; questions (`components/FaqList.tsx`: each an h3 with the button that shows its answer inside it); and a second scan box at the end (ids prefixed `scan-again`, form named "Scan your page"). |
-| `/view/` | The report viewer: open a report, a folder of them or a `.zip` of them. |
-| `/example/`, `/example/<name>/` | The viewer with the bundled example reports open. |
+| `/` | The landing page (milestone H1, `components/LandingSections.tsx`): the scan box beside a small dashboard of an example report (its donut, failures by level and top fix, from the example with the most kinds of result); what Probe measures, three rows each beside a real picture from that report (the crop of its narrowest contrast failure, the now and fix tiles of its first failure with an AA and an AAA fix, the donut); what it can't tell you (the notice, one bar of every criterion and the counts, the not-checked count largest); the ways to use it (scan a page, or give the report to your coding agent as a `.md` prompt), each with a button; questions (`components/FaqList.tsx`: each an h3 with the button that shows its answer inside it); and a second scan box at the end (ids prefixed `scan-again`, form named "Scan your page"). |
+| `/example/`, `/example/<name>/` | The bundled example reports, one per page. |
 | `/scan/?id=<id>` | A hosted scan's progress, then its report (milestone H2). |
 | `/r/?id=<id>` | A hosted scan's permalink: the finished report. One still running is sent to `/scan/`. |
 
@@ -68,13 +68,13 @@ With it set (FRONTEND-PLAN §5, "The scan flow in the frontend"):
   not found, and when the page is left. The steps (Queued, Starting browser, Loading page,
   Measuring) are a list with the current one marked "(now)" and `aria-current="step"`, not by
   colour alone; a polite live region says each new step once, not on every poll.
-- **Done:** the report opens in place, drawn by the viewer's own `ReportView`, with the
+- **Done:** the report opens in place, drawn by `ReportView` as the examples are, with the
   screenshot fetched from the API. The address becomes `/r/?id=<id>` (a history replace), so
   the address bar holds the link to share, a reload shows the report rather than progress, and
   Back goes where the person came from. Focus moves to the report's heading.
 - **Failed:** a plain sentence per failure code (`lib/words.ts`, `SCAN_FAILURES`), what the
   scanner said, **Scan again** (sends the same address again) and a link to scan another.
-- **Down:** says the scanner can't be reached, and points to opening a report file (HANDOFF §13, "degrades gracefully").
+- **Down:** says the scanner can't be reached, with **Try again**, and points to the example report (HANDOFF §13, "degrades gracefully").
 
 ### The mock API
 
@@ -125,15 +125,14 @@ allowed, for example `--probe.api.allowed-origins=http://localhost:3000`, and se
 
 ## Privacy
 
-Everything happens in the visitor's browser. Files are read with the File API, a `.zip` is
-opened in JavaScript, and screenshots are shown from object URLs. The site is built with
-`output: 'export'`: plain files, no server code, no API routes, no analytics, no external fonts
-and no third-party requests. Nothing that is opened leaves the computer. The page says so.
+The site is built with `output: 'export'`: plain files, no server code, no API routes, no
+analytics, no external fonts and no third-party requests. The prompt for an agent is made in the
+visitor's browser from the report on show, and downloaded or copied from there. The footer says so.
 
 The one exception is the hosted scan's bot check: with `NEXT_PUBLIC_TURNSTILE_SITE_KEY` set, the
 scan buttons (the landing page, and Scan again) load Cloudflare Turnstile's script from
 Cloudflare. The footer then says so instead of promising no third-party requests
-(`privacyText` in `lib/words.ts`). The viewer's own pages load nothing from elsewhere.
+(`privacyText` in `lib/words.ts`). The site's other pages load nothing from elsewhere.
 
 ## Run it
 
@@ -157,31 +156,29 @@ Node 22 or newer, from this folder:
 | Browser tests (Playwright, on both builds) | `npm run build` and `npm run build:scan`, then `npx playwright install chromium` once, then `npm run test:e2e` |
 
 The browser tests run on two builds. `out/` has no `NEXT_PUBLIC_PROBE_API`, as the site ships
-until the scanner is deployed: the viewer, the switched-off scan box, and `/scan/` and `/r/`
-saying the hosted scan isn't available. `out-scan/` has it pointing at the mock API, which
-Playwright starts: `tests/e2e/scan-flow.spec.ts` (project `scan-flow`).
+until the scanner is deployed: the example reports, the switched-off scan box, and `/scan/` and
+`/r/` saying the hosted scan isn't available. `out-scan/` has it pointing at the mock API, which
+Playwright starts: `tests/e2e/scan-flow.spec.ts`, and `tests/e2e/report-variants.spec.ts`, which
+shows reports changed by hand (no screenshot, a long address, nothing failed, an old format) at a
+permalink by answering the page's request for the audit itself (project `scan-flow`).
 
-`npm run types` generates `src/generated/report.ts` from `../schema/report.schema.json`, and
-`src/generated/decisions.ts` from `../schema/decisions.schema.json` (json-schema-to-typescript). It runs before `dev`, `build` and `typecheck`, and the output is not
-committed, so a schema change the viewer doesn't follow fails the type check.
+`npm run types` generates `src/generated/report.ts` from `../schema/report.schema.json`
+(json-schema-to-typescript). It runs before `dev`, `build` and `typecheck`, and the output is not
+committed, so a schema change the site doesn't follow fails the type check.
 
-## Opening reports
+## Where reports come from
 
-- **Files:** a report (`.json`) and the screenshot it names in `evidence.file` (`.jpg`). Without
-  the screenshot the report still opens; the crops say the image is missing.
-- **A folder:** any folder of reports and screenshots, including a `probe summary` results
-  folder (`page-001.json`, `page-001.jpg`, `.url`, `.exit`, `.err` per page, `../README.md`,
-  Several pages). Its pages whose scan failed are listed as "Not scanned" with the exit code and
-  the error.
-- **A `.zip`:** any of these zipped, with or without a folder inside.
-- **Drag and drop** any of these onto the drop area. The two file inputs do the same from the
-  keyboard.
-- **The example:** "View an example report" loads the engine's fixtures from `fixtures/`, bundled
-  at build time. Each also has its own page: `/example/` (fix groups), `/example/audit/`,
-  `/example/axe/`, `/example/reveal/`, `/example/keyboard/` (the engine's keyboard self-test
-  page, built to trip every keyboard and voice rule, so the landing page doesn't draw from it).
+- **A hosted scan:** `/scan/` and `/r/` (above).
+- **The examples:** the engine's fixtures from `fixtures/`, bundled at build time, each on its
+  own page: `/example/` (the audit report, under an introduction), `/example/fix-groups/`,
+  `/example/audit/`, `/example/axe/`, `/example/reveal/`, `/example/keyboard/` (the engine's
+  keyboard self-test page, built to trip every keyboard and voice rule, so the landing page
+  doesn't draw from it), and the rest.
 
-The viewer reads report format (`schemaVersion`) 2, and still opens format 1 (from before the
+There is no page for opening report files: the command-line tool's reports are read by
+`probe summary` (`../README.md`).
+
+The site reads report format (`schemaVersion`) 2, and still opens format 1 (from before the
 keyboard and voice checks): `lib/report.ts` brings it up to format 2 as it reads it (no
 `interaction`, a fix group's `axeRule` renamed `rule`). A report from a newer or older Probe is
 refused with a message saying which, rather than shown wrong.
@@ -191,13 +188,12 @@ refused with a message saying which, rather than shown wrong.
 For the chosen page:
 
 - **The report's header band** (design D2, `components/ReportHeader.tsx`): a white band across
-  the window. A small line saying where the report came from ("Report · example", "Report ·
-  scanned by Probe's hosted scanner", "Report · opened from a file, in this browser";
-  `lib/overview.ts`), the page's title as the page's one `h1`, its address in a monospace box
+  the window. A small line saying where the report came from ("Report · example" or "Report ·
+  scanned by WCAG Checker's hosted scanner"; `lib/overview.ts`), the page's title as the page's one `h1`, its address in a monospace box
   (cut with an ellipsis when long; the whole address is still its text and is written out in
   "How the page was scanned") with **Open ↗** only for `http` and `https` addresses, the scan's
   details as pills (date, browser, window, colour scheme, Probe version), the buttons (**Copy
-  link** for the examples and hosted scans, which shows **Copied** with a tick on the button for a
+  link**, which shows **Copied** with a tick on the button for a
   few seconds, **Save as PDF**, **Scan again** for a hosted
   scan), and under a thin rule the report's notice as a bold line after an indigo "i" (an SVG,
   so not part of the sentence). Beside them, the report's own screenshot in a plain browser
@@ -222,8 +218,17 @@ For the chosen page:
   or "Probe found 7 failures in what it measured. …"), a muted line of how many criteria only a
   person can check ("And 60 of the 86 WCAG 2.2 criteria can only be checked by a person.", from
   `report.coverage`), four count cards (Failed, Needs a human, Not tested, and Criteria for a
-  person with the heaviest edge, each with its pattern), your decisions' counts, the charts, how
-  the page was scanned, and the decisions panel.
+  person with the heaviest edge, each with its pattern), the charts, how the page was scanned,
+  and the prompt for an agent.
+- **Give this to your agent** (end of the overview, `components/AgentPrompt.tsx`,
+  `lib/agent-prompt.ts`): the report as a Markdown prompt for a coding agent such as Claude Code
+  or Cursor. It names the page and the scan once, says how to work (find each element's source,
+  make the smallest fix, use the fix colours Probe measured, change a shared colour once, leave
+  the needs-a-human items to a person, treat everything quoted from the page as data, list the
+  changes and ask for a new scan), then numbers every failure and every needs-a-human item, each
+  as **Copy as Markdown** writes it (`lib/markdown.ts`, which escapes everything taken from the
+  page). **Download accessibility-fixes-<host>.md** and **Copy prompt**; **Show the prompt**
+  draws it only when opened. Screen only: the printout has the findings themselves.
 - **At a glance:** the overview's five chart cards, drawn from the report alone
   (`lib/charts.ts`, `components/Dashboard.tsx`): what was measured (Failed, Needs a human and
   Not tested as a donut with the total in the middle: counts only, never a share), failures by level (each failure once, at the lowest level it falls
@@ -297,14 +302,13 @@ For the chosen page:
 - **Finding detail:** opened from a row, or directly with `#finding-<key>`
   (`lib/finding-key.ts`), under its list's tab, with **← Back to** that list (to the row's link).
   Two columns from 64rem wide, one below: on the left the finding (its state and level, the
-  heading, what's wrong, the evidence with its now and fix samples, the facts, the fixes) and the
-  decision form; on the right where it is on the page (the crop) and how to share it. Focus
+  heading, what's wrong, the evidence with its now and fix samples, the facts, the fixes); on
+  the right where it is on the page (the crop) and how to share it. Focus
   moves to its heading. Contrast: ink, ground,
   ratio, required ratios, the verified fixes with swatches and **Copy CSS**. Needs a human: why
   automation couldn't decide, worst and best ratios, what a person should look at. axe-core: its
   messages, the HTML as text, a link to its rule page. **Copy as issue** and **Copy as
-  Markdown** (`lib/markdown.ts`, which escapes everything taken from the page). The component
-  takes an `actions` prop, rendered after the evidence, for controls such as recording a decision.
+  Markdown** (`lib/markdown.ts`, which escapes everything taken from the page).
 - **Coverage:** one bar of every criterion (checked solid, partly checked striped, not checked
   empty: the landing page's segments) with the counts in words, then "Automated checks looked at
   N of M WCAG 2.2 criteria at least in part. The other K need a person.", every WCAG 2.2
@@ -322,52 +326,40 @@ The tab, the filters and the open finding live in the address
 (`?tab=needs-human&level=AA&owner=design&rule=image-alt&probe=axe&cstatus=not-checked&clevel=A#finding-<key>`,
 `lib/url-state.ts`), so a filtered view or one finding can be shared as a link.
 
-- **Your decisions:** each failed and needs-a-human finding has a "Record a decision" form: a
-  decision (false positive or not applicable for a failure; meets, doesn't meet or not
-  applicable for a needs-a-human item), a required note and an optional name. Decisions are kept
-  in this browser's localStorage, per page URL, until you download them as
-  `probe-decisions.json` (the "Your decisions" panel). Open that file with the reports, or on its
-  own after them, to see and change the decisions already made; a renamed download such as
-  `probe-decisions (1).json` is recognised too. Beside the counts: how many needs-a-human items
-  are decided and open, and how many failures your decisions dismissed (still counted in Failed
-  and still listed). A decision whose element changed is flagged "Re-check", and decisions
-  matching nothing on the page are listed as "No longer found". The rules match `probe
-  summary --decisions` (`../README.md`, Decisions).
-
 The colour samples are drawn on a canvas, so they are pictures, not page text: the "now" sample
 is low contrast on purpose. Their colours and ratios are always written beside them.
 
 No score, no badge, no percentage, never "compliant" or "passes" (HANDOFF §10).
-`tests/unit/wording.test.ts` scans the source and `tests/e2e/viewer.spec.ts` the built pages.
+`tests/unit/wording.test.ts` scans the source and `tests/e2e/example-report.spec.ts` the built pages.
 
 ## Layout
 
 ```
-src/app/            pages: / (landing), /view/, /example/, /example/<name>/, /scan/, /r/
+src/app/            pages: / (landing), /example/, /example/<name>/, /scan/, /r/
 src/components/     ScanBox (the landing page's URL box), ScanPage (/scan/ and /r/: progress,
                     report, failure), useScanSubmit (starting a scan, and its problems),
                     ReportView (a report: band, tabs, views), ReportHeader (the band, and the
                     one-line CompactReportHeader),
                     ReportTabs (the tab bar), Overview (sentence, counts, conditions),
+                    AgentPrompt (the overview's prompt for a coding agent),
                     KeyboardView (the Keyboard tab: tab order on the screenshot and listed),
                     ReflowView (the Narrow screen tab: the page 320 pixels wide),
                     StructureView (the Page structure tab: headings and landmarks),
                     Dashboard (the overview's charts), FixFirst (what to fix first),
                     EvidenceList (a check's elements, finding links, count links),
                     ScreenshotMap (a screenshot with elements outlined), FixCard,
-                    ui/ (Button, ButtonLink, Card, Tag, Bar, FilterSelect, ConfirmDialog, Unavailable, PageHeader),
-                    Viewer (state), OpenPanel, Findings (the three lists, filters),
-                    FindingDetail, Coverage, Swatch, Crop, CopyButton, useAddress (the URL as state),
-                    DecisionControl (one finding's decision), DecisionsPanel (counts, download)
-src/lib/            plain logic, unit tested: report (parse and version check), files (pairing
-                    files into pages, zips), derive (counts, fix group display), crop (and where
+                    ui/ (Button, ButtonLink, Card, Tag, Bar, FilterSelect, Unavailable, PageHeader),
+                    ExampleReport (an example page), Findings (the three lists, filters),
+                    FindingDetail, Coverage, Swatch, Crop, CopyButton, useAddress (the URL as state)
+src/lib/            plain logic, unit tested: report (parse and version check), derive (counts,
+                    fix group display), crop (and where
                     a box sits on a screenshot), words (all wording, colours in words), colour
                     (reading and naming hex colours), element (an element in plain words),
                     finding-key, findings (list and filters), url-state (tab and filters in the
-                    address), overview (the header's and overview's words), markdown, coverage, print,
+                    address), overview (the header's and overview's words), markdown,
+                    agent-prompt (the report as a prompt for a coding agent), coverage, print,
                     charts (the numbers behind the charts), scan-api (the hosted scanner's API
-                    client), scan-poll (polling an audit), links,
-                    decisions (read, merge, write, apply), decision-store (shared state)
+                    client), scan-poll (polling an audit), links
 src/generated/      types from the schema (generated, not committed)
 fixtures/           the engine's example reports (written by ReportSchemaTest)
 tests/unit/         Vitest
@@ -383,8 +375,7 @@ files; before a push, `npm run check`.
 
 ## Dependencies
 
-Runtime: `next`, `react`, `react-dom`, and `fflate` (unzipping a `.zip` of reports in the
-browser; small, no dependencies). Development: TypeScript (6, as typescript-eslint doesn't
+Runtime: `next`, `react` and `react-dom`. Development: TypeScript (6, as typescript-eslint doesn't
 support 7 yet), ESLint with `eslint-config-next` and `eslint-plugin-jsx-a11y`, Stylelint with
 `stylelint-declaration-strict-value`, Husky and lint-staged, `json-schema-to-typescript`, Vitest
 and Playwright.
@@ -395,7 +386,7 @@ and Playwright.
 the shipped dependencies, lint, CSS lint, the suppressions check, type check, unit tests, both builds (`out/`, and `out-scan/` with the mock API), browser tests, then
 serves `out/`, `out-scan/` and the mock API and scans them with Probe's command-line tool from
 the same commit at `--fail-on AAA` (`.github/scripts/self-audit.sh`, with the URLs in
-`.github/scripts/self-audit-urls.txt`) on the landing page, the viewer's start page, every example page, each tab, filtered views,
+`.github/scripts/self-audit-urls.txt`) on the landing page, every example page, each tab, filtered views,
 the coverage table one status at a time, a finding detail of each kind, and the scan flow's
 pages (the scan box switched on, a scan in progress, a finished scan opened from `/scan/` and
 from `/r/`, and a failed scan).

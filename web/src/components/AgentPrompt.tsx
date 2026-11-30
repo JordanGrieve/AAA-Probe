@@ -1,0 +1,57 @@
+"use client";
+
+// "Give this to your agent", at the end of the overview: the report as a Markdown prompt for a
+// coding agent (lib/agent-prompt.ts), to download as a .md file or copy. Made here in the
+// browser from the report on show; nothing is sent anywhere. Screen only: a printout has the
+// findings themselves.
+import { useMemo, useState } from "react";
+import { agentPrompt, agentPromptFileName } from "@/lib/agent-prompt";
+import type { Report } from "@/lib/report";
+import { CopyButton } from "./CopyButton";
+import { Button } from "./ui/Button";
+import { Card } from "./ui/Card";
+
+export function AgentPrompt({ report }: { report: Report }) {
+  const prompt = useMemo(() => agentPrompt(report), [report]);
+  const fileName = agentPromptFileName(report);
+  const [status, setStatus] = useState("");
+  // The prompt is drawn only once asked for: it can run to hundreds of lines.
+  const [preview, setPreview] = useState(false);
+
+  function download() {
+    const url = URL.createObjectURL(new Blob([prompt], { type: "text/markdown" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    // The browser reads the blob after the click returns, so free it a little later.
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setStatus(`Downloaded ${fileName}.`);
+  }
+
+  return (
+    // Not named, so not a landmark: its heading is how it is found, as for the overview's other cards.
+    <Card className="agent-prompt screen-only">
+      <h3>Give this to your agent</h3>
+      <p>
+        Every failure and every item that needs a human on this page, as a Markdown prompt for a coding agent such as
+        Claude Code, Cursor or Copilot: each element, what was measured and, where WCAG Checker computed one, the fix it
+        checked in the page. Save it in your site&rsquo;s repository and ask your agent to work through it, or paste it
+        in. It tells the agent to leave what needs a human to you.
+      </p>
+      <p className="agent-prompt-buttons">
+        <Button onClick={download}>Download {fileName}</Button>
+        <CopyButton text={prompt} label="Copy prompt" context="for your agent" size="default" />
+      </p>
+      <p role="status" className="small">
+        {status}
+      </p>
+      <details className="agent-prompt-preview" onToggle={(event) => setPreview(event.currentTarget.open)}>
+        <summary>Show the prompt</summary>
+        {preview && <pre className="code-block">{prompt}</pre>}
+      </details>
+    </Card>
+  );
+}

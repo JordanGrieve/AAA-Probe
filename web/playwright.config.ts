@@ -2,13 +2,15 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Tests the built site, served as plain files, as Vercel and CI serve it, so what is tested is
 // what ships. Two builds (README, "Browser tests"):
-// - out/ (npm run build), without NEXT_PUBLIC_PROBE_API: the viewer, and the scan box switched off.
+// - out/ (npm run build), without NEXT_PUBLIC_PROBE_API: the example reports, and the scan box
+//   switched off.
 // - out-scan/ (npm run build:scan), with NEXT_PUBLIC_PROBE_API set to the mock API
-//   (scripts/mock-api.mjs), which is started here too: the scan flow, tests/e2e/scan-flow.spec.ts.
+//   (scripts/mock-api.mjs), which is started here too: the scan flow, tests/e2e/scan-flow.spec.ts,
+//   and reports changed by hand shown at a permalink, tests/e2e/report-variants.spec.ts.
 const PORT = 3100;
 const SCAN_PORT = 3101;
 const MOCK_API_PORT = 3199;
-const SCAN_SPEC = /scan-flow\.spec\.ts$/;
+const SCAN_SPEC = /(scan-flow|report-variants)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "tests/e2e",

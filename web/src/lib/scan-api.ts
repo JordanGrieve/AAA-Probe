@@ -232,7 +232,6 @@ export function auditViewPage(api: string, audit: Audit): ViewPage {
     screenshotProblem:
       parsed.ok && imageUrl === null ? "The scanner kept no screenshot of this page, so there are no crops." : null,
     problem: parsed.ok ? null : parsed.message,
-    unscanned: null,
   };
 }
 

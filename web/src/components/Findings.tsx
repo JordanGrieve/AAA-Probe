@@ -56,7 +56,6 @@ import { ColourValue, ElementCode, quoted } from "./Bits";
 import { CopyButton } from "./CopyButton";
 import { shotFor } from "@/lib/crop";
 import { Crop } from "./Crop";
-import { DecisionStatus } from "./DecisionControl";
 import { Swatch } from "./Swatch";
 import { Tag, LevelTag } from "./ui/Tag";
 import { Card } from "./ui/Card";
@@ -102,7 +101,6 @@ export function Findings({ report, page, view, tab, onViewChange, onAnnounce }: 
     report,
     imageUrl: page.imageUrl,
     reflowImageUrl: page.reflowImageUrl,
-    pageUrl: report.target.requestedUrl,
   };
 
   function changeFilters(next: Filters) {
@@ -237,8 +235,6 @@ interface EvidenceProps {
   report: Pick<Report, "evidence" | "reflow">;
   imageUrl: string | null;
   reflowImageUrl: string | null;
-  /** The page as scanned (target.requestedUrl): what decisions are recorded against. */
-  pageUrl: string;
 }
 
 function EntryList({
@@ -300,14 +296,7 @@ function capitalised(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-function Row({
-  entry,
-  hidden,
-  report,
-  imageUrl,
-  reflowImageUrl,
-  pageUrl,
-}: { entry: Entry; hidden: boolean } & EvidenceProps) {
+function Row({ entry, hidden, report, imageUrl, reflowImageUrl }: { entry: Entry; hidden: boolean } & EvidenceProps) {
   const item = entry.item;
   const shot = shotFor(item.finding, report, imageUrl, reflowImageUrl);
   const about = item.finding.about;
@@ -336,7 +325,6 @@ function Row({
         <LevelTag level={entry.level} className="finding-level" />
         <span className="finding-chevron" aria-hidden="true" />
       </a>
-      {entry.state !== "exempt" && <DecisionStatus page={pageUrl} finding={item.finding} state={entry.state} />}
       {/* The rest of the finding, for the printout: on screen it is in the finding's detail. */}
       <div className="finding-print print-only">
         <ElementCode facts={item.finding} context={`for ${subject}`} />

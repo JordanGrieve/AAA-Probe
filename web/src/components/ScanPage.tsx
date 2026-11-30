@@ -15,13 +15,11 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { showPages } from "@/lib/decision-store";
-import { EXAMPLE_PATH, VIEWER_PATH, permalinkHref, scanHref } from "@/lib/links";
+import { EXAMPLE_PATH, permalinkHref, scanHref } from "@/lib/links";
 import { auditViewPage, failureCode, getAudit, progressStep, type Audit } from "@/lib/scan-api";
 import { pollAudit } from "@/lib/scan-poll";
 import type { ViewPage } from "@/lib/view-page";
 import { SCAN_FAILURES, SCAN_STEPS, SCAN_UNREACHABLE } from "@/lib/words";
-import { DownloadReport } from "./DownloadReport";
 import { ReportView } from "./ReportView";
 import { useViewState } from "./useAddress";
 import { useBotCheck } from "./useBotCheck";
@@ -50,8 +48,7 @@ export function ScanPage({ api, mode }: { api: string | null; mode: Mode }) {
           <h1>Hosted scan</h1>
           <Unavailable>
             The hosted scan isn&rsquo;t available on this site yet, so there is no scan to show.{" "}
-            <Link href={EXAMPLE_PATH}>See an example report</Link>, or{" "}
-            <Link href={VIEWER_PATH}>open a report file</Link>.
+            <Link href={EXAMPLE_PATH}>See an example report</Link>.
           </Unavailable>
         </Card>
       </div>
@@ -243,7 +240,7 @@ function Body({ state, api, id, onTryAgain }: { state: State; api: string; id: s
       return (
         <Unavailable action={<Button onClick={onTryAgain}>Try again</Button>}>
           {SCAN_UNREACHABLE} It may be down for a moment, so try again in a few minutes. Meanwhile you can{" "}
-          <Link href={VIEWER_PATH}>open a report file</Link> you already have.
+          <Link href={EXAMPLE_PATH}>see an example report</Link>.
         </Unavailable>
       );
     case "gave-up":
@@ -328,7 +325,7 @@ function ScanAgain({ api, url, children }: { api: string; url: string; children?
   );
 }
 
-/** A finished scan's report: the viewer's own ReportView, as for a report opened from a file. */
+/** A finished scan's report, drawn by ReportView as the example reports are. */
 function ScanReport({
   audit,
   page,
@@ -342,10 +339,6 @@ function ScanReport({
 }) {
   const keep = useMemo((): [string, string][] => [["id", audit.id]], [audit.id]);
   const { view, fragment, changeView, hrefFor } = useViewState(keep);
-  // Decisions are kept per page; tell the store which page is on show.
-  useEffect(() => {
-    showPages(page.report === null ? [] : [page.report.target.requestedUrl]);
-  }, [page]);
   // The report's own header says it was scanned by the hosted scanner, and its title is the
   // page's h1; Copy link gives this permalink.
   return (
@@ -356,12 +349,7 @@ function ScanReport({
       onViewChange={changeView}
       hrefFor={hrefFor}
       fragment={fragment}
-      actions={
-        <>
-          <DownloadReport page={page} />
-          <ScanAgain api={api} url={audit.url} />
-        </>
-      }
+      actions={<ScanAgain api={api} url={audit.url} />}
     />
   );
 }
