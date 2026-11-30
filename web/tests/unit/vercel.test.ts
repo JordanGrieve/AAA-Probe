@@ -70,6 +70,8 @@ describe("vercel.json's redirects", () => {
         destination: "https://www.wcagchecker.dev/:path*",
         permanent: true,
       },
+      // The report viewer is gone: its old address, and anything under it, goes to the home page.
+      { source: "/view/:path*", destination: "/", permanent: true },
     ]);
   });
 });

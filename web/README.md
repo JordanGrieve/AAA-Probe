@@ -176,7 +176,8 @@ committed, so a schema change the site doesn't follow fails the type check.
   doesn't draw from it), and the rest.
 
 There is no page for opening report files: the command-line tool's reports are read by
-`probe summary` (`../README.md`).
+`probe summary` (`../README.md`). The old viewer's address, `/view/`, redirects to the home page
+for good (`vercel.json`; the local server in `scripts/serve.mjs` doesn't read it).
 
 The site reads report format (`schemaVersion`) 2, and still opens format 1 (from before the
 keyboard and voice checks): `lib/report.ts` brings it up to format 2 as it reads it (no
