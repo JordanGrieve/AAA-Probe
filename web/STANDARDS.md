@@ -49,6 +49,9 @@ focusable non-controls) and by the browser tests' structure checks.
   had it disappears.
 - Motion stops under `prefers-reduced-motion`; forced-colours (Windows high contrast) mode keeps
   every boundary and state visible.
+- To lift a part into view as it scrolls up, mark it `data-lift` and render `<LiftIn />` on the
+  page (the landing page does). Never hide content any other way: `LiftIn` keeps what is in view,
+  printed, focused or linked to shown and in its place. Its timing is the `--lift-*` tokens.
 - Works at 320px wide with no sideways scrolling.
 
 Checked by ESLint (jsx-a11y), the browser tests (target sizes, focus, reflow, keyboard), and

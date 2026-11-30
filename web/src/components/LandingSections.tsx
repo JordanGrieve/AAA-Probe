@@ -66,7 +66,7 @@ export function MeasuresSection({ example }: { example: Example }) {
   return (
     <section className="band" id="how-it-works" aria-labelledby="measures-heading">
       <div className="container">
-        <div className="section-head">
+        <div className="section-head" data-lift>
           <p className="eyebrow">How it works</p>
           <h2 id="measures-heading">What WCAG Checker measures</h2>
           <p className="section-lead">
@@ -74,7 +74,7 @@ export function MeasuresSection({ example }: { example: Example }) {
           </p>
         </div>
         <ol className="measure-rows">
-          <li className="measure-row">
+          <li className="measure-row" data-lift>
             <div className="measure-text">
               <span className="measure-num" aria-hidden="true">
                 1
@@ -124,7 +124,7 @@ export function MeasuresSection({ example }: { example: Example }) {
             )}
           </li>
 
-          <li className="measure-row">
+          <li className="measure-row" data-lift>
             <div className="measure-text">
               <span className="measure-num" aria-hidden="true">
                 2
@@ -172,7 +172,7 @@ export function MeasuresSection({ example }: { example: Example }) {
             )}
           </li>
 
-          <li className="measure-row">
+          <li className="measure-row" data-lift>
             <div className="measure-text">
               <span className="measure-num" aria-hidden="true">
                 3
@@ -192,7 +192,7 @@ export function MeasuresSection({ example }: { example: Example }) {
             </div>
           </li>
         </ol>
-        <p className="also-axe">
+        <p className="also-axe" data-lift>
           <strong>Plus axe-core.</strong> WCAG Checker also runs axe-core, the open-source rules engine, for things such
           as missing image text and buttons with no name. Each finding links to the rule it comes from.
         </p>
@@ -208,7 +208,7 @@ export function LimitsSection({ report }: { report: Report }) {
   return (
     <section className="band band-white" aria-labelledby="limits-heading">
       <div className="container limits">
-        <div>
+        <div data-lift>
           <p className="eyebrow">Honest about its reach</p>
           <h2 id="limits-heading">What it can&rsquo;t tell you</h2>
           <p className="limits-statement">
@@ -220,7 +220,7 @@ export function LimitsSection({ report }: { report: Report }) {
             still needs to look at.
           </p>
         </div>
-        <div className="limits-visual">
+        <div className="limits-visual" data-lift>
           <p className="limits-title">
             WCAG 2.2 at {levelsWords(coverage.levels)}: {summary.total} criteria
           </p>
@@ -277,13 +277,13 @@ export function WaysSection({ api, exampleHref }: { api: string | null; exampleH
   return (
     <section className="band" aria-labelledby="use-heading">
       <div className="container">
-        <div className="section-head">
+        <div className="section-head" data-lift>
           <p className="eyebrow">Get started</p>
           <h2 id="use-heading">Ways to use it</h2>
           <p className="section-lead">The same report, wherever you run it.</p>
         </div>
         <ul className="ways">
-          <Card as="li" className="way">
+          <Card as="li" className="way" data-lift>
             <span className="way-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <circle cx="11" cy="11" r="7" />
@@ -312,7 +312,7 @@ export function WaysSection({ api, exampleHref }: { api: string | null; exampleH
               </ButtonLink>
             )}
           </Card>
-          <Card as="li" className="way">
+          <Card as="li" className="way" data-lift>
             <span className="way-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
                 <path d="M6 3h8l4 4v14H6z" />
@@ -404,7 +404,7 @@ export function FaqSection({ report }: { report: Report }) {
   return (
     <section className="band band-white" aria-labelledby="faq-heading">
       <div className="container faq">
-        <div>
+        <div data-lift>
           <p className="eyebrow">Questions</p>
           <h2 id="faq-heading">Before you scan</h2>
           <p className="section-lead">Straight answers about what WCAG Checker does and doesn&rsquo;t do.</p>
@@ -419,7 +419,7 @@ export function FinalBand({ api }: { api: string | null }) {
   return (
     <section className="band final-band-wrap" aria-labelledby="final-heading">
       <div className="container">
-        <div className="final-band">
+        <div className="final-band" data-lift>
           <div>
             <h2 id="final-heading">See what a scan measures on your page</h2>
             <p>Every fix checked in the page. Everything a person must judge, listed.</p>

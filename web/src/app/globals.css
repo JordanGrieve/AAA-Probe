@@ -4079,6 +4079,24 @@ dialog.confirm-dialog:modal {
   }
 }
 
+/* Lift-in: a part of the landing page marked data-lift rises a little way into place, fading in,
+   the first time it scrolls into view (components/LiftIn.tsx marks it waiting, then lifting).
+   On screen only, and only where motion is wanted: printed, a waiting part shows as it is, and
+   with reduced motion nothing waits (2.3.3). `translate` leaves any transform a part has alone. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-lift-state="waiting"] {
+    opacity: 0;
+    translate: 0 var(--lift-distance);
+  }
+
+  [data-lift-state="lifting"] {
+    transition:
+      opacity var(--lift-duration) var(--ease-out),
+      translate var(--lift-duration) var(--ease-out);
+    transition-delay: calc(var(--lift-order, 0) * var(--lift-stagger));
+  }
+}
+
 /* With reduced motion, nothing moves: the menu's slide, the questions' slide, the header's
    slide and anything a browser might add all stop here, in one place (2.3.3). */
 @media (prefers-reduced-motion: reduce) {
