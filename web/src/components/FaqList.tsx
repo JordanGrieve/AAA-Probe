@@ -3,9 +3,9 @@
 // The landing page's questions (globals.css, "Questions"), each a heading with a button in it that
 // shows or hides its answer: the WAI-ARIA accordion pattern. A heading inside a <summary> is
 // dropped by some screen readers; a button inside a heading keeps both. The first answer starts
-// open. Until the page's JavaScript runs every answer shows, so nothing is out of reach without
-// it. An answer slides and fades open, but only once a question has been used, so nothing moves
-// as the page loads; with reduced motion, at once.
+// open. Without JavaScript every answer shows, so nothing is out of reach without it. An answer
+// slides and fades open, but only once a question has been used, so nothing moves as the page
+// loads; with reduced motion, at once.
 import { useId, useState, type ReactNode } from "react";
 import { useHydrated } from "./useHydrated";
 
@@ -35,7 +35,10 @@ export function FaqList({ questions }: { questions: Question[] }) {
         const shown = !hydrated || open.has(q);
         const answer = `${id}-answer-${index}`;
         return (
-          <div key={q} className="faq-item">
+          // Until React starts, an answer that starts shut is marked, and the CSS shuts it when the
+          // page has JavaScript (data-js, app/layout.tsx): so it is shut from the first paint and
+          // nothing moves when React takes over. Without JavaScript the mark does nothing.
+          <div key={q} className="faq-item" data-starts-shut={!hydrated && !open.has(q) ? "" : undefined}>
             <h3 className="faq-question">
               <button type="button" aria-expanded={shown} aria-controls={answer} onClick={() => toggle(q)}>
                 {q}

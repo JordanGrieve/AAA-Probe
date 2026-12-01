@@ -3,7 +3,7 @@
 // The page's address as React state: the query (the report's tab, the filters) and the fragment
 // (the open finding). The address is the only copy of that state, so a shared link, Back and
 // Forward, and a link to #finding-... all show the same thing. See lib/url-state.ts.
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useLayoutEffect, useMemo, useSyncExternalStore } from "react";
 import { fragmentOf, parseViewState, serializeViewState, type ViewState } from "@/lib/url-state";
 
 const CHANGED = "probe:address-changed";
@@ -49,6 +49,13 @@ export function useViewState(keep: readonly [string, string][] = KEEP_NOTHING): 
 } {
   const address = useAddress();
   const view = useMemo(() => parseViewState(address.search), [address.search]);
+  // Once what is drawn is the view the address names (not the built page's, with no address),
+  // show it: before the paint, so it appears in place and nothing moves (app/layout.tsx).
+  useLayoutEffect(() => {
+    if (`${address.search}\n${address.hash}` === snapshot()) {
+      document.documentElement.removeAttribute("data-view-pending");
+    }
+  }, [address.search, address.hash]);
   // The same functions from one render to the next (while `keep` is the same array: memoise it),
   // so effects and children that depend on them don't run again for nothing.
   const changeView = useCallback<ViewChange>(

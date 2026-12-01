@@ -59,10 +59,12 @@ export function ScanPage({ api, mode }: { api: string | null; mode: Mode }) {
   return (
     <Suspense
       fallback={
-        <div className="page page-narrow">
-          <Card as="div" className="scan-card" data-lift>
-            <h1>{mode === "scan" ? "Scanning a page" : "Scan report"}</h1>
-          </Card>
+        <div className="scan-page">
+          <div className="page page-narrow">
+            <Card as="div" className="scan-card" data-lift>
+              <h1>{mode === "scan" ? "Scanning a page" : "Scan report"}</h1>
+            </Card>
+          </div>
         </div>
       }
     >
@@ -140,34 +142,45 @@ function AuditView({ api, id, mode, onTryAgain }: { api: string; id: string; mod
   const url = state.kind === "progress" || state.kind === "done" || state.kind === "failed" ? state.audit.url : null;
 
   const done = state.kind === "done";
+  // Nothing on screen moves from one state to the next (no layout shift): the outer box keeps
+  // its place and width in every state and is at least a window tall (globals.css), so the
+  // footer starts below the window; the page's address comes after the live line, so its arrival
+  // moves nothing already drawn; and once the report shows, what held the progress is visually
+  // hidden, not moved under it.
   return (
-    <div className={done ? "scan-page scan-page-done" : "scan-page page page-narrow"}>
+    <div className="scan-page">
       {done && <ScanReport audit={state.audit} page={state.page} headingRef={heading} api={api} />}
       {/* The card is the same element in every state, so the live region in it is never
           remounted: screen readers announce changes to a region they already know. Once the scan
           is done the report is drawn above it, and the card is visually hidden: it holds only the
           live region, for screen readers. */}
-      <Card as="div" className={done ? "scan-card visually-hidden" : `scan-card scan-card-${state.kind}`} data-lift>
-        {!done && (
-          <h1 ref={heading} tabIndex={-1}>
-            {headingText(state, mode)}
-          </h1>
-        )}
-        {url !== null && !done && (
-          <p className="scan-url">
-            Page: <span className="url">{url}</span>
+      <div className={done ? "visually-hidden" : "page page-narrow"}>
+        <Card as="div" className={done ? "scan-card visually-hidden" : `scan-card scan-card-${state.kind}`} data-lift>
+          {!done && (
+            <h1 ref={heading} tabIndex={-1}>
+              {headingText(state, mode)}
+            </h1>
+          )}
+          {/* Said once per change: its text only changes when the step or the outcome does. */}
+          <p
+            aria-live="polite"
+            aria-atomic="true"
+            className={state.kind === "progress" || state.kind === "waiting" ? "scan-live" : "visually-hidden"}
+          >
+            {live}
           </p>
-        )}
-        {/* Said once per change: its text only changes when the step or the outcome does. */}
-        <p
-          aria-live="polite"
-          aria-atomic="true"
-          className={state.kind === "progress" || state.kind === "waiting" ? "scan-live" : "visually-hidden"}
-        >
-          {live}
-        </p>
-        <Body state={state} api={api} id={id} onTryAgain={onTryAgain} />
-      </Card>
+          {/* Drawn afresh when the scan ends (failed, not found and the rest), where the live
+              line above leaves the page: new, rather than moved up into its place. */}
+          <div key={state.kind === "waiting" || state.kind === "progress" ? "running" : "ended"}>
+            {url !== null && !done && (
+              <p className="scan-url">
+                Page: <span className="url">{url}</span>
+              </p>
+            )}
+            <Body state={state} api={api} id={id} onTryAgain={onTryAgain} />
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }

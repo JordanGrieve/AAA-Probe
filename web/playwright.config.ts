@@ -10,7 +10,7 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = 3100;
 const SCAN_PORT = 3101;
 const MOCK_API_PORT = 3199;
-const SCAN_SPEC = /(scan-flow|report-variants)\.spec\.ts$/;
+const SCAN_SPEC = /(scan-flow|report-variants|layout-shift-scan)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "tests/e2e",

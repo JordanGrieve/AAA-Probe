@@ -31,13 +31,32 @@ export const viewport: Viewport = {
   themeColor: "#ffffff",
 };
 
+/**
+ * Runs in the page's head, before anything is drawn, so nothing moves when React starts (layout
+ * shift, which on a slow connection moved whole pages):
+ * - data-js: the page has JavaScript, so controls that need it (the narrow header's Menu button,
+ *   the questions' buttons) are drawn in their working state from the start. Without JavaScript
+ *   nothing is marked, and the links and answers show as they are.
+ * - data-view-pending: the address names a view (a report's tab, filters, an open finding),
+ *   which the built page, written with no address, can't show. A report and the footer stay
+ *   invisible (taking their place) until React has drawn that view (useViewState clears it).
+ *   If React never does, the page shows anyway after 8 seconds.
+ */
+const BEFORE_FIRST_PAINT =
+  'var d=document.documentElement;d.setAttribute("data-js","");' +
+  'if(location.search||location.hash){d.setAttribute("data-view-pending","");' +
+  'setTimeout(function(){d.removeAttribute("data-view-pending")},8000)}';
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   // Read at build time, written out in full so Next.js can put its value in.
   const scanOn = scanApiBase(process.env.NEXT_PUBLIC_PROBE_API) !== null;
   return (
-    // suppressHydrationWarning: the script below may mark <html> data-jumped before React starts.
+    // The scripts below mark <html> (data-js, data-view-pending, data-jumped) before React starts.
+    // React never sees the marks in the built HTML; suppressHydrationWarning keeps the development
+    // server from warning about them (a production build doesn't).
     <html lang="en-GB" className={brandFont.variable} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: BEFORE_FIRST_PAINT }} />
         {/* Before anything is drawn: opened at a #place, nothing rises (components/LiftIn.tsx). */}
         <script dangerouslySetInnerHTML={{ __html: JUMPED_SCRIPT }} />
       </head>
