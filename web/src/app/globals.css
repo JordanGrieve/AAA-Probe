@@ -109,6 +109,32 @@ a:hover {
   text-decoration-thickness: 2px;
 }
 
+/* A link in a sentence can't be 52px tall without pushing its lines apart, so on a phone its
+   tappable area reaches past the words instead. Padding on an inline box moves nothing: above and
+   below it never changes a line's height, and the sideways padding is taken back by a negative
+   margin. Unlike an absolutely placed box, padding follows a link that wraps onto a second line.
+   It comes off while the link has keyboard focus, which moves nothing either, so the focus ring
+   still hugs the words. Links with a class are controls of their own, sized by --target. */
+@media (width < 48rem) {
+  a:not([class]) {
+    /* Positioned, so its padding is hit above the plain text around it, which paints first. */
+    position: relative;
+    padding: var(--link-reach-y) var(--link-reach-x);
+    margin-inline: calc(-1 * var(--link-reach-x));
+  }
+
+  a:not([class]):focus-visible {
+    padding: 0;
+    margin-inline: 0;
+  }
+
+  /* In a list whose items are links (sources, ways on), the items stand apart, so one link's
+     reach doesn't cover the next one's words. */
+  li:has(> a:not([class])) + li {
+    margin-top: var(--space-3);
+  }
+}
+
 code,
 pre,
 .url {
@@ -357,6 +383,25 @@ summary::before {
 
 details[open] > summary::before {
   transform: rotate(45deg);
+}
+
+/* On a phone (where --target is larger too), buttons and disclosures get roomier padding and
+   full-size words, so their size reads as a target and not only a box. */
+@media (width < 48rem) {
+  .button,
+  summary {
+    padding-inline: var(--space-5);
+  }
+
+  summary {
+    font-size: var(--text-md);
+  }
+
+  .skip-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
+  }
 }
 
 /* Cards: white, a light edge, 12px corners. */
@@ -2228,7 +2273,7 @@ a.footer-link:visited {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 3rem;
+  min-height: max(3rem, var(--target));
   padding: var(--space-2) var(--space-3);
   border-bottom: var(--border-thick) solid transparent;
   color: var(--color-text);

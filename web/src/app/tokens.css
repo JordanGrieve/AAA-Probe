@@ -113,6 +113,8 @@
   --page-max: 78rem;
   --page-narrow: 46rem;
   --target: 44px; /* 2.5.5 */
+  --link-reach-y: max(0.75em, 0.75rem); /* how far a link in a sentence reaches above and below its words on a phone */
+  --link-reach-x: 0.25em; /* and either side of them */
   --header-h: 4rem; /* the site header's height, kept clear when it sticks */
   --swatch-height: 72px; /* a colour sample's height: Swatch.tsx SWATCH_HEIGHT draws at it */
   --marker-size: 1.4rem; /* the numbered marks on a screenshot */
@@ -139,4 +141,13 @@
   --layer-nav: 30; /* the open menu, over the page */
   --layer-menu-button: 40; /* the Menu button, over the open menu */
   --layer-skip-link: 50; /* the skip link, over everything */
+}
+
+/* On a phone every control is bigger than the 44px floor: a thumb is broader and less exact than
+   a pointer, and 44px controls read as cramped at arm's length. Everything sized from --target
+   (buttons, disclosures, standalone links, the menu, fields) follows. */
+@media (width < 48rem) {
+  :root {
+    --target: 3.25rem;
+  }
 }
