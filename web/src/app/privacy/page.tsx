@@ -158,8 +158,11 @@ export default function Privacy() {
           <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner&rsquo;s Office</a>, the UK&rsquo;s
           data protection regulator.
         </p>
+        <p>If this page changes, the date at the top changes with it.</p>
         <p>
-          If this page changes, the date at the top changes with it. <Link href="/">Back to {SITE_NAME}</Link>.
+          <Link href="/" className="target-link">
+            Back to {SITE_NAME}
+          </Link>
         </p>
       </section>
     </article>

@@ -130,17 +130,21 @@ function ContrastGroup({ group }: { group: Extract<GroupView, { kind: "contrast"
 
 function RuleGroup({ group }: { group: Extract<GroupView, { kind: "rule" }> }) {
   return (
-    <p>
-      {group.probe === "axe"
-        ? "This is axe-core’s description of the rule: guidance, not a fix WCAG Checker computed."
-        : "This is what WCAG Checker measured, not a fix it computed: the page linked explains what the criterion asks."}
+    <>
+      <p>
+        {group.probe === "axe"
+          ? "This is axe-core’s description of the rule: guidance, not a fix WCAG Checker computed."
+          : "This is what WCAG Checker measured, not a fix it computed: the page linked explains what the criterion asks."}
+      </p>
+      {/* On its own line, a target of its own rather than a few words in the sentence (2.5.5). */}
       {group.helpUrl !== null && (
-        <>
-          {" "}
-          <a href={group.helpUrl}>{ruleHelpLinkText(group.probe, group.rule)}</a>
-        </>
+        <p>
+          <a href={group.helpUrl} className="target-link">
+            {ruleHelpLinkText(group.probe, group.rule)}
+          </a>
+        </p>
       )}
-    </p>
+    </>
   );
 }
 
@@ -167,7 +171,10 @@ function Members({ group }: { group: GroupView }) {
       <ul>
         {group.members.map((m, i) => (
           <li key={`${m.selector}-${i}`}>
-            <a href={`#${m.anchor}`}>{m.element}</a> <code className="selector">{m.selector}</code>
+            <a href={`#${m.anchor}`} className="target-link">
+              {m.element}
+            </a>{" "}
+            <code className="selector">{m.selector}</code>
           </li>
         ))}
       </ul>

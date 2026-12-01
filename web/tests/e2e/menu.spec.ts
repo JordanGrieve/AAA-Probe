@@ -17,13 +17,13 @@ test.describe("site menu on a narrow window", () => {
     await expect(menu(page)).toBeVisible();
     await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
     await expect(menu(page)).toHaveAttribute("aria-controls", "site-menu");
-    await expect(links).toHaveCount(1);
+    await expect(links).toHaveCount(2);
     for (const link of await links.all()) await expect(link).toBeHidden();
 
     await menu(page).click();
     await expect(menu(page)).toHaveAttribute("aria-expanded", "true");
     expect(await panel(page).boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 800 });
-    await expect(links).toHaveText(["Example report"]);
+    await expect(links).toHaveText(["Example report", "Why not an overlay"]);
     for (const link of await links.all()) {
       await expect(link).toBeVisible();
       // Each a full-width line, at least 44px tall (2.5.5), inside the window (1.4.10).

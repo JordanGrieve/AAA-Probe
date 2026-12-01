@@ -213,7 +213,7 @@ test.describe("landing page", () => {
   test("can be used from the keyboard, skipping the switched-off box", async ({ page }) => {
     await page.goto("/");
     const reached: string[] = [];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 6; i++) {
       await page.keyboard.press("Tab");
       reached.push(await page.evaluate(() => document.activeElement?.textContent?.trim() ?? "nothing"));
     }
@@ -221,6 +221,7 @@ test.describe("landing page", () => {
       "Skip to main content",
       "WCAG Checker",
       "Example report",
+      "Why not an overlay",
       "see an example report",
       // The preview card beside the box: its one link.
       "Open the example report",

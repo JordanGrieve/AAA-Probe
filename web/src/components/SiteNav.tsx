@@ -13,6 +13,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { EXAMPLE_PATH } from "@/lib/links";
+import { OVERLAYS_PATH } from "@/lib/site";
 import { Button, ButtonLink } from "./ui/Button";
 
 /** True when `path` is the page at `href` or one under it ("/example/" covers "/example/audit/"). */
@@ -74,7 +75,10 @@ export function SiteNav({ scanOn }: { scanOn: boolean }) {
     };
   }, [open]);
 
-  const links = [{ href: EXAMPLE_PATH, label: "Example report" }];
+  const links = [
+    { href: EXAMPLE_PATH, label: "Example report" },
+    { href: OVERLAYS_PATH, label: "Why not an overlay" },
+  ];
   return (
     <nav
       ref={nav}
