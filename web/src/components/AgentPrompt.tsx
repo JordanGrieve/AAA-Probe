@@ -7,7 +7,7 @@
 import { useMemo, useState } from "react";
 import { agentPrompt, agentPromptFileName } from "@/lib/agent-prompt";
 import type { Report } from "@/lib/report";
-import { CopyButton } from "./CopyButton";
+import { CopyInPlaceButton } from "./CopyButton";
 import { Button } from "./ui/Button";
 import { Card } from "./ui/Card";
 
@@ -43,7 +43,13 @@ export function AgentPrompt({ report }: { report: Report }) {
       </p>
       <p className="agent-prompt-buttons">
         <Button onClick={download}>Download {fileName}</Button>
-        <CopyButton text={prompt} label="Copy prompt" context="for your agent" size="default" />
+        <CopyInPlaceButton
+          text={() => prompt}
+          label="Copy prompt"
+          context="for your agent"
+          said="Prompt copied."
+          failed="Couldn't copy: open the prompt below, select it and copy it by hand."
+        />
       </p>
       <p role="status" className="small">
         {status}

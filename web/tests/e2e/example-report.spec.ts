@@ -364,7 +364,7 @@ test.describe("the prompt for an agent", () => {
     expect(text.split("\n")[0]).toBe("# Fix the accessibility problems found on Demo page\\: shared colours");
     expect(text).toContain("## Failed (15)");
     expect(text).toContain("## Needs a human (2)");
-    await expect(agent.getByRole("status")).toHaveText("Downloaded accessibility-fixes.md.");
+    await expect(agent.locator("p[role=status]")).toHaveText("Downloaded accessibility-fixes.md.");
   });
 
   test("copies the same prompt, and shows it only when asked", async ({ page, context }) => {
@@ -373,7 +373,11 @@ test.describe("the prompt for an agent", () => {
     const agent = page.locator(".agent-prompt");
     await expect(agent.locator("pre")).toHaveCount(0);
     await agent.getByRole("button", { name: "Copy prompt, for your agent" }).click();
-    await expect(agent.locator(".copy-status")).toHaveText("Copied.");
+    // The button itself says so, as Copy link does: a tick and "Copied", and a hidden status.
+    const done = agent.getByRole("button", { name: "Copied, for your agent" });
+    await expect(done.locator("svg.copied-tick")).toBeVisible();
+    await expect(done).toHaveClass(/button-copied/);
+    await expect(agent.locator(".copy [role=status]")).toHaveText("Prompt copied.");
     // Windows' clipboard hands text back with \r\n line ends.
     const copied = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n");
     expect(copied.startsWith("# Fix the accessibility problems found on Demo page\\: shared colours\n")).toBe(true);
@@ -389,6 +393,17 @@ test.describe("the prompt for an agent", () => {
     await page.locator(".agent-prompt summary", { hasText: "Show the prompt" }).click();
     await expect(page.locator(".agent-prompt pre")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  });
+
+  test("on a phone, its three buttons are one column of one size", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/example/fix-groups/");
+    const boxes = await page
+      .locator(".agent-prompt")
+      .locator("button, summary")
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map(({ width, height }) => [width, height]));
+    expect(boxes).toHaveLength(3);
+    for (const box of boxes) expect(box).toEqual(boxes[0]);
   });
 
   test("isn't printed: the printout has the findings themselves", async ({ page }) => {
