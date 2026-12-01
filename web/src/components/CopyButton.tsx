@@ -55,15 +55,32 @@ export function CopyButton({
   );
 }
 
-/** How long the button shows "Copied" before it reads "Copy link" again. */
+/** How long the button shows "Copied" before it reads its label again. */
 export const COPIED_FOR_MS = 3000;
 
 /**
- * Copies the address of this view (the tab, filters and open finding are in it), for sharing.
- * Once copied, the button itself says so (an accent outline, a tick and "Copied") for a few
- * seconds, and a hidden status tells screen readers; only a failure is written out beside it.
+ * Copies `text` and says so on the button itself: an accent outline, a tick and "Copied" for a
+ * few seconds, with a hidden status for screen readers. Only a failure is written out beside it.
  */
-export function CopyLinkButton() {
+export function CopyInPlaceButton({
+  text,
+  label,
+  context,
+  said,
+  failed,
+  className,
+}: {
+  /** What to copy, read at the moment of the click. */
+  text: () => string;
+  label: string;
+  /** Added to the name screen readers hear, after the visible words (WCAG 2.5.3). */
+  context?: string;
+  /** What the hidden status says once copied. */
+  said: string;
+  /** What is written beside the button if the copy fails. */
+  failed: string;
+  className?: string;
+}) {
   const [state, copy] = useCopy();
   const [shown, setShown] = useState(0);
   const copied = state === "copied" && shown > 0;
@@ -72,12 +89,14 @@ export function CopyLinkButton() {
     const timer = window.setTimeout(() => setShown(0), COPIED_FOR_MS);
     return () => window.clearTimeout(timer);
   }, [shown]);
+  const words = copied ? "Copied" : label;
   return (
     <span className="copy">
       <Button
-        className={copied ? "button-copied" : undefined}
+        className={[className, copied ? "button-copied" : undefined].filter(Boolean).join(" ") || undefined}
+        aria-label={context === undefined ? undefined : `${words}, ${context}`}
         onClick={() => {
-          copy(window.location.href);
+          copy(text());
           setShown((n) => n + 1);
         }}
       >
@@ -87,17 +106,25 @@ export function CopyLinkButton() {
             Copied
           </>
         ) : (
-          "Copy link"
+          label
         )}
       </Button>
       <span role="status" className={state === "failed" ? "copy-status" : "visually-hidden"}>
-        {state === "failed"
-          ? "Couldn't copy: select the address bar and copy it by hand."
-          : copied
-            ? "Link copied."
-            : ""}
+        {state === "failed" ? failed : copied ? said : ""}
       </span>
     </span>
+  );
+}
+
+/** Copies the address of this view (the tab, filters and open finding are in it), for sharing. */
+export function CopyLinkButton() {
+  return (
+    <CopyInPlaceButton
+      text={() => window.location.href}
+      label="Copy link"
+      said="Link copied."
+      failed="Couldn't copy: select the address bar and copy it by hand."
+    />
   );
 }
 
