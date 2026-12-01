@@ -30,6 +30,7 @@ import { CopyButton } from "./CopyButton";
 import { shotFor } from "@/lib/crop";
 import { Crop } from "./Crop";
 import { Swatch } from "./Swatch";
+import { ButtonLink } from "./ui/Button";
 import { StateTag } from "./ui/Tag";
 import { Card } from "./ui/Card";
 import { Unavailable } from "./ui/Unavailable";
@@ -71,10 +72,10 @@ export function FindingDetail({ entry, report, imageUrl, reflowImageUrl, heading
   return (
     <section className="detail print-hidden" aria-labelledby={entry.anchor} data-key={entry.key}>
       <p>
-        <a href={back.href} className="target-link back-link" onClick={back.onClick}>
-          <span aria-hidden="true">{"← "}</span>
+        <ButtonLink href={back.href} size="small" className="back-link" onClick={back.onClick}>
+          <span aria-hidden="true">←</span>
           Back to {back.label}
-        </a>
+        </ButtonLink>
       </p>
       <div className="detail-columns">
         <div className="detail-main">
@@ -334,7 +335,13 @@ function RuleEvidence({ entry }: { entry: Entry }) {
       <p>
         WCAG Checker doesn&rsquo;t compute a fix for this rule.{" "}
         {axe ? "axe-core’s page describes the rule" : "W3C’s page explains the criterion"}: guidance, not a computed
-        fix. <a href={f.helpUrl}>{ruleHelpLinkText(f.probe, f.rule)}</a>
+        fix.
+      </p>
+      {/* On its own line, a target of its own rather than a few words in the sentence (2.5.5). */}
+      <p>
+        <a href={f.helpUrl} className="target-link">
+          {ruleHelpLinkText(f.probe, f.rule)}
+        </a>
       </p>
     </>
   );
