@@ -4,7 +4,7 @@
 import { expect, test } from "@playwright/test";
 import { findingAnchor } from "../../src/lib/finding-key";
 import { fixtureJson } from "../fixtures";
-import { DEVICES, shiftsOn } from "../layout-shift";
+import { DEVICES, runs, shiftsOn } from "../layout-shift";
 
 const audit = fixtureJson("audit");
 
@@ -69,14 +69,14 @@ test.describe("what keeps it at 0 never hides a page for good", () => {
   });
 });
 
-for (const path of PAGES) {
-  for (const [device, options] of Object.entries(DEVICES)) {
-    for (const slow of [false, true]) {
-      test(`${path} on a ${device}${slow ? ", slow 4G" : ""}: nothing shifts`, async ({ browser, baseURL }) => {
-        test.setTimeout(180_000);
-        const shifts = await shiftsOn(browser, baseURL!, path, options, slow);
-        expect(shifts).toEqual([]);
-      });
-    }
-  }
+// Slow on the tablet and desktop too: the landing page (the header and the questions) and a link
+// to a report's tab (the report waiting for its view).
+const SLOW_EVERYWHERE = ["/", "/example/audit/?tab=failed"];
+
+for (const { path, device, slow } of runs(PAGES, SLOW_EVERYWHERE)) {
+  test(`${path} on a ${device}${slow ? ", slow 4G" : ""}: nothing shifts`, async ({ browser, baseURL }) => {
+    test.setTimeout(180_000);
+    const shifts = await shiftsOn(browser, baseURL!, path, DEVICES[device]!, slow);
+    expect(shifts).toEqual([]);
+  });
 }

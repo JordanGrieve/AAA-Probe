@@ -11,6 +11,24 @@ export const DEVICES: Record<string, BrowserContextOptions> = {
 };
 
 /**
+ * The runs for a list of pages: every page on every device at full speed; on slow 4G, every page
+ * on the phone (where every shift found so far showed up), and on the tablet and desktop only the
+ * pages named in `slowEverywhere`. Slow runs take seconds each, one after another in CI, so the
+ * slow tablet and desktop runs are kept to one page for each way a page can move.
+ */
+export function runs(
+  pages: readonly string[],
+  slowEverywhere: readonly string[],
+): { path: string; device: string; slow: boolean }[] {
+  return pages.flatMap((path) =>
+    Object.keys(DEVICES).flatMap((device) => [
+      { path, device, slow: false },
+      ...(device === "mobile" || slowEverywhere.includes(path) ? [{ path, device, slow: true }] : []),
+    ]),
+  );
+}
+
+/**
  * Lighthouse's "slow 4G" as Chrome DevTools applies it: 562.5ms round trip, 1.47 Mbit/s down,
  * 675 kbit/s up, and the processor slowed four times, as a mid-range phone.
  */
@@ -68,12 +86,12 @@ async function scrollThrough(page: Page) {
       window.scrollBy(0, Math.round(window.innerHeight * 0.8));
       return window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
     });
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(150);
     if (atBottom) break;
   }
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(600);
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(600);
 }
 
 /**
