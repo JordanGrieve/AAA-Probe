@@ -2,7 +2,8 @@
  * Interaction probe: using the page with a keyboard, and by voice.
  *
  * Runs inside the scanned page. The file is a single function expression that returns this
- * probe's API. Java installs it once per page, then drives a keyboard walk: it presses Tab
+ * probe's API. Java installs it in Probe's own world in the page (ProbeWorld.java), where the
+ * page's scripts can't reach it, then drives a keyboard walk: it presses Tab
  * itself (a real key press, through Playwright) and after each press calls
  *
  *   start()          Puts the browser's "where Tab goes next" point at the top of the page.

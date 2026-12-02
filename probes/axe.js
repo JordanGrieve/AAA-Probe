@@ -5,6 +5,7 @@
 //
 // Like contrast.js, this file is one function expression returning an API object. It is
 // installed in the top frame only; AxeProbe.java walks the frames and calls axe directly there.
+// Both run in Probe's own world in each frame (ProbeWorld.java), out of the page's scripts' reach.
 () => {
   /** Longest HTML snippet kept per element; the selector identifies it, this only helps read it. */
   const MAX_HTML = 300;

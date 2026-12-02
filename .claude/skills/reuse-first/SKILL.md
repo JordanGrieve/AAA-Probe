@@ -68,8 +68,10 @@ Don't write `0.04045` or `2.4` anywhere else.
 | Read a script that sits next to the `browser` classes | `PageSettler.readScript(name)` (package-private) | `browser/PageSettler.java` |
 | Elements' boxes in page coordinates, one call for many selectors | `PageEvidence.boxes(page, selectors)` | `browser/PageEvidence.java`, `boxes.js` |
 | Full-page JPEG screenshot (height-capped) plus boxes | `PageEvidence.capture(page, selectors, file)` (`PageAudit` calls it for `--screenshot`) | same |
-| Install a probe's JS once per page | `ProbeScripts.installer(file, key)` | `probes/ProbeScripts.java` |
-| Call one method of an installed probe | `ProbeScripts.method(key, name)` | same |
+| Run probe JS where the page's scripts can't reach it (never `page.evaluate`): an isolated world over CDP, one per piece of work, args and results as JSON, a script error as a `PlaywrightException` | `try (ProbeWorld world = ProbeWorld.open(page))`, `world.evaluate(fn)`, `world.evaluate(fn, arg)` | `probes/ProbeWorld.java` |
+| The same world inside an iframe (also a frame in a process of its own) | `world.frame(fn, arg)`, where `fn` returns the iframe element | same |
+| Install a probe's JS once per world | `ProbeScripts.installer(file, key)`, run with `ProbeWorld.evaluate` | `probes/ProbeScripts.java` |
+| Call one method of an installed probe | `ProbeScripts.method(key, name)`, run with `ProbeWorld.evaluate` | same |
 | Measure contrast: ink only / full / with overrides | `ContrastProbe.measureInk`, `measure`, `measureWith` | `probes/contrast/ContrastProbe.java` |
 | Ground pixels behind glyphs | `GroundSampler.sample` | `probes/contrast/GroundSampler.java` |
 | Run something with a hard deadline | `Watchdog` (try-with-resources) | `browser/Watchdog.java` |
@@ -114,6 +116,8 @@ rather than paste them; there is no shared JS module yet, so raise it before cop
 | Run the whole app with real arguments, get its exit code | `ProbeApplicationTest.runApp(args...)` (with `OutputCaptureExtension` for stdout) | `test/.../ProbeApplicationTest.java` |
 | Hand-built reports and findings with known values (with `about` and coverage filled in as the engine would) | `Reports.report`, `grey777`, `ghost`, `overGradient`, `rule`, `withAxe`, `CONTRAST` | `test/.../summary/Reports.java` |
 | Check a report's JSON against the contract | `ReportSchemaTest.assertMatchesSchema(json)` (add a case there rather than a second validator) | `test/.../ReportSchemaTest.java` |
+| Pages at made-up sites answered inside the test (frames from two sites on one page, no server); every site in its own process when asked; is this frame in a process of its own? | `RoutedPages.withPage(pages, url, work)`, `withPageSitePerProcess(...)`, `ownProcess(frame)` | `test/.../probes/RoutedPages.java` |
+| A page that lies to every probe (fakes where probes install, built-ins that lie), for checking Probe's isolation | `pages/tamper.html?attacks=seed`, `patch` or `seed,patch`; `window.tampered` lists what it did | `test/resources/pages/tamper.html`, `audit/PageAuditTamperTest` |
 | Fixture pages over HTTP (the scanner refuses file: URLs) | `PageServer.url("/pages/x.html")`; also `/redirect?to=<url>`, `/loop?n=<n>` (with `loopRequests(from)`), `/bytes?n=<n>`, `/download`, `/never` | `test/.../PageServer.java` |
 | A private address that records whatever reaches it | `PrivateServer` (`origin()`, `hits()`) | `test/.../PrivateServer.java` |
 | The real URL guard, letting only `PageServer` through (the test seam) | `new PageServerGuard()`; in Spring, `@Import(ScannerTestSupport.LetThePageServerThrough.class)` | `test/.../PageServerGuard.java` |
