@@ -12,6 +12,8 @@ the spec; where this file and HANDOFF.md disagree, HANDOFF.md wins and this file
 
 | Path | What lives there |
 |---|---|
+| `ENGINEERING.md` | How work is done here: the workflow, the code standard, the checks, the skills map, the definition of done. Imported by `AGENTS.md` (and so by `CLAUDE.md`). |
+| `check.sh` | The one check command (`./check.sh`, `--quick`, `--changed`, or areas). `./check.sh --list` says what each area runs. |
 | `HANDOFF.md` | The project brief and rules (§9 security, §10 wording, §14 engineering rules). Read first. |
 | `probes/<name>.js` | Browser-side probe code, one file per probe. A function expression returning an API object. No build step. |
 | `probes/vendor/` | Third-party scripts, byte for byte (`-text` in .gitattributes), each with its licence and a test pinning its SHA-512. Today: axe-core. |
@@ -28,8 +30,9 @@ the spec; where this file and HANDOFF.md disagree, HANDOFF.md wins and this file
 | `web/src/generated/` | Types generated from the schema by `npm run types`. Not committed; never edit. |
 | `web/tests/unit/`, `web/tests/e2e/` | Vitest (logic, in Node) and Playwright (the built site). Both read `web/fixtures/` through `web/tests/fixtures.ts`; don't hand-write reports. `web/tests/wording.ts` lists the banned verdict words. |
 | `web/fixtures/` | Real reports for the viewer's tests and its bundled example, written by `ReportSchemaTest` only when run with `-Dprobe.writeFixtures=true` (file URLs replaced). Regenerate them after changing the report. |
-| `.github/scripts/` | `self-audit.sh`: Probe's audit of its own site, run by `web.yml`. It runs the CLI once per URL in `self-audit-urls.txt` into a results folder (`summary.ResultsFolder`'s layout), then `probe summary --fail-on AAA`. Shell only runs things; logic belongs in Java (`summary`). |
-| `.github/workflows/` | `ci.yml` (build and test the engine), path-filtered to `service/`, `probes/`, `schema/` and itself; `web.yml` (the viewer: lint, types, tests, build, then Probe's CLI on the built viewer at `--fail-on AAA` through `.github/scripts/self-audit.sh`), path-filtered to `web/`, `schema/`, `.github/scripts/` and itself. Actions are pinned by SHA; keep it that way. |
+| `.github/scripts/` | `self-audit.sh`: Probe's audit of its own site, run by `web.yml`. It runs the CLI once per URL in `self-audit-urls.txt` into a results folder (`summary.ResultsFolder`'s layout), then `probe summary --fail-on AAA`. Shell only runs things; logic belongs in Java (`summary`). `check-repo.mjs`: the repository-wide checks (`./check.sh repo`), Node's standard library only. |
+| `.github/workflows/` | `ci.yml` (build and test the engine), path-filtered to `service/`, `probes/`, `schema/`, `content/` and itself; `web.yml` (the viewer: lint, types, tests, build, then Probe's CLI on the built viewer at `--fail-on AAA` through `.github/scripts/self-audit.sh`), path-filtered to `web/`, `schema/`, `.github/scripts/` and itself; `deploy-checks.yml` for `deploy/`; `checks.yml` (`./check.sh repo`) on every pull request, unfiltered. Actions are pinned by SHA; keep it that way (`check-repo.mjs` fails otherwise). |
+| `.github/pull_request_template.md` | The PR description, ending with ENGINEERING.md's definition of done (`check-repo.mjs` keeps the two the same). |
 | `.github/dependabot.yml` | Weekly updates for Maven, npm (`/web`) and the pinned actions. |
 | `Dockerfile`, `.dockerignore` | The hosted scanner's one image (build from the repo root): the jar, Playwright's Linux driver unpacked, Chromium's headless shell, Smokescreen built from a pinned commit, a non-root user, tini. Base images pinned by digest. `.dockerignore` is an allow-list: a new file the image needs must be added there. |
 | `deploy/container/` | What the image runs: `entrypoint.sh` (`api` or `worker`; the worker checks the sandbox can start, starts the egress proxy, waits for it, then the worker) and `egress-proxy.flags` (Smokescreen's flags: the deny ranges, kept in step with `UrlGuard`'s). |
@@ -157,11 +160,11 @@ Rules:
 - **Something the viewer shows:** wording in `web/src/lib/words.ts`, logic in `web/src/lib/`
   with a Vitest test, the component in `web/src/components/`. Text colours at least 7:1; the
   viewer's own Probe run in `web.yml` fails otherwise.
-- **Anything about decisions:** the rules live twice, in `summary.PageDecisions` (Java) and
-  `web/src/lib/decisions.ts` (`pageDecisions`), and must stay the same: same page only, same
-  fingerprint only, only false-positive / not-applicable dismiss a failure, nothing hidden. A
-  change to the key, the fingerprint or the file shape goes into the shared files under
-  `schema/` first, so both test suites hold both sides to it.
+- **Anything about decisions:** the rules live in `summary.PageDecisions` (Java) only; the
+  website's copy (`web/src/lib/decisions.ts`) went with the report viewer in f0fd7ad. Same page
+  only, same fingerprint only, only false-positive / not-applicable dismiss a failure, nothing
+  hidden. A change to the key, the fingerprint or the file shape goes into the shared files
+  under `schema/` first (`FindingKeyTest` still checks the key against `web/fixtures/`).
 - **A setting:** `application.properties` with a `probe.` prefix, read with `@Value`.
 - **A column or table:** a new `db/migration/V<n+1>__<what>.sql`, the SQL in `jobs.AuditJobs`,
   and a test in `AuditQueueTest` or `ScanApiTest`.

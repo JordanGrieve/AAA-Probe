@@ -224,6 +224,10 @@ deliberate change, because results can change between versions.
 
 ## Development
 
+- `ENGINEERING.md` is how work is done here: the workflow, the code standard, the checks, the
+  skills map and the definition of done. `AGENTS.md` and `CLAUDE.md` make every agent read it.
+- `./check.sh` runs every check from the root (`--quick` for the fast ones, `--changed` for what
+  a branch touches, `--list` for what each area runs).
 - `HANDOFF.md` is the brief.
 - `.claude/skills/project-structure` shows where things go.
 - `web/STANDARDS.md` is the website's coding standards: semantic HTML, WCAG 2.2 AAA, design
@@ -236,6 +240,7 @@ deliberate change, because results can change between versions.
 - `AUDIT-REPORT.md` is the last code audit.
 - The hosted scanner's tests start Postgres in Docker (Testcontainers), so Docker must be
   running for `./mvnw verify`.
-- CI runs `./mvnw -B verify` (`.github/workflows/ci.yml`) when the engine or the schema
-  change; changes to `web/` run `.github/workflows/web.yml`, which also scans the built site
-  with Probe.
+- CI runs `./mvnw -B verify` (`.github/workflows/ci.yml`) when the engine, the schema or
+  `content/` change; changes to `web/` run `.github/workflows/web.yml`, which also scans the
+  built site with Probe; `deploy/` runs `.github/workflows/deploy-checks.yml`; and
+  `.github/workflows/checks.yml` runs `./check.sh repo` on every pull request, whatever it changes.

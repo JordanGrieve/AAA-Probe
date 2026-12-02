@@ -1,5 +1,8 @@
 # Coding standards: the website (`web/`)
 
+The workflow for every change (plan, check, verify, PR, merge) and the definition of done are in
+[`../ENGINEERING.md`](../ENGINEERING.md); this file is the website's detail under it.
+
 The rules every change to the website follows, what checks each one, and the agent skills that
 review code against them. Where a rule can be checked by a machine, it is, on every commit, on
 every push and in CI. The rest is checked in review with the skills below.
@@ -167,6 +170,7 @@ example "review the UI with web-design-guidelines").
 | `web-quality-audit`, `best-practices` | addyosmani/web-quality-skills | Whole-site audits: performance, SEO, security |
 | `setup-pre-commit` | mattpocock/skills | The git hooks |
 | `project-structure`, `reuse-first` | this repo | Where files go; which helper already exists |
+| `verify-web-change` | this repo | Proving a website change works: builds, specs, keyboard, accessibility tree, Probe's own scan |
 
 Skills run with the same permissions as the agent, so read a new skill before using it.
 
