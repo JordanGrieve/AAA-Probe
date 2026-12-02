@@ -1,0 +1,266 @@
+#!/usr/bin/env bash
+# The one command that runs this repository's checks (ENGINEERING.md, "Checks"). Run it from
+# the repository root, in Git Bash on Windows or any POSIX shell.
+#
+#   ./check.sh               every area, in order: what CI runs across all its workflows
+#   ./check.sh --quick       the fast ones: repo, deploy, web, and the service's compile
+#   ./check.sh --changed     repo, plus only the areas this branch changes against origin/main
+#   ./check.sh web service   only the areas named
+#   ./check.sh --list        the areas, and what each one runs
+#
+# Each area runs even when an earlier one failed, and the table at the end says which passed.
+# The exit code is 0 only when every area that ran passed.
+#
+# Needs: Node 22+ (repo, web); `npm ci` in web/ (web, web-build); Python 3 (deploy); JDK 25 as
+# JAVA_HOME (service, audit); Docker running (service: Testcontainers starts Postgres); Chromium
+# for each Playwright (web-build: `npx playwright install chromium` in web/; service and audit:
+# the Java one, see .claude/skills/project-structure "Commands").
+set -uo pipefail
+
+# The areas, in the order a full run takes them. check-repo.mjs reads this line, so the areas
+# ENGINEERING.md names are held to it.
+AREAS=(repo deploy web web-build service audit)
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT" || exit 2
+
+describe() {
+  case "$1" in
+    repo) echo "ENGINEERING.md's paths and commands exist, agent files point at it, the PR template's checklist matches, workflows pinned and path filters complete, shell scripts parse" ;;
+    deploy) echo "the cost stop's tests, every deploy script parses, the alert policies are JSON (as deploy-checks.yml)" ;;
+    web) echo "web/: npm run check (Prettier, ESLint + jsx-a11y, Stylelint tokens, suppressions, typecheck, Vitest)" ;;
+    web-build) echo "web/: npm audit of shipped deps, both static builds, Playwright browser tests (as web.yml)" ;;
+    service) echo "service/: ./mvnw -B verify (javac -Werror, every JUnit test incl. Testcontainers Postgres and real Chromium, the jar)" ;;
+    audit) echo "Probe scans its own built site at AAA (.github/scripts/self-audit.sh, as web.yml)" ;;
+  esac
+}
+
+fail() { echo "check.sh: $*" >&2; return 1; }
+
+# Python 3, as `python3` or `python`. On Windows `python3` can be the Microsoft Store stub, which
+# exists on PATH but only prints an advert, so each candidate is run, not just found.
+python_cmd() {
+  local candidate
+  for candidate in python3 python; do
+    if "$candidate" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' > /dev/null 2>&1; then
+      echo "$candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# The java the Maven wrapper will use: JAVA_HOME's when it is set (a Windows JAVA_HOME often ends
+# in a backslash), else the first on PATH.
+java_bin() {
+  if [ -n "${JAVA_HOME:-}" ]; then
+    local home="${JAVA_HOME%[/\\]}"
+    echo "$home/bin/java"
+  else
+    echo "java"
+  fi
+}
+
+# The Maven wrapper builds with JAVA_HOME. The engine needs Java 25 (pom.xml), and a machine can
+# have an older JDK there while a newer `java` is first on PATH.
+require_jdk25() {
+  local java_bin
+  java_bin="$(java_bin)"
+  local version
+  version="$("$java_bin" -version 2>&1 | head -n 1)" || fail "no java at $java_bin" || return 1
+  case "$version" in
+    *'"25'*) return 0 ;;
+    *) fail "the service needs JDK 25 as JAVA_HOME; $java_bin says: $version" ;;
+  esac
+}
+
+require_web_modules() {
+  [ -d web/node_modules ] || fail "web/node_modules is missing: run 'npm ci' in web/ first"
+}
+
+# Every shell script parses. Cheap, and it catches the class of break no linter here reads.
+parse_shell() {
+  local script status=0
+  for script in "$@"; do
+    [ -f "$script" ] || continue
+    bash -n "$script" || { echo "  does not parse: $script" >&2; status=1; }
+  done
+  return $status
+}
+
+area_repo() {
+  node .github/scripts/check-repo.mjs || return 1
+  parse_shell check.sh .github/scripts/*.sh web/.husky/pre-commit web/.husky/pre-push
+}
+
+area_deploy() {
+  local python
+  python="$(python_cmd)" || fail "Python 3.9+ is needed for the cost stop's tests" || return 1
+  (cd deploy/gcp/cost-stop && "$python" -B -m unittest -v test_main.py) || return 1
+  parse_shell deploy/gcp/*.sh deploy/local/*.sh deploy/vercel/*.sh || return 1
+  local policy
+  for policy in deploy/gcp/monitoring/*.json; do
+    "$python" -m json.tool "$policy" > /dev/null || { echo "  not valid JSON: $policy" >&2; return 1; }
+  done
+}
+
+area_web() {
+  require_web_modules || return 1
+  (cd web && npm run check)
+}
+
+area_web_build() {
+  require_web_modules || return 1
+  # CI=1: Playwright starts its own servers on 3100, 3101 and 3199 instead of reusing ones another
+  # checkout left running, and refuses a focused test.
+  (cd web && npm audit --omit=dev --audit-level=high && npm run build && npm run build:scan && CI=1 npx playwright test)
+}
+
+area_service() {
+  require_jdk25 || return 1
+  docker info > /dev/null 2>&1 || fail "Docker must be running: the scanner's tests start Postgres with Testcontainers" || return 1
+  (cd service && ./mvnw -B verify)
+}
+
+# The service's compile alone, for --quick: javac with -Xlint:all -Werror is the Java lint and
+# type check, and it needs neither Docker nor a browser.
+area_service_compile() {
+  require_jdk25 || return 1
+  (cd service && ./mvnw -B -q compile test-compile)
+}
+
+# Probe's audit of its own site, as web.yml runs it: both builds served as plain files on 8000 and
+# 8001 and the mock API on 3199 (the addresses in .github/scripts/self-audit-urls.txt and the
+# scan build), then the command-line tool from this checkout on every URL at --fail-on AAA.
+area_audit() {
+  require_jdk25 || return 1
+  require_web_modules || return 1
+  if [ ! -d web/out ] || [ ! -d web/out-scan ]; then
+    fail "web/out and web/out-scan are missing: run './check.sh web-build' first" || return 1
+  fi
+  local jar
+  jar="$(ls service/target/probe-service-*.jar 2> /dev/null | grep -v -- '-plain' | head -n 1)"
+  if [ -z "$jar" ]; then
+    echo "No jar yet: building it without tests (./mvnw -B -q package -DskipTests)."
+    (cd service && ./mvnw -B -q package -DskipTests) || return 1
+    jar="$(ls service/target/probe-service-*.jar | grep -v -- '-plain' | head -n 1)"
+  fi
+  local port
+  for port in 8000 8001 3199; do
+    if node -e "require('net').connect($port, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))"; then
+      fail "port $port is already in use; stop what is on it (another checkout's server?) and run again" || return 1
+    fi
+  done
+
+  local pids=() results status
+  results="$(mktemp -d)"
+  node web/scripts/serve.mjs web/out 8000 > /dev/null 2>&1 & pids+=($!)
+  node web/scripts/serve.mjs web/out-scan 8001 > /dev/null 2>&1 & pids+=($!)
+  (cd web && node scripts/mock-api.mjs 3199) > /dev/null 2>&1 & pids+=($!)
+  local ready=0 _
+  for _ in $(seq 1 40); do
+    if curl -fsS -o /dev/null http://127.0.0.1:8000/example/ &&
+      curl -fsS -o /dev/null http://127.0.0.1:8001/scan/ &&
+      curl -fsS -o /dev/null http://127.0.0.1:3199/v1/audits/00000000-0000-4000-8000-000000000001; then
+      ready=1
+      break
+    fi
+    sleep 0.5
+  done
+  if [ "$ready" -eq 1 ]; then
+    JAVA="$(java_bin)" JAR="$jar" FAIL_ON=AAA bash .github/scripts/self-audit.sh .github/scripts/self-audit-urls.txt "$results"
+    status=$?
+    echo "Reports and screenshots: $results"
+  else
+    echo "check.sh: the built site or the mock API did not start" >&2
+    status=1
+  fi
+  kill "${pids[@]}" 2> /dev/null
+  wait "${pids[@]}" 2> /dev/null
+  return $status
+}
+
+# What --changed runs: the same paths each workflow's filter watches (.github/workflows/*.yml).
+changed_areas() {
+  local base files
+  base="$(git merge-base HEAD origin/main 2> /dev/null)" || fail "no origin/main to compare with: run 'git fetch origin' first" || return 1
+  files="$( { git diff --name-only "$base" HEAD; git diff --name-only HEAD; git ls-files --others --exclude-standard; } | sort -u)"
+  local wanted=(repo)
+  grep -qE '^deploy/' <<< "$files" && wanted+=(deploy)
+  grep -qE '^(web/|schema/|\.github/scripts/)' <<< "$files" && wanted+=(web web-build)
+  grep -qE '^(service/|probes/|schema/|content/)' <<< "$files" && wanted+=(service)
+  grep -qE '^(web/|schema/|\.github/scripts/)' <<< "$files" && wanted+=(audit)
+  if grep -qE '^(Dockerfile|\.dockerignore|deploy/container/)' <<< "$files"; then
+    echo "Note: the image changed. No area here builds it; run deploy/local/prove.sh (Docker) by hand." >&2
+  fi
+  echo "${wanted[@]}"
+}
+
+# ── Arguments ──────────────────────────────────────────────────────────────────────────────
+selected=()
+quick=0
+case "${1:-}" in
+  --list)
+    for area in "${AREAS[@]}"; do printf '%-10s %s\n' "$area" "$(describe "$area")"; done
+    exit 0
+    ;;
+  --quick)
+    quick=1
+    selected=(repo deploy web service)
+    ;;
+  --changed)
+    read -r -a selected <<< "$(changed_areas)" || exit 2
+    [ "${#selected[@]}" -gt 0 ] || exit 2
+    ;;
+  -h | --help)
+    sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
+    exit 0
+    ;;
+  "")
+    selected=("${AREAS[@]}")
+    ;;
+  *)
+    for arg in "$@"; do
+      known=0
+      for area in "${AREAS[@]}"; do [ "$arg" = "$area" ] && known=1; done
+      if [ "$known" -eq 0 ]; then
+        echo "check.sh: unknown area '$arg'. Areas: ${AREAS[*]} (or --quick, --changed, --list)" >&2
+        exit 2
+      fi
+      selected+=("$arg")
+    done
+    ;;
+esac
+
+# ── Run ────────────────────────────────────────────────────────────────────────────────────
+results=()
+overall=0
+for area in "${selected[@]}"; do
+  label="$area"
+  fn="area_${area//-/_}"
+  what="$(describe "$area")"
+  if [ "$quick" -eq 1 ] && [ "$area" = service ]; then
+    fn=area_service_compile
+    label="service (compile)"
+    what="service/: ./mvnw -B -q compile test-compile (javac -Xlint:all -Werror; no Docker, no browser)"
+  fi
+  echo
+  echo "━━ $label: $what"
+  started=$SECONDS
+  if "$fn"; then
+    results+=("$(printf 'pass  %-18s %4ss' "$label" $((SECONDS - started)))")
+  else
+    results+=("$(printf 'FAIL  %-18s %4ss' "$label" $((SECONDS - started)))")
+    overall=1
+  fi
+done
+
+echo
+echo "━━ check.sh"
+printf '%s\n' "${results[@]}"
+if [ "$overall" -eq 0 ]; then
+  echo "Every area that ran passed."
+else
+  echo "Some areas failed: see their output above."
+fi
+exit $overall
