@@ -1,22 +1,12 @@
 # Builds and tests the report viewer (web/), then runs Probe on it: the viewer must meet its
-# own audit at AAA (HANDOFF §2). Runs only when the viewer, the report contract or this file
-# changes; the Java workflows have their own path filters.
+# own audit at AAA (HANDOFF §2). Runs on the pull request into main, unfiltered: a required check
+# there, and the site's scan uses the engine built from the same commit, so an engine change is
+# scanned too (see ci.yml for why not on the push to main, and checks.yml for staging).
 name: Web
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "web/**"
-      - "schema/**"
-      - ".github/workflows/web.yml"
-      - ".github/scripts/**"
   pull_request:
-    paths:
-      - "web/**"
-      - "schema/**"
-      - ".github/workflows/web.yml"
-      - ".github/scripts/**"
+    branches: [main]
   workflow_dispatch:
 
 # Least privilege: the job only reads the repository.

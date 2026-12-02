@@ -1,19 +1,21 @@
-# The repository-wide checks (`./check.sh repo`), on every pull request and every push to main,
-# whatever they change. The area workflows run only when their own folders change (ci.yml for the
-# engine, web.yml for the site, deploy-checks.yml for deploy/), so a pull request that touches
-# only ENGINEERING.md, AGENTS.md, the PR template or a workflow ran no check at all before this.
+# The quick checks (`./check.sh --quick`) on every pull request, into staging or main, whatever it
+# changes. They are the required check on staging, where feature branches merge, and one of the
+# required checks on main (ENGINEERING.md §3). In about four minutes:
 #
-# What it checks (.github/checks/check-repo.mjs): ENGINEERING.md's repo paths, npm scripts, check
-# areas and repo skills exist; the agent files import it; the PR template's checklist is its
-# definition of done; every action is pinned to a commit SHA, `permissions` are declared and
-# grant no write; the area workflows' path filters still watch the folders their tests read.
-# Then check.sh, .github/scripts/*.sh and the git hooks parse. It takes seconds and installs
-# nothing. Not a deploy: it only reads the repository.
+# - repo: .github/checks/check-repo.mjs (ENGINEERING.md's paths, scripts, areas and skills exist;
+#   the agent files import it; the PR template matches its definition of done; actions pinned,
+#   read-only permissions, the right triggers) and every shell script parses;
+# - deploy: the cost stop's tests, the deploy scripts parse, the alert policies are JSON;
+# - web: `npm run check` (Prettier, ESLint with jsx-a11y, Stylelint tokens, suppressions, the
+#   type check, the Vitest suite);
+# - service: the engine's compile (javac -Xlint:all -Werror: the Java lint and type check).
+#
+# The slow checks (every Java test, the browser tests, the site's own AAA scan) run once, on the
+# big pull request from staging into main: ci.yml, web.yml and deploy-checks.yml. Not a deploy: it
+# only reads the repository.
 name: Checks
 
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -26,10 +28,12 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  repo:
-    name: Repo checks (./check.sh repo)
+  quick:
+    name: Quick checks (./check.sh --quick)
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
     steps:
       # Pinned to full commit SHAs, as in the other workflows.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,6 +43,19 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
 
-      - name: Repo checks
-        run: ./check.sh repo
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: service/pom.xml
+
+      - name: Install the website's dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Quick checks
+        run: ./check.sh --quick

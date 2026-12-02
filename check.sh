@@ -4,7 +4,8 @@
 #
 #   ./check.sh               every area, in order: what CI runs across all its workflows
 #   ./check.sh --quick       the fast ones: repo, deploy, web, and the service's compile
-#   ./check.sh --changed     repo, plus only the areas this branch changes against origin/main
+#   ./check.sh --changed     repo, plus only the areas this branch changes against origin/staging
+#                            (CHECK_BASE=origin/main ./check.sh --changed for a branch into main)
 #   ./check.sh web service   only the areas named
 #   ./check.sh --list        the areas, and what each one runs
 #
@@ -28,7 +29,7 @@ cd "$ROOT" || exit 2
 
 describe() {
   case "$1" in
-    repo) echo "ENGINEERING.md's paths and commands exist, agent files point at it, the PR template's checklist matches, workflows pinned and path filters complete, shell scripts parse" ;;
+    repo) echo "ENGINEERING.md's paths and commands exist, agent files point at it, the PR template's checklist matches, workflows pinned with the triggers and job names branch protection needs, shell scripts parse" ;;
     deploy) echo "the cost stop's tests, every deploy script parses, the alert policies are JSON (as deploy-checks.yml)" ;;
     web) echo "web/: npm run check (Prettier, ESLint + jsx-a11y, Stylelint tokens, suppressions, typecheck, Vitest)" ;;
     web-build) echo "web/: npm audit of shipped deps, both static builds, Playwright browser tests (as web.yml)" ;;
@@ -216,10 +217,13 @@ stop_servers() {
   fi
 }
 
-# What --changed runs: the same paths each workflow's filter watches (.github/workflows/*.yml).
+# What --changed runs: each area whose own files, or whose workflow, the branch changes. CI runs
+# everything on the pull request into main; this is for checking a feature branch locally.
 changed_areas() {
-  local base files
-  base="$(git merge-base HEAD origin/main 2> /dev/null)" || fail "no origin/main to compare with: run 'git fetch origin' first" || return 1
+  # The branch this one will merge into: staging for a feature branch (ENGINEERING.md §3), or
+  # what CHECK_BASE names (CHECK_BASE=origin/main for the big pull request into main).
+  local target="${CHECK_BASE:-origin/staging}" base files
+  base="$(git merge-base HEAD "$target" 2> /dev/null)" || fail "no $target to compare with: run 'git fetch origin' first" || return 1
   files="$( { git diff --name-only "$base" HEAD; git diff --name-only HEAD; git ls-files --others --exclude-standard; } | sort -u)"
   local wanted=(repo)
   grep -qE '^(deploy/|\.github/workflows/deploy-checks\.yml)' <<< "$files" && wanted+=(deploy)
