@@ -51,7 +51,10 @@ focusable non-controls) and by the browser tests' structure checks.
 - Everything works with the keyboard alone; focus goes somewhere sensible when the thing that
   had it disappears.
 - Motion stops under `prefers-reduced-motion`; forced-colours (Windows high contrast) mode keeps
-  every boundary and state visible.
+  every boundary, state, fill, key and icon visible. It paints backgrounds in the ground's colour,
+  so one that carries meaning (a bar's fill, a key, an icon drawn in CSS) is drawn in system
+  colours (`CanvasText`, `Canvas`, `ButtonText`) with `forced-color-adjust: none`, and kinds told
+  apart by colour are told apart by shape there (solid, striped, empty).
 - A link to a place on a page (`#…`, `/#…`) is a plain `<a>` (`SiteLink` and `ButtonLink` do it),
   so the browser moves focus there; `next/link` would only scroll.
 - To make a part rise into place as its page opens, and lift in as it first scrolls into view,

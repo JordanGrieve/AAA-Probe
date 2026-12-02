@@ -332,11 +332,12 @@ For the chosen page:
   automation couldn't decide, worst and best ratios, what a person should look at. axe-core: its
   messages, the HTML as text, a link to its rule page. **Copy as issue** and **Copy as
   Markdown** (`lib/markdown.ts`, which escapes everything taken from the page).
-- **Coverage:** one bar of every criterion (checked solid, partly checked striped, not checked
-  empty: the landing page's segments) with the counts in words, then "Automated checks looked at
-  N of M WCAG 2.2 criteria at least in part. The other K need a person.", every WCAG 2.2
-  criterion at the audited levels from `report.coverage` in a table (each status with its fill
-  as well as its name), and filters by status and level.
+- **Coverage:** one bar of every criterion (checked green, partly checked orange, not checked red:
+  the landing page's segments; in forced colours, where every colour is the theme's, solid,
+  striped and empty, and each key with them) with the counts in words, then "Automated checks
+  looked at N of M WCAG 2.2 criteria at least in part. The other K need a person.", every WCAG
+  2.2 criterion at the audited levels from `report.coverage` in a table (each status with its
+  key as well as its name), and filters by status and level.
 - **Save as PDF:** opens the browser's print dialog (choose "Save as PDF" there); a print stylesheet lays the report out as a document: the whole
   header band and the notice, then every tab's view in turn (the overview, what to fix first,
   each findings list with every finding's evidence and crop, the full coverage table) whatever

@@ -37,9 +37,9 @@ export function Coverage({ coverage, filters, onChange }: Props) {
       <h2 id="coverage-heading" tabIndex={-1}>
         Coverage: what automated checks reached
       </h2>
-      {/* Every criterion as one bar, drawn as the landing page draws it: checked solid, partly
-          checked striped, not checked empty, so the parts differ by fill as well as colour. A
-          picture of the counts written under it. */}
+      {/* Every criterion as one bar, drawn as the landing page draws it: checked green, partly
+          checked orange, not checked red (in forced colours solid, striped and empty, so the parts
+          differ without colour). A picture of the counts written under it, each with its key. */}
       <StackedBar
         total={total}
         segments={bars.bars.map((bar) => ({
