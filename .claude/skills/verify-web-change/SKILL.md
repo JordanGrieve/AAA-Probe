@@ -28,15 +28,18 @@ CI=1 npx playwright test                # all specs; or one: CI=1 npx playwright
 ```
 
 `CI=1` makes Playwright start its own servers on 3100, 3101 and 3199 instead of reusing ones
-another checkout left running. Install the browser once with `npx playwright install chromium`,
-with `PLAYWRIGHT_BROWSERS_PATH` set to a folder of your own (web/README.md, "CI") so it doesn't
-replace the Chromium the Java engine uses. A new page or state needs a spec in `web/tests/e2e/`
+another checkout left running (so only one such run per machine at a time). Install the browser
+once with `npx playwright install chromium`, with `PLAYWRIGHT_BROWSERS_PATH` set to a folder of
+your own (web/README.md, "CI") so it doesn't replace the Chromium the Java engine uses; keep it
+set when you run the tests or `./check.sh web-build`, which uses whatever it is set to. A new page or state needs a spec in `web/tests/e2e/`
 that checks roles and names, not CSS classes, and a place in the layout-shift specs.
 
 ## 3. Use it for real
 
 Serve the build and open the page you changed: `npm run serve` (out/ on http://127.0.0.1:3000),
-or for the scan flow `npm run mock-api` with `node scripts/serve.mjs out-scan 3001`. Drive it with
+or for the scan flow `npm run mock-api` with `node scripts/serve.mjs out-scan 3101` (3101 is one
+of the origins the mock API allows by CORS; on any other port every scan request is refused, and
+you would be testing the error state). Drive it with
 the `run` or `agent-browser` skill, or a short Playwright script, and check:
 
 - **Keyboard sweep.** From the address bar, Tab through the whole page, then Shift+Tab back. The
@@ -49,7 +52,8 @@ the `run` or `agent-browser` skill, or a short Playwright script, and check:
   includes its visible label, landmarks are `banner`, `navigation`, `main`, `contentinfo`, and a
   copy or scan update is announced by a live region.
 - **Reflow and zoom.** A 320px-wide window has no sideways scroll (`document.documentElement.scrollWidth <= 320`),
-  and at 200% zoom (a 640px window at 2x, or Ctrl/Cmd + twice) nothing is cut off or overlaps.
+  and at 200% zoom nothing is cut off or overlaps. In a script, 200% of a 1280px window is a
+  640px-wide viewport (a device scale factor alone doesn't zoom); by hand, Ctrl/Cmd and + to 200%.
 - **Motion and colours.** With `reducedMotion: "reduce"` nothing animates; with
   `forcedColors: "active"` every boundary, focus ring and selected state is still visible.
 - **Targets.** Controls are at least 44 by 44 CSS pixels (`--target`); on a phone, 52px.

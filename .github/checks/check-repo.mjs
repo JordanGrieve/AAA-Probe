@@ -1,25 +1,48 @@
 // The repository-wide checks: the ones no area's own tooling can see. Run by `./check.sh repo`
 // and by .github/workflows/checks.yml on every pull request, whatever it changes.
 //
-//   node .github/scripts/check-repo.mjs
+//   node .github/checks/check-repo.mjs
 //
-// 1. ENGINEERING.md tells the truth: every repo path it writes in `code` exists, every
-//    `npm run <script>` is a script in web/package.json, every `./check.sh <area>` is an area in
-//    check.sh, and every repo skill its skills map names is in .claude/skills/.
+// It lives in .github/checks/, not .github/scripts/, because web.yml runs (for about 20 minutes)
+// on every change to .github/scripts/, which holds the site's self-audit.
+//
+// 1. ENGINEERING.md tells the truth, as far as a machine can read it: every code span that starts
+//    with a top-level folder or file (`web/src/lib/report.ts`, `check.sh`) is a file or folder
+//    git knows; every `npm run <script>` is a script in web/package.json; every
+//    `./check.sh <area>` is an area in check.sh; every repo skill its skills map names is in
+//    .claude/skills/. Class names, commands with arguments and paths relative to a subfolder are
+//    not looked up: review reads those.
 // 2. Every agent reads it: AGENTS.md opens with the instruction and imports it (@ENGINEERING.md),
 //    CLAUDE.md imports AGENTS.md, and web/AGENTS.md points at it.
 // 3. The pull request template's checklist is ENGINEERING.md's definition of done, line for line.
-// 4. Workflows: every action pinned to a full commit SHA, least-privilege `permissions` declared,
-//    no `pull_request_target`, and each area workflow's path filter still watches every folder
-//    its tests read (a folder missing from a filter is a change that runs no check at all).
+// 4. Workflows: every action pinned to a full commit SHA (or an image to a digest), top-level
+//    `permissions` declared and nothing granted `write`, no `pull_request_target`, and each area
+//    workflow's path filter still watches the folders listed in MUST_WATCH below (a folder missing
+//    from a filter is a change that runs none of its checks).
 //
-// Node's standard library only, so it runs before `npm ci` and in a job with nothing installed.
-// Prints every problem as `file: message` and exits 1 if there is any.
+// Node's standard library and git only, so it runs before `npm ci` and in a job with nothing
+// installed. Prints every problem as `file: message` and exits 1 if there is any.
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+
+// What git knows: tracked files, and new ones not yet added that .gitignore doesn't exclude. Read
+// from git rather than the disk so a path that exists only as an ignored local file (a build, a
+// node_modules folder) fails here as it would in CI.
+const KNOWN = new Set();
+for (const file of execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
+  cwd: ROOT,
+  encoding: "utf8",
+  maxBuffer: 64 * 1024 * 1024,
+})
+  .split("\0")
+  .filter(Boolean)) {
+  const parts = file.split("/");
+  for (let i = 1; i <= parts.length; i += 1) KNOWN.add(parts.slice(0, i).join("/"));
+}
 const problems = [];
 const problem = (file, message) => problems.push(`${file}: ${message}`);
 // Line endings normalised here, once: a Windows checkout gives every text file CRLF
@@ -45,7 +68,7 @@ if (engineering === null) {
     const first = path.split("/")[0];
     if (!TOP_LEVEL.has(first)) continue;
     pathsSeen += 1;
-    if (!existsSync(join(ROOT, path))) problem(ENGINEERING, `names \`${span}\`, which does not exist`);
+    if (!KNOWN.has(path)) problem(ENGINEERING, `names \`${span}\`, which git does not know (missing, or ignored)`);
   }
   // The canary: a pattern that matched nothing would pass every file.
   if (pathsSeen < 20) problem(ENGINEERING, `only ${pathsSeen} repo paths found in code spans; is the path check still reading it?`);
@@ -127,19 +150,35 @@ if (workflows.length === 0) problem(WORKFLOWS, "no workflows found");
 for (const file of workflows) {
   const path = `${WORKFLOWS}/${file}`;
   const text = read(path);
-  for (const [i, line] of text.split("\n").entries()) {
-    const uses = line.match(/^\s*(?:-\s+)?uses:\s*([^\s#]+)/);
+  // Comments don't count: a note about pull_request_target must not fail, and an action named only
+  // in a comment is not run.
+  const lines = text.split("\n").map((line) => line.replace(/(^|\s)#.*$/, ""));
+  for (const [i, line] of lines.entries()) {
+    const uses = line.match(/^\s*(?:-\s+)?uses:\s*["']?([^\s"']+)["']?/);
     if (!uses || uses[1].startsWith("./")) continue;
-    if (!/@[0-9a-f]{40}$/.test(uses[1])) problem(`${path}:${i + 1}`, `\`${uses[1]}\` is not pinned to a full commit SHA`);
+    const pinned = /@[0-9a-f]{40}$/.test(uses[1]) || /^docker:\/\/.+@sha256:[0-9a-f]{64}$/.test(uses[1]);
+    if (!pinned) problem(`${path}:${i + 1}`, `\`${uses[1]}\` is not pinned to a full commit SHA (or an image digest)`);
   }
-  if (!/^permissions:/m.test(text)) problem(path, "declares no top-level `permissions:`");
-  if (/pull_request_target/.test(text)) problem(path, "uses pull_request_target, which runs a fork's PR with the repository's secrets");
+  const code = lines.join("\n");
+  if (!/^permissions:/m.test(code)) problem(path, "declares no top-level `permissions:`");
+  for (const [i, line] of lines.entries()) {
+    if (/:\s*write(-all)?\s*$/.test(line) || /^\s*permissions:\s*write-all/.test(line)) {
+      problem(`${path}:${i + 1}`, "grants write access; these workflows only read the repository");
+    }
+  }
+  if (/\b(pull_request_target|workflow_run)\b/.test(code)) {
+    problem(path, "uses pull_request_target or workflow_run, which run untrusted code with the repository's secrets");
+  }
 }
 
-// What each area workflow must keep watching: the folders its tests read. checks.yml must watch
-// everything, so it has no filter at all.
+// What each area workflow must keep watching: folders its own tests read. Not every dependency:
+// web.yml's self-audit also runs a jar built from service/, probes/ and content/, and leaving
+// those out (so an engine PR doesn't spend 20 minutes on the site) is a decision recorded in
+// ENGINEERING.md §1, not an oversight this list should hide. checks.yml must watch everything,
+// so it has no filter at all.
 const MUST_WATCH = {
-  "ci.yml": ["service/**", "probes/**", "schema/**", "content/**"],
+  // web/fixtures/: FindingKeyTest, SummaryCommandTest and ReportSchemaTest read it.
+  "ci.yml": ["service/**", "probes/**", "schema/**", "content/**", "web/fixtures/**"],
   "web.yml": ["web/**", "schema/**", ".github/scripts/**"],
   "deploy-checks.yml": ["deploy/**"],
 };
@@ -186,7 +225,9 @@ function checklist(text) {
 }
 
 // The `paths:` list under `push:` and `pull_request:` in a workflow, read line by line (no YAML
-// parser in the standard library). Only the block list form (`- "glob"`) used in this repo.
+// parser in the standard library). Only the form this repo uses: a block list (`- "glob"`)
+// indented under `paths:`. Another form reads as "no filter" and fails loudly, which is the
+// safe direction: rewrite it in the block form, or teach this function the new one.
 function pathFilters(text) {
   const out = {};
   let event = null;

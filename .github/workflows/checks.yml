@@ -3,11 +3,12 @@
 # engine, web.yml for the site, deploy-checks.yml for deploy/), so a pull request that touches
 # only ENGINEERING.md, AGENTS.md, the PR template or a workflow ran no check at all before this.
 #
-# What it checks (.github/scripts/check-repo.mjs): ENGINEERING.md's paths and commands exist, the
-# agent files import it, the PR template's checklist is its definition of done, every action is
-# pinned to a commit SHA with `permissions` declared, and the area workflows' path filters still
-# watch every folder their tests read. Then every shell script in .github/scripts/ and the hooks
-# parse. It takes seconds and installs nothing. Not a deploy: it only reads the repository.
+# What it checks (.github/checks/check-repo.mjs): ENGINEERING.md's repo paths, npm scripts, check
+# areas and repo skills exist; the agent files import it; the PR template's checklist is its
+# definition of done; every action is pinned to a commit SHA, `permissions` are declared and
+# grant no write; the area workflows' path filters still watch the folders their tests read.
+# Then check.sh, .github/scripts/*.sh and the git hooks parse. It takes seconds and installs
+# nothing. Not a deploy: it only reads the repository.
 name: Checks
 
 on:

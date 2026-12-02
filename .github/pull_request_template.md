@@ -28,13 +28,13 @@
      explain any box left unticked above. -->
 
 - [ ] I read ENGINEERING.md and the code this changes, and followed the patterns already there.
-- [ ] `./check.sh --changed` passes locally after the final edit, and every CI workflow that ran is green.
+- [ ] `./check.sh --changed` passes locally after the final edit (CI must be green too before merging: §3).
 - [ ] Each new test or guard was seen failing (the code broken on purpose) before it passed.
-- [ ] Every bug fix has a regression test.
+- [ ] Every bug fix has a regression test (or there is no bug fix here).
 - [ ] I used the change for real (the CLI on a page, or the built site in a browser), not only the tests.
-- [ ] UI: keyboard sweep, accessibility tree, 320px, 200% zoom, reduced motion and forced colours checked; screenshots attached.
+- [ ] UI (or no UI changed): keyboard sweep, accessibility tree, 320px, 200% zoom, reduced motion and forced colours checked; screenshots attached.
 - [ ] Nothing claims a page meets WCAG: no "compliant", "passes WCAG", score or badge.
 - [ ] No check switched off: no suppressions, skipped or focused tests, or lowered thresholds.
-- [ ] No secrets, personal data or production values in the diff, the tests or the logs.
+- [ ] No secrets, tokens, database URLs or personal data in the diff, the tests or the logs.
 - [ ] Docs and skills updated where behaviour or commands changed.
 - [ ] Anything not done or not verified is written in this PR.

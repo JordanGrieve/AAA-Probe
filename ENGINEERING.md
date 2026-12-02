@@ -2,7 +2,9 @@
 
 How every change here is planned, built, checked, reviewed and merged, and what the code must
 look like. Agents and people follow it the same way. `AGENTS.md` imports it, and `CLAUDE.md`
-imports `AGENTS.md`. `./check.sh repo` fails if a path or command written here stops being real.
+imports `AGENTS.md`. `./check.sh repo` fails if a repo path (written from the root), an
+`npm run` script, a `./check.sh` area or a repo skill named here stops existing; class names and
+commands with arguments are checked by review, so keep them exact.
 
 Where the rest lives: `HANDOFF.md` is the brief (product, security and wording decisions; it wins
 on those); `.claude/skills/project-structure/SKILL.md` says where each file goes and which Java
@@ -25,14 +27,16 @@ re-measured fixes for contrast. Its own website must pass its own audit at AAA (
 | Deploy | Bash (GCP Cloud Run), a Python cost-stop function, Vercel config | `deploy/`, `Dockerfile` |
 | CI | GitHub Actions | `.github/workflows/` |
 
-**Commands.** Node 22+, JDK 25 as `JAVA_HOME` (the Maven wrapper uses it, not `java` on PATH),
-Docker running for the service's tests, Python 3 for `deploy/`.
+**Commands.** Node 22+, JDK 25, Docker running for the service's tests, Python 3 for `deploy/`.
+The Maven wrapper uses `JAVA_HOME`, not `java` on PATH: point it at JDK 25 (`check.sh` does that
+for its own run when JDK 25 is first on PATH). Run one `web-build` or `audit` per machine at a
+time: they use fixed ports 3100, 3101, 3199, 8000 and 8001.
 
 | What | Command |
 |---|---|
 | Every check CI runs, across all its workflows (root) | `./check.sh` (`./check.sh --list` says what each area runs) |
 | Only what this branch touches (root) | `./check.sh --changed` |
-| Fast loop: no builds, no Docker, about 30s (root) | `./check.sh --quick` |
+| Fast loop: no builds, no Docker (root; 30s on a warm machine) | `./check.sh --quick` |
 | Website: install, develop, all fast checks (from `web/`) | `npm ci`, `npm run dev`, `npm run check` |
 | Website: builds, browser tests (from `web/`) | `npm run build`, `npm run build:scan`, `CI=1 npx playwright test` |
 | Website: one unit test, one browser spec (from `web/`) | `npx vitest run tests/unit/colour.test.ts`, `CI=1 npx playwright test tests/e2e/faq.spec.ts` |
@@ -48,6 +52,12 @@ Docker running for the service's tests, Python 3 for `deploy/`.
 | `main`, push touching `web/` | Vercel builds `web/` and deploys www.wcagchecker.dev (`web/vercel.json` skips the build when `web/` didn't change). Nothing waits for CI: `main` has no branch protection (a private repo on the free plan). |
 | `main`, engine change | Nothing deploys. The API (`probe-api`) and worker (`probe-worker`) on Cloud Run run the image last pushed by hand: the `release-scanner` skill and `deploy/README.md`. |
 | Any other branch, a PR | CI only. Vercel skips preview builds. |
+
+**What CI runs.** `checks.yml` (`./check.sh repo`) on every PR; the rest by path: `ci.yml` for
+`service/`, `probes/`, `schema/`, `content/` and `web/fixtures/`; `web.yml` for `web/`, `schema/`
+and `.github/scripts/`; `deploy-checks.yml` for `deploy/`. `web.yml`'s scan of the site uses a
+jar built from the engine, but an engine-only PR doesn't run it (20 minutes): run
+`./check.sh audit` yourself when a probe or rule change could change what the site's scan finds.
 
 ## 2. Workflow for every change
 
@@ -147,7 +157,8 @@ where behaviour changed, and anything not done or not verified written in the PR
 
 **Probes (`probes/`)**
 - One file per probe, a function expression returning an API object, no build step.
-- No probe without its self-test page in `probes/selftest/` and a `<Name>SelfTestTest`.
+- No probe without its self-test page in `probes/selftest/` and a test that loads it
+  (`ContrastSelfTestTest`, `AxeProbeTest`, or the `audit` package's `<Name>AuditTest`).
 - Never paste a helper into another probe: `selectorFor` already exists in five copies that
   have drifted apart. Raise a shared helper file first (reuse-first skill, "Probe JS").
 - Measure from pixels and computed style, never regexes over stylesheets (HANDOFF.md §7). Never
@@ -172,8 +183,8 @@ in words (`ScanProblemAlert`, `Unavailable`) and never let one throw.
 - `button` for actions, `a href` for going somewhere (`Button` and `ButtonLink`). Never a click
   handler on a `div` or `span`; ESLint's jsx-a11y strict set refuses it.
 - A link to a part of the same page (`/#scan-url`, the footer's `/#…` links) must move focus to
-  its target, not only scroll there. Through `next/link` it does not today (gap list in the PR
-  that added this file).
+  its target, not only scroll there. Not yet true: `ButtonLink` sends them through `next/link`,
+  which scrolls and leaves focus behind, so the next Tab jumps back down the page.
 - Real lists (`ul`, `ol`), tables with `caption` and `scope`, `details`/`summary` or a
   disclosure button with `aria-expanded` and `aria-controls`, `dialog` for dialogs.
 - Every input has a visible `label` tied with `htmlFor`; hints and errors tied with
@@ -242,9 +253,9 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
 
 | Kind | Where | Run one |
 |---|---|---|
-| Java unit and integration (57 classes; 11 need Docker for Testcontainers Postgres) | `service/src/test/java/dev/probe/`, mirroring the main package | `./mvnw -B test -Dtest=<Class>` |
+| Java unit and integration (57 classes, 720 tests; 11 classes need Docker for Testcontainers Postgres) | `service/src/test/java/dev/probe/`, mirroring the main package; tests that start the whole app or the scanner sit in `dev.probe` itself | `./mvnw -B test -Dtest=<Class>` |
 | Fixture pages for probes | `service/src/test/resources/pages/<topic>.html`, cases as `data-case` and `data-expect-*` | add a case to an existing page before a new class |
-| Probe self-tests | `probes/selftest/<name>.html`, run by `<Name>SelfTestTest` | as above |
+| Probe self-tests | `probes/selftest/<name>.html`, loaded by `ContrastSelfTestTest`, `AxeProbeTest` or `audit/<Name>AuditTest` | as above |
 | Website logic (Vitest, Node) | `web/tests/unit/<name>.test.ts` | `npx vitest run tests/unit/<name>.test.ts` |
 | Website in a browser (Playwright, on the built site) | `web/tests/e2e/<name>.spec.ts` | `CI=1 npx playwright test tests/e2e/<name>.spec.ts` |
 | Cost stop | `deploy/gcp/cost-stop/test_main.py` | `python -B -m unittest -v test_main.py` |
@@ -292,10 +303,11 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
 
 ## 9. Performance
 
-- **The site:** layout shift is 0 on every page at desktop, tablet and phone sizes, on slow 4G
-  too (`web/tests/e2e/layout-shift.spec.ts`). A visit makes no request to another site except
-  Cloudflare's bot check on the scan box (fonts are self-hosted by `next/font`). Static export
-  only: no server code, no client data fetching except the scan API.
+- **The site:** layout shift is 0 on every page at desktop, tablet and phone sizes; on slow 4G
+  every page is checked on the phone, and the landing page and a filtered report on every size
+  (`web/tests/e2e/layout-shift.spec.ts`, `SLOW_EVERYWHERE`). A visit makes
+  no request to another site except the scan API and Cloudflare's bot check, both only from the
+  scan box (fonts are self-hosted by `next/font`). Static export only: no server code.
 - **The scanner:** every page has a deadline (`probe.timeout`, 120s) that kills only its own
   browser; a scanned page may make 400 requests; a stored screenshot is at most 2 MB. The worker
   drains the queue and exits, so nothing runs while nobody scans.
@@ -346,14 +358,14 @@ The same list is in `.github/pull_request_template.md`; `./check.sh repo` keeps 
 
 <!-- dod:start -->
 - [ ] I read ENGINEERING.md and the code this changes, and followed the patterns already there.
-- [ ] `./check.sh --changed` passes locally after the final edit, and every CI workflow that ran is green.
+- [ ] `./check.sh --changed` passes locally after the final edit (CI must be green too before merging: §3).
 - [ ] Each new test or guard was seen failing (the code broken on purpose) before it passed.
-- [ ] Every bug fix has a regression test.
+- [ ] Every bug fix has a regression test (or there is no bug fix here).
 - [ ] I used the change for real (the CLI on a page, or the built site in a browser), not only the tests.
-- [ ] UI: keyboard sweep, accessibility tree, 320px, 200% zoom, reduced motion and forced colours checked; screenshots attached.
+- [ ] UI (or no UI changed): keyboard sweep, accessibility tree, 320px, 200% zoom, reduced motion and forced colours checked; screenshots attached.
 - [ ] Nothing claims a page meets WCAG: no "compliant", "passes WCAG", score or badge.
 - [ ] No check switched off: no suppressions, skipped or focused tests, or lowered thresholds.
-- [ ] No secrets, personal data or production values in the diff, the tests or the logs.
+- [ ] No secrets, tokens, database URLs or personal data in the diff, the tests or the logs.
 - [ ] Docs and skills updated where behaviour or commands changed.
 - [ ] Anything not done or not verified is written in this PR.
 <!-- dod:end -->

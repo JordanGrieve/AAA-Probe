@@ -12,9 +12,11 @@
 # The exit code is 0 only when every area that ran passed.
 #
 # Needs: Node 22+ (repo, web); `npm ci` in web/ (web, web-build); Python 3 (deploy); JDK 25 as
-# JAVA_HOME (service, audit); Docker running (service: Testcontainers starts Postgres); Chromium
-# for each Playwright (web-build: `npx playwright install chromium` in web/; service and audit:
-# the Java one, see .claude/skills/project-structure "Commands").
+# JAVA_HOME or first on PATH (service, audit); Docker running (service: Testcontainers starts
+# Postgres); Chromium for each Playwright (web-build: `npx playwright install chromium` in web/;
+# service and audit: the Java one, see .claude/skills/project-structure "Commands").
+# One run of web-build or audit per machine at a time: they use fixed ports (3100, 3101, 3199,
+# 8000, 8001), so two worktrees checking at once collide.
 set -uo pipefail
 
 # The areas, in the order a full run takes them. check-repo.mjs reads this line, so the areas
@@ -62,16 +64,24 @@ java_bin() {
 }
 
 # The Maven wrapper builds with JAVA_HOME. The engine needs Java 25 (pom.xml), and a machine can
-# have an older JDK there while a newer `java` is first on PATH.
+# have an older JDK there while JDK 25 is first on PATH (Jordan's does). Then JAVA_HOME is pointed
+# at the PATH one for this run only, and the run says so; nothing outside it changes.
 require_jdk25() {
-  local java_bin
-  java_bin="$(java_bin)"
   local version
-  version="$("$java_bin" -version 2>&1 | head -n 1)" || fail "no java at $java_bin" || return 1
-  case "$version" in
-    *'"25'*) return 0 ;;
-    *) fail "the service needs JDK 25 as JAVA_HOME; $java_bin says: $version" ;;
+  version="$("$(java_bin)" -version 2>&1 | head -n 1)"
+  case "$version" in *'"25'*) return 0 ;; esac
+  case "$(java -version 2>&1 | head -n 1)" in
+    *'"25'*)
+      local home
+      home="$(java -XshowSettings:properties -version 2>&1 | sed -n 's/^ *java\.home = //p' | tr -d '\r')"
+      if [ -n "$home" ]; then
+        export JAVA_HOME="$home"
+        echo "check.sh: JAVA_HOME is not JDK 25 (${version:-unset}); using the JDK 25 on PATH for this run: $home" >&2
+        return 0
+      fi
+      ;;
   esac
+  fail "the service needs JDK 25, as JAVA_HOME or first on PATH; $(java_bin) says: ${version:-nothing}"
 }
 
 require_web_modules() {
@@ -89,7 +99,7 @@ parse_shell() {
 }
 
 area_repo() {
-  node .github/scripts/check-repo.mjs || return 1
+  node .github/checks/check-repo.mjs || return 1
   parse_shell check.sh .github/scripts/*.sh web/.husky/pre-commit web/.husky/pre-push
 }
 
@@ -97,7 +107,8 @@ area_deploy() {
   local python
   python="$(python_cmd)" || fail "Python 3.9+ is needed for the cost stop's tests" || return 1
   (cd deploy/gcp/cost-stop && "$python" -B -m unittest -v test_main.py) || return 1
-  parse_shell deploy/gcp/*.sh deploy/local/*.sh deploy/vercel/*.sh || return 1
+  # Wider than deploy-checks.yml's list: the container's entrypoint and the proof's helper too.
+  parse_shell deploy/gcp/*.sh deploy/local/*.sh deploy/local/proof/*.sh deploy/vercel/*.sh deploy/container/*.sh || return 1
   local policy
   for policy in deploy/gcp/monitoring/*.json; do
     "$python" -m json.tool "$policy" > /dev/null || { echo "  not valid JSON: $policy" >&2; return 1; }
@@ -135,13 +146,21 @@ area_service_compile() {
 area_audit() {
   require_jdk25 || return 1
   require_web_modules || return 1
-  if [ ! -d web/out ] || [ ! -d web/out-scan ]; then
-    fail "web/out and web/out-scan are missing: run './check.sh web-build' first" || return 1
-  fi
+  # A scan of an old build would pass or fail for the wrong code, so a build older than what it is
+  # built from is refused here rather than scanned.
+  local build
+  for build in web/out web/out-scan; do
+    if [ ! -f "$build/index.html" ]; then
+      fail "$build is missing: run './check.sh web-build' first" || return 1
+    fi
+    if [ -n "$(find web/src web/public schema -type f -newer "$build/index.html" -print -quit)" ]; then
+      fail "$build is older than web/src, web/public or schema: run './check.sh web-build' first" || return 1
+    fi
+  done
   local jar
   jar="$(ls service/target/probe-service-*.jar 2> /dev/null | grep -v -- '-plain' | head -n 1)"
-  if [ -z "$jar" ]; then
-    echo "No jar yet: building it without tests (./mvnw -B -q package -DskipTests)."
+  if [ -z "$jar" ] || [ -n "$(find service/src/main service/pom.xml probes content -type f -newer "$jar" -print -quit)" ]; then
+    echo "No jar, or one older than the engine's sources: building it without tests (./mvnw -B -q package -DskipTests)."
     (cd service && ./mvnw -B -q package -DskipTests) || return 1
     jar="$(ls service/target/probe-service-*.jar | grep -v -- '-plain' | head -n 1)"
   fi
@@ -152,11 +171,15 @@ area_audit() {
     fi
   done
 
-  local pids=() results status
+  local results status
   results="$(mktemp -d)"
-  node web/scripts/serve.mjs web/out 8000 > /dev/null 2>&1 & pids+=($!)
-  node web/scripts/serve.mjs web/out-scan 8001 > /dev/null 2>&1 & pids+=($!)
-  (cd web && node scripts/mock-api.mjs 3199) > /dev/null 2>&1 & pids+=($!)
+  # Stopped however the run ends, Ctrl+C included: a server left behind holds its port, and the
+  # next audit or web-build then refuses to start.
+  trap stop_servers EXIT
+  trap 'stop_servers; exit 130' INT TERM
+  node web/scripts/serve.mjs web/out 8000 > /dev/null 2>&1 & SERVER_PIDS+=($!)
+  node web/scripts/serve.mjs web/out-scan 8001 > /dev/null 2>&1 & SERVER_PIDS+=($!)
+  node web/scripts/mock-api.mjs 3199 > /dev/null 2>&1 & SERVER_PIDS+=($!)
   local ready=0 _
   for _ in $(seq 1 40); do
     if curl -fsS -o /dev/null http://127.0.0.1:8000/example/ &&
@@ -175,9 +198,20 @@ area_audit() {
     echo "check.sh: the built site or the mock API did not start" >&2
     status=1
   fi
-  kill "${pids[@]}" 2> /dev/null
-  wait "${pids[@]}" 2> /dev/null
+  stop_servers
+  trap - EXIT INT TERM
   return $status
+}
+
+# The audit's servers. Global so the traps can reach them; started without a subshell around
+# them, so the PID killed is the server's own.
+SERVER_PIDS=()
+stop_servers() {
+  if [ "${#SERVER_PIDS[@]}" -gt 0 ]; then
+    kill "${SERVER_PIDS[@]}" 2> /dev/null
+    wait "${SERVER_PIDS[@]}" 2> /dev/null
+    SERVER_PIDS=()
+  fi
 }
 
 # What --changed runs: the same paths each workflow's filter watches (.github/workflows/*.yml).
@@ -186,10 +220,10 @@ changed_areas() {
   base="$(git merge-base HEAD origin/main 2> /dev/null)" || fail "no origin/main to compare with: run 'git fetch origin' first" || return 1
   files="$( { git diff --name-only "$base" HEAD; git diff --name-only HEAD; git ls-files --others --exclude-standard; } | sort -u)"
   local wanted=(repo)
-  grep -qE '^deploy/' <<< "$files" && wanted+=(deploy)
-  grep -qE '^(web/|schema/|\.github/scripts/)' <<< "$files" && wanted+=(web web-build)
-  grep -qE '^(service/|probes/|schema/|content/)' <<< "$files" && wanted+=(service)
-  grep -qE '^(web/|schema/|\.github/scripts/)' <<< "$files" && wanted+=(audit)
+  grep -qE '^(deploy/|\.github/workflows/deploy-checks\.yml)' <<< "$files" && wanted+=(deploy)
+  grep -qE '^(web/|schema/|\.github/scripts/|\.github/workflows/web\.yml)' <<< "$files" && wanted+=(web web-build)
+  grep -qE '^(service/|probes/|schema/|content/|web/fixtures/|\.github/workflows/ci\.yml)' <<< "$files" && wanted+=(service)
+  grep -qE '^(web/|schema/|\.github/scripts/|\.github/workflows/web\.yml)' <<< "$files" && wanted+=(audit)
   if grep -qE '^(Dockerfile|\.dockerignore|deploy/container/)' <<< "$files"; then
     echo "Note: the image changed. No area here builds it; run deploy/local/prove.sh (Docker) by hand." >&2
   fi
@@ -209,11 +243,12 @@ case "${1:-}" in
     selected=(repo deploy web service)
     ;;
   --changed)
-    read -r -a selected <<< "$(changed_areas)" || exit 2
-    [ "${#selected[@]}" -gt 0 ] || exit 2
+    areas_line="$(changed_areas)" || exit 2
+    read -r -a selected <<< "$areas_line"
     ;;
   -h | --help)
-    sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
+    # The header comment above `set`, however long it grows.
+    sed -n '2,/^set -uo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'
     exit 0
     ;;
   "")

@@ -5,8 +5,9 @@ name: CI
 
 # Only when something the engine is built from changes: a change to the viewer alone (web/)
 # runs web.yml instead. content/ is packaged into the jar and read by RuleContentTest and
-# CoverageMapTest, so a change to it alone must run them too (.github/scripts/check-repo.mjs
-# fails if a folder these tests read drops out of the filter).
+# CoverageMapTest, and web/fixtures/ is read by FindingKeyTest, SummaryCommandTest and
+# ReportSchemaTest, so a change to either alone must run them too (.github/checks/check-repo.mjs
+# fails if one of these folders drops out of the filter).
 on:
   push:
     branches: [main]
@@ -15,6 +16,7 @@ on:
       - "probes/**"
       - "schema/**"
       - "content/**"
+      - "web/fixtures/**"
       - ".github/workflows/ci.yml"
   pull_request:
     paths:
@@ -22,6 +24,7 @@ on:
       - "probes/**"
       - "schema/**"
       - "content/**"
+      - "web/fixtures/**"
       - ".github/workflows/ci.yml"
   workflow_dispatch:
 

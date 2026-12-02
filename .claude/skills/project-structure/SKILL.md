@@ -30,10 +30,11 @@ the spec; where this file and HANDOFF.md disagree, HANDOFF.md wins and this file
 | `web/src/generated/` | Types generated from the schema by `npm run types`. Not committed; never edit. |
 | `web/tests/unit/`, `web/tests/e2e/` | Vitest (logic, in Node) and Playwright (the built site). Both read `web/fixtures/` through `web/tests/fixtures.ts`; don't hand-write reports. `web/tests/wording.ts` lists the banned verdict words. |
 | `web/fixtures/` | Real reports for the viewer's tests and its bundled example, written by `ReportSchemaTest` only when run with `-Dprobe.writeFixtures=true` (file URLs replaced). Regenerate them after changing the report. |
-| `.github/scripts/` | `self-audit.sh`: Probe's audit of its own site, run by `web.yml`. It runs the CLI once per URL in `self-audit-urls.txt` into a results folder (`summary.ResultsFolder`'s layout), then `probe summary --fail-on AAA`. Shell only runs things; logic belongs in Java (`summary`). `check-repo.mjs`: the repository-wide checks (`./check.sh repo`), Node's standard library only. |
-| `.github/workflows/` | `ci.yml` (build and test the engine), path-filtered to `service/`, `probes/`, `schema/`, `content/` and itself; `web.yml` (the viewer: lint, types, tests, build, then Probe's CLI on the built viewer at `--fail-on AAA` through `.github/scripts/self-audit.sh`), path-filtered to `web/`, `schema/`, `.github/scripts/` and itself; `deploy-checks.yml` for `deploy/`; `checks.yml` (`./check.sh repo`) on every pull request, unfiltered. Actions are pinned by SHA; keep it that way (`check-repo.mjs` fails otherwise). |
+| `.github/scripts/` | `self-audit.sh`: Probe's audit of its own site, run by `web.yml`. It runs the CLI once per URL in `self-audit-urls.txt` into a results folder (`summary.ResultsFolder`'s layout), then `probe summary --fail-on AAA`. Shell only runs things; logic belongs in Java (`summary`). |
+| `.github/checks/` | `check-repo.mjs`: the repository-wide checks (`./check.sh repo`, run by `checks.yml`), Node's standard library and git only. Not in `.github/scripts/`, because `web.yml` runs on every change there. |
+| `.github/workflows/` | `ci.yml` (build and test the engine), path-filtered to `service/`, `probes/`, `schema/`, `content/`, `web/fixtures/` and itself; `web.yml` (the viewer: lint, types, tests, build, then Probe's CLI on the built viewer at `--fail-on AAA` through `.github/scripts/self-audit.sh`), path-filtered to `web/`, `schema/`, `.github/scripts/` and itself; `deploy-checks.yml` for `deploy/`; `checks.yml` (`./check.sh repo`) on every pull request, unfiltered. Actions are pinned by SHA; keep it that way (`check-repo.mjs` fails otherwise). |
 | `.github/pull_request_template.md` | The PR description, ending with ENGINEERING.md's definition of done (`check-repo.mjs` keeps the two the same). |
-| `.github/dependabot.yml` | Weekly updates for Maven, npm (`/web`) and the pinned actions. |
+| `.github/dependabot.yml` | Weekly updates for Maven, npm (`/web`), the Docker base images and the pinned actions. |
 | `Dockerfile`, `.dockerignore` | The hosted scanner's one image (build from the repo root): the jar, Playwright's Linux driver unpacked, Chromium's headless shell, Smokescreen built from a pinned commit, a non-root user, tini. Base images pinned by digest. `.dockerignore` is an allow-list: a new file the image needs must be added there. |
 | `deploy/container/` | What the image runs: `entrypoint.sh` (`api` or `worker`; the worker checks the sandbox can start, starts the egress proxy, waits for it, then the worker) and `egress-proxy.flags` (Smokescreen's flags: the deny ranges, kept in step with `UrlGuard`'s). |
 | `deploy/local/` | The local proof: `compose.yaml` (Postgres, API, worker, and the stand-ins), `prove.sh` (every check; `--break-proxy` is its red check), `proof/ProofLab.java` (attacker site, trap, DNS server we control; single-file Java, not part of Probe). |
@@ -142,7 +143,9 @@ Rules:
 ## Adding things
 
 - **A probe:** `probes/<name>.js` + `probes/selftest/<name>.html` + `dev.probe.probes.<name>` +
-  a `<Name>SelfTestTest`, all in one change. No probe without its self-test case.
+  a test that loads the self-test page (`ContrastSelfTestTest`, `AxeProbeTest`, or the `audit`
+  package's `<Name>AuditTest`, as the existing probes do), all in one change. No probe without
+  its self-test case.
 - **A report field:** add it to the record in `audit/AuditReport.java`, document it with
   `@param`, and assert it in `audit/ContrastAuditTest`. Add it to `schema/report.schema.json`
   in the same change, with a `description` and in `required` (`ReportSchemaTest` fails
@@ -193,6 +196,7 @@ Rules:
 | Typecheck (generates types from the schema first) | `npm run typecheck` |
 | Unit tests | `npm test` |
 | Build (static site into `out/`) | `npm run build` |
-| Browser tests (after a build; `npx playwright install chromium` once) | `npm run test:e2e` |
+| Browser tests (after `npm run build` and `npm run build:scan`; `npx playwright install chromium` once) | `CI=1 npm run test:e2e` (CI=1: its own servers, not another checkout's) |
+| Every check in the repo (from the root) | `./check.sh` (`--quick`, `--changed`, `--list`; ENGINEERING.md) |
 | Serve the build | `npm run serve` (http://127.0.0.1:3000) |
 | Probe on the viewer | serve the build, then `java -jar ../service/target/probe-service-*.jar http://127.0.0.1:3000/example/ --screenshot x.jpg` |
