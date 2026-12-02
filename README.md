@@ -224,6 +224,10 @@ deliberate change, because results can change between versions.
 
 ## Development
 
+- `ENGINEERING.md` is how work is done here: the workflow, the code standard, the checks, the
+  skills map and the definition of done. `AGENTS.md` and `CLAUDE.md` make every agent read it.
+- `./check.sh` runs every check from the root (`--quick` for the fast ones, `--changed` for what
+  a branch touches, `--list` for what each area runs).
 - `HANDOFF.md` is the brief.
 - `.claude/skills/project-structure` shows where things go.
 - `web/STANDARDS.md` is the website's coding standards: semantic HTML, WCAG 2.2 AAA, design
@@ -236,6 +240,9 @@ deliberate change, because results can change between versions.
 - `AUDIT-REPORT.md` is the last code audit.
 - The hosted scanner's tests start Postgres in Docker (Testcontainers), so Docker must be
   running for `./mvnw verify`.
-- CI runs `./mvnw -B verify` (`.github/workflows/ci.yml`) when the engine or the schema
-  change; changes to `web/` run `.github/workflows/web.yml`, which also scans the built site
-  with Probe.
+- Work lands on `staging` (the default branch) through pull requests, and reaches `main` (which
+  deploys the site) in one pull request from `staging`. Every pull request runs
+  `.github/workflows/checks.yml` (`./check.sh --quick`); the one into `main` also runs
+  `./mvnw -B verify` (`.github/workflows/ci.yml`), the site's builds, browser tests and Probe's
+  scan of the built site (`.github/workflows/web.yml`), and `.github/workflows/deploy-checks.yml`.
+  Both branches are protected; ENGINEERING.md §3 has the rules.

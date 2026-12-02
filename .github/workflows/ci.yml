@@ -3,22 +3,15 @@
 # -Xlint:all -Werror (see pom.xml), so any warning fails the build.
 name: CI
 
-# Only when something the engine is built from changes: a change to the viewer alone (web/)
-# runs web.yml instead.
+# Runs on the pull request into main: the one big merge from staging (ENGINEERING.md §3), with no
+# path filter, because "Build and test" is a required check on main and a check that never starts
+# never passes. Pull requests into staging get the quick checks instead (checks.yml). Not on the
+# push to main afterwards: main only moves through that pull request, which must be up to date,
+# so its run already tested what lands. Run it by hand on any branch from the Actions tab.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "service/**"
-      - "probes/**"
-      - "schema/**"
-      - ".github/workflows/ci.yml"
   pull_request:
-    paths:
-      - "service/**"
-      - "probes/**"
-      - "schema/**"
-      - ".github/workflows/ci.yml"
+    branches: [main]
+  workflow_dispatch:
   workflow_dispatch:
 
 # Least privilege: the job only reads the repository.

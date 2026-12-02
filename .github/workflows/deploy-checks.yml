@@ -1,18 +1,13 @@
 # Checks the safety net's code before it is deployed: the cost stop function's tests (it closes
 # the API on a budget or tripwire message), every deploy script's syntax, and the alert policies'
-# JSON. Nothing here touches Google Cloud.
+# JSON. Nothing here touches Google Cloud. On the pull request into main, unfiltered, as a
+# required check there (ci.yml says why); pull requests into staging run the same checks in
+# checks.yml's quick job (`./check.sh --quick` includes the deploy area).
 name: Deploy checks
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "deploy/**"
-      - ".github/workflows/deploy-checks.yml"
   pull_request:
-    paths:
-      - "deploy/**"
-      - ".github/workflows/deploy-checks.yml"
+    branches: [main]
   workflow_dispatch:
 
 # Least privilege: the job only reads the repository.
