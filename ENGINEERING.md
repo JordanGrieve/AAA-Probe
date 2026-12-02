@@ -182,9 +182,13 @@ in words (`ScanProblemAlert`, `Unavailable`) and never let one throw.
 - One `h1` per page; headings in order, no level skipped. A `section` has a heading.
 - `button` for actions, `a href` for going somewhere (`Button` and `ButtonLink`). Never a click
   handler on a `div` or `span`; ESLint's jsx-a11y strict set refuses it.
-- A link to a part of the same page (`/#scan-url`, the footer's `/#…` links) must move focus to
-  its target, not only scroll there. Not yet true: `ButtonLink` sends them through `next/link`,
-  which scrolls and leaves focus behind, so the next Tab jumps back down the page.
+- A link to a place on a page (`/#scan-url`, the footer's `/#…` links) must move focus to its
+  target, not only scroll there. Write links with `SiteLink` or `ButtonLink`
+  (`web/src/components/ui/SiteLink.tsx`): an href with a `#` is a plain `<a>`, which the browser
+  follows itself, moving the focus starting point; `next/link` only scrolls (`usesClientNavigation`
+  in `web/src/lib/links.ts`). From another page it loads the page afresh. A report's own links to
+  its parts (`#finding-…`, `#coverage-heading`) focus their heading as the view opens.
+  `web/tests/e2e/fragment-links.spec.ts` checks where the next Tab goes.
 - Real lists (`ul`, `ol`), tables with `caption` and `scope`, `details`/`summary` or a
   disclosure button with `aria-expanded` and `aria-controls`, `dialog` for dialogs.
 - Every input has a visible `label` tied with `htmlFor`; hints and errors tied with

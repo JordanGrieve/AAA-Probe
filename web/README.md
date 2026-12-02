@@ -6,7 +6,7 @@ bundled examples. Styled in design direction A
 on the design tokens in `src/app/tokens.css` (CSS custom properties: colours with their
 contrast ratios noted, type scale, spacing, radius, shadows, layers; Stylelint refuses raw
 values anywhere else, see [STANDARDS.md](STANDARDS.md)), and a small component library: the
-primitives in `src/components/ui/` (`Button` and `ButtonLink`, `Card`, `Tag` with `StateTag` and
+primitives in `src/components/ui/` (`Button` and `ButtonLink`, `SiteLink`, `Card`, `Tag` with `StateTag` and
 `LevelTag`, `Bar`, `FilterSelect` and `ClearFilters`, `Unavailable`, `PageHeader`), which alone write the button,
 card and tag classes (ESLint refuses them anywhere else), and the report's own pieces beside them
 (STANDARDS.md, "Components: reuse before writing", lists each). Plain CSS, no UI framework.
@@ -14,6 +14,8 @@ card and tag classes (ESLint refuses them anywhere else), and the report's own p
 The mark (`components/BrandMark.tsx`: a lens with a measuring tip, white on the indigo) sits beside the name in the header and footer; the same drawing is the favicon (`src/app/icon.svg`, with `favicon.ico` and `apple-icon.png` made from it). The wordmark is Sora 800, loaded with `next/font`, which downloads it at build time and serves it from the site itself: a visit makes no request to another site (`tests/e2e/brand.spec.ts` checks).
 
 The footer (`components/SiteFooter.tsx`) says what Probe is, lists its links in two groups (Use Probe; About, which goes to the landing page's sections), and ends with a bar holding the notice (with a CSS-drawn "i") and the privacy promise, plus a line about the hosted scan when it is on. It has no links into the GitHub repository while that is private (`tests/e2e/footer.spec.ts`).
+
+Links to a place on a page (the header's and footer's **Scan a page**, `/#scan-url`; the footer's links to the landing page's sections) are plain `<a>`s, not `next/link` (`components/ui/SiteLink.tsx`, `usesClientNavigation` in `lib/links.ts`). The browser follows them itself and moves the keyboard's starting point to the place, so the next Tab goes on from there (2.4.3); `next/link` only scrolls, and the next Tab went on from beside the link. From another page they load the landing page afresh, opened at the place (`tests/e2e/fragment-links.spec.ts`, `fragment-links-scan.spec.ts`).
 
 Nothing on the site mentions GitHub or links to github.com while the repository is private: a visitor would only reach GitHub's 404 (`tests/e2e/no-github.spec.ts` checks the main pages).
 
@@ -369,7 +371,8 @@ src/components/     ScanBox (the landing page's URL box), ScanPage (/scan/ and /
                     Dashboard (the overview's charts), FixFirst (what to fix first),
                     EvidenceList (a check's elements, finding links, count links),
                     ScreenshotMap (a screenshot with elements outlined), FixCard,
-                    ui/ (Button, ButtonLink, Card, Tag, Bar, FilterSelect, Unavailable, PageHeader),
+                    ui/ (Button, ButtonLink, SiteLink, Card, Tag, Bar, FilterSelect, Unavailable,
+                    PageHeader),
                     ExampleReport (an example page), Findings (the three lists, filters),
                     FindingDetail, Coverage, Swatch, Crop, CopyButton, useAddress (the URL as state)
 src/lib/            plain logic, unit tested: report (parse and version check), derive (counts,
