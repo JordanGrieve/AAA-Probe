@@ -199,9 +199,13 @@ in words (`ScanProblemAlert`, `Unavailable`) and never let one throw.
 - One `h1` per page; headings in order, no level skipped. A `section` has a heading.
 - `button` for actions, `a href` for going somewhere (`Button` and `ButtonLink`). Never a click
   handler on a `div` or `span`; ESLint's jsx-a11y strict set refuses it.
-- A link to a part of the same page (`/#scan-url`, the footer's `/#…` links) must move focus to
-  its target, not only scroll there. Not yet true: `ButtonLink` sends them through `next/link`,
-  which scrolls and leaves focus behind, so the next Tab jumps back down the page.
+- A link to a place on a page (`/#scan-url`, the footer's `/#…` links) must move focus to its
+  target, not only scroll there. Write links with `SiteLink` or `ButtonLink`
+  (`web/src/components/ui/SiteLink.tsx`): an href with a `#` is a plain `<a>`, which the browser
+  follows itself, moving the focus starting point; `next/link` only scrolls (`usesClientNavigation`
+  in `web/src/lib/links.ts`). From another page it loads the page afresh. A report's own links to
+  its parts (`#finding-…`, `#coverage-heading`) focus their heading as the view opens.
+  `web/tests/e2e/fragment-links.spec.ts` checks where the next Tab goes.
 - Real lists (`ul`, `ol`), tables with `caption` and `scope`, `details`/`summary` or a
   disclosure button with `aria-expanded` and `aria-controls`, `dialog` for dialogs.
 - Every input has a visible `label` tied with `htmlFor`; hints and errors tied with
@@ -229,8 +233,12 @@ problems, `aria-live="polite"` for scan progress (`web/src/components/ScanPage.t
 
 **Visual.** Never colour alone: states have words or shapes too (`StateTag`, `LevelTag`). Works
 at 200% zoom and at 320px wide with no sideways scrolling. Motion stops under
-`prefers-reduced-motion`; forced-colours mode keeps every boundary, fill, icon and state visible
-(today only the report tabs and stat keys are tested for it, in `web/tests/e2e/states.spec.ts`).
+`prefers-reduced-motion`; forced-colours mode keeps every boundary, fill, icon and state visible:
+a background that carries meaning is drawn in system colours (`CanvasText`, `Canvas`) with
+`forced-color-adjust: none`, and kinds told apart by colour are told apart by shape there (the
+coverage's solid, striped and empty). `web/tests/e2e/states.spec.ts` checks the report tabs, the
+stat keys, the bars, the coverage bar and keys, the menu icon and the notice's "i" from the drawn
+pixels, in a light and a dark theme.
 The site is light only: it sets `color-scheme: light`, so a dark system theme changes nothing.
 
 **Testing.** Automated checks are the floor, not proof. The floor is jsx-a11y strict, the

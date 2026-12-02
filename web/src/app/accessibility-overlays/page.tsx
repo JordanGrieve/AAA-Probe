@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { SiteLink } from "@/components/ui/SiteLink";
 import { OVERLAYS_PATH, SITE_NAME, SITE_URL, pageMetadata } from "@/lib/site";
 
 const TITLE = "Why we don’t recommend accessibility overlays and widgets";
@@ -193,8 +193,8 @@ export default function Overlays() {
         <ol>
           <li>
             <strong>Measure your main pages first,</strong> so you know what the overlay was covering for.{" "}
-            <Link href="/#scan-url">Scan a page</Link> with {SITE_NAME}: it lists what failed with a fix checked in the
-            page, and every criterion a person needs to check.
+            <SiteLink href="/#scan-url">Scan a page</SiteLink> with {SITE_NAME}: it lists what failed with a fix checked
+            in the page, and every criterion a person needs to check.
           </li>
           <li>
             <strong>Fix the failures that clear the most first.</strong> Colour contrast and missing labels are often a
