@@ -3724,14 +3724,19 @@ a.finding-row:visited {
   margin-top: 0;
 }
 
-/* Download, Copy prompt and Show the prompt: one line on a desktop or tablet. They wrap only
-   when the words are made much larger. */
+/* Download, Copy prompt and Show the prompt: one line on a desktop or tablet, whatever the font.
+   Where the line is short, a button's words wrap inside it rather than the button dropping to a
+   line of its own, and the three stay one height. */
 .agent-prompt-buttons {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
+  align-items: stretch;
+  gap: var(--space-3);
   margin: 0 0 var(--space-4);
+}
+
+/* Copy prompt's wrapper: its button as tall as the others. */
+.agent-prompt-buttons .copy {
+  align-items: stretch;
 }
 
 .agent-prompt-preview pre {
@@ -3751,7 +3756,6 @@ a.finding-row:visited {
   /* Copy prompt's wrapper fills its half, and its button fills the wrapper. */
   .agent-prompt-buttons .copy {
     display: grid;
-    align-items: stretch;
   }
 
   .agent-prompt-buttons .button {

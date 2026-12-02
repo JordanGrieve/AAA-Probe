@@ -416,10 +416,20 @@ test.describe("the prompt for an agent", () => {
         }),
       );
 
-  for (const width of [1280, 820, 768]) {
-    test(`at ${width}px wide (a desktop or tablet), its three buttons are on one line`, async ({ page }) => {
+  // In the site's font, and in a wider one: a tablet's own font (or CI's Linux one) sets the
+  // words wider than Segoe UI does, and the line has to hold all the same.
+  for (const [width, font] of [
+    [1280, ""],
+    [820, ""],
+    [768, ""],
+    [768, 'Verdana, "DejaVu Sans", sans-serif'],
+  ] as const) {
+    test(`at ${width}px wide (a desktop or tablet)${font ? ", in a wide font" : ""}, its three buttons are on one line`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width, height: 1000 });
       await page.goto("/example/fix-groups/");
+      if (font) await page.locator(".agent-prompt").evaluate((card, f) => (card.style.fontFamily = f), font);
       const [download, copy, show] = await promptButtons(page);
       expect(show).toBeDefined();
       for (const box of [copy!, show!]) expect(box.top).toBe(download!.top);
