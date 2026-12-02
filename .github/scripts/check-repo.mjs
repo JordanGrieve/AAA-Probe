@@ -22,7 +22,10 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const problems = [];
 const problem = (file, message) => problems.push(`${file}: ${message}`);
-const read = (file) => readFileSync(join(ROOT, file), "utf8");
+// Line endings normalised here, once: a Windows checkout gives every text file CRLF
+// (.gitattributes `* text=auto`), and in a JavaScript regex `.` does not match `\r`, so a
+// line-anchored pattern silently stops matching (the definition-of-done check failed that way).
+const read = (file) => readFileSync(join(ROOT, file), "utf8").replace(/\r\n/g, "\n");
 
 // ── 1. ENGINEERING.md tells the truth ────────────────────────────────────────────────────────
 const ENGINEERING = "ENGINEERING.md";
