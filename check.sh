@@ -147,14 +147,16 @@ area_audit() {
   require_jdk25 || return 1
   require_web_modules || return 1
   # A scan of an old build would pass or fail for the wrong code, so a build older than what it is
-  # built from is refused here rather than scanned.
-  local build
+  # built from is refused here rather than scanned. web/src/generated/ is left out: every build
+  # regenerates it (`npm run types`), so build:scan's run always leaves it newer than out/.
+  local build newer
   for build in web/out web/out-scan; do
     if [ ! -f "$build/index.html" ]; then
       fail "$build is missing: run './check.sh web-build' first" || return 1
     fi
-    if [ -n "$(find web/src web/public schema -type f -newer "$build/index.html" -print -quit)" ]; then
-      fail "$build is older than web/src, web/public or schema: run './check.sh web-build' first" || return 1
+    newer="$(find web/src web/public schema -path web/src/generated -prune -o -type f -newer "$build/index.html" -print -quit)"
+    if [ -n "$newer" ]; then
+      fail "$build is older than $newer: run './check.sh web-build' first" || return 1
     fi
   done
   local jar
