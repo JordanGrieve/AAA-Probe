@@ -49,15 +49,16 @@ time: they use fixed ports 3100, 3101, 3199, 8000 and 8001.
 
 | Branch | What happens |
 |---|---|
-| `main`, push touching `web/` | Vercel builds `web/` and deploys www.wcagchecker.dev (`web/vercel.json` skips the build when `web/` didn't change). Nothing waits for CI: `main` has no branch protection (a private repo on the free plan). |
+| `main`, the big merge from `staging` touching `web/` | Vercel builds `web/` and deploys www.wcagchecker.dev (Vercel's production branch is `main`; `web/vercel.json` skips the build when `web/` didn't change). |
 | `main`, engine change | Nothing deploys. The API (`probe-api`) and worker (`probe-worker`) on Cloud Run run the image last pushed by hand: the `release-scanner` skill and `deploy/README.md`. |
-| Any other branch, a PR | CI only. Vercel skips preview builds. |
+| `staging` (the default branch), feature branches, PRs | CI only. Vercel skips preview builds. |
 
-**What CI runs.** `checks.yml` (`./check.sh repo`) on every PR; the rest by path: `ci.yml` for
-`service/`, `probes/`, `schema/`, `content/` and `web/fixtures/`; `web.yml` for `web/`, `schema/`
-and `.github/scripts/`; `deploy-checks.yml` for `deploy/`. `web.yml`'s scan of the site uses a
-jar built from the engine, but an engine-only PR doesn't run it (20 minutes): run
-`./check.sh audit` yourself when a probe or rule change could change what the site's scan finds.
+**What CI runs.** On every PR, into `staging` or `main`: `checks.yml`, `./check.sh --quick` (about
+four minutes: repo, deploy, `npm run check`, the engine's compile). On the PR into `main` also:
+`ci.yml` (every Java test), `web.yml` (both builds, the browser tests, Probe's AAA scan of the
+site) and `deploy-checks.yml`, unfiltered, about 25 minutes. Any of them can be run by hand on any
+branch from the repository's Actions tab ("Run workflow"). The repository is public, so Actions
+minutes cost nothing; the split is for waiting time.
 
 ## 2. Workflow for every change
 
@@ -67,8 +68,9 @@ jar built from the engine, but an engine-only PR doesn't run it (20 minutes): ru
   prove it, what could break. Ask Jordan before assuming anything material (HANDOFF.md §1).
 - Look for the existing helper or component first: the `reuse-first` skill for helpers,
   `web/STANDARDS.md` "Components" and `web/src/components/ui/` for markup.
-- Work on a branch in its own worktree (`git worktree add ../wt-<topic> -b feature/<topic> origin/main`):
-  other sessions may be using the main checkout.
+- Work on a branch from `staging` in its own worktree
+  (`git fetch origin && git worktree add ../wt-<topic> -b feature/<topic> origin/staging`): other
+  sessions may be using the main checkout.
 
 **During**
 - Small commits that each do one thing and pass the checks. Follow the patterns around you;
@@ -100,14 +102,24 @@ where behaviour changed, and anything not done or not verified written in the PR
 
 ## 3. Pull requests and merging
 
-- **Branches:** `feature/<topic>`, `fix/<topic>`, `chore/<topic>`. Never commit to `main`:
-  a push to it can deploy the site.
+- **The flow: feature branch → `staging` → `main`.** `staging` is the default branch, where all
+  work lands. Each piece of work is a branch from `staging` and a PR back into it; its required
+  check is the quick one, so it merges in minutes. When Jordan is happy with what is on
+  `staging`, one PR from `staging` into `main` runs the full CI once, and its merge is the
+  release (the site deploys from `main`). Never open a feature PR into `main`.
+- **Branches:** `feature/<topic>`, `fix/<topic>`, `chore/<topic>`, from `staging`. A branch is
+  deleted when its PR merges (the repository setting); `staging` and `main` are protected, so
+  they are never deleted and never pushed to directly.
+- **Protection.** `staging`: changes only by PR, "Quick checks (./check.sh --quick)" must pass.
+  `main`: changes only by PR, that check plus "Build and test", "Build, test and audit the viewer"
+  and "Cost stop tests and deploy scripts" must pass, the branch must be up to date with `main`,
+  and every review conversation must be resolved. Admins are held to it too. The workflows and
+  `.github/checks/check-repo.mjs` name these jobs; rename one only together with the rule.
 - **Commits:** plain English, "Area: what changed and why it matters", about 70 characters, no
   `feat:`-style prefixes (see `git log --oneline`). The body says why, wrapped, as bullets if
   several. Agents end with the `Co-Authored-By:` trailer their harness gives.
-- **Batch pushes.** Each push runs CI (Web takes about 20 minutes of its 30-minute limit) on a
-  private repo's Actions minutes. Commit locally, push and open the PR when the piece of work is
-  done or Jordan says so.
+- **Batch pushes.** Commit locally, push and open the PR when the piece of work is done or
+  Jordan says so: every push to a PR runs its checks again.
 - **The PR description** is `.github/pull_request_template.md`: what and why, how it was tested
   (commands and counts, the red check), screenshots for UI, the accessibility checks done,
   risks, and the definition of done ticked honestly.
@@ -115,12 +127,17 @@ where behaviour changed, and anything not done or not verified written in the PR
   `code-review-and-quality`; `security-review` for anything touching `api`, `guard`, `jobs`,
   `worker`, `browser`, `deploy/` or the Dockerfile; `accessibility-review` for UI) and fix what
   is real.
-- **Merging:** every workflow that ran is green, including `checks.yml`; every review comment
-  (CodeRabbit's too) is answered or fixed; Jordan has said to merge. Use a merge commit
-  ("Merge pull request #N"), as every PR so far has.
-- **After merge:** for `web/`, open www.wcagchecker.dev in a browser (curl gets Vercel's 429 bot
-  challenge) and check the change live. For the engine, nothing is live until the
-  `release-scanner` skill has run; say so in the PR.
+- **Merging:** every required check is green; every review comment (CodeRabbit's too) is
+  answered or fixed. A feature PR into `staging` merges when its work is done and checked; the
+  PR from `staging` into `main` merges only when Jordan says so. Merge commits only (the
+  repository allows nothing else): squashing `staging` into `main` would leave the two branches
+  with different histories and the next release in conflict.
+- **Before the PR into `main`:** run `./check.sh` on an up-to-date `staging` (all areas), and
+  look at the site built from it (the `verify-web-change` skill), so the 25-minute CI is a
+  confirmation, not the first run.
+- **After the merge into `main`:** for `web/`, open www.wcagchecker.dev in a browser (curl gets
+  Vercel's 429 bot challenge) and check the change live. For the engine, nothing is live until
+  the `release-scanner` skill has run; say so in the PR.
 
 ## 4. Code standards
 

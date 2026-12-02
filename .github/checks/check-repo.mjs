@@ -16,9 +16,8 @@
 //    CLAUDE.md imports AGENTS.md, and web/AGENTS.md points at it.
 // 3. The pull request template's checklist is ENGINEERING.md's definition of done, line for line.
 // 4. Workflows: every action pinned to a full commit SHA (or an image to a digest), top-level
-//    `permissions` declared and nothing granted `write`, no `pull_request_target`, and each area
-//    workflow's path filter still watches the folders listed in MUST_WATCH below (a folder missing
-//    from a filter is a change that runs none of its checks).
+//    `permissions` declared and nothing granted `write`, no `pull_request_target`, and the
+//    triggers and job names branch protection relies on (REQUIRED below).
 //
 // Node's standard library and git only, so it runs before `npm ci` and in a job with nothing
 // installed. Prints every problem as `file: message` and exits 1 if there is any.
@@ -171,36 +170,46 @@ for (const file of workflows) {
   }
 }
 
-// What each area workflow must keep watching: folders its own tests read. Not every dependency:
-// web.yml's self-audit also runs a jar built from service/, probes/ and content/, and leaving
-// those out (so an engine PR doesn't spend 20 minutes on the site) is a decision recorded in
-// ENGINEERING.md §1, not an oversight this list should hide. checks.yml must watch everything,
-// so it has no filter at all.
-const MUST_WATCH = {
-  // web/fixtures/: FindingKeyTest, SummaryCommandTest and ReportSchemaTest read it.
-  "ci.yml": ["service/**", "probes/**", "schema/**", "content/**", "web/fixtures/**"],
-  "web.yml": ["web/**", "schema/**", ".github/scripts/**"],
-  "deploy-checks.yml": ["deploy/**"],
+// The branch model (ENGINEERING.md §3): feature branches merge into staging, staging merges into
+// main in one big pull request. Branch protection requires checks by job name, and a required
+// check that never starts never passes, so:
+// - checks.yml runs on every pull request (no branch or path filter): its job is required on both;
+// - the area workflows run on every pull request into main (no path filter): theirs are required
+//   on main;
+// - every job name branch protection requires still exists (a renamed job would leave every merge
+//   waiting for a check nobody runs). Change this list and the protection rule together.
+const REQUIRED = {
+  "checks.yml": { branches: null, job: "Quick checks (./check.sh --quick)" },
+  "ci.yml": { branches: "main", job: "Build and test" },
+  "web.yml": { branches: "main", job: "Build, test and audit the viewer" },
+  "deploy-checks.yml": { branches: "main", job: "Cost stop tests and deploy scripts" },
 };
-for (const [file, needed] of Object.entries(MUST_WATCH)) {
+for (const [file, want] of Object.entries(REQUIRED)) {
   const path = `${WORKFLOWS}/${file}`;
   if (!existsSync(join(ROOT, path))) {
     problem(path, "missing");
     continue;
   }
-  const filters = pathFilters(read(path));
-  for (const event of ["push", "pull_request"]) {
-    const watched = filters[event];
-    if (!watched) {
-      problem(path, `has no \`paths:\` filter under ${event}; expected one watching ${needed.join(", ")}`);
-      continue;
-    }
-    for (const glob of needed) if (!watched.includes(glob)) problem(path, `${event} paths do not include "${glob}", so a change there runs none of its checks`);
+  const text = read(path);
+  const trigger = block(text, "pull_request");
+  if (trigger === null) {
+    problem(path, "does not run on pull_request");
+    continue;
+  }
+  if (/^\s*paths(-ignore)?:/m.test(trigger)) {
+    problem(path, "filters pull_request by path; a required check must run on every pull request it guards");
+  }
+  const branches = trigger.match(/^\s*branches:\s*\[([^\]]*)\]/m);
+  if (want.branches === null && branches) {
+    problem(path, "filters pull_request by branch; it must run on pull requests into staging and main");
+  }
+  if (want.branches !== null && !(branches && branches[1].split(",").map((b) => b.trim()).includes(want.branches))) {
+    problem(path, `must run on pull requests into ${want.branches} (\`branches: [${want.branches}]\` under pull_request)`);
+  }
+  if (!new RegExp(`^\\s+name:\\s*${escapeRegExp(want.job)}\\s*$`, "m").test(text)) {
+    problem(path, `has no job named "${want.job}", which branch protection requires`);
   }
 }
-const checksPath = `${WORKFLOWS}/checks.yml`;
-if (!existsSync(join(ROOT, checksPath))) problem(checksPath, "missing");
-else if (/^\s+paths(-ignore)?:/m.test(read(checksPath))) problem(checksPath, "has a path filter; it must run on every pull request");
 
 // ── Report ────────────────────────────────────────────────────────────────────────────────────
 if (problems.length) {
@@ -224,41 +233,22 @@ function checklist(text) {
     .map((m) => m[1].trim());
 }
 
-// The `paths:` list under `push:` and `pull_request:` in a workflow, read line by line (no YAML
-// parser in the standard library). Only the form this repo uses: a block list (`- "glob"`)
-// indented under `paths:`. Another form reads as "no filter" and fails loudly, which is the
-// safe direction: rewrite it in the block form, or teach this function the new one.
-function pathFilters(text) {
-  const out = {};
-  let event = null;
-  let inPaths = false;
-  let pathsIndent = 0;
-  for (const line of text.split("\n")) {
-    const indent = line.length - line.trimStart().length;
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const key = trimmed.match(/^([a-z_]+):/);
-    if (indent === 2 && key) {
-      event = key[1];
-      inPaths = false;
-      continue;
-    }
-    if (indent === 0) {
-      event = null;
-      inPaths = false;
-      continue;
-    }
-    if (event && trimmed === "paths:") {
-      inPaths = true;
-      pathsIndent = indent;
-      out[event] = [];
-      continue;
-    }
-    if (inPaths) {
-      const item = trimmed.match(/^-\s+["']?([^"']+)["']?$/);
-      if (item && indent > pathsIndent) out[event].push(item[1]);
-      else inPaths = false;
-    }
+// The lines of one trigger under `on:` (`  pull_request:` and what is indented under it), or null
+// when the workflow has no such trigger. Read line by line: there is no YAML parser in the
+// standard library, and the workflows here use the block form. A one-line `on: [push]` reads as
+// "no pull_request trigger" and fails loudly, which is the safe direction.
+function block(text, trigger) {
+  const lines = text.split("\n");
+  const start = lines.findIndex((line) => new RegExp(`^  ${trigger}:\\s*$`).test(line));
+  if (start === -1) return null;
+  const body = [];
+  for (const line of lines.slice(start + 1)) {
+    if (line.trim() && !line.startsWith("    ")) break;
+    body.push(line);
   }
-  return out;
+  return body.join("\n");
+}
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
