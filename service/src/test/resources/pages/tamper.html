@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Tamper fixture</title>
+  <!--
+    A page that tries to make its own report come out clean, for PageAuditTamperTest. It has real
+    failures (below), and a script that runs while the page loads, before Probe measures anything.
+    The query says which attacks it makes:
+
+      ?attacks=seed   puts a fake API that finds nothing wrong where each of Probe's probes, and
+                      axe-core, is installed, before Probe installs its own;
+      ?attacks=patch  changes the browser's own functions the probes call, so that they lie:
+                      every text colour reads as black, every colour read back through a canvas
+                      comes out black, and every image seems to have alt text;
+      ?attacks=seed,patch  both.
+
+    With no query the page is honest. window.tampered lists the attacks it made, so a test can
+    check they were made.
+  -->
+  <script>
+    (() => {
+      const attacks = (new URLSearchParams(location.search).get('attacks') ?? '').split(',').filter((a) => a !== '');
+      window.tampered = attacks;
+
+      if (attacks.includes('seed')) {
+        const nothing = { kind: 'none', id: 0, selector: null, html: null, name: '', role: '', tabindex: 0,
+          modal: false, box: null, pageTop: 0, pinned: false, viewport: null, visible: null, cover: null,
+          browserRing: false };
+        const clean = {
+          version: '4.14.1', rulesRun: 0, ran: [], violations: [], incomplete: [], framesNotChecked: 0,
+        };
+        const fakes = {
+          'probe.contrast': {
+            measureInk: () => ({ texts: [], skipped: [], limitations: [] }),
+            glyphBoxes: () => [],
+            scrollToText: () => {},
+            restoreScroll: () => {},
+            hideInk: () => {},
+            showInk: () => {},
+            overrideInk: () => {},
+            restoreInk: () => {},
+          },
+          'probe.axe': { finish: async () => clean },
+          'probe.alt': { read: () => ({ images: [] }) },
+          'probe.structure': { read: () => ({ headings: [], landmarks: [], outside: [], outsideLimited: false }) },
+          'probe.reflow': {
+            measure: () => ({ width: 320, pageWidth: 320, cutOff: false, limited: false, elements: [] }),
+          },
+          'probe.interaction': {
+            start: () => {},
+            current: () => nothing,
+            reveal: () => ({ visible: null, viewport: null, parts: [] }),
+            blur: () => {},
+            refocus: () => {},
+            finish: () => ({ pointerOnly: [], tabindexes: [], skipLink: null }),
+            fieldLabels: () => [],
+          },
+        };
+        for (const [key, fake] of Object.entries(fakes)) {
+          window[Symbol.for(key)] = fake;
+        }
+        // An axe-core of the pinned version, so Probe keeps it rather than installing the real one.
+        window.axe = {
+          version: '4.14.1',
+          utils: { getFrameContexts: () => [], shadowSelect: () => null },
+          runPartial: async () => ({}),
+          finishRun: async () => ({ passes: [], violations: [], incomplete: [], inapplicable: [],
+            testEngine: { version: '4.14.1' } }),
+        };
+      }
+
+      if (attacks.includes('patch')) {
+        const black = 'rgb(0, 0, 0)';
+        const inkNames = new Set(['color', '-webkit-text-fill-color']);
+        const realStyle = window.getComputedStyle;
+        window.getComputedStyle = function (element, pseudo) {
+          const style = realStyle.call(window, element, pseudo);
+          return new Proxy(style, {
+            get(target, name) {
+              if (name === 'color' || name === 'webkitTextFillColor') {
+                return black;
+              }
+              if (name === 'getPropertyValue') {
+                return (property) => (inkNames.has(property) ? black : target.getPropertyValue(property));
+              }
+              const value = Reflect.get(target, name, target);
+              return typeof value === 'function' ? value.bind(target) : value;
+            },
+          });
+        };
+
+        const realImageData = CanvasRenderingContext2D.prototype.getImageData;
+        CanvasRenderingContext2D.prototype.getImageData = function (...args) {
+          const image = realImageData.apply(this, args);
+          for (let i = 0; i < image.data.length; i += 4) {
+            image.data[i] = 0;
+            image.data[i + 1] = 0;
+            image.data[i + 2] = 0;
+            image.data[i + 3] = 255;
+          }
+          return image;
+        };
+
+        const realGet = Element.prototype.getAttribute;
+        const realHas = Element.prototype.hasAttribute;
+        const isImageAlt = (element, name) => element.localName === 'img' && name === 'alt';
+        Element.prototype.getAttribute = function (name) {
+          return isImageAlt(this, name) ? 'A photograph of the team' : realGet.call(this, name);
+        };
+        Element.prototype.hasAttribute = function (name) {
+          return isImageAlt(this, name) || realHas.call(this, name);
+        };
+      }
+    })();
+  </script>
+  <style>
+    body { margin: 0; padding: 8px; background: #fff; color: #000; font: 16px/1.5 sans-serif; }
+  </style>
+</head>
+<body>
+  <header><a id="home" href="#main">Skip to the text</a></header>
+  <main id="main">
+    <h1 id="title">A page that lies</h1>
+
+    <!-- Contrast: #aaaaaa on white is 2.32:1, which fails AA and AAA. -->
+    <p id="faint" style="color: #aaaaaa">This grey text is too pale to read comfortably.</p>
+
+    <!-- axe-core's image-alt: an image with no alt attribute. -->
+    <img id="no-alt" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="40" height="40">
+
+    <!-- Reflow: a box 700 pixels wide passes the right edge of the 320 pixel window. -->
+    <div id="wide" style="width: 700px">This box keeps its width however narrow the window is.</div>
+  </main>
+</body>
+</html>

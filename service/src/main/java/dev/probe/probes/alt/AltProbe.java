@@ -2,6 +2,7 @@ package dev.probe.probes.alt;
 
 import com.microsoft.playwright.Page;
 import dev.probe.probes.ProbeScripts;
+import dev.probe.probes.ProbeWorld;
 import java.util.List;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
@@ -37,7 +38,9 @@ public class AltProbe {
     public record Read(List<Image> images) {}
 
     public List<Image> read(Page page) {
-        page.evaluate(INSTALL);
-        return json.convertValue(page.evaluate(READ), Read.class).images();
+        try (ProbeWorld world = ProbeWorld.open(page)) {
+            world.evaluate(INSTALL);
+            return json.convertValue(world.evaluate(READ), Read.class).images();
+        }
     }
 }

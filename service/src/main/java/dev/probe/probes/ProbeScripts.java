@@ -7,10 +7,12 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Reads the JavaScript probes that the build copies from ../probes into the jar, and builds
- * the snippets that install and call them in a page.
+ * the snippets that install and call them in a page. Run them with {@link ProbeWorld}, never
+ * page.evaluate: there the page's own scripts could see them, replace them, or change what
+ * they measure with.
  *
  * <p>Each probe file is a single function expression returning that probe's API. It is
- * installed once per page under a global Symbol key, so later calls can reach it without
+ * installed once per world under a global Symbol key, so later calls can reach it without
  * re-sending the script.
  */
 public final class ProbeScripts {
@@ -33,7 +35,8 @@ public final class ProbeScripts {
 
     /**
      * A third-party script exactly as vendored under probes/vendor/, for scripts that install
-     * themselves (axe-core sets window.axe) rather than returning an API like Probe's own.
+     * themselves (axe-core sets window.axe, which in a {@link ProbeWorld} is that world's window)
+     * rather than returning an API like Probe's own.
      */
     public static String vendored(String relativePath) {
         return load("vendor/" + relativePath);
