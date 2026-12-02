@@ -240,7 +240,9 @@ deliberate change, because results can change between versions.
 - `AUDIT-REPORT.md` is the last code audit.
 - The hosted scanner's tests start Postgres in Docker (Testcontainers), so Docker must be
   running for `./mvnw verify`.
-- CI runs `./mvnw -B verify` (`.github/workflows/ci.yml`) when the engine, the schema or
-  `content/` change; changes to `web/` run `.github/workflows/web.yml`, which also scans the
-  built site with Probe; `deploy/` runs `.github/workflows/deploy-checks.yml`; and
-  `.github/workflows/checks.yml` runs `./check.sh repo` on every pull request, whatever it changes.
+- Work lands on `staging` (the default branch) through pull requests, and reaches `main` (which
+  deploys the site) in one pull request from `staging`. Every pull request runs
+  `.github/workflows/checks.yml` (`./check.sh --quick`); the one into `main` also runs
+  `./mvnw -B verify` (`.github/workflows/ci.yml`), the site's builds, browser tests and Probe's
+  scan of the built site (`.github/workflows/web.yml`), and `.github/workflows/deploy-checks.yml`.
+  Both branches are protected; ENGINEERING.md §3 has the rules.
