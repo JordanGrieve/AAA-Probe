@@ -109,7 +109,7 @@ test.describe("example report", () => {
       ["fix-first link", charts.getByRole("link", { name: "What to fix first" })],
       ["download", agent.getByRole("button", { name: "Download accessibility-fixes.md" })],
       ["copy", agent.getByRole("button", { name: "Copy prompt, for your agent" })],
-      ["show", agent.locator("summary", { hasText: "Show the prompt" })],
+      ["show", agent.getByRole("button", { name: "Show the prompt" })],
     ];
     for (const [what, target] of steps) {
       await page.keyboard.press("Tab");
@@ -382,28 +382,65 @@ test.describe("the prompt for an agent", () => {
     const copied = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n");
     expect(copied.startsWith("# Fix the accessibility problems found on Demo page\\: shared colours\n")).toBe(true);
 
-    await agent.locator("summary", { hasText: "Show the prompt" }).click();
+    // A disclosure: the button says whether the prompt is open, and names what it opens.
+    const show = agent.getByRole("button", { name: "Show the prompt" });
+    await expect(show).toHaveAttribute("aria-expanded", "false");
+    await show.click();
+    await expect(show).toHaveAttribute("aria-expanded", "true");
     await expect(agent.locator("pre")).toBeVisible();
     expect(await agent.locator("pre").textContent()).toBe(copied);
+    const opened = page.locator(`[id="${await show.getAttribute("aria-controls")}"]`);
+    await expect(opened.locator("pre")).toBeVisible();
+    await show.click();
+    await expect(show).toHaveAttribute("aria-expanded", "false");
+    await expect(agent.locator("pre")).toBeHidden();
   });
 
   test("fits a 320px-wide window, the prompt open, without sideways scrolling", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto("/example/fix-groups/");
-    await page.locator(".agent-prompt summary", { hasText: "Show the prompt" }).click();
+    await page.locator(".agent-prompt").getByRole("button", { name: "Show the prompt" }).click();
     await expect(page.locator(".agent-prompt pre")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   });
 
-  test("on a phone, its three buttons are one column of one size", async ({ page }) => {
+  /** Download, Copy prompt and Show the prompt, where each is drawn. */
+  const promptButtons = (page: Page) =>
+    page
+      .locator(".agent-prompt")
+      .getByRole("button")
+      .evaluateAll((els) =>
+        els.map((el) => {
+          const { left, top, width, height } = el.getBoundingClientRect();
+          return { left, top, width, height };
+        }),
+      );
+
+  for (const width of [1280, 820, 768]) {
+    test(`at ${width}px wide (a desktop or tablet), its three buttons are on one line`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.goto("/example/fix-groups/");
+      const [download, copy, show] = await promptButtons(page);
+      expect(show).toBeDefined();
+      for (const box of [copy!, show!]) expect(box.top).toBe(download!.top);
+      expect(download!.left).toBeLessThan(copy!.left);
+      expect(copy!.left).toBeLessThan(show!.left);
+    });
+  }
+
+  test("on a phone, Download and Copy prompt share a line of one size, and Show the prompt is the width of both below", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/example/fix-groups/");
-    const boxes = await page
-      .locator(".agent-prompt")
-      .locator("button, summary")
-      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map(({ width, height }) => [width, height]));
-    expect(boxes).toHaveLength(3);
-    for (const box of boxes) expect(box).toEqual(boxes[0]);
+    const [download, copy, show] = await promptButtons(page);
+    expect(show).toBeDefined();
+    expect(copy!.top).toBe(download!.top);
+    expect(copy!.height).toBe(download!.height);
+    expect(Math.round(copy!.width)).toBe(Math.round(download!.width));
+    expect(show!.top).toBeGreaterThan(download!.top + download!.height);
+    expect(show!.left).toBe(download!.left);
+    expect(Math.round(show!.left + show!.width)).toBe(Math.round(copy!.left + copy!.width));
   });
 
   test("isn't printed: the printout has the findings themselves", async ({ page }) => {

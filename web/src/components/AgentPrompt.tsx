@@ -4,7 +4,7 @@
 // coding agent (lib/agent-prompt.ts), to download as a .md file or copy. Made here in the
 // browser from the report on show; nothing is sent anywhere. Screen only: a printout has the
 // findings themselves.
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { agentPrompt, agentPromptFileName } from "@/lib/agent-prompt";
 import type { Report } from "@/lib/report";
 import { CopyInPlaceButton } from "./CopyButton";
@@ -17,6 +17,7 @@ export function AgentPrompt({ report }: { report: Report }) {
   const [status, setStatus] = useState("");
   // The prompt is drawn only once asked for: it can run to hundreds of lines.
   const [preview, setPreview] = useState(false);
+  const previewId = useId();
 
   function download() {
     const url = URL.createObjectURL(new Blob([prompt], { type: "text/markdown" }));
@@ -41,7 +42,10 @@ export function AgentPrompt({ report }: { report: Report }) {
         checked in the page. Save it in your site&rsquo;s repository and ask your agent to work through it, or paste it
         in. It tells the agent to leave what needs a human to you.
       </p>
-      <p className="agent-prompt-buttons">
+      {/* One line of three on a desktop or tablet; on a phone, Download and Copy prompt side by
+          side with Show the prompt the width of both below (globals.css). Show the prompt is a
+          disclosure button, not a <summary>, so it can sit in the line with the other two. */}
+      <div className="agent-prompt-buttons">
         <Button onClick={download}>Download {fileName}</Button>
         <CopyInPlaceButton
           text={() => prompt}
@@ -50,14 +54,21 @@ export function AgentPrompt({ report }: { report: Report }) {
           said="Prompt copied."
           failed="Couldn't copy: open the prompt below, select it and copy it by hand."
         />
-      </p>
+        <Button
+          className="disclosure"
+          aria-expanded={preview}
+          aria-controls={previewId}
+          onClick={() => setPreview((was) => !was)}
+        >
+          Show the prompt
+        </Button>
+      </div>
       <p role="status" className="small">
         {status}
       </p>
-      <details className="agent-prompt-preview" onToggle={(event) => setPreview(event.currentTarget.open)}>
-        <summary>Show the prompt</summary>
+      <div id={previewId} className="agent-prompt-preview" hidden={!preview}>
         {preview && <pre className="code-block">{prompt}</pre>}
-      </details>
+      </div>
     </Card>
   );
 }

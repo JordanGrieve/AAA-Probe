@@ -371,7 +371,16 @@ summary::-webkit-details-marker {
   display: none;
 }
 
-summary::before {
+/* A disclosure that has to be a <button> (aria-expanded), to sit in a line of buttons: the same marker. */
+.button.disclosure {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+summary::before,
+.disclosure::before {
   content: "";
   width: 0.5em;
   height: 0.5em;
@@ -381,7 +390,8 @@ summary::before {
   flex: none;
 }
 
-details[open] > summary::before {
+details[open] > summary::before,
+.disclosure[aria-expanded="true"]::before {
   transform: rotate(45deg);
 }
 
@@ -3714,34 +3724,43 @@ a.finding-row:visited {
   margin-top: 0;
 }
 
+/* Download, Copy prompt and Show the prompt: one line on a desktop or tablet. They wrap only
+   when the words are made much larger. */
 .agent-prompt-buttons {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-4);
 }
 
 .agent-prompt-preview pre {
   margin: var(--space-3) 0 0;
 }
 
-/* On a phone the three controls (Download, Copy prompt, Show the prompt) are one column of
-   full-width buttons of one height, rather than three sizes ragged against the left edge. The
-   height is two lines, because Download carries the site's name and wraps onto a second. */
-@media (width < 30rem) {
-  .agent-prompt-buttons,
+/* On a phone, two lines: Download and Copy prompt side by side, one size (the taller of the two,
+   as Download's file name wraps), and Show the prompt the width of both below. */
+@media (width < 48rem) {
+  .agent-prompt-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: stretch;
+    gap: var(--space-3);
+  }
+
+  /* Copy prompt's wrapper fills its half, and its button fills the wrapper. */
   .agent-prompt-buttons .copy {
-    flex-direction: column;
+    display: grid;
     align-items: stretch;
   }
 
-  .agent-prompt-buttons .button,
-  .agent-prompt-preview > summary {
-    display: flex;
-    justify-content: center;
+  .agent-prompt-buttons .button {
     width: 100%;
-    min-height: 4rem;
     font-size: var(--text-md);
+  }
+
+  .agent-prompt-buttons .disclosure {
+    grid-column: 1 / -1;
   }
 }
 
