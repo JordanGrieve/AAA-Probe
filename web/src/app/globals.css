@@ -667,7 +667,7 @@ select {
    (2.4.11, 2.4.12); focus inside the header brings it back. */
 @media (height >= 25rem) {
   html {
-    scroll-padding-top: calc(var(--header-now, var(--header-h)) + var(--space-4));
+    scroll-padding-top: calc(var(--header-now, var(--header-full)) + var(--space-4));
   }
 
   .site-header {
@@ -682,7 +682,7 @@ select {
      header would make it the box the mobile menu's panel (position: fixed inside it) is placed
      in, and the panel, waiting off to the right, would make the page scroll sideways. */
   html[data-header="hidden"] .site-header {
-    top: calc(-1 * var(--header-now, var(--header-h)) - 4px);
+    top: calc(-1 * var(--header-now, var(--header-full)) - 4px);
     box-shadow: none;
   }
 }
@@ -2376,7 +2376,7 @@ a.report-tab[aria-current="page"] {
 @media (width >= 48rem) and (height >= 25rem) {
   .report-tabs {
     position: sticky;
-    top: var(--header-now, var(--header-h));
+    top: var(--header-now, var(--header-full));
     z-index: var(--layer-tabs);
     box-shadow: var(--shadow-sm);
     transition: top 0.25s ease;
@@ -2395,7 +2395,7 @@ a.report-tab[aria-current="page"] {
   }
 
   html:has(.report-tabs) {
-    scroll-padding-top: calc(var(--header-now, var(--header-h)) + var(--tabs-now, 3.25rem) + var(--space-4));
+    scroll-padding-top: calc(var(--header-now, var(--header-full)) + var(--tabs-now, 3.25rem) + var(--space-4));
   }
 }
 
