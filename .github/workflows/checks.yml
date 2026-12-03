@@ -5,7 +5,7 @@
 #
 # - repo: .github/checks/check-repo.mjs (ENGINEERING.md's paths, scripts, areas and skills exist;
 #   the agent files import it; the PR template matches its definition of done; actions pinned,
-#   read-only permissions, the right triggers) and every shell script parses;
+#   read-only permissions, the right triggers) and every shell script parses and passes shellcheck;
 # - deploy: the cost stop's tests, the deploy scripts parse, the alert policies are JSON;
 # - web: `npm run check` (Prettier, ESLint with jsx-a11y, Stylelint tokens, suppressions, the
 #   type check, the Vitest suite);
@@ -63,6 +63,22 @@ jobs:
       - name: Install the website's dependencies
         working-directory: web
         run: npm ci
+
+      # The linters ./check.sh runs that aren't npm, Maven or pip packages: each an exact release,
+      # refused unless its SHA-256 is the one written here, put first on PATH (the runner's own
+      # shellcheck is older). Dependabot can't see these: to move one, change its version and hash
+      # together, the hash from the release page's asset list. Without them check.sh fails in CI.
+      - name: Install shellcheck
+        env:
+          SHELLCHECK_VERSION: v0.11.0
+          SHELLCHECK_SHA256: 8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin" && cd "$RUNNER_TEMP"
+          curl -fsSLo shellcheck.tar.xz "https://github.com/koalaman/shellcheck/releases/download/$SHELLCHECK_VERSION/shellcheck-$SHELLCHECK_VERSION.linux.x86_64.tar.xz"
+          echo "$SHELLCHECK_SHA256  shellcheck.tar.xz" | sha256sum --check --strict
+          tar -xJf shellcheck.tar.xz
+          mv "shellcheck-$SHELLCHECK_VERSION/shellcheck" "$RUNNER_TEMP/bin/"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
       - name: Quick checks
         run: ./check.sh --quick

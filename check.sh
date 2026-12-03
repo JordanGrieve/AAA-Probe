@@ -18,6 +18,7 @@
 # service and audit: the Java one, see .claude/skills/project-structure "Commands").
 # One run of web-build or audit per machine at a time: they use fixed ports (3100, 3101, 3199,
 # 8000, 8001), so two worktrees checking at once collide.
+# shellcheck disable=SC2329 # the area_* functions are called by name, as "$fn", in Run below
 set -uo pipefail
 
 # The areas, in the order a full run takes them. check-repo.mjs reads this line, so the areas
@@ -29,7 +30,7 @@ cd "$ROOT" || exit 2
 
 describe() {
   case "$1" in
-    repo) echo "ENGINEERING.md's paths and commands exist, agent files point at it, the PR template's checklist matches, workflows pinned, with no key written twice and the triggers and job names branch protection needs, shell scripts parse" ;;
+    repo) echo "ENGINEERING.md's paths and commands exist, agent files point at it, the PR template's checklist matches, workflows pinned, with no key written twice and the triggers and job names branch protection needs, shell scripts parse and pass shellcheck" ;;
     deploy) echo "the cost stop's tests, every deploy script parses, the alert policies are JSON (as deploy-checks.yml)" ;;
     web) echo "web/: npm run check (Prettier, ESLint + jsx-a11y, Stylelint tokens, suppressions, typecheck, Vitest)" ;;
     web-build) echo "web/: npm audit of shipped deps, both static builds, Playwright browser tests (as web.yml)" ;;
@@ -96,12 +97,54 @@ parse_shell() {
     [ -f "$script" ] || continue
     bash -n "$script" || { echo "  does not parse: $script" >&2; status=1; }
   done
-  return $status
+  return "$status"
+}
+
+# The linters CI installs at exact versions (checks.yml): shellcheck, actionlint, ruff. Without one,
+# CI fails (CI is set there), so a broken install can never pass as a skip; a laptop skips that
+# check, says so here and again in the table at the end.
+SKIPPED_TOOLS=()
+missing_tool() { # missing_tool <name> <how to install it>
+  if [ -n "${CI:-}" ]; then
+    fail "$1 is not installed, and CI must run it: $2"
+    return 1
+  fi
+  echo "  !!! $1 not installed: skipped. CI runs it; to run it here: $2" >&2
+  SKIPPED_TOOLS+=("$1")
+}
+
+# Every shell script git knows (tracked, or new and not ignored, as check-repo.mjs reads them), and
+# the husky hooks, which have no .sh. Third-party skills (a .claude/skills/<name>/ that
+# skills-lock.json names) are left out: they are upstream's files, replaced at each update.
+shell_scripts() {
+  local file skill
+  git ls-files --cached --others --exclude-standard -- '*.sh' web/.husky | sort -u | while IFS= read -r file; do
+    case "$file" in
+      web/.husky/_/*) continue ;;
+      .claude/skills/*)
+        skill="${file#.claude/skills/}"
+        grep -qF "\"${skill%%/*}\": {" skills-lock.json && continue
+        ;;
+    esac
+    [ -f "$file" ] && echo "$file"
+  done
+}
+
+# Every shell script through shellcheck, with .shellcheckrc's settings. bash -n says a script
+# parses; this finds what runs wrongly: unquoted expansions, exit codes lost, `cd` failures ignored.
+lint_shell() {
+  command -v shellcheck > /dev/null || { missing_tool shellcheck "the release for your system (checks.yml names the version)"; return; }
+  local scripts=() file
+  while IFS= read -r file; do scripts+=("$file"); done < <(shell_scripts)
+  # The canary: a list that matched nothing would pass every script.
+  [ "${#scripts[@]}" -ge 20 ] || fail "only ${#scripts[@]} shell scripts found to lint; is the list still read?" || return 1
+  shellcheck "${scripts[@]}"
 }
 
 area_repo() {
   node .github/checks/check-repo.mjs || return 1
-  parse_shell check.sh .github/scripts/*.sh web/.husky/pre-commit web/.husky/pre-push
+  parse_shell check.sh .github/scripts/*.sh web/.husky/pre-commit web/.husky/pre-push || return 1
+  lint_shell
 }
 
 area_deploy() {
@@ -181,11 +224,11 @@ area_audit() {
     fi
   done
   local jar
-  jar="$(ls service/target/probe-service-*.jar 2> /dev/null | grep -v -- '-plain' | head -n 1)"
+  jar="$(find service/target -maxdepth 1 -name 'probe-service-*.jar' ! -name '*-plain*' 2> /dev/null | sort | head -n 1)"
   if [ -z "$jar" ] || [ -n "$(find service/src/main service/pom.xml probes content -type f -newer "$jar" -print -quit)" ]; then
     echo "No jar, or one older than the engine's sources: building it without tests (./mvnw -B -q package -DskipTests)."
     (cd service && ./mvnw -B -q package -DskipTests) || return 1
-    jar="$(ls service/target/probe-service-*.jar | grep -v -- '-plain' | head -n 1)"
+    jar="$(find service/target -maxdepth 1 -name 'probe-service-*.jar' ! -name '*-plain*' | sort | head -n 1)"
   fi
   local port
   for port in 8000 8001 3199; do
@@ -223,7 +266,7 @@ area_audit() {
   fi
   stop_servers
   trap - EXIT INT TERM
-  return $status
+  return "$status"
 }
 
 # The audit's servers. Global so the traps can reach them; started without a subshell around
@@ -280,8 +323,8 @@ case "${1:-}" in
     read -r -a selected <<< "$areas_line"
     ;;
   -h | --help)
-    # The header comment above `set`, however long it grows.
-    sed -n '2,/^set -uo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'
+    # The header comment above `set`, however long it grows, without shellcheck's directive.
+    sed -n '2,/^set -uo/p' "$0" | sed '$d' | grep -v '^# shellcheck ' | sed 's/^# \{0,1\}//'
     exit 0
     ;;
   "")
@@ -326,6 +369,9 @@ done
 echo
 echo "━━ check.sh"
 printf '%s\n' "${results[@]}"
+if [ "${#SKIPPED_TOOLS[@]}" -gt 0 ]; then
+  echo "!!! Not installed here, so not run: ${SKIPPED_TOOLS[*]}. CI runs them (checks.yml)."
+fi
 if [ "$overall" -eq 0 ]; then
   echo "Every area that ran passed."
 else
