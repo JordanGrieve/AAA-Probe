@@ -153,7 +153,8 @@ where behaviour changed, and anything not done or not verified written in the PR
 - **The PR into `main`** is the `release-to-main` skill. It brings `main`'s last merge back into
   `staging`, runs `./check.sh` on an up-to-date `staging` (all areas), and looks at the site built
   from it, so the full CI confirms a result rather than giving the first one. It also writes the
-  release PR's body, and runs `pr-review-toolkit:review-pr` on the whole release.
+  release PR's body, and reviews the whole release (`pr-review-toolkit:review-pr`, or
+  `code-review` against `origin/main`).
 - **After the merge into `main`:** for `web/`, open www.wcagchecker.dev in a browser (curl gets
   Vercel's 429 bot challenge) and check the change live. For the engine, nothing is live until
   the `release-scanner` skill has run; say so in the PR.
@@ -251,10 +252,10 @@ otherwise.
 where a widget needs them. Order follows the page. No traps. Focus is always visible and never
 under the sticky header. When the thing with focus disappears, focus moves somewhere sensible
 (the narrow menu returns focus to its button on Escape). A link that only changes the query
-(`?tab=…`) is handled in the page and moves focus to the new view's heading, as the report tabs
-do (`web/src/components/ReportTabs.tsx`); never a plain `<a href="?…">` that reloads the page and
-drops focus to the top (the count links in `web/src/components/EvidenceList.tsx` still do: a
-known gap). A dialog (the site has none today) traps focus while open and restores it on close.
+(`?tab=…`) is handled in the page: focus stays on the link (the report tabs,
+`web/src/components/ReportTabs.tsx`) or moves to the new view's heading. Never a plain
+`<a href="?…">` that reloads the page and drops focus to the top (the count links in
+`web/src/components/EvidenceList.tsx` still do: a known gap). A dialog (the site has none today) traps focus while open and restores it on close.
 
 **Screen readers.** Every control has an accessible name that contains its visible label
 (2.5.3). Images have meaningful alt text, decorative ones `alt=""`. Async results are announced:
@@ -360,7 +361,7 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
   as long as the privacy page says (`web/src/app/privacy`). Don't log scanned page content,
   report bodies or full client addresses.
 - **Dependencies.** Exact versions (the cost stop's `deploy/gcp/cost-stop/requirements.txt` still
-  uses `==2.*` ranges and has no Dependabot entry: a known gap). Dependabot opens weekly updates for Maven, npm, Docker and
+  uses `==N.*` ranges and has no Dependabot entry: a known gap). Dependabot opens weekly updates for Maven, npm, Docker and
   actions (`.github/dependabot.yml`); `web.yml` fails on a high vulnerability in shipped npm
   packages. Base images by digest; actions by full commit SHA with `permissions: contents: read`.
 

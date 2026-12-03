@@ -24,20 +24,27 @@ straight to the protected `staging`.
 ```bash
 git fetch origin
 git rev-list --count origin/staging..origin/main   # 0: skip to step 2
-git diff --stat origin/staging origin/main         # expected: empty (only merge commits differ)
+git diff --stat origin/staging...origin/main        # three dots: what main has that staging lacks
 ```
 
-If the count isn't 0, sync through a PR, as for any other change to `staging`:
+The three-dot diff should be empty, because a release merge brings no change of its own. If it
+isn't, `main` has a change that never went through `staging`, such as a hotfix. Stop and tell
+Jordan before merging anything: the release would carry it or conflict with it.
+
+If the count isn't 0, sync through a PR, as for any other change to `staging`. Name the branch
+by date, so the next release's sync doesn't trip over an old branch or folder:
 
 ```bash
-git worktree add ../wt-sync-main -b chore/sync-main origin/staging
-cd ../wt-sync-main && git merge --no-edit origin/main && git push -u origin chore/sync-main
-gh pr create --base staging --title "Sync main's release merge into staging" --body "..."
+day=$(date +%Y-%m-%d)
+git worktree add ../wt-sync-main -b "chore/sync-main-$day" origin/staging
+cd ../wt-sync-main && git merge --no-edit origin/main && git push -u origin "chore/sync-main-$day"
+gh pr create --base staging --title "Sync main's release merge into staging" \
+  --body "Brings main's release merge commit into staging, so the next release PR is up to date. No file changes."
 ```
 
-If `git diff --stat` above wasn't empty, `main` has a change that never went through `staging`,
-such as a hotfix. Stop and tell Jordan before merging anything: the release would carry or
-conflict with it.
+Merge it once its quick check passes (a PR into `staging`, so you may). Then run `git fetch
+origin`, and `git worktree remove ../wt-sync-main` from the main checkout. Don't start step 2 until
+`git rev-list --count origin/staging..origin/main` prints 0.
 
 ## 2. Run every check locally on up-to-date `staging`
 
@@ -55,9 +62,18 @@ look at the changed pages (the `verify-web-change` skill, step 3).
 
 ## 3. Open the release PR
 
+List the PRs in it:
+
 ```bash
-git log --merges --first-parent --format='%s' origin/main..origin/staging   # the PRs in it
-gh pr create --base main --head staging --title "Release: staging into main (#<first>–#<last>)"
+git log --merges --first-parent --format='%s' origin/main..origin/staging
+```
+
+Write the body to a file first (outside the repository, e.g. your scratch folder), then create
+the PR from it. Without `--body-file`, `gh` refuses to run outside an interactive terminal.
+
+```bash
+gh pr create --base main --head staging --title "Release: staging into main (#<first>–#<last>)" \
+  --body-file <the body file>
 ```
 
 Write the body from `.github/pull_request_template.md`, adding to it what PR #82 had:

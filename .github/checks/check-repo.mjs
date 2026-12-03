@@ -222,6 +222,9 @@ for (const [file, want] of Object.entries(REQUIRED)) {
     if (!(pushBranches && pushBranches[1].split(",").map((b) => b.trim()).includes(want.push))) {
       problem(path, `must run on pushes to ${want.push} (\`push:\` with \`branches: [${want.push}]\`)`);
     }
+    if (push !== null && /^\s*paths(-ignore)?:/m.test(push)) {
+      problem(path, `filters push by path; it must run after every merge into ${want.push}`);
+    }
   }
   if (!new RegExp(`^\\s+name:\\s*${escapeRegExp(want.job)}\\s*$`, "m").test(text)) {
     problem(path, `has no job named "${want.job}", which branch protection requires`);

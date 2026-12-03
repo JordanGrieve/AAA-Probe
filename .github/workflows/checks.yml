@@ -1,7 +1,7 @@
 # The quick checks (`./check.sh --quick`) on every pull request, into staging or main, whatever it
 # changes, and on every push to staging (each merge). They are the required check on staging,
 # where feature branches merge, and one of the required checks on main (ENGINEERING.md §3). In
-# about four minutes:
+# about a minute:
 #
 # - repo: .github/checks/check-repo.mjs (ENGINEERING.md's paths, scripts, areas and skills exist;
 #   the agent files import it; the PR template matches its definition of done; actions pinned,
