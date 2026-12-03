@@ -43,7 +43,7 @@ you would be testing the error state). Drive it with
 the `run` or `agent-browser` skill, or a short Playwright script, and check:
 
 - **Keyboard sweep.** From the address bar, Tab through the whole page, then Shift+Tab back. The
-  first stop is the skip link and it lands on `main`; every stop shows the 3px focus ring and is
+  first stop is the skip link and it lands on the page's `h1`; every stop shows the 3px focus ring and is
   never hidden under the sticky header; the order follows the page; Enter and Space work on
   every control; Escape closes the narrow header's menu and returns focus to its button; nothing
   traps focus.
