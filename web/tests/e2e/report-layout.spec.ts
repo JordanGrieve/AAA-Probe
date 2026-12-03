@@ -389,10 +389,21 @@ test.describe("overview", () => {
 
   test("its cards are found by their headings, not as landmarks of their own", async ({ page }) => {
     await page.goto("/example/audit/");
-    for (const name of ["How the page was scanned", "Give this to your agent"]) {
+    const charts = [
+      "What was measured",
+      "Failures by WCAG level",
+      "Coverage of WCAG 2.2 criteria",
+      "Fixes that clear the most failures",
+      "Failures by WCAG principle",
+    ];
+    for (const name of ["How the page was scanned", "Give this to your agent", ...charts]) {
       await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
       await expect(page.getByRole("region", { name, exact: true })).toHaveCount(0);
     }
+    // In the overview, one landmark: "At a glance", around the charts.
+    const regions = page.getByRole("region", { name: "Overview", exact: true }).getByRole("region");
+    await expect(regions).toHaveCount(1);
+    await expect(regions).toHaveAccessibleName("At a glance");
   });
 });
 

@@ -163,7 +163,7 @@ for (const scheme of ["light", "dark"] as const) {
     test("a bar's fill shows along its track", async ({ page }) => {
       await page.goto("/example/audit/");
       const ground = await groundOf(page);
-      const levels = page.getByRole("region", { name: "Failures by WCAG level" });
+      const levels = page.getByTestId("chart-levels");
       // Level AA has the most failures, so its fill runs the whole track.
       const fill = levels
         .getByRole("listitem")
