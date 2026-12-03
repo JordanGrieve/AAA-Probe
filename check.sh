@@ -30,8 +30,8 @@ cd "$ROOT" || exit 2
 
 describe() {
   case "$1" in
-    repo) echo "ENGINEERING.md's paths and commands exist, agent files point at it, the PR template's checklist matches, workflows pinned, with no key written twice and the triggers and job names branch protection needs, shell scripts parse and pass shellcheck, actionlint on the workflows" ;;
-    deploy) echo "the cost stop's tests and ruff, every deploy script parses, the alert policies are JSON (as deploy-checks.yml)" ;;
+    repo) echo "ENGINEERING.md's paths and commands exist, agent files point at it, the PR template's checklist matches, content/ and schema/ JSON parses, workflows pinned, with no key written twice and the triggers and job names branch protection needs, shell scripts parse and pass shellcheck, actionlint on the workflows" ;;
+    deploy) echo "the cost stop's tests and ruff, every deploy script parses, every JSON file under deploy/ parses" ;;
     web) echo "web/: npm run check (Prettier, ESLint + jsx-a11y, Stylelint tokens, suppressions, typecheck, Vitest)" ;;
     web-build) echo "web/: npm audit of shipped deps, both static builds, Playwright browser tests (as web.yml)" ;;
     service) echo "service/: ./mvnw -B verify (javac -Werror, every JUnit test incl. Testcontainers Postgres and real Chromium, the jar)" ;;
@@ -148,8 +148,30 @@ lint_workflows() {
   actionlint
 }
 
+# The JSON in content/ and schema/ parses. The jar and the site read them, but only their builds
+# would say so; this says it in a second. (deploy/'s JSON is checked in the deploy area.)
+parse_json() {
+  local files=() file
+  while IFS= read -r file; do files+=("$file"); done < <(git ls-files --cached --others --exclude-standard -- 'content/*.json' 'schema/*.json')
+  [ "${#files[@]}" -ge 5 ] || fail "only ${#files[@]} JSON files found in content/ and schema/; is the list still read?" || return 1
+  node -e '
+    const { readFileSync } = require("node:fs");
+    let bad = 0;
+    for (const file of process.argv.slice(1)) {
+      try {
+        JSON.parse(readFileSync(file, "utf8"));
+      } catch (error) {
+        console.error("  not valid JSON: " + file + ": " + error.message);
+        bad = 1;
+      }
+    }
+    process.exit(bad);
+  ' "${files[@]}"
+}
+
 area_repo() {
   node .github/checks/check-repo.mjs || return 1
+  parse_json || return 1
   parse_shell check.sh .github/scripts/*.sh web/.husky/pre-commit web/.husky/pre-push || return 1
   lint_shell || return 1
   lint_workflows
@@ -195,10 +217,14 @@ area_deploy() {
     echo "$leak" >&2
     return 1
   fi
-  local policy
-  for policy in deploy/gcp/monitoring/*.json; do
-    "$python" -m json.tool "$policy" > /dev/null || { echo "  not valid JSON: $policy" >&2; return 1; }
-  done
+  # Every JSON file here parses: the alert policies, the image cleanup policy, Vercel's firewall
+  # rules. A broken one is otherwise found by the deploy script that sends it, half way through.
+  local json found=0
+  while IFS= read -r json; do
+    found=$((found + 1))
+    "$python" -m json.tool "$json" > /dev/null || { echo "  not valid JSON: $json" >&2; return 1; }
+  done < <(git ls-files --cached --others --exclude-standard -- 'deploy/*.json')
+  [ "$found" -ge 10 ] || fail "only $found JSON files found under deploy/; is the list still read?"
 }
 
 area_web() {

@@ -6,8 +6,8 @@
 # - repo: .github/checks/check-repo.mjs (ENGINEERING.md's paths, scripts, areas and skills exist;
 #   the agent files import it; the PR template matches its definition of done; actions pinned,
 #   read-only permissions, the right triggers), every shell script parses and passes shellcheck,
-#   and actionlint reads the workflows;
-# - deploy: the cost stop's tests and ruff, the deploy scripts parse, the alert policies are JSON;
+#   actionlint reads the workflows, and content/'s and schema/'s JSON parses;
+# - deploy: the cost stop's tests and ruff, the deploy scripts parse, its JSON files parse;
 # - web: `npm run check` (Prettier, ESLint with jsx-a11y, Stylelint tokens, suppressions, the
 #   type check, the Vitest suite);
 # - service: the engine's compile (javac -Xlint:all -Werror: the Java lint and type check).
