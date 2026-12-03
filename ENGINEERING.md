@@ -203,9 +203,8 @@ where behaviour changed, and anything not done or not verified written in the PR
 - One file per probe, a function expression returning an API object, no build step.
 - No probe without its self-test page in `probes/selftest/` and a test that loads it
   (`ContrastSelfTestTest`, `AxeProbeTest`, or the `audit` package's `<Name>AuditTest`).
-- Never paste a helper into another probe: `selectorFor` and `isUniqueId` already exist in five
-  copies each, and `interaction.js`'s `selectorFor` has drifted from the other four (it handles
-  shadow roots). Raise a shared helper file first (reuse-first skill, "Probe JS").
+- Never paste a helper into another probe: helpers two probes need live in `probes/shared.js`,
+  which every probe gets as its argument (reuse-first skill, "Probe JS").
 - Measure from pixels and computed style, never regexes over stylesheets (HANDOFF.md §7). Never
   work around a product bug inside a probe.
 - Probe JS and axe-core run in Probe's own world, through

@@ -9,59 +9,19 @@
  *            size on screen, its link's or button's text (without the picture), its figure's
  *            caption, and the text right beside it. Java (audit.AltAudit) decides what to raise.
  *
- * selectorFor and isUniqueId are copies of contrast.js's: there is no shared probe module yet.
+ * selectorFor, htmlOf and isShown are probes/shared.js's, passed in as `shared`.
  */
-(() => {
+((shared) => {
   'use strict';
 
-  const HTML_SAMPLE_LENGTH = 300;
+  const { selectorFor, htmlOf, isShown } = shared;
   const TEXT_SAMPLE_LENGTH = 300;
   /** The most pictures one read describes. */
   const MAX_IMAGES = 300;
 
-  function isUniqueId(id) {
-    return document.querySelectorAll('#' + CSS.escape(id)).length === 1;
-  }
-
-  /** A selector that matches exactly this element: the nearest unique id, then a child path. */
-  function selectorFor(element) {
-    const parts = [];
-    let node = element;
-    while (node && node !== document.documentElement) {
-      if (node.id && isUniqueId(node.id)) {
-        parts.unshift('#' + CSS.escape(node.id));
-        return parts.join(' > ');
-      }
-      let part = node.localName;
-      const parent = node.parentElement;
-      if (parent) {
-        const sameTag = Array.from(parent.children).filter((c) => c.localName === node.localName);
-        if (sameTag.length > 1) {
-          part += ':nth-of-type(' + (sameTag.indexOf(node) + 1) + ')';
-        }
-      }
-      parts.unshift(part);
-      node = parent;
-    }
-    parts.unshift('html');
-    return parts.join(' > ');
-  }
-
-  function htmlOf(element) {
-    const html = element.outerHTML;
-    return html.length > HTML_SAMPLE_LENGTH ? html.slice(0, HTML_SAMPLE_LENGTH) + '…' : html;
-  }
-
   function flat(text) {
     const one = (text || '').replace(/\s+/g, ' ').trim();
     return one.length > TEXT_SAMPLE_LENGTH ? one.slice(0, TEXT_SAMPLE_LENGTH) : one;
-  }
-
-  function isShown(element) {
-    if (element.closest('[aria-hidden="true"], [hidden], [inert]')) {
-      return false;
-    }
-    return getComputedStyle(element).visibility !== 'hidden' && element.getClientRects().length > 0;
   }
 
   /** The first text met beside the picture, after it and then before it, within its parent. */

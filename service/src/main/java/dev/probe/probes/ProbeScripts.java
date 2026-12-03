@@ -13,19 +13,31 @@ import java.nio.charset.StandardCharsets;
  *
  * <p>Each probe file is a single function expression returning that probe's API. It is
  * installed once per world under a global Symbol key, so later calls can reach it without
- * re-sending the script.
+ * re-sending the script. Its one argument is what probes/shared.js returns: the helpers
+ * every probe shares (selectorFor, htmlOf, isShown), run in the same script, so in the same
+ * world as the probe and never in the page's.
  */
 public final class ProbeScripts {
+
+    /** The helpers every probe shares, a function expression returning them. */
+    static final String SHARED_FILE = "shared.js";
 
     private ProbeScripts() {}
 
     /**
-     * JavaScript that runs the probe file and stores its API under {@code Symbol.for(key)},
-     * unless it is already installed: a second install would lose state the probe keeps
-     * between calls, such as the styles it must restore.
+     * JavaScript that runs the probe file, with the shared helpers, and stores its API under
+     * {@code Symbol.for(key)}, unless it is already installed: a second install would lose state
+     * the probe keeps between calls, such as the styles it must restore.
+     *
+     * <p>Each file is the right-hand side of a declaration, so it may end with a semicolon
+     * (Prettier writes one) or not.
      */
     public static String installer(String fileName, String key) {
-        return "() => { window[Symbol.for('" + key + "')] ??= (\n" + load(fileName) + "\n)(); }";
+        return "() => {\n"
+                + "const makeShared =\n" + load(SHARED_FILE) + "\n;\n"
+                + "const makeProbe =\n" + load(fileName) + "\n;\n"
+                + "window[Symbol.for('" + key + "')] ??= makeProbe(makeShared());\n"
+                + "}";
     }
 
     /** JavaScript that calls one method of an installed probe, passing Playwright's argument through. */

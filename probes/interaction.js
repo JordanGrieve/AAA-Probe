@@ -21,14 +21,14 @@
  * and computedRole, switched on by PageLoader's --enable-blink-features=ComputedAccessibilityInfo),
  * the same names screen readers and voice control get. Without the switch they are empty.
  *
- * selectorFor and isUniqueId are copies of contrast.js's: there is no shared probe module yet.
+ * selectorFor and htmlOf are probes/shared.js's, passed in as `shared`.
  */
-(() => {
+((shared) => {
   'use strict';
 
+  const { selectorFor, htmlOf } = shared;
   /** How far apart the points tested for covering content are, at most, across one element. */
   const COVER_GRID = 4;
-  const HTML_SAMPLE_LENGTH = 300;
   /** At most this many clickable-looking elements are reported, the first in page order. */
   const MAX_POINTER_ONLY = 25;
   /** Labels longer than this many words may not be meant as the label people say. */
@@ -54,50 +54,6 @@
     const id = idOf(element);
     byId.set(id, element);
     return id;
-  }
-
-  function isUniqueId(id) {
-    return document.querySelectorAll('#' + CSS.escape(id)).length === 1;
-  }
-
-  /** A selector that matches exactly this element: the nearest unique id, then a child path. */
-  function selectorFor(element) {
-    const root = element.getRootNode();
-    if (root instanceof ShadowRoot) {
-      // As axe writes it: the host, then the element inside its shadow root. Not drawable on the screenshot.
-      return selectorFor(root.host) + ' >>> ' + pathInside(element, root);
-    }
-    return pathInside(element, document);
-  }
-
-  function pathInside(element, root) {
-    const parts = [];
-    let node = element;
-    while (node && node !== document.documentElement && node !== root) {
-      if (node.id && root === document && isUniqueId(node.id)) {
-        parts.unshift('#' + CSS.escape(node.id));
-        return parts.join(' > ');
-      }
-      let part = node.localName;
-      const parent = node.parentElement;
-      if (parent) {
-        const sameTag = Array.from(parent.children).filter((c) => c.localName === node.localName);
-        if (sameTag.length > 1) {
-          part += ':nth-of-type(' + (sameTag.indexOf(node) + 1) + ')';
-        }
-      }
-      parts.unshift(part);
-      node = parent;
-    }
-    if (root === document) {
-      parts.unshift('html');
-    }
-    return parts.join(' > ');
-  }
-
-  function htmlOf(element) {
-    const html = element.outerHTML;
-    return html.length > HTML_SAMPLE_LENGTH ? html.slice(0, HTML_SAMPLE_LENGTH) + '…' : html;
   }
 
   /** The element focus is really on: through shadow roots to the innermost active element. */

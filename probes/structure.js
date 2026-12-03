@@ -14,12 +14,12 @@
  * so a header inside an article is not taken for the page's banner, and a heading's text is the
  * name a screen reader reads (a picture's alt text included).
  *
- * selectorFor and isUniqueId are copies of contrast.js's: there is no shared probe module yet.
+ * selectorFor, htmlOf and isShown are probes/shared.js's, passed in as `shared`.
  */
-(() => {
+((shared) => {
   'use strict';
 
-  const HTML_SAMPLE_LENGTH = 300;
+  const { selectorFor, htmlOf, isShown } = shared;
   const TEXT_SAMPLE_LENGTH = 120;
   /** The most blocks outside landmarks one read lists. */
   const MAX_OUTSIDE = 10;
@@ -27,51 +27,9 @@
   /** Forms and regions are landmarks only when they have a name. */
   const NAMED_ONLY = new Set(['form', 'region']);
 
-  function isUniqueId(id) {
-    return document.querySelectorAll('#' + CSS.escape(id)).length === 1;
-  }
-
-  /** A selector that matches exactly this element: the nearest unique id, then a child path. */
-  function selectorFor(element) {
-    const parts = [];
-    let node = element;
-    while (node && node !== document.documentElement) {
-      if (node.id && isUniqueId(node.id)) {
-        parts.unshift('#' + CSS.escape(node.id));
-        return parts.join(' > ');
-      }
-      let part = node.localName;
-      const parent = node.parentElement;
-      if (parent) {
-        const sameTag = Array.from(parent.children).filter((c) => c.localName === node.localName);
-        if (sameTag.length > 1) {
-          part += ':nth-of-type(' + (sameTag.indexOf(node) + 1) + ')';
-        }
-      }
-      parts.unshift(part);
-      node = parent;
-    }
-    parts.unshift('html');
-    return parts.join(' > ');
-  }
-
-  function htmlOf(element) {
-    const html = element.outerHTML;
-    return html.length > HTML_SAMPLE_LENGTH ? html.slice(0, HTML_SAMPLE_LENGTH) + '…' : html;
-  }
-
   function sample(text) {
     const flat = text.replace(/\s+/g, ' ').trim();
     return flat.length > TEXT_SAMPLE_LENGTH ? flat.slice(0, TEXT_SAMPLE_LENGTH) + '…' : flat;
-  }
-
-  /** Drawn on the page, and not hidden from assistive technology. */
-  function isShown(element) {
-    if (element.closest('[aria-hidden="true"], [hidden], [inert]')) {
-      return false;
-    }
-    const style = getComputedStyle(element);
-    return style.visibility !== 'hidden' && element.getClientRects().length > 0;
   }
 
   function headingLevel(element) {

@@ -23,10 +23,13 @@
  * Precision: the canvas stores 8-bit premultiplied pixels, so alpha resolves to 1/255 and
  * very translucent ink loses some colour precision. Out-of-gamut colours (wide oklch) are
  * mapped into sRGB by the browser.
+ *
+ * selectorFor is probes/shared.js's, passed in as `shared`.
  */
-(() => {
+((shared) => {
   'use strict';
 
+  const { selectorFor } = shared;
   /** Text inside these is never rendered as page text. */
   const EXCLUDED_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE']);
   const TEXT_SAMPLE_LENGTH = 80;
@@ -141,34 +144,6 @@
       }
     }
     return rects;
-  }
-
-  function isUniqueId(id) {
-    return document.querySelectorAll('#' + CSS.escape(id)).length === 1;
-  }
-
-  /** A selector that matches exactly this element: the nearest unique id, then a child path. */
-  function selectorFor(element) {
-    const parts = [];
-    let node = element;
-    while (node && node !== document.documentElement) {
-      if (node.id && isUniqueId(node.id)) {
-        parts.unshift('#' + CSS.escape(node.id));
-        return parts.join(' > ');
-      }
-      let part = node.localName;
-      const parent = node.parentElement;
-      if (parent) {
-        const sameTag = Array.from(parent.children).filter((c) => c.localName === node.localName);
-        if (sameTag.length > 1) {
-          part += ':nth-of-type(' + (sameTag.indexOf(node) + 1) + ')';
-        }
-      }
-      parts.unshift(part);
-      node = parent;
-    }
-    parts.unshift('html');
-    return parts.join(' > ');
   }
 
   function textSample(textNodes) {

@@ -96,14 +96,28 @@ Don't write `0.04045` or `2.4` anywhere else.
 | Neon's URL with TLS checked; Flyway's direct URL | `ProdDatabase.pooled(url, sslMode)`, `ProdDatabase.direct(url)` | `jobs/ProdDatabase.java` |
 | Launch browsers through the egress proxy and/or with Chromium's sandbox | `new PageLoader(limits, extraArgs, PageLoader.Browsing.of(proxy, sandbox))`; `pageLoader.proxied()` | `browser/PageLoader.java` |
 
-### Probe JS (`probes/contrast.js`)
+### Probe JS (`probes/shared.js`, `probes/contrast.js`)
 
-Public API (returned object): `measureInk`, `glyphBoxes`, `scrollToText`, `hideInk`,
-`showInk`, `overrideInk`, `restoreInk`. Internal helpers worth reusing inside the file:
-`resolveColour` (any CSS colour → rgba via canvas), `boxChain`, `effectiveOpacity`,
-`selectorFor`, `textSample`, `textNodesByElement`, `skipReason`, `isVisuallyHidden`,
-`isInactiveControl`, `isLoadingSkeleton`. A new probe that needs these should share them
-rather than paste them; there is no shared JS module yet, so raise it before copying.
+Helpers every probe shares live in `probes/shared.js`: `ProbeScripts.installer` runs it in
+the same script as each probe (so in Probe's world, never the page's) and passes what it
+returns as the probe's one argument, `shared`. A probe takes what it needs:
+`((shared) => { 'use strict'; const { selectorFor, htmlOf } = shared; ... })`.
+
+| Need | Use |
+|---|---|
+| A selector matching exactly one element (nearest unique id, then a child path; through shadow roots as `host >>> path`) | `selectorFor(element)` |
+| An element's outerHTML, cut to 300 characters | `htmlOf(element)` |
+| Drawn, and not hidden from assistive technology (`aria-hidden`, `hidden`, `inert`, `visibility`) | `isShown(element)` |
+
+A helper a second probe needs moves into `probes/shared.js`, with a case on its self-test
+page, `probes/selftest/shared.html` (`SharedHelpersTest`). Never paste it into the probe.
+
+`probes/contrast.js`'s public API (returned object): `measureInk`, `glyphBoxes`,
+`scrollToText`, `hideInk`, `showInk`, `overrideInk`, `restoreInk`. Internal helpers worth
+reusing inside the file: `resolveColour` (any CSS colour → rgba via canvas), `boxChain`,
+`effectiveOpacity`, `textSample`, `textNodesByElement`, `skipReason`, `isVisuallyHidden`,
+`isInactiveControl`, `isLoadingSkeleton`. A new probe that needs one of these moves it into
+`probes/shared.js` first.
 
 ### Tests
 
