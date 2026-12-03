@@ -145,6 +145,8 @@ class ClientAddress {
             return InetAddress.ofLiteral(address.startsWith("[") && address.endsWith("]")
                     ? address.substring(1, address.length() - 1) : address);
         } catch (IllegalArgumentException e) {
+            // Not an address (an entry a client made up, say): the limits count it as "unknown",
+            // one key everyone like it shares, and the bot check sends Cloudflare no address.
             return null;
         }
     }

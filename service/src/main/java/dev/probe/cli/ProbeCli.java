@@ -198,6 +198,7 @@ public class ProbeCli implements CommandLineRunner, ExitCodeGenerator {
             }
             return Optional.of(uri);
         } catch (URISyntaxException e) {
+            // Empty: the caller says it isn't a URL it can scan and exits with the usage code.
             return Optional.empty();
         }
     }

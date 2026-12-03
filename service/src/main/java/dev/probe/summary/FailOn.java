@@ -45,6 +45,7 @@ public enum FailOn {
         try {
             return Optional.of(FailOn.valueOf(value.strip().toUpperCase(Locale.ROOT)));
         } catch (IllegalArgumentException e) {
+            // Empty: the caller names the values allowed and stops, rather than guess a level.
             return Optional.empty();
         }
     }

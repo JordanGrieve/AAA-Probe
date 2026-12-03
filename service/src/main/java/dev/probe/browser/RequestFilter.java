@@ -276,6 +276,8 @@ final class RequestFilter {
             Frame frame = request.frame();
             return frame.parentFrame() == null && frame.page() == page;
         } catch (PlaywrightException e) {
+            // No frame (a service worker's request): not the page's document, so it is checked
+            // and counted like any other request; nothing is let through for it.
             return false;
         }
     }
@@ -322,6 +324,8 @@ final class RequestFilter {
         try {
             return length == null ? -1 : Long.parseLong(length.strip());
         } catch (NumberFormatException e) {
+            // A size that isn't a number is no size at all: the caller then measures the body
+            // itself, so the limits still hold.
             return -1;
         }
     }

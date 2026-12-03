@@ -199,6 +199,8 @@ public class AuditWorker {
                 finished(claim, jobs.retryOrFail(claim));
             }
         } catch (IOException | RuntimeException e) {
+            // Anything else (a bug, a full disk): logged, and the audit retried, then failed for
+            // good after its last attempt, so one bad audit never stops the worker.
             log.error("Audit {} failed", claim.id(), e);
             finished(claim, jobs.retryOrFail(claim));
         } finally {
@@ -219,6 +221,8 @@ public class AuditWorker {
             guard.check(submitted);
             return Optional.empty();
         } catch (UrlGuard.Rejected e) {
+            // Any other refusal (the name no longer exists, say) is not a private address, so the
+            // caller fails the audit as load-failed.
             return e.reason() == UrlGuard.Reason.BLOCKED_ADDRESS ? Optional.of(e.getMessage()) : Optional.empty();
         }
     }
@@ -287,6 +291,8 @@ public class AuditWorker {
                 }
             });
         } catch (IOException | UncheckedIOException e) {
+            // Logged, not thrown: the result is already stored, and a leftover temp folder costs
+            // only disk, not the audit.
             log.warn("Could not delete {}", folder, e);
         }
     }
