@@ -31,7 +31,6 @@
   --color-mark: #a1006b; /* the outline on screenshot crops, with a white ring: 7.6:1 on white */
   --color-focus: var(--color-accent);
   --color-ring: #ffffff; /* the white ring that keeps a mark visible on any screenshot */
-  --color-backdrop: rgb(17 24 39 / 0.55); /* behind a dialog: the page dimmed, still there */
   /* The window dots on the landing page's screenshot frame: decoration, each named nowhere */
   --color-dot-close: #ff5f57;
   --color-dot-minimise: #febc2e;

@@ -4142,8 +4142,7 @@ a.finding-row:visited {
   .report-tabs,
   button,
   select,
-  .copy,
-  [role="tablist"] {
+  .copy {
     display: none !important;
   }
 
