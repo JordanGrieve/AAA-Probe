@@ -10,7 +10,7 @@
 // (screen-hidden), so printing always gives the whole report, every tab one after another, and
 // never a detail on its own.
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { NO_FILTERS, findByAnchor, tabCounts } from "@/lib/findings";
+import { NO_FILTERS, findByAnchor, tabCounts, type Probe } from "@/lib/findings";
 import { printMarginCss } from "@/lib/print";
 import type { Report } from "@/lib/report";
 import { TAB_HEADINGS, isFindingsTab, tabForFragment, type ReportTab, type ViewState } from "@/lib/url-state";
@@ -27,6 +27,7 @@ import { Overview } from "./Overview";
 import { CompactReportHeader, ReportHeader } from "./ReportHeader";
 import { ReportTabs } from "./ReportTabs";
 import type { ViewChange } from "./useAddress";
+import type { ViewTarget } from "./ViewLink";
 import { PageHeader } from "./ui/PageHeader";
 
 /** How much of a newly chosen view must show above the bottom of the window, in CSS pixels. */
@@ -186,6 +187,23 @@ function LoadedReport({
     });
   }
 
+  /**
+   * A link from one view to another (the Keyboard, Narrow screen and Page structure tabs' counts):
+   * shown in place, and, because the link goes with the view it was in, focus moves to the new
+   * view's heading once its tab shows (the pendingFocus effect above).
+   */
+  function viewTarget(next: ViewState): ViewTarget {
+    return {
+      href: hrefFor(next),
+      open: () => {
+        pendingFocus.current = TAB_HEADINGS[next.tab];
+        onViewChange(next, null);
+      },
+    };
+  }
+  const findingsOf = (list: "failed" | "needs-human", probe: Probe) =>
+    viewTarget({ ...view, tab: list, filters: { ...NO_FILTERS, probe } });
+
   const totals = tabCounts(report, NO_FILTERS);
   const counts: Partial<Record<ReportTab, number>> = {
     "fix-first": report.fixGroups.length,
@@ -256,31 +274,22 @@ function LoadedReport({
             onAnnounce={setAnnounced}
           />
           <section id="structure" className={shownOnScreen("structure")} aria-labelledby="structure-heading">
-            <StructureView
-              report={report}
-              humanHref={hrefFor({ ...view, tab: "needs-human", filters: { ...NO_FILTERS, probe: "structure" } })}
-            />
+            <StructureView report={report} humanTo={findingsOf("needs-human", "structure")} />
           </section>
           <section id="keyboard" className={shownOnScreen("keyboard")} aria-labelledby="keyboard-heading">
             <KeyboardView
               report={report}
               imageUrl={page.imageUrl}
-              failedHref={{
-                keyboard: hrefFor({ ...view, tab: "failed", filters: { ...NO_FILTERS, probe: "keyboard" } }),
-                voice: hrefFor({ ...view, tab: "failed", filters: { ...NO_FILTERS, probe: "voice" } }),
-              }}
-              humanHref={{
-                keyboard: hrefFor({ ...view, tab: "needs-human", filters: { ...NO_FILTERS, probe: "keyboard" } }),
-                voice: hrefFor({ ...view, tab: "needs-human", filters: { ...NO_FILTERS, probe: "voice" } }),
-              }}
+              failedTo={{ keyboard: findingsOf("failed", "keyboard"), voice: findingsOf("failed", "voice") }}
+              humanTo={{ keyboard: findingsOf("needs-human", "keyboard"), voice: findingsOf("needs-human", "voice") }}
             />
           </section>
           <section id="reflow" className={shownOnScreen("reflow")} aria-labelledby="reflow-heading">
             <ReflowView
               report={report}
               reflowImageUrl={page.reflowImageUrl}
-              failedHref={hrefFor({ ...view, tab: "failed", filters: { ...NO_FILTERS, probe: "reflow" } })}
-              humanHref={hrefFor({ ...view, tab: "needs-human", filters: { ...NO_FILTERS, probe: "reflow" } })}
+              failedTo={findingsOf("failed", "reflow")}
+              humanTo={findingsOf("needs-human", "reflow")}
             />
           </section>
           <section id="coverage" className={`coverage ${shownOnScreen("coverage")}`} aria-labelledby="coverage-heading">

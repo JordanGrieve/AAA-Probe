@@ -6,6 +6,7 @@ import type { Entry } from "@/lib/findings";
 import { plural } from "@/lib/words";
 import { StateTag } from "./ui/Tag";
 import { Card } from "./ui/Card";
+import { ViewLink, type ViewTarget } from "./ViewLink";
 
 /** The list, named by its heading. "ol" when the order means something (the tab order). */
 export function EvidenceList({
@@ -64,28 +65,28 @@ export function EvidenceNote({ children }: { children: ReactNode }) {
 
 /**
  * A check's counts as links to its lists: "3 failures, 2 items for a person", each opening the
- * Failed or Needs a human tab filtered to the check.
+ * Failed or Needs a human tab filtered to the check, in place (ViewLink).
  */
 export function CountLinks({
   failed,
   human,
-  failedHref,
-  humanHref,
+  failedTo,
+  humanTo,
 }: {
   failed: number;
   human: number;
-  failedHref: string;
-  humanHref: string;
+  failedTo: ViewTarget;
+  humanTo: ViewTarget;
 }) {
   return (
     <>
-      <a className="target-link" href={failedHref}>
+      <ViewLink className="target-link" to={failedTo}>
         {plural(failed, "failure", "failures")}
-      </a>
+      </ViewLink>
       ,{" "}
-      <a className="target-link" href={humanHref}>
+      <ViewLink className="target-link" to={humanTo}>
         {plural(human, "item", "items")} for a person
-      </a>
+      </ViewLink>
     </>
   );
 }

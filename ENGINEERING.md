@@ -255,9 +255,10 @@ where a widget needs them. Order follows the page. No traps. Focus is always vis
 under the sticky header. When the thing with focus disappears, focus moves somewhere sensible
 (the narrow menu returns focus to its button on Escape). A link that only changes the query
 (`?tab=…`) is handled in the page: focus stays on the link (the report tabs,
-`web/src/components/ReportTabs.tsx`) or moves to the new view's heading. Never a plain
-`<a href="?…">` that reloads the page and drops focus to the top (the count links in
-`web/src/components/EvidenceList.tsx` still do: a known gap). A dialog (the site has none today) traps focus while open and restores it on close.
+`web/src/components/ReportTabs.tsx`) or, when the link goes with its view, moves to the new
+view's heading (`web/src/components/ViewLink.tsx`, for the counts;
+`web/tests/e2e/count-links.spec.ts`). Never a plain `<a href="?…">` that reloads the page and
+drops focus to the top. A dialog (the site has none today) traps focus while open and restores it on close.
 
 **Screen readers.** Every control has an accessible name that contains its visible label
 (2.5.3). Images have meaningful alt text, decorative ones `alt=""`. Async results are announced:

@@ -7,16 +7,17 @@ import { framesSentence, stopViews, walkSentence, type StopView } from "@/lib/ke
 import type { Report } from "@/lib/report";
 import { CountLinks, EvidenceItem, EvidenceList, EvidenceNote, FindingLinks } from "./EvidenceList";
 import { ScreenshotMap } from "./ScreenshotMap";
+import type { ViewTarget } from "./ViewLink";
 
 interface Props {
   report: Report;
   imageUrl: string | null;
   /** The Failed and Needs a human tabs, filtered to the keyboard and voice checks. */
-  failedHref: { keyboard: string; voice: string };
-  humanHref: { keyboard: string; voice: string };
+  failedTo: { keyboard: ViewTarget; voice: ViewTarget };
+  humanTo: { keyboard: ViewTarget; voice: ViewTarget };
 }
 
-export function KeyboardView({ report, imageUrl, failedHref, humanHref }: Props) {
+export function KeyboardView({ report, imageUrl, failedTo, humanTo }: Props) {
   const interaction = report.interaction;
   const evidence = report.evidence;
   const stops = stopViews(report);
@@ -46,10 +47,10 @@ export function KeyboardView({ report, imageUrl, failedHref, humanHref }: Props)
           </p>
           <ul className="keyboard-counts" data-testid="keyboard-counts">
             <li>
-              Keyboard: <CountLinks {...keyboard} failedHref={failedHref.keyboard} humanHref={humanHref.keyboard} />
+              Keyboard: <CountLinks {...keyboard} failedTo={failedTo.keyboard} humanTo={humanTo.keyboard} />
             </li>
             <li>
-              Voice control: <CountLinks {...voice} failedHref={failedHref.voice} humanHref={humanHref.voice} />
+              Voice control: <CountLinks {...voice} failedTo={failedTo.voice} humanTo={humanTo.voice} />
             </li>
           </ul>
           <p className="chart-note">
