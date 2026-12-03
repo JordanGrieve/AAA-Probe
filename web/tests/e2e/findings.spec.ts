@@ -8,6 +8,7 @@ import { coverageSummary } from "../../src/lib/coverage";
 import { findingAnchor, findingKey, type AnyFinding } from "../../src/lib/finding-key";
 import { entriesFor } from "../../src/lib/findings";
 import { findingMarkdown, githubIssue } from "../../src/lib/markdown";
+import { TAB_HEADINGS } from "../../src/lib/url-state";
 import { fixtureJson } from "../fixtures";
 import { contrast } from "../contrast";
 import { bannedWordsIn } from "../wording";
@@ -270,6 +271,38 @@ test.describe("finding detail", () => {
     await expect(link).toBeFocused();
     await page.goBack();
     await expect(detailHeading(page)).toBeFocused();
+  });
+
+  test("closed over the Overview, with its row out of sight, gives focus to a heading that shows", async ({ page }) => {
+    const report = fixtureJson("audit");
+    await page.goto("/example/audit/");
+    // Followed from somewhere that isn't its row: the report stays on the Overview under the detail.
+    // Again until it opens: now and then the first change came too early to open it (seen once in six runs).
+    await expect(async () => {
+      await page.evaluate((anchor) => {
+        window.location.hash = "";
+        window.location.hash = anchor;
+      }, findingAnchor(report.failed[0]!));
+      await expect(detailHeading(page)).toBeFocused({ timeout: 2000 });
+    }).toPass();
+    await page.goBack();
+    await expect(page.locator("section.detail")).toHaveCount(0);
+    // Not the Overview's own heading, which is there for screen readers only: focus on it can't be seen.
+    const glance = page.getByRole("heading", { name: "At a glance", exact: true });
+    await expect(glance).toBeFocused();
+    await expect(glance).toBeInViewport();
+  });
+
+  test("each view's heading that takes focus can be seen, with its view showing", async ({ page }) => {
+    for (const [tab, id] of Object.entries(TAB_HEADINGS)) {
+      await page.goto(`/example/audit/?tab=${tab}`);
+      const heading = page.getByRole("heading").and(page.locator(`[id="${id}"]`));
+      await expect(heading, tab).toBeVisible();
+      await expect(heading, tab).toHaveAttribute("tabindex", "-1");
+      const box = await heading.boundingBox();
+      expect(box?.width ?? 0, tab).toBeGreaterThan(1);
+      expect(box?.height ?? 0, tab).toBeGreaterThan(1);
+    }
   });
 
   test("opened from far down the list, shows its Back link clear of the sticky bars", async ({ page }) => {

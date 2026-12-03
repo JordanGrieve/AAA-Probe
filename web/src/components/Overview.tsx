@@ -45,7 +45,9 @@ export function Overview({ report }: { report: Report }) {
   ];
   return (
     <>
-      <h2 id="overview-heading" className="visually-hidden" tabIndex={-1}>
+      {/* Names the view for screen readers; never focused, as focus on it couldn't be seen
+          (TAB_HEADINGS.overview is "At a glance"). */}
+      <h2 id="overview-heading" className="visually-hidden">
         Overview
       </h2>
       <p className="overview-sentence" data-testid="overview-sentence">
