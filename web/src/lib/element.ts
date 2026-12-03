@@ -16,7 +16,7 @@ export interface ElementFacts {
 }
 
 /** Longest name quoted before it is cut. */
-export const NAME_LENGTH = 40;
+const NAME_LENGTH = 40;
 
 const HEADING = /^h([1-6])$/;
 

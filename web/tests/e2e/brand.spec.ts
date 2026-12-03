@@ -12,6 +12,11 @@ test.describe("brand", () => {
     await expect(mark).toHaveAttribute("aria-hidden", "true");
     expect(await mark.boundingBox()).toMatchObject({ width: 32, height: 32 });
     await expect(page.getByRole("contentinfo").locator("svg.brand-mark")).toBeVisible();
+    // White on the indigo, from the colour tokens (globals.css), not written in the markup.
+    for (const drawn of [mark, page.getByRole("contentinfo").locator("svg.brand-mark")]) {
+      expect(await drawn.locator("rect").evaluate((el) => getComputedStyle(el).fill)).toBe("rgb(55, 48, 163)");
+      expect(await drawn.locator("path").evaluate((el) => getComputedStyle(el).stroke)).toBe("rgb(255, 255, 255)");
+    }
   });
 
   test("links a favicon, an SVG icon and an Apple touch icon, and each is served", async ({ page, request }) => {

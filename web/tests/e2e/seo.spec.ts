@@ -1,5 +1,6 @@
 // What search engines and link previews read from each page (src/lib/site.ts and each page's
 // metadata), and the page on accessibility overlays, on the built site.
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { contrast } from "../contrast";
 import { bannedWordsIn } from "../wording";
@@ -26,8 +27,12 @@ async function head(page: Page) {
 }
 
 test("tells the browser the header's colour, for its own toolbar", async ({ page }) => {
+  // The one colour written outside tokens.css (app/layout.tsx says why): it must be the header's token.
+  const tokens = readFileSync(new URL("../../src/app/tokens.css", import.meta.url), "utf-8");
+  const surface = /--color-surface:\s*(#[0-9a-f]{6});/i.exec(tokens)?.[1];
+  expect(surface, "--color-surface in tokens.css").toBeDefined();
   await page.goto("/");
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#ffffff");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", surface!);
 });
 
 test.describe("pages to be found from a search", () => {

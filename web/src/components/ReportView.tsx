@@ -144,9 +144,14 @@ function LoadedReport({
     const link = document.getElementById(rowLinkId(previous));
     if (link !== null && link.offsetParent !== null) {
       link.focus();
-    } else {
-      document.getElementById(TAB_HEADINGS[tab])?.focus();
+      return;
     }
+    // The view's heading, scrolled to in the next frame: closed by the browser's Back, the page
+    // is put back where it was after this runs, which can leave the heading out of sight.
+    const heading = document.getElementById(TAB_HEADINGS[tab]);
+    heading?.focus({ preventScroll: true });
+    const frame = requestAnimationFrame(() => heading?.scrollIntoView({ block: "start" }));
+    return () => cancelAnimationFrame(frame);
   }, [openAnchor, tab]);
 
   // Closed <details> don't print their contents: open them for printing, then put them back.

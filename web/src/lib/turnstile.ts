@@ -13,10 +13,10 @@
 // Both are read at build time and written out in full so Next.js inlines them.
 
 /** Cloudflare's script, loaded straight from Cloudflare (it must not be copied or proxied). */
-export const CLOUDFLARE_SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+const CLOUDFLARE_SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
 /** The site key, or null when it isn't set. */
-export function turnstileSiteKey(value: string | undefined): string | null {
+function turnstileSiteKey(value: string | undefined): string | null {
   const trimmed = value?.trim() ?? "";
   return trimmed === "" ? null : trimmed;
 }

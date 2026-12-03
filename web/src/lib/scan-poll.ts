@@ -13,7 +13,7 @@ import type { AuditResult } from "./scan-api";
 
 export const FIRST_DELAY_MS = 1000;
 export const MAX_DELAY_MS = 5000;
-export const BACK_OFF = 1.5;
+const BACK_OFF = 1.5;
 export const NETWORK_RETRY_MS = 2000;
 export const MAX_NETWORK_FAILURES = 3;
 export const GIVE_UP_MS = 10 * 60 * 1000;

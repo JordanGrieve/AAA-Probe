@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { SiteLink } from "@/components/ui/SiteLink";
 import { LIMIT_COUNTS_KEPT_DAYS, PRIVACY_CONTACT, PRIVACY_UPDATED_TEXT, REPORT_KEPT_DAYS, RUN_BY } from "@/lib/privacy";
 import { PRIVACY_PATH, SITE_NAME, pageMetadata } from "@/lib/site";
 
@@ -160,9 +160,9 @@ export default function Privacy() {
         </p>
         <p>If this page changes, the date at the top changes with it.</p>
         <p>
-          <Link href="/" className="target-link">
+          <SiteLink href="/" className="target-link">
             Back to {SITE_NAME}
-          </Link>
+          </SiteLink>
         </p>
       </section>
     </article>

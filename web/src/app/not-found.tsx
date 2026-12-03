@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { SiteLink } from "@/components/ui/SiteLink";
 import { ScanBox } from "@/components/ScanBox";
 import { ButtonLink } from "@/components/ui/Button";
 import { EXAMPLE_PATH } from "@/lib/links";
@@ -55,19 +55,19 @@ export default function NotFound() {
       <nav aria-label="Other pages">
         <ul className="not-found-links">
           <li>
-            <Link className="target-link" href="/">
+            <SiteLink className="target-link" href="/">
               Home
-            </Link>
+            </SiteLink>
           </li>
           <li>
-            <Link className="target-link" href={EXAMPLE_PATH}>
+            <SiteLink className="target-link" href={EXAMPLE_PATH}>
               Example report
-            </Link>
+            </SiteLink>
           </li>
           <li>
-            <Link className="target-link" href={OVERLAYS_PATH}>
+            <SiteLink className="target-link" href={OVERLAYS_PATH}>
               Why not an overlay
-            </Link>
+            </SiteLink>
           </li>
         </ul>
       </nav>

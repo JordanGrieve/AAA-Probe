@@ -1,41 +1,57 @@
-// On a phone every control is 52px or more each way (--target in tokens.css), and a link in a
-// sentence, which can't be that tall without moving its lines, reaches past its words instead.
+// Every control is 44px or more each way on a desktop, and 52px on a phone (--target in
+// tokens.css). A link standing on its own (in a list, beside a tag) is a control too. A link in a
+// sentence, which can't be that tall without moving its lines, reaches past its words instead on
+// a phone, and on a desktop is left at its words' height (2.5.5's exception for a link in a sentence).
 import { expect, test, type Page } from "@playwright/test";
+import { PHONE, SIZES, controls, expectControlsAtLeast } from "../targets";
 
-const PAGES = ["/", "/example/audit/?tab=failed", "/example/fix-groups/", "/accessibility-overlays/", "/privacy/"];
+/** Every page, and each report view with controls of its own, in an example that has them. */
+const PAGES = [
+  "/",
+  "/example/",
+  "/example/audit/",
+  "/example/audit/?tab=fix-first",
+  "/example/audit/?tab=failed",
+  "/example/audit/?tab=not-tested",
+  "/example/audit/?tab=coverage",
+  "/example/keyboard/?tab=keyboard",
+  "/example/reflow/?tab=reflow",
+  "/example/structure/?tab=structure",
+  "/example/alt/?tab=needs-human",
+  "/example/fix-groups/",
+  "/accessibility-overlays/",
+  "/privacy/",
+  // The scan pages, in the build without the hosted scan: what they say instead, and its links.
+  "/scan/",
+  "/r/",
+  "/no-such-page/",
+];
 
-test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+// The links in a sentence, further down, are measured on a phone, where they reach past their words.
+test.use(PHONE);
 
-/** Every visible control drawn as one (buttons, disclosures, fields, links with a class), and its size. */
-function controls(page: Page) {
-  return page.evaluate(() =>
-    [...document.querySelectorAll("button, summary, select, input:not([type=hidden]), a[class]")]
-      .filter((el) => el.getClientRects().length > 0 && !el.closest("[hidden], .visually-hidden"))
-      .filter((el) => !el.matches(".skip-link:not(:focus)"))
-      .map((el) => {
-        const { width, height } = el.getBoundingClientRect();
-        return { name: (el.textContent ?? "").trim().slice(0, 40) || el.outerHTML.slice(0, 60), width, height };
-      }),
-  );
-}
+for (const { device, viewport, hasTouch, min } of SIZES) {
+  test.describe(`on a ${device}`, () => {
+    test.use({ viewport, hasTouch });
 
-for (const path of PAGES) {
-  test(`every control on ${path} is at least 52px each way`, async ({ page }) => {
-    await page.goto(path);
-    for (const c of await controls(page)) {
-      expect(c.height, c.name).toBeGreaterThanOrEqual(51.5);
-      expect(c.width, c.name).toBeGreaterThanOrEqual(51.5);
+    for (const path of PAGES) {
+      test(`every control on ${path} is at least ${min}px each way`, async ({ page }) => {
+        await page.goto(path);
+        // A report's view named in the address (?tab=…) shows once React has drawn it.
+        await expect(page.locator("html")).not.toHaveAttribute("data-view-pending");
+        await expectControlsAtLeast(page, min);
+      });
     }
+
+    test(`a finding's own page: Back, Show code and Copy CSS are ${min}px tall`, async ({ page }) => {
+      await page.goto("/example/audit/?tab=failed");
+      await page.locator("a.finding-row").first().click();
+      const detail = page.locator("section.detail");
+      await expect(detail).toBeVisible();
+      for (const c of await controls(page)) expect(c.height, c.name).toBeGreaterThanOrEqual(min - 0.5);
+    });
   });
 }
-
-test("a finding's own page: Back, Show code and Copy CSS are 52px tall", async ({ page }) => {
-  await page.goto("/example/audit/?tab=failed");
-  await page.locator("a.finding-row").first().click();
-  const detail = page.locator("section.detail");
-  await expect(detail).toBeVisible();
-  for (const c of await controls(page)) expect(c.height, c.name).toBeGreaterThanOrEqual(51.5);
-});
 
 /** How tall each link in a sentence on the page can be tapped, through the middle of its first line of words. */
 function linkReaches(page: Page, selector = "a:not([class])") {

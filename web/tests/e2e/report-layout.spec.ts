@@ -94,8 +94,9 @@ test.describe("header band", () => {
     const button = band(page).getByRole("button", { name: "Copy link" });
     await button.click();
 
-    const copied = band(page).getByRole("button", { name: "Copied", exact: true });
-    await expect(copied).toBeVisible();
+    // Its name stays "Copy link": the status says it, once, rather than the name changing too.
+    const copied = band(page).getByRole("button", { name: "Copy link", exact: true });
+    await expect(copied).toHaveText("Copied");
     await expect(copied.locator("svg.copied-tick")).toBeVisible();
     expect(await copied.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe("rgb(55, 48, 163)");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
@@ -105,7 +106,7 @@ test.describe("header band", () => {
     await expect(band(page).getByRole("status")).toHaveClass("visually-hidden");
 
     await page.clock.runFor(3100);
-    await expect(button).toBeVisible();
+    await expect(button).toHaveText("Copy link");
     await expect(band(page).getByRole("status")).toHaveText("");
   });
 
@@ -142,7 +143,7 @@ test.describe("header band", () => {
     await record(linkStatus);
     await link.click();
     await expect(linkStatus).toHaveText("Link copied.");
-    await band(page).getByRole("button", { name: "Copied", exact: true }).click();
+    await link.click();
     await expect.poll(async () => (await said(linkStatus)).filter((text) => text === "Link copied.").length).toBe(2);
   });
 
@@ -389,10 +390,21 @@ test.describe("overview", () => {
 
   test("its cards are found by their headings, not as landmarks of their own", async ({ page }) => {
     await page.goto("/example/audit/");
-    for (const name of ["How the page was scanned", "Give this to your agent"]) {
+    const charts = [
+      "What was measured",
+      "Failures by WCAG level",
+      "Coverage of WCAG 2.2 criteria",
+      "Fixes that clear the most failures",
+      "Failures by WCAG principle",
+    ];
+    for (const name of ["How the page was scanned", "Give this to your agent", ...charts]) {
       await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
       await expect(page.getByRole("region", { name, exact: true })).toHaveCount(0);
     }
+    // In the overview, one landmark: "At a glance", around the charts.
+    const regions = page.getByRole("region", { name: "Overview", exact: true }).getByRole("region");
+    await expect(regions).toHaveCount(1);
+    await expect(regions).toHaveAccessibleName("At a glance");
   });
 });
 

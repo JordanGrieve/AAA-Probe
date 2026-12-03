@@ -33,7 +33,7 @@ export const SUPPORTED_SCHEMA_VERSION: ProbeReport["schemaVersion"] = 5;
  * fix group's rule axeRule; format 2 had no reflow check; format 3 no page structure check; format 4
  * no alt text alerts. Each is brought up to format 5 as it is read (fromFormat1 to fromFormat4).
  */
-export const OLDEST_SCHEMA_VERSION = 1;
+const OLDEST_SCHEMA_VERSION = 1;
 
 /** Every top-level field the schema requires. The type below fails to compile if the schema gains one that is missing here. */
 const TOP_LEVEL_FIELDS = [

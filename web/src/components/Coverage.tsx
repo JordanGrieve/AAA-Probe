@@ -76,12 +76,9 @@ export function Coverage({ coverage, filters, onChange }: Props) {
         ))}
       </dl>
 
-      <form
-        className="filters screen-only"
-        aria-label="Filter the criteria"
-        onSubmit={(event) => event.preventDefault()}
-      >
-        <div className="filter-fields">
+      <form className="filters screen-only" onSubmit={(event) => event.preventDefault()}>
+        <fieldset className="filter-fields">
+          <legend className="visually-hidden">Filter the criteria</legend>
           <FilterSelect
             id="coverage-status"
             label="Status"
@@ -99,7 +96,7 @@ export function Coverage({ coverage, filters, onChange }: Props) {
             onChange={(level) => onChange({ ...filters, level })}
           />
           <ClearFilters active={filtered} onClear={() => onChange(NO_COVERAGE_FILTERS)} />
-        </div>
+        </fieldset>
       </form>
       <p className="screen-only filter-status" role="status">
         {filtered
