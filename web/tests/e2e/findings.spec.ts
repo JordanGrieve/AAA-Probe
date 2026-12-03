@@ -128,11 +128,28 @@ test.describe("filters", () => {
     await expect(status).toHaveText("Failed: showing all 5.");
   });
 
+  test("each set of filters is one group, named by its legend, and not a landmark of its own", async ({ page }) => {
+    for (const [path, name, selects] of [
+      ["/example/axe/?tab=failed", "Filter the findings", ["WCAG level", "Usually fixed by", "Rule", "Found by"]],
+      ["/example/audit/?tab=coverage", "Filter the criteria", ["Status", "WCAG level"]],
+    ] as const) {
+      await page.goto(path);
+      const group = page.getByRole("group", { name, exact: true });
+      await expect(group, path).toBeVisible();
+      await expect(group.getByRole("combobox")).toHaveCount(selects.length);
+      for (const label of selects)
+        await expect(group.getByRole("combobox", { name: label, exact: true })).toBeVisible();
+      await expect(group.getByRole("button", { name: "Clear the filters" })).toBeVisible();
+      // Named once: by the legend, not by the form around it as well (said twice on the way in).
+      await expect(page.getByRole("form", { name, exact: true })).toHaveCount(0);
+    }
+  });
+
   test("Clear the filters stays in the filter row, switched off until there is something to clear", async ({
     page,
   }) => {
     await page.goto("/example/axe/?tab=failed");
-    const clear = page.getByRole("form", { name: "Filter the findings" }).getByRole("button", {
+    const clear = page.getByRole("group", { name: "Filter the findings" }).getByRole("button", {
       name: "Clear the filters",
     });
     await expect(clear).toBeVisible();
@@ -160,7 +177,7 @@ test.describe("filters", () => {
 
     // The coverage table's filters have one too.
     await page.goto("/example/audit/?tab=coverage");
-    const clearCoverage = page.getByRole("form", { name: "Filter the criteria" }).getByRole("button", {
+    const clearCoverage = page.getByRole("group", { name: "Filter the criteria" }).getByRole("button", {
       name: "Clear the filters",
     });
     await expect(clearCoverage).toHaveAttribute("aria-disabled", "true");

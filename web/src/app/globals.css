@@ -3046,12 +3046,19 @@ a.report-tab[aria-current="page"] {
 }
 
 /* Each select at least wide enough for the longest first option ("All levels (A, AA and AAA)")
-   with the arrow beside it, so none cuts its words short; with less room, one to a line. */
+   with the arrow beside it, so none cuts its words short; with less room, one to a line. A
+   fieldset, named by its visually hidden legend: without the browser's border, padding and
+   margin, and free to narrow (a fieldset is at least as wide as its contents otherwise), it is
+   drawn as the plain row it replaced. */
 .filter-fields {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--space-3) var(--space-4);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .filter-fields > .field {
