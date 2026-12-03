@@ -56,7 +56,8 @@ focusable non-controls) and by the browser tests' structure checks.
   colours (`CanvasText`, `Canvas`, `ButtonText`) with `forced-color-adjust: none`, and kinds told
   apart by colour are told apart by shape there (solid, striped, empty).
 - A link to a place on a page (`#…`, `/#…`) is a plain `<a>` (`SiteLink` and `ButtonLink` do it),
-  so the browser moves focus there; `next/link` would only scroll.
+  so the browser moves focus there; `next/link` would only scroll. ESLint refuses `next/link`
+  anywhere but `SiteLink`.
 - To make a part rise into place as its page opens, and lift in as it first scrolls into view,
   mark it `data-lift` (the layout's `<LiftIn />` does the rest, on every page). Mark a page's
   blocks (a heading group, a section, a card), not the rows of a long list. Never hide content

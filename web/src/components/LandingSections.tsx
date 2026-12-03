@@ -3,7 +3,7 @@
 // with the counts), the ways to use it, questions, and a closing scan box. Every number and
 // sample comes from the bundled example report, so nothing here is made up. Wording as
 // HANDOFF §10: no verdict, no grade, no fear.
-import Link from "next/link";
+import { SiteLink } from "./ui/SiteLink";
 import { coverageBars, measuredBars } from "@/lib/charts";
 import { coverageSummary } from "@/lib/coverage";
 import { findingAnchor } from "@/lib/finding-key";
@@ -19,7 +19,6 @@ import { Swatch } from "./Swatch";
 import { StackedBar } from "./ui/Bar";
 import { ButtonLink } from "./ui/Button";
 import { Card } from "./ui/Card";
-import { SiteLink } from "./ui/SiteLink";
 
 export interface Example {
   report: Report;
@@ -182,9 +181,9 @@ export function MeasuresSection({ example }: { example: Example }) {
                 Failed, Needs a human and Not tested. What automation couldn&rsquo;t decide, and what it skipped and
                 why, are listed as fully as what failed.
               </p>
-              <Link className="target-link more-link" href={href}>
+              <SiteLink className="target-link more-link" href={href}>
                 Open the example report
-              </Link>
+              </SiteLink>
             </div>
             <div className="measure-visual" data-testid="results-visual">
               <Donut bars={measuredBars(report)} />
@@ -293,8 +292,8 @@ export function WaysSection({ api, exampleHref }: { api: string | null; exampleH
             <h3>Scan a page here</h3>
             {api === null ? (
               <p>
-                The hosted scan is coming. Until then, <Link href={exampleHref}>the example report</Link> shows what you
-                get.
+                The hosted scan is coming. Until then, <SiteLink href={exampleHref}>the example report</SiteLink> shows
+                what you get.
               </p>
             ) : (
               <p>Paste an address, and the report opens here in about 30 seconds. Free, with no sign-up.</p>
@@ -386,8 +385,8 @@ export function FaqSection({ report }: { report: Report }) {
       a: (
         <>
           No. An overlay changes what one browser shows, not the code screen readers and keyboards rely on.{" "}
-          <Link href={OVERLAYS_PATH}>Why we don&rsquo;t recommend overlays</Link>, with the evidence and how to move
-          away from one.
+          <SiteLink href={OVERLAYS_PATH}>Why we don&rsquo;t recommend overlays</SiteLink>, with the evidence and how to
+          move away from one.
         </>
       ),
     },

@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Sora } from "next/font/google";
-import Link from "next/link";
+import { SiteLink } from "@/components/ui/SiteLink";
 import { BrandMark } from "@/components/BrandMark";
 import { HeaderScroll } from "@/components/HeaderScroll";
 import { JUMPED_SCRIPT, LiftIn } from "@/components/LiftIn";
@@ -66,10 +66,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <header className="site-header">
           <div className="site-header-inner">
             <p className="site-name">
-              <Link href="/" className="brand">
+              <SiteLink href="/" className="brand">
                 <BrandMark />
                 <span className="brand-name">{SITE_NAME}</span>
-              </Link>
+              </SiteLink>
             </p>
             <SiteNav scanOn={scanOn} />
           </div>

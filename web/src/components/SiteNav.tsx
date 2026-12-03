@@ -9,7 +9,7 @@
 // motion), and the page behind is inert. The button, still on top, closes it, as do Escape
 // (focus goes back to the button) and choosing a link. Without JavaScript (no data-js on the page,
 // app/layout.tsx), the links show as they are, so nothing is out of reach without it.
-import Link from "next/link";
+import { SiteLink } from "./ui/SiteLink";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { EXAMPLE_PATH } from "@/lib/links";
@@ -103,14 +103,14 @@ export function SiteNav({ scanOn }: { scanOn: boolean }) {
       <ul className="site-nav" id="site-menu">
         {links.map((link) => (
           <li key={link.href}>
-            <Link
+            <SiteLink
               className="site-nav-link"
               href={link.href}
               aria-current={isCurrent(path, link.href) ? "page" : undefined}
               onClick={() => setOpen(false)}
             >
               {link.label}
-            </Link>
+            </SiteLink>
           </li>
         ))}
         {scanOn && (

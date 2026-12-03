@@ -57,11 +57,33 @@ const ownedClasses = {
   },
 };
 
+// Links go through SiteLink (or ButtonLink, which is one): it chooses next/link for a page of this
+// site and a plain <a> for a place on a page, so following a #link moves focus there
+// (ENGINEERING.md §5). next/link imported anywhere else skips that choice; with a # it only scrolls.
+const linksThroughSiteLink = {
+  files: ["src/**/*.{ts,tsx}"],
+  ignores: ["src/components/ui/SiteLink.tsx"],
+  rules: {
+    "no-restricted-imports": [
+      "error",
+      {
+        paths: [
+          {
+            name: "next/link",
+            message: "Use SiteLink or ButtonLink (src/components/ui/): a link with a # must be a plain <a>.",
+          },
+        ],
+      },
+    ],
+  },
+};
+
 const config = [
   ...nextVitals,
   ...nextTs,
   a11yStrict,
   ownedClasses,
+  linksThroughSiteLink,
   {
     rules: {
       // The site is a static export (next.config.ts, output: "export"): next/image's optimiser
