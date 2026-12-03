@@ -21,14 +21,14 @@
  * and computedRole, switched on by PageLoader's --enable-blink-features=ComputedAccessibilityInfo),
  * the same names screen readers and voice control get. Without the switch they are empty.
  *
- * selectorFor and isUniqueId are copies of contrast.js's: there is no shared probe module yet.
+ * selectorFor and htmlOf are probes/shared.js's, passed in as `shared`.
  */
-(() => {
+(shared) => {
   'use strict';
 
+  const { selectorFor, htmlOf } = shared;
   /** How far apart the points tested for covering content are, at most, across one element. */
   const COVER_GRID = 4;
-  const HTML_SAMPLE_LENGTH = 300;
   /** At most this many clickable-looking elements are reported, the first in page order. */
   const MAX_POINTER_ONLY = 25;
   /** Labels longer than this many words may not be meant as the label people say. */
@@ -56,50 +56,6 @@
     return id;
   }
 
-  function isUniqueId(id) {
-    return document.querySelectorAll('#' + CSS.escape(id)).length === 1;
-  }
-
-  /** A selector that matches exactly this element: the nearest unique id, then a child path. */
-  function selectorFor(element) {
-    const root = element.getRootNode();
-    if (root instanceof ShadowRoot) {
-      // As axe writes it: the host, then the element inside its shadow root. Not drawable on the screenshot.
-      return selectorFor(root.host) + ' >>> ' + pathInside(element, root);
-    }
-    return pathInside(element, document);
-  }
-
-  function pathInside(element, root) {
-    const parts = [];
-    let node = element;
-    while (node && node !== document.documentElement && node !== root) {
-      if (node.id && root === document && isUniqueId(node.id)) {
-        parts.unshift('#' + CSS.escape(node.id));
-        return parts.join(' > ');
-      }
-      let part = node.localName;
-      const parent = node.parentElement;
-      if (parent) {
-        const sameTag = Array.from(parent.children).filter((c) => c.localName === node.localName);
-        if (sameTag.length > 1) {
-          part += ':nth-of-type(' + (sameTag.indexOf(node) + 1) + ')';
-        }
-      }
-      parts.unshift(part);
-      node = parent;
-    }
-    if (root === document) {
-      parts.unshift('html');
-    }
-    return parts.join(' > ');
-  }
-
-  function htmlOf(element) {
-    const html = element.outerHTML;
-    return html.length > HTML_SAMPLE_LENGTH ? html.slice(0, HTML_SAMPLE_LENGTH) + '…' : html;
-  }
-
   /** The element focus is really on: through shadow roots to the innermost active element. */
   function deepActive() {
     let active = document.activeElement;
@@ -111,7 +67,7 @@
 
   /** contains(), across shadow roots: is `inner` the element, or drawn inside it? */
   function containsComposed(outer, inner) {
-    for (let node = inner; node; ) {
+    for (let node = inner; node;) {
       if (node === outer) {
         return true;
       }
@@ -122,10 +78,12 @@
   }
 
   function isModal(element) {
-    for (let node = element; node; ) {
+    for (let node = element; node;) {
       if (node.nodeType === Node.ELEMENT_NODE) {
-        if (node.matches(':modal') || (node.getAttribute('aria-modal') === 'true' &&
-            ['dialog', 'alertdialog'].includes(node.getAttribute('role')))) {
+        if (
+          node.matches(':modal') ||
+          (node.getAttribute('aria-modal') === 'true' && ['dialog', 'alertdialog'].includes(node.getAttribute('role')))
+        ) {
           return true;
         }
       }
@@ -137,7 +95,7 @@
 
   /** Fixed or sticky, or inside something that is: where it sits on the page depends on the scroll. */
   function isPinned(element) {
-    for (let node = element; node && node.nodeType === Node.ELEMENT_NODE; ) {
+    for (let node = element; node && node.nodeType === Node.ELEMENT_NODE;) {
       const position = getComputedStyle(node).position;
       if (position === 'fixed' || position === 'sticky') {
         return true;
@@ -318,8 +276,20 @@
     }
     // Every field, every time: Java reads this into a record whose numbers can't be left out.
     const nothing = {
-      id: 0, selector: '', html: '', name: '', role: '', tabindex: 0, modal: false,
-      box: null, pageTop: 0, pinned: false, viewport: null, visible: null, cover: null, browserRing: false,
+      id: 0,
+      selector: '',
+      html: '',
+      name: '',
+      role: '',
+      tabindex: 0,
+      modal: false,
+      box: null,
+      pageTop: 0,
+      pinned: false,
+      viewport: null,
+      visible: null,
+      cover: null,
+      browserRing: false,
     };
     const element = deepActive();
     if (!element || element === document.body || element === document.documentElement) {
@@ -396,7 +366,10 @@
       if (pointerOnly.length >= MAX_POINTER_ONLY) {
         break;
       }
-      if (element.tabIndex >= 0 || element.matches('label, label *, summary, :disabled, [aria-hidden="true"] *, [aria-hidden="true"]')) {
+      if (
+        element.tabIndex >= 0 ||
+        element.matches('label, label *, summary, :disabled, [aria-hidden="true"] *, [aria-hidden="true"]')
+      ) {
         continue;
       }
       const style = getComputedStyle(element);
@@ -407,24 +380,37 @@
       if (rect.width < 1 || rect.height < 1) {
         continue;
       }
-      if (reached.some((r) => containsComposed(r, element) || containsComposed(element, r)) || hasFocusableInside(element)) {
+      if (
+        reached.some((r) => containsComposed(r, element) || containsComposed(element, r)) ||
+        hasFocusableInside(element)
+      ) {
         continue;
       }
-      pointerOnly.push({ selector: selectorFor(element), html: htmlOf(element), name: nameOf(element), role: roleOf(element) });
+      pointerOnly.push({
+        selector: selectorFor(element),
+        html: htmlOf(element),
+        name: nameOf(element),
+        role: roleOf(element),
+      });
     }
 
     const tabindexes = [];
     for (const element of document.querySelectorAll('[tabindex]')) {
       const value = positiveTabindex(element);
       if (value > 0 && isRendered(element)) {
-        tabindexes.push({ selector: selectorFor(element), html: htmlOf(element), name: nameOf(element), tabindex: value });
+        tabindexes.push({
+          selector: selectorFor(element),
+          html: htmlOf(element),
+          name: nameOf(element),
+          tabindex: value,
+        });
       }
     }
 
     // A skip link is an in-page link among the first stops; only the first is checked.
     let skipLink = null;
     for (const element of reached.slice(0, 3)) {
-      const href = element.localName === 'a' ? element.getAttribute('href') ?? '' : '';
+      const href = element.localName === 'a' ? (element.getAttribute('href') ?? '') : '';
       if (href.startsWith('#') && href.length > 1) {
         let fragment = href.slice(1);
         try {
@@ -454,7 +440,11 @@
 
   /** Lower case, letters and digits only, one space between words. */
   function words(text) {
-    return text.normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    return text
+      .normalize('NFKD')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim();
   }
 
   /** The text of a label that is drawn on screen: not the control's own text, nothing hidden. */
@@ -498,14 +488,20 @@
       if (!field.labels || field.labels.length === 0 || !isRendered(field) || field.closest('[aria-hidden="true"]')) {
         continue;
       }
-      const label = Array.from(field.labels).map((l) => visibleText(l, field)).filter((t) => t !== '').join(' ');
+      const label = Array.from(field.labels)
+        .map((l) => visibleText(l, field))
+        .filter((t) => t !== '')
+        .join(' ');
       const said = words(label);
       if (!/[\p{L}\p{N}]/u.test(said)) {
         continue;
       }
       const name = nameOf(field);
       const named = words(name);
-      const withoutStatus = said.split(' ').filter((w) => !STATUS_WORDS.has(w)).join(' ');
+      const withoutStatus = said
+        .split(' ')
+        .filter((w) => !STATUS_WORDS.has(w))
+        .join(' ');
       if (containsWords(named, said) || (withoutStatus !== '' && containsWords(named, withoutStatus))) {
         continue;
       }
@@ -522,4 +518,4 @@
   }
 
   return { start, current, reveal, blur, refocus, finish, fieldLabels };
-})
+};

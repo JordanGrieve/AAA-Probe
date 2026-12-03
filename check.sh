@@ -31,7 +31,7 @@ describe() {
   case "$1" in
     repo) echo "ENGINEERING.md's paths and commands exist, agent files point at it, the PR template's checklist matches, workflows pinned, with no key written twice and the triggers and job names branch protection needs, shell scripts parse" ;;
     deploy) echo "the cost stop's tests, every deploy script parses, the alert policies are JSON (as deploy-checks.yml)" ;;
-    web) echo "web/: npm run check (Prettier, ESLint + jsx-a11y, Stylelint tokens, suppressions, typecheck, Vitest)" ;;
+    web) echo "web/: npm run check (Prettier, ESLint + jsx-a11y, Stylelint tokens, suppressions, typecheck, Vitest); probes/: ESLint and Prettier" ;;
     web-build) echo "web/: npm audit of shipped deps, both static builds, Playwright browser tests (as web.yml)" ;;
     service) echo "service/: ./mvnw -B verify (javac -Werror, every JUnit test incl. Testcontainers Postgres and real Chromium, the jar)" ;;
     audit) echo "Probe scans its own built site at AAA (.github/scripts/self-audit.sh, as web.yml)" ;;
@@ -138,7 +138,12 @@ area_deploy() {
 
 area_web() {
   require_web_modules || return 1
-  (cd web && npm run check)
+  (cd web && npm run check) || return 1
+  # Probe's own browser-side scripts, with the website's ESLint and Prettier (probes/ has no
+  # package.json; its settings are probes/eslint.config.mjs and probes/prettier.config.mjs).
+  # probes/vendor/ is byte for byte as published, so neither touches it.
+  web/node_modules/.bin/eslint -c probes/eslint.config.mjs --max-warnings 0 probes || return 1
+  web/node_modules/.bin/prettier --check "probes/**/*.js" "probes/*.mjs" "!probes/vendor/**"
 }
 
 area_web_build() {
@@ -248,6 +253,8 @@ changed_areas() {
   local wanted=(repo)
   grep -qE '^(deploy/|\.github/workflows/deploy-checks\.yml)' <<< "$files" && wanted+=(deploy)
   grep -qE '^(web/|schema/|\.github/scripts/|\.github/workflows/web\.yml)' <<< "$files" && wanted+=(web web-build)
+  # The probes' ESLint and Prettier run in the web area, with the website's tools.
+  if grep -qE '^probes/' <<< "$files" && [[ " ${wanted[*]} " != *" web "* ]]; then wanted+=(web); fi
   grep -qE '^(service/|probes/|schema/|content/|web/fixtures/|\.github/workflows/ci\.yml)' <<< "$files" && wanted+=(service)
   grep -qE '^(web/|schema/|\.github/scripts/|\.github/workflows/web\.yml)' <<< "$files" && wanted+=(audit)
   if grep -qE '^(Dockerfile|\.dockerignore|deploy/container/)' <<< "$files"; then

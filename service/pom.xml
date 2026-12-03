@@ -139,6 +139,11 @@
       <resource>
         <directory>${project.basedir}/../probes</directory>
         <targetPath>probes</targetPath>
+        <!-- The probes' ESLint and Prettier settings (./check.sh web): tools' files, not the engine's. -->
+        <excludes>
+          <exclude>eslint.config.mjs</exclude>
+          <exclude>prettier.config.mjs</exclude>
+        </excludes>
       </resource>
       <!-- Rule explanations and the WCAG coverage map: data, not code, kept beside probes/ so
            they can be edited and reviewed without touching Java. Loaded from the classpath. -->

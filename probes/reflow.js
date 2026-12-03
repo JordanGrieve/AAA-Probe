@@ -18,51 +18,19 @@
  * Each element says whether it is, or holds, content WCAG allows to need two dimensions (a data
  * table, code, a map, a video, a drawing), which a person must judge.
  *
- * selectorFor and isUniqueId are copies of contrast.js's: there is no shared probe module yet.
+ * selectorFor and htmlOf are probes/shared.js's, passed in as `shared`.
  */
-(() => {
+(shared) => {
   'use strict';
 
+  const { selectorFor, htmlOf } = shared;
   /** The most elements one measure lists: past this, the page has shown what it does. */
   const MAX_ELEMENTS = 20;
-  const HTML_SAMPLE_LENGTH = 300;
   /** Half a pixel and less is rounding, not overflow. */
   const TOLERANCE = 1;
   /** Content WCAG 1.4.10 allows to need scrolling in two directions. */
-  const TWO_DIMENSIONAL = 'table, pre, canvas, video, iframe, svg, math, [role="grid"], [role="treegrid"], [role="application"]';
-
-  function isUniqueId(id) {
-    return document.querySelectorAll('#' + CSS.escape(id)).length === 1;
-  }
-
-  /** A selector that matches exactly this element: the nearest unique id, then a child path. */
-  function selectorFor(element) {
-    const parts = [];
-    let node = element;
-    while (node && node !== document.documentElement) {
-      if (node.id && isUniqueId(node.id)) {
-        parts.unshift('#' + CSS.escape(node.id));
-        return parts.join(' > ');
-      }
-      let part = node.localName;
-      const parent = node.parentElement;
-      if (parent) {
-        const sameTag = Array.from(parent.children).filter((c) => c.localName === node.localName);
-        if (sameTag.length > 1) {
-          part += ':nth-of-type(' + (sameTag.indexOf(node) + 1) + ')';
-        }
-      }
-      parts.unshift(part);
-      node = parent;
-    }
-    parts.unshift('html');
-    return parts.join(' > ');
-  }
-
-  function htmlOf(element) {
-    const html = element.outerHTML;
-    return html.length > HTML_SAMPLE_LENGTH ? html.slice(0, HTML_SAMPLE_LENGTH) + '…' : html;
-  }
+  const TWO_DIMENSIONAL =
+    'table, pre, canvas, video, iframe, svg, math, [role="grid"], [role="treegrid"], [role="application"]';
 
   /**
    * Whether the window hides what passes its right edge instead of scrolling to it. The root
@@ -126,8 +94,11 @@
           const box = element.getBoundingClientRect();
           const left = box.left + window.scrollX;
           const right = box.right + window.scrollX;
-          const passes = right > width + TOLERANCE && box.width > 0 && box.height > 0
-              && !(cutOff && (left >= width || style.visibility === 'hidden'));
+          const passes =
+            right > width + TOLERANCE &&
+            box.width > 0 &&
+            box.height > 0 &&
+            !(cutOff && (left >= width || style.visibility === 'hidden'));
           if (passes && found.length < MAX_ELEMENTS) {
             add(element, 'box', right);
             return NodeFilter.FILTER_REJECT;
@@ -143,7 +114,9 @@
       if (walker.root.getBoundingClientRect().right + window.scrollX > width + TOLERANCE) {
         add(document.body, 'box', document.body.getBoundingClientRect().right + window.scrollX);
       } else {
-        while (walker.nextNode()) { /* acceptNode does the work */ }
+        while (walker.nextNode()) {
+          /* acceptNode does the work */
+        }
       }
 
       // Text: an element whose box fits but whose words run out of it.
@@ -162,8 +135,12 @@
         range.selectNodeContents(text);
         const box = range.getBoundingClientRect();
         const right = box.right + window.scrollX;
-        if (right > width + TOLERANCE && box.width > 0 && !(cutOff && box.left + window.scrollX >= width)
-            && !hasFixedAncestor(parent)) {
+        if (
+          right > width + TOLERANCE &&
+          box.width > 0 &&
+          !(cutOff && box.left + window.scrollX >= width) &&
+          !hasFixedAncestor(parent)
+        ) {
           add(parent, 'text', right);
         }
       }
@@ -181,4 +158,4 @@
   }
 
   return { measure };
-})
+};
