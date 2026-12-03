@@ -108,6 +108,15 @@ area_deploy() {
   local python
   python="$(python_cmd)" || fail "Python 3.9+ is needed for the cost stop's tests" || return 1
   (cd deploy/gcp/cost-stop && "$python" -B -m unittest -v test_main.py) || return 1
+  # Exact versions only (ENGINEERING.md §8): a range lets the next deploy install code nobody
+  # tested, and Dependabot ("pip" in .github/dependabot.yml) moves the pins instead.
+  local loose
+  loose="$(grep -vnE '^([A-Za-z0-9._-]+==[0-9][0-9A-Za-z.]*|#.*|\s*)$' deploy/gcp/cost-stop/requirements.txt)"
+  if [ -n "$loose" ]; then
+    echo "  deploy/gcp/cost-stop/requirements.txt: pin each package to one exact version (name==1.2.3):" >&2
+    echo "$loose" >&2
+    return 1
+  fi
   # Wider than deploy-checks.yml's list: the container's entrypoint and the proof's helper too.
   parse_shell deploy/gcp/*.sh deploy/local/*.sh deploy/local/proof/*.sh deploy/vercel/*.sh deploy/container/*.sh || return 1
   # A token as a command's argument shows in the process list to anyone on the machine

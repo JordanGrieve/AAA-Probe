@@ -363,10 +363,10 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
 - **Personal data.** Screenshots can show whatever the scanned page showed; they are kept only
   as long as the privacy page says (`web/src/app/privacy`). Don't log scanned page content,
   report bodies or full client addresses.
-- **Dependencies.** Exact versions (the cost stop's `deploy/gcp/cost-stop/requirements.txt` still
-  uses `==N.*` ranges and has no Dependabot entry: a known gap). Dependabot opens weekly updates for Maven, npm, Docker and
-  actions (`.github/dependabot.yml`); `web.yml` fails on a high vulnerability in shipped npm
-  packages. Base images by digest; actions by full commit SHA with `permissions: contents: read`.
+- **Dependencies.** Exact versions everywhere (`./check.sh deploy` refuses a range in
+  `deploy/gcp/cost-stop/requirements.txt`). Dependabot opens weekly updates for Maven, npm,
+  Docker, pip and actions (`.github/dependabot.yml`); `web.yml` fails on a high vulnerability in
+  shipped npm packages. A cost stop update is live only after `deploy/gcp/14-cost-stop.sh`. Base images by digest; actions by full commit SHA with `permissions: contents: read`.
 
 ## 9. Performance
 

@@ -5,7 +5,7 @@
 # merging an update, run ./check.sh --changed on its branch or start ci.yml / web.yml on it by hand
 # (Actions, "Run workflow"; ENGINEERING.md §3).
 #
-# Four kinds of dependency are covered (docker is described beside its entry):
+# Five kinds of dependency are covered (docker and pip are described beside their entries):
 # - maven: the libraries in service/pom.xml (Spring Boot, Playwright, Jackson and the rest).
 #   A Playwright update also changes which Chromium the tests run against, so read its CI
 #   result with care: a contrast measurement that moves is a finding, not noise.
@@ -60,6 +60,19 @@ updates:
   # proxy). They are pinned by digest, so without this they never get security updates.
   - package-ecosystem: docker
     directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "deps"
+
+  # pip: the cost stop's Cloud Function (deploy/gcp/cost-stop/requirements.txt), pinned exactly
+  # (./check.sh deploy refuses a range). Nothing redeploys it by itself: after merging an update,
+  # run deploy/gcp/14-cost-stop.sh and check it with a fake incident (deploy/README.md,
+  # "Testing the safety net").
+  - package-ecosystem: pip
+    directory: /deploy/gcp/cost-stop
     schedule:
       interval: weekly
       day: monday
