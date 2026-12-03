@@ -295,8 +295,9 @@ public class PageLoader {
             } finally {
                 List<String> refused = filter.refused();
                 if (!refused.isEmpty()) {
-                    log.info("Refused {} request(s) from {}, for example {}", refused.size(), url,
-                            refused.subList(0, Math.min(3, refused.size())));
+                    // Sites only (LoggedUrl): a URL's path and query can carry a token or personal data.
+                    log.info("Refused {} request(s) while loading {}, to {}", refused.size(), LoggedUrl.of(url),
+                            refused.stream().map(LoggedUrl::of).distinct().limit(3).toList());
                 }
             }
         } catch (PlaywrightException e) {

@@ -341,8 +341,12 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
 - Scanner tests never add an allow-list or swap in the production `UrlGuard`; they use
   `PageServerGuard` and assert `PrivateServer` saw nothing.
 - **Enough** means: the new behaviour, its edges from §2, and the failure path each have a test;
-  the full suite for the touched areas passes; nothing is skipped or focused. Coverage is not
-  measured here yet, so "enough" is judged in review.
+  the full suite for the touched areas passes; nothing is skipped or focused. Java line coverage
+  is measured by JaCoCo on `./mvnw -B verify` (the report is built, not committed:
+  `target/site/jacoco/index.html` in `service/`), which fails below a floor of 94% (measured
+  94.2%, December 2026). Raise the floor in `service/pom.xml` when coverage rises; never lower
+  it. A number is not "enough": that is still judged in review. The website's coverage is not
+  measured.
 
 ## 8. Security and privacy
 
@@ -368,11 +372,12 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
   only ever splices in constants.
 - **Personal data.** Screenshots can show whatever the scanned page showed; they are kept only
   as long as the privacy page says (`web/src/app/privacy`). Don't log scanned page content,
-  report bodies or full client addresses.
+  report bodies, full client addresses (log the network) or a URL's path and query (log its
+  site with `LoggedUrl.of`).
 - **Dependencies.** Exact versions everywhere (`./check.sh deploy` refuses a range in
   `deploy/gcp/cost-stop/requirements.txt`). Dependabot opens weekly updates for Maven, npm,
   Docker, pip and actions (`.github/dependabot.yml`); `web.yml` fails on a high vulnerability in
-  shipped npm packages. A cost stop update is live only after `deploy/gcp/14-cost-stop.sh`. Base images by digest; actions by full commit SHA with `permissions: contents: read`.
+  shipped npm packages. A cost stop update is live only after `deploy/gcp/14-cost-stop.sh`. Base images by digest, the tests' Testcontainers images too (`PinnedImagesTest`, which says how to move one; Dependabot can't); actions by full commit SHA with `permissions: contents: read`.
 
 ## 9. Performance
 

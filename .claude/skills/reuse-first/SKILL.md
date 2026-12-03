@@ -77,6 +77,7 @@ Don't write `0.04045` or `2.4` anywhere else.
 | Run something with a hard deadline | `Watchdog` (try-with-resources) | `browser/Watchdog.java` |
 | Open a page for a hosted scan: every request checked, a deadline that kills only this browser, stage callbacks | `PageLoader.withPage(uri, limit, gate, progress, work)`; throws `PageLoader.TimeoutException`, `PageLoader.BlockedException`; limits in `PageLoader.Limits` | `browser/PageLoader.java`, `browser/RequestFilter.java` |
 | The useful line of a Playwright error | `PageLoader.cause(message)` | same |
+| A URL for a log line: its site only, no path, query or user name | `LoggedUrl.of(url)` | `browser/LoggedUrl.java` |
 
 ### Hosted scanner (Java)
 

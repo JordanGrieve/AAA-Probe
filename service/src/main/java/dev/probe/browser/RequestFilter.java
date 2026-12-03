@@ -104,7 +104,7 @@ final class RequestFilter {
         return outcome;
     }
 
-    /** The requests refused so far, each as "url: why". */
+    /** The URLs of the requests refused so far. */
     List<String> refused() {
         return List.copyOf(refused);
     }
@@ -250,13 +250,13 @@ final class RequestFilter {
     private void handleWebSocket(WebSocketRoute socket) {
         Optional<RequestGate.Refusal> refusal = gate.refuse(socket.url());
         if (refusal.isPresent()) {
-            refused.add(socket.url() + ": " + refusal.get().message());
+            refused.add(socket.url());
             socket.close();
             return;
         }
         Optional<String> overLimit = countRequest(socket.url());
         if (overLimit.isPresent()) {
-            refused.add(socket.url() + ": " + overLimit.get());
+            refused.add(socket.url());
             socket.close();
             return;
         }
@@ -276,12 +276,14 @@ final class RequestFilter {
             Frame frame = request.frame();
             return frame.parentFrame() == null && frame.page() == page;
         } catch (PlaywrightException e) {
+            // No frame (a service worker's request): not the page's document, so it is checked
+            // and counted like any other request; nothing is let through for it.
             return false;
         }
     }
 
     private void refuse(Route route, String url, boolean isPage, RequestGate.Refusal refusal) {
-        refused.add(url + ": " + refusal.message());
+        refused.add(url);
         if (isPage) {
             outcome = new Refused(refusal);
         }
@@ -292,7 +294,7 @@ final class RequestFilter {
         if (isPage) {
             outcome = new Failed(message);
         } else {
-            refused.add(route.request().url() + ": " + message);
+            refused.add(route.request().url());
         }
         abort(route);
     }
@@ -322,6 +324,8 @@ final class RequestFilter {
         try {
             return length == null ? -1 : Long.parseLong(length.strip());
         } catch (NumberFormatException e) {
+            // A size that isn't a number is no size at all: the caller then measures the body
+            // itself, so the limits still hold.
             return -1;
         }
     }

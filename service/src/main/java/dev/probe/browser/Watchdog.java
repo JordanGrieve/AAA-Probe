@@ -31,6 +31,7 @@ public final class Watchdog implements AutoCloseable {
             try {
                 Thread.sleep(limit);
             } catch (InterruptedException finishedInTime) {
+                // close() interrupts the sleep when the work finished in time: nothing to stop.
                 return;
             }
             expired = true;

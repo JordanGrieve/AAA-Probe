@@ -161,6 +161,7 @@ public record DecisionsFile(String source, List<Decision> decisions) {
             LocalDate.parse(date);
             return true;
         } catch (DateTimeParseException e) {
+            // A day that doesn't exist (2026-02-30): false, and the caller refuses the file.
             return false;
         }
     }

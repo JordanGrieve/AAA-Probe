@@ -123,6 +123,8 @@ public class AxeProbe {
                     partials.addAll(partialsFor(inside.get(), child.get("frameContext"), options));
                 }
             } catch (PlaywrightException e) {
+                // The frame went away or can't be reached: the report counts it as a frame not
+                // checked, so nothing is hidden, and the rest of the page is still checked.
                 partials.add(null);
             }
         }

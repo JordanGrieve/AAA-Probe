@@ -4,6 +4,7 @@ import com.microsoft.playwright.PlaywrightException;
 import dev.probe.audit.AuditReport;
 import dev.probe.audit.PageAudit;
 import dev.probe.browser.BotCheckPage;
+import dev.probe.browser.LoggedUrl;
 import dev.probe.browser.PageLoader;
 import dev.probe.browser.RequestGate;
 import dev.probe.guard.UrlGuard;
@@ -137,7 +138,8 @@ public class AuditWorker {
     }
 
     private void run(AuditJobs.Claim claim) {
-        log.info("Audit {} attempt {}: {}", claim.id(), claim.attempt(), claim.url());
+        // The site only (LoggedUrl): a URL's path and query can carry a token or personal data.
+        log.info("Audit {} attempt {}: {}", claim.id(), claim.attempt(), LoggedUrl.of(claim.url()));
         URI url;
         try {
             // Checked again: the API checked it, but what a name resolves to can change since.
@@ -197,6 +199,8 @@ public class AuditWorker {
                 finished(claim, jobs.retryOrFail(claim));
             }
         } catch (IOException | RuntimeException e) {
+            // Anything else (a bug, a full disk): logged, and the audit retried, then failed for
+            // good after its last attempt, so one bad audit never stops the worker.
             log.error("Audit {} failed", claim.id(), e);
             finished(claim, jobs.retryOrFail(claim));
         } finally {
@@ -217,6 +221,8 @@ public class AuditWorker {
             guard.check(submitted);
             return Optional.empty();
         } catch (UrlGuard.Rejected e) {
+            // Any other refusal (the name no longer exists, say) is not a private address, so the
+            // caller fails the audit as load-failed.
             return e.reason() == UrlGuard.Reason.BLOCKED_ADDRESS ? Optional.of(e.getMessage()) : Optional.empty();
         }
     }
@@ -285,6 +291,8 @@ public class AuditWorker {
                 }
             });
         } catch (IOException | UncheckedIOException e) {
+            // Logged, not thrown: the result is already stored, and a leftover temp folder costs
+            // only disk, not the audit.
             log.warn("Could not delete {}", folder, e);
         }
     }

@@ -84,8 +84,13 @@ class ClientAddress {
         }
         String client = entries.size() < trustedProxyHops ? peer : entries.get(entries.size() - trustedProxyHops);
         // Off unless the log level of this class is DEBUG: for checking the real deploy once
-        // (deploy/README.md, "Checking X-Forwarded-For"). Visitors' addresses are not logged otherwise.
-        log.debug("X-Forwarded-For {} from peer {}: counted as {}", entries, peer, client);
+        // (deploy/README.md, "Checking X-Forwarded-For"). Even then it names networks (/24, /48),
+        // never a visitor's full address, which is personal data; the network is enough to see
+        // which entry was counted.
+        if (log.isDebugEnabled()) {
+            log.debug("X-Forwarded-For {} from peer {}: counted as {}", entries.stream().map(ClientAddress::network).toList(),
+                    network(peer), network(client));
+        }
         return client;
     }
 
@@ -140,6 +145,8 @@ class ClientAddress {
             return InetAddress.ofLiteral(address.startsWith("[") && address.endsWith("]")
                     ? address.substring(1, address.length() - 1) : address);
         } catch (IllegalArgumentException e) {
+            // Not an address (an entry a client made up, say): the limits count it as "unknown",
+            // one key everyone like it shares, and the bot check sends Cloudflare no address.
             return null;
         }
     }
