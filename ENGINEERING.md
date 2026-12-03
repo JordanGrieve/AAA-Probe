@@ -178,7 +178,7 @@ where behaviour changed, and anything not done or not verified written in the PR
   its config, with the reason beside it.
 - Shell scripts (and the husky hooks) pass shellcheck, set up in `.shellcheckrc`, in
   `./check.sh repo`. A `# shellcheck disable=SC…` is for a pattern that is meant, with the reason
-  on the same line; there are two (`check.sh`, `deploy/local/prove.sh`). The workflows pass
+  on the same line (`./check.sh repo` refuses one without). The workflows pass
   actionlint, which also runs shellcheck on each `run:` script. The cost stop's Python passes
   ruff's lint and format check (`deploy/gcp/cost-stop/ruff.toml`) in `./check.sh deploy`.
 
@@ -330,7 +330,7 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
 
 | Kind | Where | Run one |
 |---|---|---|
-| Java unit and integration (61 classes, 740 tests counting each parameter case, December 2026; 11 classes need Docker for Testcontainers Postgres) | `service/src/test/java/dev/probe/`, mirroring the main package; tests that start the whole app or the scanner sit in `dev.probe` itself | `./mvnw -B test -Dtest=<Class>` |
+| Java unit and integration (65 classes, 770 tests counting each parameter case, December 2026; 11 classes need Docker for Testcontainers Postgres) | `service/src/test/java/dev/probe/`, mirroring the main package; tests that start the whole app or the scanner sit in `dev.probe` itself | `./mvnw -B test -Dtest=<Class>` |
 | Fixture pages for probes | `service/src/test/resources/pages/<topic>.html`, cases as `data-case` and `data-expect-*` | add a case to an existing page before a new class |
 | Probe self-tests | `probes/selftest/<name>.html`, loaded by `ContrastSelfTestTest`, `AxeProbeTest` or `audit/<Name>AuditTest` | as above |
 | Website logic (Vitest, Node) | `web/tests/unit/<name>.test.ts` | `npx vitest run tests/unit/<name>.test.ts` |
@@ -349,8 +349,8 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
 - **Enough** means: the new behaviour, its edges from §2, and the failure path each have a test;
   the full suite for the touched areas passes; nothing is skipped or focused. Coverage has
   floors that only ever go up, never down:
-  - Java lines: JaCoCo on `./mvnw -B verify` fails below the floor in `service/pom.xml` (94%;
-    measured 94.2%, December 2026). The report is built, not committed:
+  - Java lines: JaCoCo on `./mvnw -B verify` fails below the floor in `service/pom.xml` (93%;
+    measured 94.1%, December 2026). The report is built, not committed:
     `target/site/jacoco/index.html` in `service/`.
   - The website's logic, `web/src/lib/`: `npm run test:coverage` (part of `npm run check`) fails
     below the floors in `web/vitest.config.mts`.

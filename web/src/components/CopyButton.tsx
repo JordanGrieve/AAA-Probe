@@ -85,6 +85,7 @@ export function CopyInPlaceButton({
   const [state, copy] = useCopy();
   const [shown, setShown] = useState(0);
   const copied = state === "copied" && shown > 0;
+  const words = copied ? "Copied" : label;
   useEffect(() => {
     if (shown === 0) return;
     const timer = window.setTimeout(() => setShown(0), COPIED_FOR_MS);
@@ -92,12 +93,14 @@ export function CopyInPlaceButton({
   }, [shown]);
   return (
     <span className="copy">
-      {/* The name stays the label while "Copied" shows: the status below says it was copied, once.
-          A name that changed too would be read out as well, by some screen readers, while the
-          button has focus; and a voice user's "click Copy prompt" keeps working. */}
+      {/* The name follows the visible words, "Copied" included (WCAG 2.5.3, level A: a voice user
+          says what they see). The status below says it too, because a name change on the focused
+          button isn't announced by every screen reader; so some say it twice. That is the price
+          of keeping "Copied" on the button (Jordan's choice, PR #70) without failing 2.5.3: the
+          December 2026 audit's "said twice" fix kept the name "Copy …" and failed it. */}
       <Button
         className={[className, copied ? "button-copied" : undefined].filter(Boolean).join(" ") || undefined}
-        aria-label={context === undefined ? label : `${label}, ${context}`}
+        aria-label={context === undefined ? undefined : `${words}, ${context}`}
         onClick={() => {
           copy(text());
           setShown((n) => n + 1);

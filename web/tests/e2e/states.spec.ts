@@ -65,7 +65,7 @@ test("Copy link keeps the focus ring's white gap once copied", async ({ page, co
   await page.goto("/example/audit/");
   await page.getByRole("button", { name: "Copy link" }).focus();
   await page.keyboard.press("Enter");
-  const copied = page.getByRole("button", { name: "Copy link", exact: true });
+  const copied = page.getByRole("button", { name: "Copied", exact: true });
   await expect(copied).toHaveText("Copied");
   await expect(copied).toBeFocused();
   const shadow = await copied.evaluate((el) => getComputedStyle(el).boxShadow);

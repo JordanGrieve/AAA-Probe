@@ -133,8 +133,18 @@ shell_scripts() {
 # Every shell script through shellcheck, with .shellcheckrc's settings. bash -n says a script
 # parses; this finds what runs wrongly: unquoted expansions, exit codes lost, `cd` failures ignored.
 lint_shell() {
+  local scripts=() file bare
+  # A disable is for a pattern that is meant, and says why on its own line (ENGINEERING.md §4).
+  # Checked whether or not shellcheck is installed: it needs only grep.
+  bare="$(while IFS= read -r file; do
+    grep -nHE '#[[:space:]]*shellcheck[[:space:]]+disable=[A-Za-z0-9,]+[[:space:]]*$' "$file"
+  done < <(shell_scripts))"
+  if [ -n "$bare" ]; then
+    echo "  a shellcheck disable with no reason after it (# shellcheck disable=SC1234 # why):" >&2
+    echo "$bare" >&2
+    return 1
+  fi
   command -v shellcheck > /dev/null || { missing_tool shellcheck "the release for your system (checks.yml names the version)"; return; }
-  local scripts=() file
   while IFS= read -r file; do scripts+=("$file"); done < <(shell_scripts)
   # The canary: a list that matched nothing would pass every script.
   [ "${#scripts[@]}" -ge 20 ] || fail "only ${#scripts[@]} shell scripts found to lint; is the list still read?" || return 1

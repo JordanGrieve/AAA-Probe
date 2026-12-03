@@ -372,14 +372,13 @@ test.describe("the prompt for an agent", () => {
     await page.goto("/example/fix-groups/");
     const agent = page.locator(".agent-prompt");
     await expect(agent.locator("pre")).toHaveCount(0);
-    const copy = agent.getByRole("button", { name: "Copy prompt, for your agent", exact: true });
-    await copy.click();
-    // The button shows it, as Copy link does: a tick and "Copied". Said once, by the hidden
-    // status: the button's name stays as it was, so it isn't read out a second time.
+    await agent.getByRole("button", { name: "Copy prompt, for your agent", exact: true }).click();
+    // The button shows it, as Copy link does: a tick and "Copied", and a hidden status. Its name
+    // follows the visible words (WCAG 2.5.3: a voice user says "click Copied").
+    const copy = agent.getByRole("button", { name: "Copied, for your agent", exact: true });
     await expect(copy).toHaveText("Copied");
     await expect(copy.locator("svg.copied-tick")).toBeVisible();
     await expect(copy).toHaveClass(/button-copied/);
-    await expect(copy).toHaveAccessibleName("Copy prompt, for your agent");
     await expect(agent.locator(".copy [role=status]")).toHaveText("Prompt copied.");
     // Windows' clipboard hands text back with \r\n line ends.
     const copied = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n");

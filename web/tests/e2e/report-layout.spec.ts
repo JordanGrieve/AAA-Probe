@@ -94,8 +94,8 @@ test.describe("header band", () => {
     const button = band(page).getByRole("button", { name: "Copy link" });
     await button.click();
 
-    // Its name stays "Copy link": the status says it, once, rather than the name changing too.
-    const copied = band(page).getByRole("button", { name: "Copy link", exact: true });
+    // Its name is its visible words, "Copied" (WCAG 2.5.3); the hidden status says it too.
+    const copied = band(page).getByRole("button", { name: "Copied", exact: true });
     await expect(copied).toHaveText("Copied");
     await expect(copied.locator("svg.copied-tick")).toBeVisible();
     expect(await copied.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe("rgb(55, 48, 163)");
@@ -143,7 +143,7 @@ test.describe("header band", () => {
     await record(linkStatus);
     await link.click();
     await expect(linkStatus).toHaveText("Link copied.");
-    await link.click();
+    await band(page).getByRole("button", { name: "Copied", exact: true }).click();
     await expect.poll(async () => (await said(linkStatus)).filter((text) => text === "Link copied.").length).toBe(2);
   });
 
