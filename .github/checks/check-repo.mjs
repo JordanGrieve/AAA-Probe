@@ -16,8 +16,9 @@
 //    CLAUDE.md imports AGENTS.md, and web/AGENTS.md points at it.
 // 3. The pull request template's checklist is ENGINEERING.md's definition of done, line for line.
 // 4. Workflows: every action pinned to a full commit SHA (or an image to a digest), top-level
-//    `permissions` declared and nothing granted `write`, no `pull_request_target`, and the
-//    triggers and job names branch protection relies on (REQUIRED below).
+//    `permissions` declared and nothing granted `write`, no `pull_request_target`, no key written
+//    twice in one mapping (GitHub refuses the whole file), and the triggers and job names branch
+//    protection relies on (REQUIRED below).
 //
 // Node's standard library and git only, so it runs before `npm ci` and in a job with nothing
 // installed. Prints every problem as `file: message` and exits 1 if there is any.
@@ -168,6 +169,12 @@ for (const file of workflows) {
   if (/\b(pull_request_target|workflow_run)\b/.test(code)) {
     problem(path, "uses pull_request_target or workflow_run, which run untrusted code with the repository's secrets");
   }
+  for (const { line, key } of duplicateKeys(text)) {
+    problem(
+      `${path}:${line}`,
+      `has \`${key}:\` twice in one mapping; GitHub refuses the whole file ("Invalid workflow file"), so none of its jobs start`,
+    );
+  }
 }
 
 // The branch model (ENGINEERING.md §3): feature branches merge into staging, staging merges into
@@ -247,6 +254,45 @@ function block(text, trigger) {
     body.push(line);
   }
   return body.join("\n");
+}
+
+// Keys written twice in one mapping, as { line, key }. YAML forbids them, and GitHub refuses such a
+// workflow outright, so a required check in it never starts and blocks main for good (ci.yml had
+// `workflow_dispatch:` twice from 46fd8a8 to the fix). Read line by line, like block() above, for
+// the block form these workflows use: a list item (`- `) starts a new mapping, and the text of a
+// `|` or `>` value is skipped.
+function duplicateKeys(text) {
+  const found = [];
+  // The mappings around the current line, outermost first: the column their keys start at, and
+  // the keys seen so far.
+  const open = [];
+  // Inside a `|` or `>` value: the column of its key. Deeper lines are its text.
+  let textUnder = -1;
+  for (const [i, line] of text.split(/\r?\n/).entries()) {
+    if (/^\s*(#.*)?$/.test(line)) continue;
+    const indent = line.search(/\S/);
+    if (textUnder >= 0) {
+      if (indent > textUnder) continue;
+      textUnder = -1;
+    }
+    let column = indent;
+    const item = line.match(/^\s*- +/);
+    if (item) {
+      column = item[0].length;
+      while (open.length > 0 && open.at(-1).column >= column) open.pop();
+      open.push({ column, keys: new Set() });
+    }
+    const rest = line.slice(column);
+    const key = rest.match(/^([\w.-]+|"[^"]*"|'[^']*'):(\s|$)/);
+    if (!key) continue;
+    while (open.length > 0 && open.at(-1).column > column) open.pop();
+    if (open.length === 0 || open.at(-1).column < column) open.push({ column, keys: new Set() });
+    const keys = open.at(-1).keys;
+    if (keys.has(key[1])) found.push({ line: i + 1, key: key[1] });
+    keys.add(key[1]);
+    if (/:\s*[|>][-+0-9]*\s*(#.*)?$/.test(rest)) textUnder = column;
+  }
+  return found;
 }
 
 function escapeRegExp(text) {
