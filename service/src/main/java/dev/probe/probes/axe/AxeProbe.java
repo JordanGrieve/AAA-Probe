@@ -18,7 +18,7 @@ import tools.jackson.databind.json.JsonMapper;
  * Runs axe-core in a loaded page: the broad discovery pass, next to Probe's own probes.
  *
  * <p>axe-core is vendored (probes/vendor/axe-core), pinned to {@link #AXE_VERSION} and checked
- * against its npm checksum by a test. Upgrading it is a deliberate commit: HANDOFF §8 says to
+ * against its npm checksum ({@link #AXE_SHA512}) whenever it is loaded. Upgrading it is a deliberate commit: HANDOFF §8 says to
  * treat an engine upgrade as a baseline reset, since results can change.
  *
  * <p>axe-core runs in Probe's own world in each frame ({@link ProbeWorld}), where the page's
@@ -31,6 +31,15 @@ public class AxeProbe {
 
     public static final String AXE_VERSION = "4.14.1";
     static final String AXE_FILE = "axe-core/axe.min.js";
+
+    /**
+     * SHA-512 of axe.min.js from the axe-core 4.14.1 npm package, whose tarball matched npm's
+     * published integrity hash when it was vendored. Changing the file must change this line.
+     * Checked each time the file is loaded, not only by AxeProbeTest: the image is built with
+     * the tests skipped, and a file that differs must never run in a scanned page.
+     */
+    public static final String AXE_SHA512 =
+            "e63e659f9806d7ae5bd40899043b0871a5062c5442b01b3f1a3edf5eaf50bf5c3a7104a72463293b4ad1b77c661a0d4e40e850dec89de9d6ece70a8c13a9af17";
 
     /**
      * Every WCAG 2.0, 2.1 and 2.2 rule at A, AA and AAA, including axe's AAA rules that are off
@@ -52,7 +61,7 @@ public class AxeProbe {
      */
     private static final String INSTALL_AXE = "() => {\n"
             + "if (!(window.axe && window.axe.version === '" + AXE_VERSION + "')) {\n"
-            + ProbeScripts.vendored(AXE_FILE) + "\n"
+            + ProbeScripts.vendored(AXE_FILE, AXE_SHA512) + "\n"
             + "}\n"
             + "return window.axe.version;\n"
             + "}";

@@ -210,8 +210,9 @@ where behaviour changed, and anything not done or not verified written in the PR
 - Probe JS and axe-core run in Probe's own world, through
   `service/src/main/java/dev/probe/probes/ProbeWorld.java`, never `page.evaluate`: in the page's
   world its scripts can replace a probe, or the built-ins it calls, and lie (`PageAuditTamperTest`).
-- `probes/vendor/` is byte for byte with its licence and a pinned SHA-512. An axe-core upgrade
-  is a deliberate change: new `content/rules.json` entries, then a baseline reset.
+- `probes/vendor/` is byte for byte with its licence and a pinned SHA-512, checked each time
+  the file loads (`ProbeScripts.vendored`; axe's pin is `AxeProbe.AXE_SHA512`). An axe-core
+  upgrade is a deliberate change: new `content/rules.json` entries, then a baseline reset.
 
 **Website (`web/`)**: `web/STANDARDS.md` in full. In short: strict TypeScript, no `any`; client
 components only where the browser is needed; derive values during render rather than syncing

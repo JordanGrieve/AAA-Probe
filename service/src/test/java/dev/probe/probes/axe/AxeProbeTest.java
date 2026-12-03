@@ -32,13 +32,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** Runs the real vendored axe-core on the axe self-test page (probes/selftest/axe.html), which declares its cases in HTML. */
 class AxeProbeTest {
 
-    /**
-     * SHA-512 of axe.min.js from the axe-core 4.14.1 npm package, whose tarball matched npm's
-     * published integrity hash when it was vendored. Changing the file must change this line.
-     */
-    private static final String AXE_SHA512 =
-            "e63e659f9806d7ae5bd40899043b0871a5062c5442b01b3f1a3edf5eaf50bf5c3a7104a72463293b4ad1b77c661a0d4e40e850dec89de9d6ece70a8c13a9af17";
-
     private static AxeResults results;
     private static Resolution resolution;
 
@@ -162,7 +155,7 @@ class AxeProbeTest {
         try (InputStream in = AxeProbeTest.class.getClassLoader().getResourceAsStream("probes/vendor/axe-core/axe.min.js")) {
             assertThat(in).as("axe.min.js on the classpath").isNotNull();
             byte[] digest = MessageDigest.getInstance("SHA-512").digest(in.readAllBytes());
-            assertThat(HexFormat.of().formatHex(digest)).isEqualTo(AXE_SHA512);
+            assertThat(HexFormat.of().formatHex(digest)).isEqualTo(AxeProbe.AXE_SHA512);
         }
         assertThat(AxeProbeTest.class.getClassLoader().getResource("probes/vendor/axe-core/LICENSE"))
                 .as("MPL 2.0 requires the licence to travel with the file").isNotNull();
