@@ -193,7 +193,8 @@ jobs:
         run: |
           export PLAYWRIGHT_BROWSERS_PATH="$HOME/.probe/ms-playwright"
           export JAVA="$JAVA_HOME/bin/java"
-          export JAR="$(ls service/target/probe-service-*.jar | grep -v -- '-plain' | head -n 1)"
+          JAR="$(find service/target -maxdepth 1 -name 'probe-service-*.jar' ! -name '*-plain*' | sort | head -n 1)"
+          export JAR
           bash .github/scripts/self-audit.sh .github/scripts/self-audit-urls.txt "$RUNNER_TEMP/probe-self-audit"
 
       - name: Upload the reports

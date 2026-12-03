@@ -5,7 +5,8 @@
 #
 # - repo: .github/checks/check-repo.mjs (ENGINEERING.md's paths, scripts, areas and skills exist;
 #   the agent files import it; the PR template matches its definition of done; actions pinned,
-#   read-only permissions, the right triggers) and every shell script parses and passes shellcheck;
+#   read-only permissions, the right triggers), every shell script parses and passes shellcheck,
+#   and actionlint reads the workflows;
 # - deploy: the cost stop's tests, the deploy scripts parse, the alert policies are JSON;
 # - web: `npm run check` (Prettier, ESLint with jsx-a11y, Stylelint tokens, suppressions, the
 #   type check, the Vitest suite);
@@ -79,6 +80,17 @@ jobs:
           tar -xJf shellcheck.tar.xz
           mv "shellcheck-$SHELLCHECK_VERSION/shellcheck" "$RUNNER_TEMP/bin/"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Install actionlint
+        env:
+          ACTIONLINT_VERSION: 1.7.12
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin" && cd "$RUNNER_TEMP"
+          curl -fsSLo actionlint.tar.gz "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "$ACTIONLINT_SHA256  actionlint.tar.gz" | sha256sum --check --strict
+          tar -xzf actionlint.tar.gz actionlint
+          mv actionlint "$RUNNER_TEMP/bin/"
 
       - name: Quick checks
         run: ./check.sh --quick

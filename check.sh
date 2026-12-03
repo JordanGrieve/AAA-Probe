@@ -30,7 +30,7 @@ cd "$ROOT" || exit 2
 
 describe() {
   case "$1" in
-    repo) echo "ENGINEERING.md's paths and commands exist, agent files point at it, the PR template's checklist matches, workflows pinned, with no key written twice and the triggers and job names branch protection needs, shell scripts parse and pass shellcheck" ;;
+    repo) echo "ENGINEERING.md's paths and commands exist, agent files point at it, the PR template's checklist matches, workflows pinned, with no key written twice and the triggers and job names branch protection needs, shell scripts parse and pass shellcheck, actionlint on the workflows" ;;
     deploy) echo "the cost stop's tests, every deploy script parses, the alert policies are JSON (as deploy-checks.yml)" ;;
     web) echo "web/: npm run check (Prettier, ESLint + jsx-a11y, Stylelint tokens, suppressions, typecheck, Vitest)" ;;
     web-build) echo "web/: npm audit of shipped deps, both static builds, Playwright browser tests (as web.yml)" ;;
@@ -141,10 +141,18 @@ lint_shell() {
   shellcheck "${scripts[@]}"
 }
 
+# actionlint on .github/workflows/: expressions, contexts, job needs and runner labels that GitHub
+# only rejects when the workflow runs, and each `run:` script through shellcheck when it is here.
+lint_workflows() {
+  command -v actionlint > /dev/null || { missing_tool actionlint "the release for your system (checks.yml names the version)"; return; }
+  actionlint
+}
+
 area_repo() {
   node .github/checks/check-repo.mjs || return 1
   parse_shell check.sh .github/scripts/*.sh web/.husky/pre-commit web/.husky/pre-push || return 1
-  lint_shell
+  lint_shell || return 1
+  lint_workflows
 }
 
 area_deploy() {

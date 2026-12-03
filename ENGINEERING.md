@@ -178,7 +178,8 @@ where behaviour changed, and anything not done or not verified written in the PR
   its config, with the reason beside it.
 - Shell scripts (and the husky hooks) pass shellcheck, set up in `.shellcheckrc`, in
   `./check.sh repo`. A `# shellcheck disable=SC…` is for a pattern that is meant, with the reason
-  on the same line; there are two (`check.sh`, `deploy/local/prove.sh`).
+  on the same line; there are two (`check.sh`, `deploy/local/prove.sh`). The workflows pass
+  actionlint, which also runs shellcheck on each `run:` script.
 
 **Java (`service/`)**
 - Packages and import directions are in the project-structure skill: `api` never imports
