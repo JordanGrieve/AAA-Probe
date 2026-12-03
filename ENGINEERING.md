@@ -200,7 +200,9 @@ where behaviour changed, and anything not done or not verified written in the PR
   skill, "Adding things").
 
 **Probes (`probes/`)**
-- One file per probe, a function expression returning an API object, no build step.
+- One file per probe, a function expression returning an API object, no build step. ESLint
+  (`probes/eslint.config.mjs`) and Prettier (`probes/prettier.config.mjs`) check them, with
+  the website's tools, in `./check.sh web`.
 - No probe without its self-test page in `probes/selftest/` and a test that loads it
   (`ContrastSelfTestTest`, `AxeProbeTest`, or the `audit` package's `<Name>AuditTest`).
 - Never paste a helper into another probe: helpers two probes need live in `probes/shared.js`,
