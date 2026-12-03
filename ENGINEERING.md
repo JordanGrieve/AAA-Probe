@@ -268,7 +268,14 @@ that adds or reworks a control, form, dialog or live update, a person runs these
 4. Steps 3 to 5 above: the problem, the filter count and "Copied" are spoken without focus
    moving; the Menu button reports collapsed and expanded.
 
-Write the results in the PR: who ran which reader, on what, and anything that sounded wrong.
+*NVDA, recorded (Windows, no listening needed).* `web/scripts/nvda-pass.mjs` starts NVDA with its
+voice muted, drives a visible Chromium through these steps and a scan with the keyboard, and
+prints what NVDA said in each step, read from its log. Its header says how to set NVDA up once.
+An agent can run it. It covers NVDA steps 3 and 4, but not NVDA's own keys (steps 1 and 2) and
+not VoiceOver.
+
+Write the results in the PR: who ran which reader, on what, and anything that sounded wrong. A
+full pass also goes in `web/SCREEN-READER.md`, newest first.
 
 ## 7. Testing
 
