@@ -373,7 +373,7 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
 - **Dependencies.** Exact versions everywhere (`./check.sh deploy` refuses a range in
   `deploy/gcp/cost-stop/requirements.txt`). Dependabot opens weekly updates for Maven, npm,
   Docker, pip and actions (`.github/dependabot.yml`); `web.yml` fails on a high vulnerability in
-  shipped npm packages. A cost stop update is live only after `deploy/gcp/14-cost-stop.sh`. Base images by digest; actions by full commit SHA with `permissions: contents: read`.
+  shipped npm packages. A cost stop update is live only after `deploy/gcp/14-cost-stop.sh`. Base images by digest, the tests' Testcontainers images too (`PinnedImagesTest`, which says how to move one; Dependabot can't); actions by full commit SHA with `permissions: contents: read`.
 
 ## 9. Performance
 
