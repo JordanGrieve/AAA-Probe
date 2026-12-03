@@ -348,6 +348,8 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
 - **Enough** means: the new behaviour, its edges from §2, and the failure path each have a test;
   the full suite for the touched areas passes; nothing is skipped or focused. Coverage is not
   measured here yet, so "enough" is judged in review.
+  The exception is the website's logic, `web/src/lib/`: `npm run test:coverage` (part of
+  `npm run check`) fails below the floors in `web/vitest.config.mts`, which only ever go up.
 
 ## 8. Security and privacy
 
