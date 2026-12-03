@@ -379,6 +379,10 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
   ruff also carries its hashes). Dependabot opens weekly updates for Maven, npm,
   Docker, pip and actions (`.github/dependabot.yml`); `web.yml` fails on a high vulnerability in
   shipped npm packages. A cost stop update is live only after `deploy/gcp/14-cost-stop.sh`. Base images by digest; actions by full commit SHA with `permissions: contents: read`.
+  A tool CI downloads is an exact release checked against its SHA-256 (`.github/workflows/checks.yml`).
+  Two things in the image are not pinned, on purpose (the `Dockerfile` says why): apt packages
+  (signed by Ubuntu; pinned versions vanish from its archive), and Chromium, whose version is
+  Playwright's and whose download Playwright checks by size, not hash.
 
 ## 9. Performance
 
