@@ -120,6 +120,10 @@
   --link-reach-y: max(var(--space-1), calc((var(--link-target) - 1em) / 2));
   --link-reach-x: 0.25em; /* and either side of them */
   --header-h: 4rem; /* the site header's height, kept clear when it sticks */
+  /* With its bottom edge: what HeaderScroll.tsx measures (--header-now) on a wide window. The
+     page uses it until the header has measured itself, so a page opened at a #place (or a link
+     to one from another page) lands where it will be once it has, not a pixel out. */
+  --header-full: calc(var(--header-h) + var(--border-thin));
   --swatch-height: 72px; /* a colour sample's height: Swatch.tsx SWATCH_HEIGHT draws at it */
   --marker-size: 1.4rem; /* the numbered marks on a screenshot */
   --step-size: 2rem; /* the numbered circles in a list of tab stops */

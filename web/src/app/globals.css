@@ -667,7 +667,7 @@ select {
    (2.4.11, 2.4.12); focus inside the header brings it back. */
 @media (height >= 25rem) {
   html {
-    scroll-padding-top: calc(var(--header-now, var(--header-h)) + var(--space-4));
+    scroll-padding-top: calc(var(--header-now, var(--header-full)) + var(--space-4));
   }
 
   .site-header {
@@ -682,7 +682,7 @@ select {
      header would make it the box the mobile menu's panel (position: fixed inside it) is placed
      in, and the panel, waiting off to the right, would make the page scroll sideways. */
   html[data-header="hidden"] .site-header {
-    top: calc(-1 * var(--header-now, var(--header-h)) - 4px);
+    top: calc(-1 * var(--header-now, var(--header-full)) - 4px);
     box-shadow: none;
   }
 }
@@ -856,6 +856,17 @@ a.site-nav-link:visited {
 .site-nav-wrap[data-open] .menu-icon::after {
   top: 0;
   transform: rotate(-45deg);
+}
+
+/* Forced colours paint every background in the ground's colour, and the bars are backgrounds, so
+   the icon vanished: keep them, in the theme's button text colour. Named, not currentColor: with
+   forced-color-adjust off, the icon inherits the button's own dark text colour, not the theme's.
+   Both settings are inherited, so the bars drawn before and after take them too. */
+@media (forced-colors: active) {
+  .menu-icon {
+    forced-color-adjust: none;
+    color: ButtonText;
+  }
 }
 
 @media (width < 48rem) {
@@ -1670,7 +1681,7 @@ a.footer-link:visited {
 }
 
 /* Solid colours: green checked, orange partly, red only a person. The counts beside the bar
-   name each. */
+   name each. In forced colours: solid, striped and empty (section 9). */
 .coverage-seg-checked {
   background: var(--chart-good);
 }
@@ -2182,6 +2193,14 @@ a.footer-link:visited {
   color: var(--color-accent);
 }
 
+/* Forced colours leave a drawing's own colour alone, and the accent is near-invisible on a dark
+   theme's ground: draw the "i" in the theme's text colour. */
+@media (forced-colors: active) {
+  .info-icon {
+    color: CanvasText;
+  }
+}
+
 /* The report's own screenshot in a plain browser frame, its top part. */
 .band-shot {
   grid-area: shot;
@@ -2357,7 +2376,7 @@ a.report-tab[aria-current="page"] {
 @media (width >= 48rem) and (height >= 25rem) {
   .report-tabs {
     position: sticky;
-    top: var(--header-now, var(--header-h));
+    top: var(--header-now, var(--header-full));
     z-index: var(--layer-tabs);
     box-shadow: var(--shadow-sm);
     transition: top 0.25s ease;
@@ -2376,7 +2395,7 @@ a.report-tab[aria-current="page"] {
   }
 
   html:has(.report-tabs) {
-    scroll-padding-top: calc(var(--header-now, var(--header-h)) + var(--tabs-now, 3.25rem) + var(--space-4));
+    scroll-padding-top: calc(var(--header-now, var(--header-full)) + var(--tabs-now, 3.25rem) + var(--space-4));
   }
 }
 
@@ -2769,6 +2788,15 @@ a.report-tab[aria-current="page"] {
   min-width: 6px;
   background: var(--chart-1);
   border-radius: var(--radius-pill);
+}
+
+/* Forced colours paint backgrounds in the ground's colour, which left every bar an empty track:
+   the fill is solid in the theme's text colour. */
+@media (forced-colors: active) {
+  .bar-fill {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
 }
 
 .bar-value {
@@ -3438,7 +3466,7 @@ a.finding-row:visited {
 
 /* ---------- 9. Coverage ---------- */
 /* The tab leads with every criterion as one bar, drawn with the landing page's segments (section
-   5: solid, stripes, empty), and the counts written under it. */
+   5: green, orange and red), and the counts written under it. */
 .report-coverage-bar {
   height: 1.75rem;
   margin: var(--space-3) 0 var(--space-2);
@@ -3453,6 +3481,37 @@ a.finding-row:visited {
 .status-cell .coverage-key {
   display: inline-block;
   vertical-align: -0.1em;
+}
+
+/* Forced colours paint every background in the ground's colour, so the coverage bar's parts and
+   every key (here and in section 5) became the same empty box. They are told apart by fill in the
+   theme's text colour instead: checked solid, partly checked striped, not checked empty, obsolete
+   empty with a dashed edge. The lines between the bar's parts are in the text colour too. After
+   the rules above, which it overrides. */
+@media (forced-colors: active) {
+  .coverage-seg,
+  .coverage-key {
+    --stripe: 3px;
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    background: Canvas;
+  }
+
+  .coverage-bar .coverage-seg + .coverage-seg {
+    border-left-color: CanvasText;
+  }
+
+  .coverage-seg-checked {
+    background: CanvasText;
+  }
+
+  .coverage-seg-partly {
+    background: repeating-linear-gradient(
+      45deg,
+      CanvasText 0 var(--stripe),
+      Canvas var(--stripe) calc(var(--stripe) * 2)
+    );
+  }
 }
 
 .status-cell {

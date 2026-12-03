@@ -17,3 +17,14 @@ export function scanHref(id: string): string {
 export function permalinkHref(id: string): string {
   return `${PERMALINK_PATH}?id=${encodeURIComponent(id)}`;
 }
+
+/**
+ * Whether a link goes through next/link (the app's own navigation): a path on this site with no
+ * #place. A link to a place on a page (#scan-url, /#faq-heading) is a plain <a>, which the browser
+ * follows itself, moving the keyboard's starting point to the place, so the next Tab goes on from
+ * there (2.4.3). next/link only scrolls to it (Next.js 16 leaves focus alone), so the next Tab went
+ * on from the link, back down the page. From another page, a plain <a> loads the page afresh.
+ */
+export function usesClientNavigation(href: string): boolean {
+  return href.startsWith("/") && !href.startsWith("//") && !href.includes("#");
+}
