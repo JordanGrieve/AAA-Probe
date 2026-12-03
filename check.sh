@@ -110,6 +110,15 @@ area_deploy() {
   (cd deploy/gcp/cost-stop && "$python" -B -m unittest -v test_main.py) || return 1
   # Wider than deploy-checks.yml's list: the container's entrypoint and the proof's helper too.
   parse_shell deploy/gcp/*.sh deploy/local/*.sh deploy/local/proof/*.sh deploy/vercel/*.sh deploy/container/*.sh || return 1
+  # A token as a command's argument shows in the process list to anyone on the machine
+  # (ENGINEERING.md §8). Pass it on stdin instead: printf 'Authorization: Bearer %s\n' "$token" | curl -H @-
+  local leak
+  leak="$(grep -rnE 'Bearer \$' deploy --include='*.sh')"
+  if [ -n "$leak" ]; then
+    echo "  a token is passed as an argument (send it on stdin with curl -H @-):" >&2
+    echo "$leak" | sed 's/Bearer \$[{]*[A-Za-z_]*[}]*/Bearer <token>/' >&2
+    return 1
+  fi
   local policy
   for policy in deploy/gcp/monitoring/*.json; do
     "$python" -m json.tool "$policy" > /dev/null || { echo "  not valid JSON: $policy" >&2; return 1; }

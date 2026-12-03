@@ -343,7 +343,8 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
 - **Secrets** live in Google Secret Manager (`probe-db-url`, the Turnstile secret) and reach the
   app as environment variables (`PROBE_DB_URL`, `PROBE_TURNSTILE_SECRET`). Never in the repo, a
   committed `.env`, a log line, a test or a command argument; `deploy/gcp/07-database-secret.sh`
-  pipes it. Never print one.
+  pipes it, and `deploy/gcp/15-tripwires.sh` hands its access token to curl on stdin
+  (`-H @-`); `./check.sh deploy` refuses `Bearer $…` in a deploy script. Never print one.
 - **Every URL the scanner touches goes through `UrlGuard`**: the submitted URL, each browser
   request and redirect hop, and each connection; the egress proxy (Smokescreen,
   `deploy/container/egress-proxy.flags`) repeats the deny ranges. Keep the two in step. Never
