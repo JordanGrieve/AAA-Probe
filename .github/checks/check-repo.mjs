@@ -229,6 +229,21 @@ for (const [file, want] of Object.entries(REQUIRED)) {
   if (!new RegExp(`^\\s+name:\\s*${escapeRegExp(want.job)}\\s*$`, "m").test(text)) {
     problem(path, `has no job named "${want.job}", which branch protection requires`);
   }
+  // GitHub counts a skipped job as a passed required check. A required job may carry an `if:`
+  // (ci.yml and web.yml run on some pull requests into staging only), but it must keep the job
+  // running on main whatever happened before it: always(), and a skip only into staging.
+  const jobLines = text.split("\n");
+  const jobAt = jobLines.findIndex((line) => new RegExp(`^\\s+name:\\s*${escapeRegExp(want.job)}\\s*$`).test(line));
+  for (const line of jobAt === -1 ? [] : jobLines.slice(jobAt + 1)) {
+    if (/^\s+steps:/.test(line)) break;
+    const condition = line.match(/^\s+if:\s*(.+)$/);
+    if (condition && !(condition[1].includes("always()") && condition[1].includes("github.base_ref != 'staging'"))) {
+      problem(
+        path,
+        `"${want.job}" has \`if: ${condition[1].trim()}\`; a required job may only skip into staging, so its condition needs always() and github.base_ref != 'staging'`,
+      );
+    }
+  }
 }
 
 // ── Report ────────────────────────────────────────────────────────────────────────────────────

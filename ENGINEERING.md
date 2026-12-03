@@ -63,7 +63,10 @@ merge): `checks.yml`, `./check.sh --quick` (about a minute on GitHub, 20 to 30 s
 machine: repo, deploy, `npm run check`, the engine's compile). On the PR into `main` also:
 `ci.yml` (every Java test), `web.yml` (both builds, the browser tests, Probe's AAA scan of the
 site) and `deploy-checks.yml`, unfiltered; they run side by side, and `web.yml` is the long one
-(12 to 25 minutes). No workflow deploys anything. Any of them can be run by hand on any branch
+(12 to 25 minutes). On a PR into `staging`, `ci.yml` runs too when it changes the engine
+(`service/`, `probes/`, `content/`, `schema/`, `web/fixtures/`), and `web.yml` when it changes the
+site's dependencies (`web/package.json`, `web/package-lock.json`), the engine's code or the audit:
+not required there, but wait for them (§3). No workflow deploys anything. Any of them can be run by hand on any branch
 from the repository's Actions tab ("Run workflow"). The repository is public, so Actions minutes
 cost nothing; the split is for waiting time.
 
@@ -128,11 +131,12 @@ where behaviour changed, and anything not done or not verified written in the PR
   about 70 characters and never over 90, no `feat:`-style prefixes (see `git log --oneline`;
   Dependabot's `deps:` and `ci:` are the one exception). The body says why, wrapped, as bullets
   if several. Agents end with the `Co-Authored-By:` trailer their harness gives.
-- **Dependabot PRs** go into `staging` and get only the quick check, which compiles Java and
-  runs the website's unit tests but no Java test, browser test or audit. Before merging one,
-  read its changelog, then run `./check.sh --changed` on its branch, or start `ci.yml` or
-  `web.yml` on it by hand. A Playwright update changes the Chromium that measures contrast,
-  so a moved measurement there is a finding.
+- **A PR into `staging` that changes the engine or a dependency** also gets `ci.yml` or
+  `web.yml` (§1). GitHub doesn't require them there, so it would let the PR merge while they
+  run: don't. Wait until they're green. This matters most for Dependabot, whose PRs run no local
+  checks: read its changelog too. A Playwright update changes the Chromium that measures
+  contrast, so a moved measurement there is a finding. A pip or Docker update gets neither
+  workflow: `./check.sh deploy` covers the cost stop, and `deploy/local/prove.sh` the image.
 - **Batch pushes.** Commit locally, push and open the PR when the piece of work is done or
   Jordan says so: every push to a PR runs its checks again.
 - **The PR description** is `.github/pull_request_template.md`: what and why, how it was tested

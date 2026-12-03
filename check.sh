@@ -253,7 +253,7 @@ changed_areas() {
   fi
   # Not added here, to keep --changed fast; said instead, so a pass isn't read as more than it is.
   if grep -qE '^(service/src/main/|probes/|content/)' <<< "$files"; then
-    echo "Note: the engine changed. Probe's scan of its own site (CI's web.yml) runs on the new engine; run './check.sh web-build audit' before the release." >&2
+    echo "Note: the engine changed. Probe's scan of its own site runs on the new engine: web.yml does it on the PR, './check.sh web-build audit' here." >&2
   fi
   if grep -qE '^(check\.sh|\.github/workflows/checks\.yml)' <<< "$files"; then
     echo "Note: the checks themselves changed. Run './check.sh --quick' too, which runs what they define." >&2

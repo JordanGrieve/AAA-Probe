@@ -11,9 +11,10 @@
 #   type check, the Vitest suite);
 # - service: the engine's compile (javac -Xlint:all -Werror: the Java lint and type check).
 #
-# The slow checks (every Java test, the browser tests, the site's own AAA scan) run once, on the
-# big pull request from staging into main: ci.yml, web.yml and deploy-checks.yml. Not a deploy: it
-# only reads the repository.
+# The slow checks (every Java test, the browser tests, the site's own AAA scan) run in full on the
+# big pull request from staging into main: ci.yml, web.yml and deploy-checks.yml. Into staging,
+# ci.yml and web.yml run only when a pull request changes what they test (their "scope" jobs). Not
+# a deploy: it only reads the repository.
 name: Checks
 
 on:

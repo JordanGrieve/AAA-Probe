@@ -245,4 +245,5 @@ deliberate change, because results can change between versions.
   `staging`, runs `.github/workflows/checks.yml` (`./check.sh --quick`); the one into `main` also runs
   `./mvnw -B verify` (`.github/workflows/ci.yml`), the site's builds, browser tests and Probe's
   scan of the built site (`.github/workflows/web.yml`), and `.github/workflows/deploy-checks.yml`.
-  Both branches are protected; ENGINEERING.md §3 has the rules.
+  A pull request into `staging` that changes the engine or a dependency runs `ci.yml` or
+  `web.yml` as well. Both branches are protected; ENGINEERING.md §3 has the rules.

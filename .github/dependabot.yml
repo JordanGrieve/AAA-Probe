@@ -1,9 +1,9 @@
 # Dependabot opens a pull request when a dependency has a newer version or a security fix.
-# Its pull requests go into staging, the default branch, like any other, so they run only the
-# quick checks (checks.yml: the Java compile and the website's `npm run check`). The Java tests,
-# the browser tests and Probe's audit (ci.yml, web.yml) run only on the PR into main, so before
-# merging an update, run ./check.sh --changed on its branch or start ci.yml / web.yml on it by hand
-# (Actions, "Run workflow"; ENGINEERING.md §3).
+# Its pull requests go into staging, the default branch, like any other. Each runs the quick
+# checks (checks.yml); a Maven update also runs every Java test (ci.yml) and the site's build,
+# browser tests and Probe's audit (web.yml), and an npm update web.yml, because they change what
+# those test (their "scope" jobs). Those two aren't required on staging, so wait for them before
+# merging (ENGINEERING.md §3). Docker and pip updates get the quick checks only.
 #
 # Five kinds of dependency are covered (docker and pip are described beside their entries):
 # - maven: the libraries in service/pom.xml (Spring Boot, Playwright, Jackson and the rest).
