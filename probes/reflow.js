@@ -20,7 +20,7 @@
  *
  * selectorFor and htmlOf are probes/shared.js's, passed in as `shared`.
  */
-((shared) => {
+(shared) => {
   'use strict';
 
   const { selectorFor, htmlOf } = shared;
@@ -29,7 +29,8 @@
   /** Half a pixel and less is rounding, not overflow. */
   const TOLERANCE = 1;
   /** Content WCAG 1.4.10 allows to need scrolling in two directions. */
-  const TWO_DIMENSIONAL = 'table, pre, canvas, video, iframe, svg, math, [role="grid"], [role="treegrid"], [role="application"]';
+  const TWO_DIMENSIONAL =
+    'table, pre, canvas, video, iframe, svg, math, [role="grid"], [role="treegrid"], [role="application"]';
 
   /**
    * Whether the window hides what passes its right edge instead of scrolling to it. The root
@@ -93,8 +94,11 @@
           const box = element.getBoundingClientRect();
           const left = box.left + window.scrollX;
           const right = box.right + window.scrollX;
-          const passes = right > width + TOLERANCE && box.width > 0 && box.height > 0
-              && !(cutOff && (left >= width || style.visibility === 'hidden'));
+          const passes =
+            right > width + TOLERANCE &&
+            box.width > 0 &&
+            box.height > 0 &&
+            !(cutOff && (left >= width || style.visibility === 'hidden'));
           if (passes && found.length < MAX_ELEMENTS) {
             add(element, 'box', right);
             return NodeFilter.FILTER_REJECT;
@@ -110,7 +114,9 @@
       if (walker.root.getBoundingClientRect().right + window.scrollX > width + TOLERANCE) {
         add(document.body, 'box', document.body.getBoundingClientRect().right + window.scrollX);
       } else {
-        while (walker.nextNode()) { /* acceptNode does the work */ }
+        while (walker.nextNode()) {
+          /* acceptNode does the work */
+        }
       }
 
       // Text: an element whose box fits but whose words run out of it.
@@ -129,8 +135,12 @@
         range.selectNodeContents(text);
         const box = range.getBoundingClientRect();
         const right = box.right + window.scrollX;
-        if (right > width + TOLERANCE && box.width > 0 && !(cutOff && box.left + window.scrollX >= width)
-            && !hasFixedAncestor(parent)) {
+        if (
+          right > width + TOLERANCE &&
+          box.width > 0 &&
+          !(cutOff && box.left + window.scrollX >= width) &&
+          !hasFixedAncestor(parent)
+        ) {
           add(parent, 'text', right);
         }
       }
@@ -148,4 +158,4 @@
   }
 
   return { measure };
-})
+};

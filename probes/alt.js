@@ -11,7 +11,7 @@
  *
  * selectorFor, htmlOf and isShown are probes/shared.js's, passed in as `shared`.
  */
-((shared) => {
+(shared) => {
   'use strict';
 
   const { selectorFor, htmlOf, isShown } = shared;
@@ -28,7 +28,9 @@
   function besideText(element) {
     for (const step of ['nextSibling', 'previousSibling']) {
       for (let node = element[step]; node; node = node[step]) {
-        const text = flat(node.nodeType === Node.TEXT_NODE ? node.data : node.nodeType === Node.ELEMENT_NODE ? node.innerText : '');
+        const text = flat(
+          node.nodeType === Node.TEXT_NODE ? node.data : node.nodeType === Node.ELEMENT_NODE ? node.innerText : '',
+        );
         if (text !== '') {
           return text;
         }
@@ -65,4 +67,4 @@
   }
 
   return { read };
-})
+};

@@ -14,7 +14,7 @@
  *
  * Their self-test is probes/selftest/shared.html (SharedHelpersTest).
  */
-(() => {
+() => {
   'use strict';
 
   /** Longest HTML kept per element: the selector identifies it, this only helps a person read it. */
@@ -73,4 +73,4 @@
   }
 
   return { selectorFor, htmlOf, isShown };
-})
+};

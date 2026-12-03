@@ -16,14 +16,23 @@
  *
  * selectorFor, htmlOf and isShown are probes/shared.js's, passed in as `shared`.
  */
-((shared) => {
+(shared) => {
   'use strict';
 
   const { selectorFor, htmlOf, isShown } = shared;
   const TEXT_SAMPLE_LENGTH = 120;
   /** The most blocks outside landmarks one read lists. */
   const MAX_OUTSIDE = 10;
-  const LANDMARK_ROLES = new Set(['banner', 'navigation', 'main', 'complementary', 'contentinfo', 'search', 'form', 'region']);
+  const LANDMARK_ROLES = new Set([
+    'banner',
+    'navigation',
+    'main',
+    'complementary',
+    'contentinfo',
+    'search',
+    'form',
+    'region',
+  ]);
   /** Forms and regions are landmarks only when they have a name. */
   const NAMED_ONLY = new Set(['form', 'region']);
 
@@ -57,7 +66,9 @@
 
     const landmarkElements = [];
     const landmarks = [];
-    for (const element of document.querySelectorAll('header, footer, nav, main, aside, form, section, search, [role]')) {
+    for (const element of document.querySelectorAll(
+      'header, footer, nav, main, aside, form, section, search, [role]',
+    )) {
       const role = element.computedRole;
       const name = (element.computedName || '').trim();
       if (!LANDMARK_ROLES.has(role) || (NAMED_ONLY.has(role) && name === '') || !isShown(element)) {
@@ -79,8 +90,13 @@
       while (texts.nextNode()) {
         const text = texts.currentNode;
         const parent = text.parentElement;
-        if (!parent || text.data.trim() === '' || inLandmark(text) || !isShown(parent)
-            || parent.closest('script, style, noscript, template')) {
+        if (
+          !parent ||
+          text.data.trim() === '' ||
+          inLandmark(text) ||
+          !isShown(parent) ||
+          parent.closest('script, style, noscript, template')
+        ) {
           continue;
         }
         // A link to a place on the same page before the landmarks is a skip link, not content.
@@ -100,11 +116,15 @@
           break;
         }
         listed.add(block);
-        outside.push({ selector: selectorFor(block), html: htmlOf(block), text: sample(block.innerText || block.textContent || '') });
+        outside.push({
+          selector: selectorFor(block),
+          html: htmlOf(block),
+          text: sample(block.innerText || block.textContent || ''),
+        });
       }
     }
     return { headings, landmarks, outside, outsideLimited: limited };
   }
 
   return { read };
-})
+};
