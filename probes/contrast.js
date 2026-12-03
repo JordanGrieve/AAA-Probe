@@ -2,7 +2,8 @@
  * Contrast probe.
  *
  * Runs inside the scanned page. The file is a single function expression that returns this
- * probe's API. Java installs it once per page, then calls:
+ * probe's API. Java installs it in Probe's own world in the page (ProbeWorld.java), where the
+ * page's scripts can't reach it, then calls:
  *
  *   measureInk()        For every element that directly contains visible text: the colour its
  *                       glyphs are painted with ("ink"), every opacity folded into its alpha.

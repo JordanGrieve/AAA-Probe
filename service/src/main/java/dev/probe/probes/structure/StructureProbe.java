@@ -2,6 +2,7 @@ package dev.probe.probes.structure;
 
 import com.microsoft.playwright.Page;
 import dev.probe.probes.ProbeScripts;
+import dev.probe.probes.ProbeWorld;
 import java.util.List;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
@@ -41,7 +42,9 @@ public class StructureProbe {
     public record Block(String selector, String html, String text) {}
 
     public Read read(Page page) {
-        page.evaluate(INSTALL);
-        return json.convertValue(page.evaluate(READ), Read.class);
+        try (ProbeWorld world = ProbeWorld.open(page)) {
+            world.evaluate(INSTALL);
+            return json.convertValue(world.evaluate(READ), Read.class);
+        }
     }
 }

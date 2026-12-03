@@ -180,6 +180,9 @@ where behaviour changed, and anything not done or not verified written in the PR
   have drifted apart. Raise a shared helper file first (reuse-first skill, "Probe JS").
 - Measure from pixels and computed style, never regexes over stylesheets (HANDOFF.md §7). Never
   work around a product bug inside a probe.
+- Probe JS and axe-core run in Probe's own world, through
+  `service/src/main/java/dev/probe/probes/ProbeWorld.java`, never `page.evaluate`: in the page's
+  world its scripts can replace a probe, or the built-ins it calls, and lie (`PageAuditTamperTest`).
 - `probes/vendor/` is byte for byte with its licence and a pinned SHA-512. An axe-core upgrade
   is a deliberate change: new `content/rules.json` entries, then a baseline reset.
 
@@ -285,7 +288,7 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
 
 | Kind | Where | Run one |
 |---|---|---|
-| Java unit and integration (57 classes, 720 tests; 11 classes need Docker for Testcontainers Postgres) | `service/src/test/java/dev/probe/`, mirroring the main package; tests that start the whole app or the scanner sit in `dev.probe` itself | `./mvnw -B test -Dtest=<Class>` |
+| Java unit and integration (59 classes, 736 tests; 11 classes need Docker for Testcontainers Postgres) | `service/src/test/java/dev/probe/`, mirroring the main package; tests that start the whole app or the scanner sit in `dev.probe` itself | `./mvnw -B test -Dtest=<Class>` |
 | Fixture pages for probes | `service/src/test/resources/pages/<topic>.html`, cases as `data-case` and `data-expect-*` | add a case to an existing page before a new class |
 | Probe self-tests | `probes/selftest/<name>.html`, loaded by `ContrastSelfTestTest`, `AxeProbeTest` or `audit/<Name>AuditTest` | as above |
 | Website logic (Vitest, Node) | `web/tests/unit/<name>.test.ts` | `npx vitest run tests/unit/<name>.test.ts` |
