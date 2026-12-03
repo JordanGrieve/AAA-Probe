@@ -37,12 +37,21 @@ const a11yStrict = {
 // level-box, rule-tile) are refused too, so they don't come back.
 const OWNED_CLASS =
   "/(^|\\s)(button|button-primary|button-small|button-large|card|tag|tag-[a-z-]+|state-tag|pill|level-box|rule-tile)(\\s|$)/";
+// A colour written in markup (fill="#3730a3") skips tokens.css, where every colour of the site is
+// (STANDARDS.md, "CSS: tokens only"): draw it from CSS on a token, or with currentColor.
+const HEX_COLOUR = "/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i";
+const noHexInMarkup = {
+  selector: `JSXAttribute Literal[value=${HEX_COLOUR}]`,
+  message: "Use a colour token from tokens.css, through CSS or currentColor, not a hex colour in markup.",
+};
+
 const ownedClasses = {
   files: ["src/**/*.tsx"],
   ignores: ["src/components/ui/Button.tsx", "src/components/ui/Card.tsx", "src/components/ui/Tag.tsx"],
   rules: {
     "no-restricted-syntax": [
       "error",
+      noHexInMarkup,
       {
         selector: `JSXAttribute[name.name="className"] Literal[value=${OWNED_CLASS}]`,
         message:
@@ -55,6 +64,12 @@ const ownedClasses = {
       },
     ],
   },
+};
+
+// The components that own those classes still take no hex colour in their markup.
+const ownersNoHex = {
+  files: ["src/components/ui/Button.tsx", "src/components/ui/Card.tsx", "src/components/ui/Tag.tsx"],
+  rules: { "no-restricted-syntax": ["error", noHexInMarkup] },
 };
 
 // Links go through SiteLink (or ButtonLink, which is one): it chooses next/link for a page of this
@@ -83,6 +98,7 @@ const config = [
   ...nextTs,
   a11yStrict,
   ownedClasses,
+  ownersNoHex,
   linksThroughSiteLink,
   {
     rules: {

@@ -85,7 +85,8 @@ accessible: anything new also gets a keyboard run-through and a screen reader ch
 
 Checked by Stylelint (`stylelint.config.mjs`): any raw colour outside `tokens.css` (hex, a name,
 `rgb()`, `hsl()` and the rest) fails, and so does any raw value for the properties above, in a
-shorthand or not, and any other breakpoint or `min-width`/`max-width` media query.
+shorthand or not, and any other breakpoint or `min-width`/`max-width` media query. ESLint
+refuses a hex colour written in markup (an SVG's `fill="#…"`): draw it from CSS or `currentColor`.
 
 ## Components: reuse before writing
 

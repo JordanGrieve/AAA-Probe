@@ -739,6 +739,11 @@ a.brand:visited {
   flex: none;
   width: 2rem;
   height: 2rem;
+  color: var(--color-accent-ink); /* the lens */
+}
+
+.brand-mark-ground {
+  fill: var(--color-accent);
 }
 
 /* The wordmark: Sora, self-hosted by next/font, falling back to the site's own sans. */
