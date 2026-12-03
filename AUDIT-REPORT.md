@@ -68,7 +68,7 @@ Nits fixed:
 |---|---|---|
 | **"Hidden" text is counted as Not tested.** Text hidden with `display:none` etc. is listed with reason `hidden`. | Decided: keep | Jordan chose to keep listing it: the report says what was not measured, even when that adds lines. No change. |
 | **No SSRF guard; `file://` is accepted.** | Important for the hosted scanner, n/a for the CLI | The CLI deliberately takes `file://` for local pages. HANDOFF §9's rules (block private ranges, re-check after redirects, no `file://`) must be built into the hosted scanner before it takes outside URLs. |
-| **The probe is installed in the page's own JS world under a `Symbol.for` global**, so a hostile page could tamper with it. | Important before hosting | Needs Playwright isolated worlds or a fresh-context design. That's an architecture change, not a minimum fix. |
+| **The probe is installed in the page's own JS world under a `Symbol.for` global**, so a hostile page could tamper with it. | Important before hosting | Needs Playwright isolated worlds or a fresh-context design. That's an architecture change, not a minimum fix. **Fixed since (December 2026, `c2d1217`):** every probe and axe-core run in a Chromium isolated world of Probe's own (`probes.ProbeWorld`, over CDP), where the page's scripts can neither replace them nor the built-ins they call; `PageAuditTamperTest` checks it on a page that tries both. Still in the page's own world: `browser`'s settling, evidence boxes and bot check, which judge nothing against a rule. A page can still notice what the probes do to its DOM and change what it shows; that is cloaking, which no world can stop. |
 | **Three full measure passes per audit** (measure, then one verification per level) | Nit (performance) | Correct but slow on long pages. Merging the AA and AAA verification passes is possible; do it once performance matters. |
 | **The jar is 220 MB**, about 205 MB of it Playwright's driver bundle. | Nit | Matters for the Cloud Run image. Deal with it during containerisation (slim driver, or a Playwright base image). |
 | **The app starts as CLI-only.** It has no profile for the future API. | Nit | Belongs to the hosted-scanner step. |
@@ -101,7 +101,7 @@ New project skills: `.claude/skills/project-structure` and `.claude/skills/reuse
 
 **Not yet for the hosted scanner.** These block it:
 1. The SSRF / `file://` guard (HANDOFF §9).
-2. Isolating the probe from the page's JS.
+2. Isolating the probe from the page's JS. (Done since: see §3.)
 3. The image size.
 
 No product decisions are open from this audit.

@@ -2,7 +2,9 @@ package dev.probe.probes.axe;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.microsoft.playwright.Page;
 import dev.probe.browser.PageLoader;
+import dev.probe.probes.RoutedPages;
 import dev.probe.probes.axe.AxeResults.AxeNode;
 import dev.probe.probes.axe.AxeResults.AxeRule;
 import dev.probe.probes.contrast.FixtureCases;
@@ -17,12 +19,15 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Runs the real vendored axe-core on the axe self-test page (probes/selftest/axe.html), which declares its cases in HTML. */
 class AxeProbeTest {
@@ -98,6 +103,34 @@ class AxeProbeTest {
         assertThat(results.framesNotChecked()).isZero();
         assertThat(reported).as("the image without alt text inside the iframe")
                 .anyMatch(r -> r.rule().equals("image-alt") && r.selector().equals("iframe >>> frame >>> #framed"));
+    }
+
+    /**
+     * A frame from another site is checked too, also when it runs in a process of its own, where
+     * axe is reached through a DevTools session of the frame's own.
+     */
+    @ParameterizedTest(name = "site per process: {0}")
+    @ValueSource(booleans = {false, true})
+    void checksContentInsideFramesFromAnotherSite(boolean sitePerProcess) {
+        Map<String, String> pages = Map.of(
+                "http://one.test/", "<!doctype html><html lang=\"en\"><title>Top</title>"
+                        + "<iframe title=\"Another site\" src=\"http://two.test/inner\"></iframe></html>",
+                "http://two.test/inner", "<!doctype html><html lang=\"en\"><title>Inner</title>"
+                        + "<img id=\"elsewhere\" src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" width=\"10\" height=\"10\"></html>");
+        Function<Page, AxeResults> run = page -> {
+            assertThat(RoutedPages.ownProcess(page.frames().get(1))).as("the frame runs in a process of its own")
+                    .isEqualTo(sitePerProcess);
+            return new AxeProbe(FixtureCases.JSON).run(page);
+        };
+
+        AxeResults found = sitePerProcess
+                ? RoutedPages.withPageSitePerProcess(pages, "http://one.test/", run)
+                : RoutedPages.withPage(pages, "http://one.test/", run);
+
+        assertThat(found.framesNotChecked()).isZero();
+        assertThat(found.violations()).filteredOn(rule -> rule.id().equals("image-alt"))
+                .flatExtracting(AxeRule::nodes).extracting(AxeNode::selector)
+                .containsExactly("iframe >>> frame >>> #elsewhere");
     }
 
     @Test

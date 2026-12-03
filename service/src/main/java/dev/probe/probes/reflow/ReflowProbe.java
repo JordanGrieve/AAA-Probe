@@ -3,6 +3,7 @@ package dev.probe.probes.reflow;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.ViewportSize;
 import dev.probe.probes.ProbeScripts;
+import dev.probe.probes.ProbeWorld;
 import java.time.Duration;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -59,14 +60,18 @@ public class ReflowProbe {
     public Measured measure(Page page) {
         page.setViewportSize(WIDTH, HEIGHT);
         page.waitForTimeout(LAYOUT.toMillis());
-        page.evaluate(INSTALL);
-        return json.convertValue(page.evaluate(MEASURE), Measured.class);
+        try (ProbeWorld world = ProbeWorld.open(page)) {
+            world.evaluate(INSTALL);
+            return json.convertValue(world.evaluate(MEASURE), Measured.class);
+        }
     }
 
     /** Puts the window back to its size before {@link #measure(Page)}, and the page at the top. */
     public void restore(Page page, ViewportSize size) {
         page.setViewportSize(size.width, size.height);
         page.waitForTimeout(LAYOUT.toMillis());
-        page.evaluate("() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' })");
+        try (ProbeWorld world = ProbeWorld.open(page)) {
+            world.evaluate("() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' })");
+        }
     }
 }

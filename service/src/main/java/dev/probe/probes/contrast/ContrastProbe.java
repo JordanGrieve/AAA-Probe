@@ -5,6 +5,7 @@ import com.microsoft.playwright.options.ScreenshotAnimations;
 import com.microsoft.playwright.options.ScreenshotCaret;
 import com.microsoft.playwright.options.ViewportSize;
 import dev.probe.probes.ProbeScripts;
+import dev.probe.probes.ProbeWorld;
 import dev.probe.probes.contrast.ContrastReport.Conditions;
 import dev.probe.probes.contrast.ContrastReport.Requirement;
 import dev.probe.probes.contrast.ContrastReport.TextContrast;
@@ -64,14 +65,27 @@ public class ContrastProbe {
 
     /** Part 1 on its own: the ink of every text element, without touching the ground. */
     public InkReport measureInk(Page page) {
-        page.evaluate(INSTALL);
+        try (ProbeWorld world = ProbeWorld.open(page)) {
+            return measureInk(world);
+        }
+    }
+
+    private InkReport measureInk(ProbeWorld world) {
+        world.evaluate(INSTALL);
         // evaluate returns plain Java maps, lists, strings and numbers.
         // convertValue maps them onto the records, field by field.
-        return json.convertValue(page.evaluate(MEASURE_INK), InkReport.class);
+        return json.convertValue(world.evaluate(MEASURE_INK), InkReport.class);
     }
 
     public ContrastReport measure(Page page) {
-        InkReport ink = measureInk(page);
+        try (ProbeWorld world = ProbeWorld.open(page)) {
+            return measure(page, world);
+        }
+    }
+
+    /** Measures in {@code world}, which keeps the probe's state (hidden ink, applied fixes) between calls. */
+    private ContrastReport measure(Page page, ProbeWorld world) {
+        InkReport ink = measureInk(world);
         ViewportSize viewport = page.viewportSize();
         if (viewport == null) {
             throw new IllegalStateException("Contrast sampling needs a fixed viewport size");
@@ -85,10 +99,10 @@ public class ContrastProbe {
         Set<Integer> scrolledTo = new HashSet<>();
         int screenshots = 0;
 
-        page.evaluate(HIDE_INK);
+        world.evaluate(HIDE_INK);
         try {
             while (!pending.isEmpty()) {
-                List<GlyphBox> visible = glyphBoxes(page, pending.keySet()).stream()
+                List<GlyphBox> visible = glyphBoxes(world, pending.keySet()).stream()
                         .filter(GlyphBox::inViewport)
                         .toList();
                 if (!visible.isEmpty()) {
@@ -114,11 +128,11 @@ public class ContrastProbe {
                     break;
                 }
                 scrolledTo.add(next.get());
-                page.evaluate(SCROLL_TO_TEXT, next.get());
+                world.evaluate(SCROLL_TO_TEXT, next.get());
             }
         } finally {
-            page.evaluate(SHOW_INK);
-            page.evaluate(RESTORE_SCROLL);
+            world.evaluate(SHOW_INK);
+            world.evaluate(RESTORE_SCROLL);
         }
 
         for (TextInk text : pending.values()) {
@@ -140,17 +154,19 @@ public class ContrastProbe {
      * page as it was. Used to verify proposed fixes in the real page before showing them.
      */
     public ContrastReport measureWith(Page page, List<InkOverride> overrides) {
-        page.evaluate(INSTALL);
-        page.evaluate(OVERRIDE_INK, json.convertValue(overrides, Object.class));
-        try {
-            return measure(page);
-        } finally {
-            page.evaluate(RESTORE_INK);
+        try (ProbeWorld world = ProbeWorld.open(page)) {
+            world.evaluate(INSTALL);
+            world.evaluate(OVERRIDE_INK, json.convertValue(overrides, Object.class));
+            try {
+                return measure(page, world);
+            } finally {
+                world.evaluate(RESTORE_INK);
+            }
         }
     }
 
-    private List<GlyphBox> glyphBoxes(Page page, Set<Integer> indices) {
-        Object raw = page.evaluate(GLYPH_BOXES, new ArrayList<>(indices));
+    private List<GlyphBox> glyphBoxes(ProbeWorld world, Set<Integer> indices) {
+        Object raw = world.evaluate(GLYPH_BOXES, new ArrayList<>(indices));
         // TypeReference tells Jackson the full generic type, List<GlyphBox>, which Java
         // otherwise forgets at run time ("type erasure").
         return json.convertValue(raw, new TypeReference<List<GlyphBox>>() {});

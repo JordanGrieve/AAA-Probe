@@ -1,16 +1,16 @@
 package dev.probe.probes.axe;
 
-import com.microsoft.playwright.ElementHandle;
-import com.microsoft.playwright.Frame;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.PlaywrightException;
 import dev.probe.probes.ProbeScripts;
+import dev.probe.probes.ProbeWorld;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -21,8 +21,10 @@ import tools.jackson.databind.json.JsonMapper;
  * against its npm checksum by a test. Upgrading it is a deliberate commit: HANDOFF §8 says to
  * treat an engine upgrade as a baseline reset, since results can change.
  *
- * <p>Scripts are run through Playwright's evaluate, not added as script tags, so a page's
- * Content Security Policy cannot block them and the browser context needs no CSP bypass.
+ * <p>axe-core runs in Probe's own world in each frame ({@link ProbeWorld}), where the page's
+ * scripts can't see it, replace it or change the browser functions it calls. Scripts are run
+ * through the DevTools protocol, not added as script tags, so a page's Content Security Policy
+ * cannot block them and the browser context needs no CSP bypass.
  */
 @Component
 public class AxeProbe {
@@ -45,8 +47,8 @@ public class AxeProbe {
     private static final String KEY = "probe.axe";
 
     /**
-     * Installs this axe unless exactly this version is already there. A page that ships its
-     * own (older) axe would otherwise decide which rules run.
+     * Installs this axe unless exactly this version is already there. In Probe's own world only
+     * Probe can have put one there: a page's own axe, of whatever version, is in the page's world.
      */
     private static final String INSTALL_AXE = "() => {\n"
             + "if (!(window.axe && window.axe.version === '" + AXE_VERSION + "')) {\n"
@@ -81,15 +83,17 @@ public class AxeProbe {
      */
     public AxeResults run(Page page) {
         Map<String, Object> options = options();
-        List<Object> partials = partialsFor(page.mainFrame(), null, options);
-        int notChecked = (int) partials.stream().filter(Objects::isNull).count();
+        try (ProbeWorld top = ProbeWorld.open(page)) {
+            List<Object> partials = partialsFor(top, null, options);
+            int notChecked = (int) partials.stream().filter(Objects::isNull).count();
 
-        page.evaluate(INSTALL);
-        Map<String, Object> finish = new HashMap<>();
-        finish.put("partials", partials);
-        finish.put("options", options);
-        Object raw = page.evaluate(FINISH, finish);
-        return json.convertValue(raw, AxeResults.class).withFramesNotChecked(notChecked);
+            top.evaluate(INSTALL);
+            Map<String, Object> finish = new HashMap<>();
+            finish.put("partials", partials);
+            finish.put("options", options);
+            Object raw = top.evaluate(FINISH, finish);
+            return json.convertValue(raw, AxeResults.class).withFramesNotChecked(notChecked);
+        }
     }
 
     /**
@@ -98,7 +102,7 @@ public class AxeProbe {
      * counted as a frame not checked. A failure in the top frame is not caught: without it
      * there is no result.
      */
-    private List<Object> partialsFor(Frame frame, Object context, Map<String, Object> options) {
+    private List<Object> partialsFor(ProbeWorld frame, Object context, Map<String, Object> options) {
         frame.evaluate(INSTALL_AXE);
         // HashMap, unlike Map.of, accepts the null context the top frame has.
         Map<String, Object> arg = new HashMap<>();
@@ -112,12 +116,11 @@ public class AxeProbe {
 
         for (Map<String, Object> child : children) {
             try {
-                ElementHandle element = frame.evaluateHandle(FRAME_ELEMENT, child.get("frameSelector")).asElement();
-                Frame childFrame = element == null ? null : element.contentFrame();
-                if (childFrame == null) {
+                Optional<ProbeWorld> inside = frame.frame(FRAME_ELEMENT, child.get("frameSelector"));
+                if (inside.isEmpty()) {
                     partials.add(null);
                 } else {
-                    partials.addAll(partialsFor(childFrame, child.get("frameContext"), options));
+                    partials.addAll(partialsFor(inside.get(), child.get("frameContext"), options));
                 }
             } catch (PlaywrightException e) {
                 partials.add(null);

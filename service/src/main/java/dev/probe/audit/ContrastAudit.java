@@ -22,6 +22,7 @@ import dev.probe.colour.Rgba;
 import dev.probe.fixes.ColourFix;
 import dev.probe.fixes.ColourFix.Proposal;
 import dev.probe.fixes.ColourFix.Goal;
+import dev.probe.probes.ProbeWorld;
 import dev.probe.probes.contrast.Caution;
 import dev.probe.probes.contrast.ContrastProbe;
 import dev.probe.probes.contrast.ContrastReport;
@@ -137,10 +138,15 @@ public class ContrastAudit {
                 null); // and the coverage, once axe's rules are known
     }
 
-    /** Asks the page itself which scheme it sees, so the report does not just repeat the request. */
+    /**
+     * Asks the page itself which scheme it sees, so the report does not just repeat the request.
+     * In Probe's own world, so the page's scripts can't answer for it.
+     */
     private static boolean colorSchemeTookEffect(Page page, String scheme) {
-        return Boolean.TRUE.equals(page.evaluate(
-                "scheme => matchMedia('(prefers-color-scheme: ' + scheme + ')').matches", scheme));
+        try (ProbeWorld world = ProbeWorld.open(page)) {
+            return Boolean.TRUE.equals(world.evaluate(
+                    "scheme => matchMedia('(prefers-color-scheme: ' + scheme + ')').matches", scheme));
+        }
     }
 
     /** Why a person must judge this text, or null. Jordan's rule: opacity groups always go to a person. */

@@ -4,6 +4,7 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.ScreenshotAnimations;
 import com.microsoft.playwright.options.ScreenshotCaret;
 import dev.probe.probes.ProbeScripts;
+import dev.probe.probes.ProbeWorld;
 import dev.probe.probes.interaction.KeyboardWalk.AfterWalk;
 import dev.probe.probes.interaction.KeyboardWalk.Ended;
 import dev.probe.probes.interaction.KeyboardWalk.Focused;
@@ -70,8 +71,15 @@ public class InteractionProbe {
 
     /** Presses Tab through the page, from the top, and checks each stop. */
     public KeyboardWalk walk(Page page) {
-        page.evaluate(INSTALL);
-        page.evaluate(START);
+        try (ProbeWorld world = ProbeWorld.open(page)) {
+            return walk(page, world);
+        }
+    }
+
+    /** The walk, with the probe in {@code world}: it numbers the elements it reaches and keeps them there. */
+    private KeyboardWalk walk(Page page, ProbeWorld world) {
+        world.evaluate(INSTALL);
+        world.evaluate(START);
         long deadline = System.nanoTime() + WALK_TIME.toNanos();
 
         List<TabStop> stops = new ArrayList<>();
@@ -92,12 +100,12 @@ public class InteractionProbe {
                 break;
             }
             page.keyboard().press("Tab");
-            Focused focused = current(page);
+            Focused focused = current(world);
 
             if (focused.kind().equals("frame") && !stops.isEmpty()
                     && stops.getLast().focused().id() == focused.id()) {
                 // Still inside the frame entered at the last stop: keep pressing Tab until focus comes out.
-                Focused out = leaveFrame(page, focused);
+                Focused out = leaveFrame(page, world, focused);
                 if (out == null) {
                     ended = Ended.TIME_LIMIT;
                     break;
@@ -120,10 +128,10 @@ public class InteractionProbe {
                 for (int i = seenAt; i < stops.size(); i++) {
                     round.add(i);
                 }
-                if (!escapedALoop && escapes(page, stops, round)) {
+                if (!escapedALoop && escapes(page, world, stops, round)) {
                     // Escape let focus out, as people try: not a trap. Carry on from where it went.
                     escapedALoop = true;
-                    focused = current(page);
+                    focused = current(world);
                     if (focused.kind().equals("none")) {
                         ended = Ended.END_OF_PAGE;
                         break;
@@ -144,30 +152,32 @@ public class InteractionProbe {
                 framesEntered++;
                 stops.add(new TabStop(stops.size() + 1, focused, null));
             } else {
-                stops.add(new TabStop(stops.size() + 1, focused, changeOf(page, focused)));
+                stops.add(new TabStop(stops.size() + 1, focused, changeOf(page, world, focused)));
             }
         }
 
         List<Integer> ids = stops.stream().map(s -> s.focused().id()).toList();
-        AfterWalk after = json.convertValue(page.evaluate(FINISH, ids), AfterWalk.class);
+        AfterWalk after = json.convertValue(world.evaluate(FINISH, ids), AfterWalk.class);
         return new KeyboardWalk(List.copyOf(stops), ended, loop, framesEntered, after);
     }
 
     /** Form fields whose visible label is not part of their accessible name. */
     public List<FieldLabel> fieldLabels(Page page) {
-        page.evaluate(INSTALL);
-        return json.convertValue(page.evaluate(FIELD_LABELS), new TypeReference<List<FieldLabel>>() {});
+        try (ProbeWorld world = ProbeWorld.open(page)) {
+            world.evaluate(INSTALL);
+            return json.convertValue(world.evaluate(FIELD_LABELS), new TypeReference<List<FieldLabel>>() {});
+        }
     }
 
-    private Focused current(Page page) {
-        return json.convertValue(page.evaluate(CURRENT), Focused.class);
+    private Focused current(ProbeWorld world) {
+        return json.convertValue(world.evaluate(CURRENT), Focused.class);
     }
 
     /** Tab until focus is out of this frame; null if it never comes out. */
-    private Focused leaveFrame(Page page, Focused frame) {
+    private Focused leaveFrame(Page page, ProbeWorld world, Focused frame) {
         for (int i = 0; i < MAX_TABS_IN_FRAME; i++) {
             page.keyboard().press("Tab");
-            Focused now = current(page);
+            Focused now = current(world);
             if (!(now.kind().equals("frame") && now.id() == frame.id())) {
                 return now;
             }
@@ -179,12 +189,12 @@ public class InteractionProbe {
      * Whether Escape, then Tab, takes focus to something outside the loop: Tab is pressed once
      * more than the loop is long, so focus has gone all the way round if it is still inside.
      */
-    private boolean escapes(Page page, List<TabStop> stops, List<Integer> round) {
+    private boolean escapes(Page page, ProbeWorld world, List<TabStop> stops, List<Integer> round) {
         Set<Integer> inLoop = round.stream().map(i -> stops.get(i).focused().id()).collect(Collectors.toSet());
         page.keyboard().press("Escape");
         for (int i = 0; i <= round.size(); i++) {
             page.keyboard().press("Tab");
-            Focused after = current(page);
+            Focused after = current(world);
             if (after.kind().equals("none") || !inLoop.contains(after.id())) {
                 return true;
             }
@@ -200,11 +210,11 @@ public class InteractionProbe {
      * the element and its outline fully into the window where they fit (what covers it has
      * already been read, where the browser put it).
      */
-    private FocusChange changeOf(Page page, Focused focused) {
+    private FocusChange changeOf(Page page, ProbeWorld world, Focused focused) {
         if (focused.visible() == null || focused.viewport() == null) {
             return null;
         }
-        Revealed revealed = json.convertValue(page.evaluate(REVEAL, MARGIN), Revealed.class);
+        Revealed revealed = json.convertValue(world.evaluate(REVEAL, MARGIN), Revealed.class);
         Rect visible = revealed.visible();
         if (visible == null) {
             return null;
@@ -217,9 +227,9 @@ public class InteractionProbe {
             return null;
         }
         BufferedImage withFocus = photograph(page, x, y, right - x, bottom - y);
-        page.evaluate(BLUR);
+        world.evaluate(BLUR);
         BufferedImage withoutFocus = photograph(page, x, y, right - x, bottom - y);
-        page.evaluate(REFOCUS);
+        world.evaluate(REFOCUS);
         return FocusChange.between(withFocus, withoutFocus, FocusChange.requiredArea(revealed.parts()));
     }
 

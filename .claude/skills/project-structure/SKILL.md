@@ -12,6 +12,8 @@ the spec; where this file and HANDOFF.md disagree, HANDOFF.md wins and this file
 
 | Path | What lives there |
 |---|---|
+| `ENGINEERING.md` | How work is done here: the workflow, the code standard, the checks, the skills map, the definition of done. Imported by `AGENTS.md` (and so by `CLAUDE.md`). |
+| `check.sh` | The one check command (`./check.sh`, `--quick`, `--changed`, or areas). `./check.sh --list` says what each area runs. |
 | `HANDOFF.md` | The project brief and rules (§9 security, §10 wording, §14 engineering rules). Read first. |
 | `probes/<name>.js` | Browser-side probe code, one file per probe. A function expression returning an API object. No build step. |
 | `probes/vendor/` | Third-party scripts, byte for byte (`-text` in .gitattributes), each with its licence and a test pinning its SHA-512. Today: axe-core. |
@@ -29,8 +31,10 @@ the spec; where this file and HANDOFF.md disagree, HANDOFF.md wins and this file
 | `web/tests/unit/`, `web/tests/e2e/` | Vitest (logic, in Node) and Playwright (the built site). Both read `web/fixtures/` through `web/tests/fixtures.ts`; don't hand-write reports. `web/tests/wording.ts` lists the banned verdict words. |
 | `web/fixtures/` | Real reports for the viewer's tests and its bundled example, written by `ReportSchemaTest` only when run with `-Dprobe.writeFixtures=true` (file URLs replaced). Regenerate them after changing the report. |
 | `.github/scripts/` | `self-audit.sh`: Probe's audit of its own site, run by `web.yml`. It runs the CLI once per URL in `self-audit-urls.txt` into a results folder (`summary.ResultsFolder`'s layout), then `probe summary --fail-on AAA`. Shell only runs things; logic belongs in Java (`summary`). |
-| `.github/workflows/` | `ci.yml` (build and test the engine), path-filtered to `service/`, `probes/`, `schema/` and itself; `web.yml` (the viewer: lint, types, tests, build, then Probe's CLI on the built viewer at `--fail-on AAA` through `.github/scripts/self-audit.sh`), path-filtered to `web/`, `schema/`, `.github/scripts/` and itself. Actions are pinned by SHA; keep it that way. |
-| `.github/dependabot.yml` | Weekly updates for Maven, npm (`/web`) and the pinned actions. |
+| `.github/checks/` | `check-repo.mjs`: the repository-wide checks (`./check.sh repo`, part of `checks.yml`'s quick checks), Node's standard library and git only. It also holds the workflows to the triggers and job names branch protection requires. |
+| `.github/workflows/` | `checks.yml` (`./check.sh --quick`) on every pull request: the required check on `staging`. On the pull request from `staging` into `main` also, unfiltered and required there: `ci.yml` (build and test the engine), `web.yml` (the viewer: lint, types, tests, both builds, browser tests, then Probe's CLI on the built viewer at `--fail-on AAA` through `.github/scripts/self-audit.sh`) and `deploy-checks.yml`. None runs on push. Actions are pinned by SHA; keep it that way (`check-repo.mjs` fails otherwise). |
+| `.github/pull_request_template.md` | The PR description, ending with ENGINEERING.md's definition of done (`check-repo.mjs` keeps the two the same). |
+| `.github/dependabot.yml` | Weekly updates for Maven, npm (`/web`), the Docker base images and the pinned actions. |
 | `Dockerfile`, `.dockerignore` | The hosted scanner's one image (build from the repo root): the jar, Playwright's Linux driver unpacked, Chromium's headless shell, Smokescreen built from a pinned commit, a non-root user, tini. Base images pinned by digest. `.dockerignore` is an allow-list: a new file the image needs must be added there. |
 | `deploy/container/` | What the image runs: `entrypoint.sh` (`api` or `worker`; the worker checks the sandbox can start, starts the egress proxy, waits for it, then the worker) and `egress-proxy.flags` (Smokescreen's flags: the deny ranges, kept in step with `UrlGuard`'s). |
 | `deploy/local/` | The local proof: `compose.yaml` (Postgres, API, worker, and the stand-ins), `prove.sh` (every check; `--break-proxy` is its red check), `proof/ProofLab.java` (attacker site, trap, DNS server we control; single-file Java, not part of Probe). |
@@ -48,12 +52,12 @@ can change and review without touching Java, and which the viewer could read too
 |---|---|---|
 | `dev.probe` | The Spring Boot entry point only | `ProbeApplication` |
 | `cli` | Argument parsing, exit codes, stdout/stderr, subcommands. Only without a profile (`@Profile("!api & !worker")`) | `ProbeCli`, `SummaryCommand` |
-| `browser` | The only code that starts Playwright, settling a loaded page (scroll reveals, animations) before anything measures it, and the evidence screenshot with element boxes after it is measured. Page work that belongs to no probe. The hosted scan: `withPage(url, limit, gate, progress, work)` with a hard deadline that kills only its own driver and browser (`Watchdog`), every request checked by a `RequestGate` (`RequestFilter`: driver-side fetch with each redirect hop checked, WebSockets, blocked service workers, size and redirect limits, dialogs, popups). `browser` never imports `guard`: the worker passes the gate in. Every browser it launches uses `PageLoader.Browsing`: the egress proxy (`probe.browser.proxy`, the driver's fetches too) and Chromium's sandbox (`probe.browser.sandbox`); a refusal by the proxy (`X-Smokescreen-Error`) fails the page as a blocked address. Its JS sits next to it in `src/main/resources/dev/probe/browser/` | `PageLoader.withPage`, `PageSettler.settle`, `PageEvidence.capture`, `Watchdog`, `RequestGate`, `RequestFilter` |
+| `browser` | The only code that starts Playwright, settling a loaded page (scroll reveals, animations) before anything measures it, and the evidence screenshot with element boxes after it is measured. Page work that belongs to no probe. The hosted scan: `withPage(url, limit, gate, progress, work)` with a hard deadline that kills only its own driver and browser (`Watchdog`), every request checked by a `RequestGate` (`RequestFilter`: driver-side fetch with each redirect hop checked, WebSockets, blocked service workers, size and redirect limits, dialogs, popups). `browser` never imports `guard`: the worker passes the gate in. Every browser it launches uses `PageLoader.Browsing`: the egress proxy (`probe.browser.proxy`, the driver's fetches too) and Chromium's sandbox (`probe.browser.sandbox`); a refusal by the proxy (`X-Smokescreen-Error`) fails the page as a blocked address. Its JS sits next to it in `src/main/resources/dev/probe/browser/` and runs in the page's own world (`page.evaluate`): settling, evidence boxes, and the bot check, which reads the page's own globals. None of it judges the page against a rule | `PageLoader.withPage`, `PageSettler.settle`, `PageEvidence.capture`, `Watchdog`, `RequestGate`, `RequestFilter` |
 | `guard` | The hosted scanner's URL rules, in one class: http(s), ports 80/443, the resolved address never in a special-purpose range (IPv4 inside IPv6 unwrapped), odd address spellings and `localhost` refused by name. Used for the submitted URL, each browser request and each connected address | `UrlGuard.check`, `checkRequest`, `checkConnection`, `normalForm`, `normalise` |
 | `jobs` | All SQL (hand-written, `JdbcClient`): the `audits` table (the API's inserts, cache, queue length and reads; the worker's queue: claim with `FOR UPDATE SKIP LOCKED` under the global cap, lease, retry, dead letter), the `rate_limits` table and the `worker_launches` table (whether starting one more worker would help). The `WorkerLauncher` interface. The production database connections (profile prod: Neon's pooled URL with TLS checked, Flyway on the direct endpoint) | `AuditJobs`, `RateLimits`, `WorkerLaunches`, `FailureCode`, `WorkerLauncher`, `ProdDatabase` |
 | `api` | Profile `api`: the HTTP API (FRONTEND-PLAN.md §5 contract), its error bodies, CORS, the limits (per client, per site, per day) and who the client is (`X-Forwarded-For` trust), the bot check (Cloudflare Turnstile), the request size cap and headers, the launchers: one that only logs, and in profile prod one that starts the Cloud Run Job (`jobs.run`, metadata-server token, `java.net.http`) | `AuditController`, `ApiErrors`, `CorsConfig`, `RateLimiter`, `BotCheck`, `RequestShield`, `ClientAddress`, `CloudRunJobLauncher` |
 | `worker` | Profile `worker`: claims audits and runs `PageAudit` on them under the per-process browser cap, with the browser gate built from the guard (`AuditWorker.gate`); drains then exits (`WorkerRunner`, one thread per allowed browser), or in profile `local` drains in the API's process (`InProcessWorkerLauncher`) | `AuditWorker` |
-| `probes` | Loading and installing probe JS into a page | `ProbeScripts` |
+| `probes` | Loading probe JS, and running it in Probe's own JavaScript world in each frame (a Chromium isolated world over CDP: the page's DOM, but globals and built-ins the page's scripts can't reach). Every probe and axe-core run there, never through `page.evaluate` | `ProbeScripts`, `ProbeWorld` |
 | `probes.<name>` | One probe's Java side: calling its JS, measuring, its result types and enums | `probes.contrast.*`, `probes.axe.*`, `probes.interaction.*` (the keyboard walk: real Tab presses, each stop photographed with focus and without, `FocusChange`; and form fields' labels against their names) |
 | `colour` | Colour types and arithmetic with no WCAG text rules: sRGB curve, OKLCH, luminance, ratio | `Rgba`, `Oklch`, `Srgb`, `Contrast` |
 | `fixes` | Turning a failure into a computed fix | `ColourFix` |
@@ -139,7 +143,10 @@ Rules:
 ## Adding things
 
 - **A probe:** `probes/<name>.js` + `probes/selftest/<name>.html` + `dev.probe.probes.<name>` +
-  a `<Name>SelfTestTest`, all in one change. No probe without its self-test case.
+  a test that loads the self-test page (`ContrastSelfTestTest`, `AxeProbeTest`, or the `audit`
+  package's `<Name>AuditTest`, as the existing probes do), all in one change. No probe without
+  its self-test case. Its Java side runs the JS with `ProbeWorld`, and `pages/tamper.html` gets
+  a fake for its key (`PageAuditTamperTest` then checks what it finds there).
 - **A report field:** add it to the record in `audit/AuditReport.java`, document it with
   `@param`, and assert it in `audit/ContrastAuditTest`. Add it to `schema/report.schema.json`
   in the same change, with a `description` and in `required` (`ReportSchemaTest` fails
@@ -157,11 +164,11 @@ Rules:
 - **Something the viewer shows:** wording in `web/src/lib/words.ts`, logic in `web/src/lib/`
   with a Vitest test, the component in `web/src/components/`. Text colours at least 7:1; the
   viewer's own Probe run in `web.yml` fails otherwise.
-- **Anything about decisions:** the rules live twice, in `summary.PageDecisions` (Java) and
-  `web/src/lib/decisions.ts` (`pageDecisions`), and must stay the same: same page only, same
-  fingerprint only, only false-positive / not-applicable dismiss a failure, nothing hidden. A
-  change to the key, the fingerprint or the file shape goes into the shared files under
-  `schema/` first, so both test suites hold both sides to it.
+- **Anything about decisions:** the rules live in `summary.PageDecisions` (Java) only; the
+  website's copy (`web/src/lib/decisions.ts`) went with the report viewer in f0fd7ad. Same page
+  only, same fingerprint only, only false-positive / not-applicable dismiss a failure, nothing
+  hidden. A change to the key, the fingerprint or the file shape goes into the shared files
+  under `schema/` first (`FindingKeyTest` still checks the key against `web/fixtures/`).
 - **A setting:** `application.properties` with a `probe.` prefix, read with `@Value`.
 - **A column or table:** a new `db/migration/V<n+1>__<what>.sql`, the SQL in `jobs.AuditJobs`,
   and a test in `AuditQueueTest` or `ScanApiTest`.
@@ -190,6 +197,7 @@ Rules:
 | Typecheck (generates types from the schema first) | `npm run typecheck` |
 | Unit tests | `npm test` |
 | Build (static site into `out/`) | `npm run build` |
-| Browser tests (after a build; `npx playwright install chromium` once) | `npm run test:e2e` |
+| Browser tests (after `npm run build` and `npm run build:scan`; `npx playwright install chromium` once) | `CI=1 npm run test:e2e` (CI=1: its own servers, not another checkout's) |
+| Every check in the repo (from the root) | `./check.sh` (`--quick`, `--changed`, `--list`; ENGINEERING.md) |
 | Serve the build | `npm run serve` (http://127.0.0.1:3000) |
 | Probe on the viewer | serve the build, then `java -jar ../service/target/probe-service-*.jar http://127.0.0.1:3000/example/ --screenshot x.jpg` |

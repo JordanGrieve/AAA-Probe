@@ -1,5 +1,8 @@
 # Coding standards: the website (`web/`)
 
+The workflow for every change (plan, check, verify, PR, merge) and the definition of done are in
+[`../ENGINEERING.md`](../ENGINEERING.md); this file is the website's detail under it.
+
 The rules every change to the website follows, what checks each one, and the agent skills that
 review code against them. Where a rule can be checked by a machine, it is, on every commit, on
 every push and in CI. The rest is checked in review with the skills below.
@@ -48,7 +51,12 @@ focusable non-controls) and by the browser tests' structure checks.
 - Everything works with the keyboard alone; focus goes somewhere sensible when the thing that
   had it disappears.
 - Motion stops under `prefers-reduced-motion`; forced-colours (Windows high contrast) mode keeps
-  every boundary and state visible.
+  every boundary, state, fill, key and icon visible. It paints backgrounds in the ground's colour,
+  so one that carries meaning (a bar's fill, a key, an icon drawn in CSS) is drawn in system
+  colours (`CanvasText`, `Canvas`, `ButtonText`) with `forced-color-adjust: none`, and kinds told
+  apart by colour are told apart by shape there (solid, striped, empty).
+- A link to a place on a page (`#…`, `/#…`) is a plain `<a>` (`SiteLink` and `ButtonLink` do it),
+  so the browser moves focus there; `next/link` would only scroll.
 - To make a part rise into place as its page opens, and lift in as it first scrolls into view,
   mark it `data-lift` (the layout's `<LiftIn />` does the rest, on every page). Mark a page's
   blocks (a heading group, a section, a card), not the rows of a long list. Never hide content
@@ -95,7 +103,8 @@ The small primitives are in `src/components/ui/`:
 | Component | For |
 |---|---|
 | `Button` | An action: a `<button>`, `variant` default or primary, `size` small, default or large |
-| `ButtonLink` | Going somewhere, drawn as a button: `next/link` for the site's own paths, `<a>` for a fragment or another site |
+| `ButtonLink` | Going somewhere, drawn as a button: a `SiteLink` |
+| `SiteLink` | A link: `next/link` for a page of this site, a plain `<a>` for a place on a page (`#…`, `/#…`) or another site, so following it moves focus to the place |
 | `Card` | A white card, as the element that means it (`as` section, div, aside, article, ol, ul, li) |
 | `Tag` | A number or a few words in a small shape: `tone` accent, neutral, quiet or outline, `size` small, medium, large, tile or tile-large (not "badge": the wording check refuses the word) |
 | `StateTag`, `LevelTag` | Which list a finding is in ("Failed", "Needs a human"); a WCAG level in a box, with "Level" for screen readers |
@@ -167,6 +176,7 @@ example "review the UI with web-design-guidelines").
 | `web-quality-audit`, `best-practices` | addyosmani/web-quality-skills | Whole-site audits: performance, SEO, security |
 | `setup-pre-commit` | mattpocock/skills | The git hooks |
 | `project-structure`, `reuse-first` | this repo | Where files go; which helper already exists |
+| `verify-web-change` | this repo | Proving a website change works: builds, specs, keyboard, accessibility tree, Probe's own scan |
 
 Skills run with the same permissions as the agent, so read a new skill before using it.
 

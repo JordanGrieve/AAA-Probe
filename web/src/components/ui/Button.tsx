@@ -2,8 +2,8 @@
 // 44px each way. Button is a <button>, for an action; ButtonLink is a link drawn as a button, for
 // going somewhere. The only place the .button classes are written (eslint.config.mjs refuses
 // them anywhere else).
-import Link from "next/link";
 import type { ComponentProps, ComponentPropsWithoutRef, ReactNode } from "react";
+import { SiteLink } from "./SiteLink";
 
 export type ButtonVariant = "default" | "primary";
 export type ButtonSize = "small" | "default" | "large";
@@ -28,8 +28,9 @@ export function Button({ variant, size, className, type = "button", ...rest }: C
 }
 
 /**
- * A link drawn as a button. A path on this site ("/example/", "/#scan-url") goes through next/link;
- * a fragment ("#finding-…") or another site's address is a plain <a>, as a link there would be.
+ * A link drawn as a button (SiteLink): a page of this site ("/example/") goes through next/link;
+ * a place on a page ("/#scan-url", "#finding-…") or another site's address is a plain <a>, so
+ * the browser moves the keyboard to the place.
  */
 export function ButtonLink({
   variant,
@@ -39,17 +40,9 @@ export function ButtonLink({
   children,
   ...rest
 }: Omit<ComponentPropsWithoutRef<"a">, "href"> & Look & { href: string; children: ReactNode }) {
-  const classes = buttonClasses({ variant, size }, className);
-  if (href.startsWith("/") && !href.startsWith("//")) {
-    return (
-      <Link href={href} className={classes} {...rest}>
-        {children}
-      </Link>
-    );
-  }
   return (
-    <a href={href} className={classes} {...rest}>
+    <SiteLink href={href} className={buttonClasses({ variant, size }, className)} {...rest}>
       {children}
-    </a>
+    </SiteLink>
   );
 }

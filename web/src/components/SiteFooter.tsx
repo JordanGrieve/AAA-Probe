@@ -1,12 +1,13 @@
 // The site's footer (design 1): what Probe is, its links in two groups, then a bar with the
 // notice and the privacy promise. No links into the GitHub repository while it is private: a
-// visitor would get GitHub's 404.
-import Link from "next/link";
+// visitor would get GitHub's 404. The links to the home page's sections (/#…) are plain links
+// (SiteLink), so following one takes the keyboard to the section, not only the view.
 import { EXAMPLE_PATH } from "@/lib/links";
 import { OVERLAYS_PATH, PRIVACY_PATH, SITE_NAME } from "@/lib/site";
 import { TURNSTILE_SITE_KEY } from "@/lib/turnstile";
 import { privacyText } from "@/lib/words";
 import { BrandMark } from "./BrandMark";
+import { SiteLink } from "./ui/SiteLink";
 
 interface FooterLink {
   href: string;
@@ -22,9 +23,9 @@ function Group({ id, title, links }: { id: string; title: string; links: FooterL
       <ul aria-labelledby={id}>
         {links.map((link) => (
           <li key={link.href}>
-            <Link href={link.href} className="target-link footer-link">
+            <SiteLink href={link.href} className="target-link footer-link">
               {link.label}
-            </Link>
+            </SiteLink>
           </li>
         ))}
       </ul>

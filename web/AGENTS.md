@@ -1,3 +1,6 @@
+Before any change in `web/`, read `../ENGINEERING.md` (the repository's workflow, standards and
+definition of done) and `STANDARDS.md` (the website's detailed rules). Don't copy their rules here.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
