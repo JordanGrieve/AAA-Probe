@@ -8,26 +8,27 @@
 :root {
   color-scheme: light;
 
-  /* Colour */
+  /* Colour. Each ratio is cut, not rounded, to one decimal, so none reads higher than it is;
+     tests/unit/tokens.test.ts computes every one and fails when one is wrong. */
   --color-bg: #f5f6fa; /* page */
   --color-surface: #ffffff; /* cards */
   --color-sunken: #eef0f5; /* tracks, code, quiet fills */
-  --color-pressed: #dde1ea; /* a button held down: --color-text on it 13.5:1, --color-control 3.7:1, --color-accent 7.6:1 */
-  --color-text: #111827; /* 17.7:1 on white, 16.2:1 on --color-bg, 15.1:1 on --color-sunken */
-  --color-muted: #374151; /* 10.3:1 on white, 9.5:1 on --color-bg, 8.8:1 on --color-sunken */
+  --color-pressed: #dde1ea; /* a button held down: --color-text on it 13.5:1, --color-control on it 3.6:1, --color-accent on it 7.5:1 */
+  --color-text: #111827; /* 17.7:1 on white, 16.4:1 on --color-bg, 15.5:1 on --color-sunken */
+  --color-muted: #374151; /* 10.3:1 on white, 9.5:1 on --color-bg, 9.0:1 on --color-sunken */
   --color-line: #d6d9e3; /* decorative edges of cards only, never the only boundary of a control */
   --color-control: #6b7280; /* control borders: 4.8:1 on white, 4.4:1 on --color-bg */
-  --color-accent: #3730a3; /* 10.8:1 on white, 9.9:1 on --color-bg */
+  --color-accent: #3730a3; /* 9.9:1 on white, 9.1:1 on --color-bg */
   --color-accent-strong: #2a2482; /* hover on the accent */
   --color-accent-pressed: #1d1960; /* the accent held down: white on it 15.4:1 */
-  --color-accent-ink: #ffffff; /* text on the accent: 10.8:1 */
-  --color-accent-soft: #eceafd; /* --color-accent on it 9.1:1, --color-text 15.4:1 */
+  --color-accent-ink: #ffffff; /* text on the accent: 9.9:1 on --color-accent */
+  --color-accent-soft: #eceafd; /* --color-accent on it 8.3:1, --color-text on it 14.9:1 */
   --color-link: var(--color-accent);
-  --color-notice-bg: #fff6d6; /* --color-notice-ink on it 16.4:1 */
+  --color-notice-bg: #fff6d6; /* --color-notice-ink on it 16.0:1 */
   --color-notice-ink: #1f1a00;
-  --color-problem-bg: #fdf0ef; /* --color-text on it 16.0:1 */
-  --color-problem-edge: #9b1c1c; /* 7.6:1 on white: the edge of a problem, with its words */
-  --color-mark: #a1006b; /* the outline on screenshot crops, with a white ring: 7.7:1 on white */
+  --color-problem-bg: #fdf0ef; /* --color-text on it 15.9:1 */
+  --color-problem-edge: #9b1c1c; /* 8.1:1 on white: the edge of a problem, with its words */
+  --color-mark: #a1006b; /* the outline on screenshot crops, with a white ring: 7.6:1 on white */
   --color-focus: var(--color-accent);
   --color-ring: #ffffff; /* the white ring that keeps a mark visible on any screenshot */
   --color-backdrop: rgb(17 24 39 / 0.55); /* behind a dialog: the page dimmed, still there */
@@ -40,9 +41,9 @@
   /* Chart parts: each at least 3:1 on white and on --color-sunken, each with its own pattern */
   /* Status colours, always solid: green good, orange needs attention, red bad. Grey is neither
      (not tested, only a person). Every chart names each colour beside it with its count. */
-  --chart-1: #b91c1c; /* Failed, red: 6.5:1 on white */
+  --chart-1: #b91c1c; /* Failed, red: 6.4:1 on white */
   --chart-2: #a3540a; /* Needs a human, orange: 5.4:1 on white */
-  --chart-3: #4b5563; /* Not tested, grey: 7.6:1 on white */
+  --chart-3: #4b5563; /* Not tested, grey: 7.5:1 on white */
   --chart-good: #15803d; /* Checked, green: 5.0:1 on white */
   /* Coverage, how far automation reached each criterion, in the results' own colours: green
      checked, orange partly checked, red only a person (the same red and orange as the donut). */

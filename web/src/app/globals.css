@@ -256,7 +256,7 @@ summary:hover {
   background: var(--color-sunken);
 }
 
-/* Two classes, so it wins over .button. White on indigo is 10.8:1. */
+/* Two classes, so it wins over .button. White on indigo is 9.9:1. */
 .button.button-primary,
 a.button.button-primary {
   color: var(--color-accent-ink);
