@@ -72,7 +72,8 @@ accessible: anything new also gets a keyboard run-through and a screen reader ch
 ## CSS: tokens only
 
 - `src/app/tokens.css` is the one place a colour, font size, weight or family, line height,
-  letter spacing, radius, border width, space or layer (`z-index`) is written as a raw value.
+  letter spacing, radius, border width, space, layer (`z-index`) or motion timing (a transition's
+  or animation's duration, delay or easing) is written as a raw value.
   `globals.css` uses them through `var(--…)`.
 - Before adding a token, use the nearest one that exists. A new token is for a new kind of
   thing, not for a value one pixel away from an existing one.
