@@ -10,8 +10,9 @@
 // It prints what NVDA said in each step beside what a person should hear, and writes the same as
 // JSON (by default nvda-pass.json in the system's temp folder, outside the repository). It serves
 // out-scan/ on 127.0.0.1:8001 and the mock API on 3199 itself (the scan build's API, whose CORS
-// list includes 8001), so those ports must be free. Quit any NVDA already running: a second one
-// replaces it, and this quits whichever is running at the end. For about two minutes a Chromium
+// list includes 8001), so those ports must be free. It won't start while any NVDA runs (a second
+// one replaces the first), quits only its own at the end, and fails, writing nothing, when NVDA
+// recorded nothing (another NVDA replaced it during the run). For about two minutes a Chromium
 // window takes the foreground: NVDA only follows the foreground window. Don't type meanwhile.
 //
 // Setting up NVDA once: download it from https://download.nvaccess.org/, check its signature
@@ -82,7 +83,8 @@ const STEPS = [
   },
   {
     name: "First Tab: the skip link, then Enter",
-    expect: '"Skip to main content, link"; after Enter, the next Tab lands inside main.',
+    expect:
+      '"Skip to main content, link"; after Enter, the h1: "heading, level 1" and its text; the next Tab lands inside main.',
     run: async (page) => {
       await page.keyboard.press("Tab");
       await sleep(1500);
@@ -208,11 +210,26 @@ function spoken(log) {
   return out;
 }
 
+/** Whether any NVDA is running: this one, or another (a person's, or another project's). */
+function nvdaRunning() {
+  const tasks = execFileSync("tasklist", ["/FI", "IMAGENAME eq nvda.exe", "/NH"], { encoding: "utf8" });
+  return /^nvda\.exe/im.test(tasks);
+}
+
+// A second NVDA replaces the first, so starting one now would take NVDA from whoever runs it.
+if (nvdaRunning()) {
+  console.error("An NVDA is already running. Quit it (or wait for whoever is using it), then run this again.");
+  process.exit(2);
+}
+
 const servers = [
   spawn(process.execPath, ["scripts/serve.mjs", "out-scan", "8001"], { stdio: "ignore" }),
   spawn(process.execPath, ["scripts/mock-api.mjs", "3199"], { stdio: "ignore" }),
 ];
-spawn(NVDA, [`--log-file=${LOG}`, "--log-level=12"], { detached: true, stdio: "ignore" }).unref();
+const nvda = spawn(NVDA, [`--log-file=${LOG}`, "--log-level=12"], { detached: true, stdio: "ignore" });
+nvda.unref();
+/** Whether the NVDA started here is still running: another one started meanwhile replaces it. */
+const ownNvdaRunning = () => nvda.exitCode === null && nvda.signalCode === null;
 const results = [];
 let browser;
 let browserVersion = "unknown";
@@ -239,10 +256,14 @@ try {
   }
 } finally {
   await browser?.close();
-  try {
-    execFileSync(NVDA, ["-q"]);
-  } catch {
-    // Already gone.
+  // Quits the running NVDA, so only while it is still the one started here: if another replaced
+  // it, that one belongs to someone else.
+  if (ownNvdaRunning()) {
+    try {
+      execFileSync(NVDA, ["-q"]);
+    } catch {
+      // Already gone.
+    }
   }
   for (const server of servers) server.kill();
 }
@@ -250,7 +271,13 @@ await sleep(3000);
 const log = existsSync(LOG) ? readFileSync(LOG, "utf8") : "";
 rmSync(LOG, { force: true });
 const said = spoken(log);
-const nvdaVersion = log.match(/Starting NVDA version (\S+)/)?.[1] ?? "unknown";
+const nvdaVersion = log.match(/Starting NVDA version (\S+)/)?.[1];
+if (nvdaVersion === undefined || said.length === 0) {
+  console.error(
+    "NVDA recorded nothing: it didn't start, or another NVDA replaced it during the run. No results were written.",
+  );
+  process.exit(1);
+}
 for (const r of results) r.heard = said.filter((s) => s.at >= r.from && s.at <= r.to).map((s) => s.words);
 const run = { nvda: nvdaVersion, browser: `Playwright Chromium ${browserVersion} (headed)`, steps: results };
 writeFileSync(OUT, JSON.stringify(run, null, 2));

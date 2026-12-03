@@ -6,6 +6,7 @@ import { HeaderScroll } from "@/components/HeaderScroll";
 import { JUMPED_SCRIPT, LiftIn } from "@/components/LiftIn";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteNav } from "@/components/SiteNav";
+import { SkipLink } from "@/components/SkipLink";
 import { scanApiBase } from "@/lib/scan-api";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "./tokens.css";
@@ -61,9 +62,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: JUMPED_SCRIPT }} />
       </head>
       <body>
-        <a className="skip-link" href="#main">
-          Skip to main content
-        </a>
+        <SkipLink />
         <header className="site-header">
           <div className="site-header-inner">
             <p className="site-name">

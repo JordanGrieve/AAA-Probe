@@ -197,8 +197,10 @@ in words (`ScanProblemAlert`, `Unavailable`) and never let one throw.
 ## 5. Semantic HTML
 
 - Landmarks: one `header` (banner), `nav` with an `aria-label` when there is more than one,
-  one `main id="main"`, one `footer`. The skip link in `web/src/app/layout.tsx` is the first
-  focusable thing on every page.
+  one `main id="main"`, one `footer`. The skip link in `web/src/app/layout.tsx`
+  (`components/SkipLink.tsx`) is the first focusable thing on every page. It takes focus to the
+  page's `h1`, so nothing in `main` before the `h1` may take focus. Without JavaScript it lands on
+  `main`.
 - One `h1` per page; headings in order, no level skipped. A `section` has a heading.
 - `button` for actions, `a href` for going somewhere (`Button` and `ButtonLink`). Never a click
   handler on a `div` or `span`; ESLint's jsx-a11y strict set refuses it.
@@ -253,7 +255,7 @@ that adds or reworks a control, form, dialog or live update, a person runs these
 *VoiceOver (macOS, Safari; VO = Control+Option)*
 1. Cmd+F5 to start VoiceOver. Open the page. VO+U, Landmarks: banner, navigation, main,
    content info, nothing unnamed or doubled. VO+U, Headings: one level 1, levels in order.
-2. Tab once: "Skip to main content, link". Enter: the VoiceOver cursor is at the start of main.
+2. Tab once: "Skip to main content, link". Enter: VoiceOver reads the page's heading, level 1.
 3. Landing page, with the hosted scan on (the live site, or `out-scan/` with `npm run mock-api`):
    Tab to the scan address field. It reads its label and hint. Submit it empty
    or with "not a url": the problem is read out at once, and the field says "invalid data".

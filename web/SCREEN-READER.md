@@ -4,6 +4,22 @@ What a screen reader said on this site, step by step, newest first. How to run o
 ENGINEERING.md §6. An automated scan can't show a page is accessible, and neither can one pass
 with one screen reader: this is what was heard, not a verdict on the site.
 
+## 3 December 2026, after the skip link change: NVDA 2026.3.2 with Chromium 159 on Windows 11
+
+**How.** As in the pass below, on `out-scan/` built from `fix/skip-link-heading` (on `staging`
+at `7d8ac53`). The skip link now takes focus to the page's h1 (`web/src/components/SkipLink.tsx`)
+instead of to `main`.
+
+| Step | What NVDA said (shortened) | Against what a person should hear |
+|---|---|---|
+| 2. First Tab, Enter, Tab | "Skip to main content, same page, link". After Enter: "main landmark, Check a web page against WCAG 2.2, and see how to fix what fails., region", the same words again, "heading, level 1". The next Tab: "Scan a page, form landmark. Address of the page to scan, edit", its hint, "blank" | As expected: the heading, not the whole of main |
+
+Steps 1 and 3 to 10 sounded as they did in the pass below.
+
+**What sounded wrong or long:** the heading's words are said twice. Its section is named by the
+heading (`aria-labelledby`), so NVDA reads the section's name as it enters it, then the focused
+heading. Kept: the section's name is what a list of landmarks shows.
+
 ## 3 December 2026: NVDA 2026.3.2 with Chromium 159 on Windows 11
 
 **How.** An agent (Claude Code) ran `web/scripts/nvda-pass.mjs` on `out-scan/` with the mock
@@ -29,7 +45,7 @@ Playwright, so NVDA was in browse mode, but none of its own commands were presse
   (`web/src/app/layout.tsx`) takes focus, and NVDA reads a focused container's whole text. The
   skip itself works: the next Tab is in main. Changing it (for example, pointing the skip link at
   each page's first heading) would change every page and the specs that hold the skip link, so
-  it is left for a decision.
+  it is left for a decision. Since changed: the skip link goes to the h1 (the pass above).
 - **The scan box's problem is said twice.** The `role="alert"` reads it, then NVDA reads the
   field's new description (`aria-describedby`). Kept: the alert is what other screen readers
   announce, and the description is what is read when someone comes back to the field.

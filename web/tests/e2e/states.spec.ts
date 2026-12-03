@@ -1,8 +1,8 @@
 // How controls look in their states, on the built site: a state that thickens an edge moves
 // nothing, a pressed button looks pressed, the focus ring survives the copied state, the skip
-// link's landing point shows, text wraps at word ends, and forced-colours mode keeps the
-// current tab, the stat cards' keys, the bars' fills, the coverage's parts and keys, the menu's
-// icon and the notice's "i" visible.
+// link's landing point without JavaScript shows, text wraps at word ends, and forced-colours mode
+// keeps the current tab, the stat cards' keys, the bars' fills, the coverage's parts and keys,
+// the menu's icon and the notice's "i" visible.
 import { expect, test, type Locator } from "@playwright/test";
 import { groundOf, inkIn, inkOf } from "../pixels";
 
@@ -73,25 +73,30 @@ test("Copy link keeps the focus ring's white gap once copied", async ({ page, co
   expect(shadow).toContain("rgb(255, 255, 255) 0px 0px 0px 2px");
 });
 
-test("the skip link lands on the main content with a ring that shows", async ({ page }) => {
-  await page.goto("/example/audit/");
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
-  await page.keyboard.press("Enter");
-  const main = page.getByRole("main");
-  await expect(main).toBeFocused();
-  const ring = await main.evaluate((el) => {
-    const style = getComputedStyle(el);
-    return {
-      style: style.outlineStyle,
-      width: parseFloat(style.outlineWidth),
-      offset: parseFloat(style.outlineOffset),
-    };
+// With JavaScript the skip link lands on the page's heading: skip-link.spec.ts.
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the skip link lands on the main content with a ring that shows", async ({ page }) => {
+    await page.goto("/example/audit/");
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    const main = page.getByRole("main");
+    await expect(main).toBeFocused();
+    const ring = await main.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        style: style.outlineStyle,
+        width: parseFloat(style.outlineWidth),
+        offset: parseFloat(style.outlineOffset),
+      };
+    });
+    expect(ring.style).toBe("solid");
+    expect(ring.width).toBeGreaterThan(0);
+    // Drawn inside main's edge: outside, it would be past the window's sides and under the header.
+    expect(ring.offset).toBeLessThanOrEqual(-ring.width);
   });
-  expect(ring.style).toBe("solid");
-  expect(ring.width).toBeGreaterThan(0);
-  // Drawn inside main's edge: outside, it would be past the window's sides and under the header.
-  expect(ring.offset).toBeLessThanOrEqual(-ring.width);
 });
 
 test("text breaks between words; only addresses, selectors and code break anywhere", async ({ page }) => {
