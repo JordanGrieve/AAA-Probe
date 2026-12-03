@@ -24,7 +24,9 @@ import org.junit.jupiter.api.Test;
 class PackageRulesTest {
 
     private static final Path MAIN = Path.of("src", "main", "java", "dev", "probe");
-    private static final Pattern IMPORT = Pattern.compile("^import\\s+(?:static\\s+)?([\\w.]+)", Pattern.MULTILINE);
+    // The imported name, with a wildcard's * kept ("dev.probe.probes.contrast.*"), so it still has
+    // a name after its package and is matched like a class import.
+    private static final Pattern IMPORT = Pattern.compile("^import\\s+(?:static\\s+)?([\\w.]+\\*?)", Pattern.MULTILINE);
 
     /**
      * A package (with its subpackages), the imports it may not use, and why. Each forbidden entry

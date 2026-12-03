@@ -64,9 +64,10 @@ machine: repo, deploy, `npm run check`, the engine's compile). On the PR into `m
 `ci.yml` (every Java test), `web.yml` (both builds, the browser tests, Probe's AAA scan of the
 site) and `deploy-checks.yml`, unfiltered; they run side by side, and `web.yml` is the long one
 (12 to 25 minutes). On a PR into `staging`, `ci.yml` runs too when it changes the engine
-(`service/`, `probes/`, `content/`, `schema/`, `web/fixtures/`), and `web.yml` when it changes the
-site's dependencies (`web/package.json`, `web/package-lock.json`), the engine's code or the audit:
-not required there, but wait for them (§3). No workflow deploys anything. Any of them can be run by hand on any branch
+(`service/`, `probes/`, `content/`, `schema/`, `web/fixtures/`, or the workflow itself), and
+`web.yml` when it changes the site's dependencies (`web/package.json`, `web/package-lock.json`),
+the engine's code or the audit. There they run under names ending "(staging)", so a skipped one
+can never count for `main`'s required checks: not required, but wait for them (§3). No workflow deploys anything. Any of them can be run by hand on any branch
 from the repository's Actions tab ("Run workflow"). The repository is public, so Actions minutes
 cost nothing; the split is for waiting time.
 

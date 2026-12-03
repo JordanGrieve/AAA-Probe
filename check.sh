@@ -111,7 +111,8 @@ area_deploy() {
   # Exact versions only (ENGINEERING.md §8): a range lets the next deploy install code nobody
   # tested, and Dependabot ("pip" in .github/dependabot.yml) moves the pins instead.
   local loose
-  loose="$(grep -vnE '^([A-Za-z0-9._-]+==[0-9][0-9A-Za-z.]*|#.*|\s*)$' deploy/gcp/cost-stop/requirements.txt)"
+  # Allowed: blank and comment lines, and name (with any [extras]) == one version, then a comment.
+  loose="$(grep -vnE '^\s*(#.*)?$|^[A-Za-z0-9._-]+(\[[A-Za-z0-9,._-]+\])?==[0-9][0-9A-Za-z.+!]*\s*(#.*)?$' deploy/gcp/cost-stop/requirements.txt)"
   if [ -n "$loose" ]; then
     echo "  deploy/gcp/cost-stop/requirements.txt: pin each package to one exact version (name==1.2.3):" >&2
     echo "$loose" >&2
@@ -122,10 +123,11 @@ area_deploy() {
   # A token as a command's argument shows in the process list to anyone on the machine
   # (ENGINEERING.md §8). Pass it on stdin instead: printf 'Authorization: Bearer %s\n' "$token" | curl -H @-
   local leak
-  leak="$(grep -rnE 'Bearer \$' deploy --include='*.sh')"
+  # A variable after "Bearer" (but not printf's %s, the safe form above), or curl's --oauth2-bearer.
+  leak="$(grep -rnE 'Bearer[^%]*\$|--oauth2-bearer' deploy --include='*.sh')"
   if [ -n "$leak" ]; then
     echo "  a token is passed as an argument (send it on stdin with curl -H @-):" >&2
-    echo "$leak" | sed 's/Bearer \$[{]*[A-Za-z_]*[}]*/Bearer <token>/' >&2
+    echo "$leak" >&2
     return 1
   fi
   local policy

@@ -226,21 +226,27 @@ for (const [file, want] of Object.entries(REQUIRED)) {
       problem(path, `filters push by path; it must run after every merge into ${want.push}`);
     }
   }
-  if (!new RegExp(`^\\s+name:\\s*${escapeRegExp(want.job)}\\s*$`, "m").test(text)) {
+  // The required job: named plainly, or (a job that also runs into staging) with a name of its
+  // own there. GitHub counts a skipped job as a passed check, and checks belong to the commit, so
+  // a run skipped into staging must never carry main's required name. Such a job's condition is
+  // exactly STAGING_IF: it can skip only into staging, and stays cancellable. Compared as whole
+  // strings, not by what they contain: a condition can contain the right words and still skip.
+  const plainName = `name: ${want.job}`;
+  const stagingName = `name: \${{ github.base_ref == 'staging' && '${want.job} (staging)' || '${want.job}' }}`;
+  const STAGING_IF = "if: ${{ !cancelled() && (github.base_ref != 'staging' || needs.scope.outputs.run == 'true') }}";
+  const job = jobBlock(text, (line) => line.trim() === plainName || line.trim() === stagingName);
+  if (job === null) {
     problem(path, `has no job named "${want.job}", which branch protection requires`);
-  }
-  // GitHub counts a skipped job as a passed required check. A required job may carry an `if:`
-  // (ci.yml and web.yml run on some pull requests into staging only), but it must keep the job
-  // running on main whatever happened before it: always(), and a skip only into staging.
-  const jobLines = text.split("\n");
-  const jobAt = jobLines.findIndex((line) => new RegExp(`^\\s+name:\\s*${escapeRegExp(want.job)}\\s*$`).test(line));
-  for (const line of jobAt === -1 ? [] : jobLines.slice(jobAt + 1)) {
-    if (/^\s+steps:/.test(line)) break;
-    const condition = line.match(/^\s+if:\s*(.+)$/);
-    if (condition && !(condition[1].includes("always()") && condition[1].includes("github.base_ref != 'staging'"))) {
+  } else {
+    const conditions = job.filter((line) => /^ {4}if:/.test(line)).map((line) => line.trim());
+    const staged = job.some((line) => line.trim() === stagingName);
+    if (!staged && conditions.length > 0) {
+      problem(path, `"${want.job}" has \`${conditions.join(" ")}\`; a required job may not skip into main`);
+    }
+    if (staged && !(conditions.length === 1 && conditions[0] === STAGING_IF)) {
       problem(
         path,
-        `"${want.job}" has \`if: ${condition[1].trim()}\`; a required job may only skip into staging, so its condition needs always() and github.base_ref != 'staging'`,
+        `"${want.job}" runs into staging under its own name, so its condition must be exactly \`${STAGING_IF}\` (it has ${conditions.length ? `\`${conditions.join(" ")}\`` : "none"})`,
       );
     }
   }
@@ -321,6 +327,21 @@ function duplicateKeys(text) {
     if (/:\s*[|>][-+0-9]*\s*(#.*)?$/.test(rest)) textUnder = column;
   }
   return found;
+}
+
+// The lines of the job (under `jobs:`, its key at two spaces) that has a line `isNamed` accepts, from
+// its key to the next job's key or the end of the file; null when no job has such a line. Read
+// line by line like block() above: the job's own settings are at four spaces.
+function jobBlock(text, isNamed) {
+  const lines = text.split("\n");
+  const at = lines.findIndex(isNamed);
+  if (at === -1) return null;
+  const isKey = (line) => /^ {2}[\w-]+:\s*$/.test(line);
+  let start = at;
+  while (start > 0 && !isKey(lines[start])) start -= 1;
+  let end = at + 1;
+  while (end < lines.length && !isKey(lines[end]) && !/^\S/.test(lines[end])) end += 1;
+  return lines.slice(start, end);
 }
 
 function escapeRegExp(text) {

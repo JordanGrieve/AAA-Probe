@@ -51,12 +51,15 @@ jobs:
           fi
 
   build:
-    name: Build and test
+    # Its own name into staging: GitHub counts a skipped job as a passed check, and checks belong
+    # to the commit, so a run skipped here must never answer for main's required "Build and test"
+    # (a pull request retargeted from staging to main runs nothing new).
+    name: ${{ github.base_ref == 'staging' && 'Build and test (staging)' || 'Build and test' }}
     needs: scope
-    # Into main (or by hand) it always runs, whatever scope did: GitHub counts a skipped job as a
-    # passed required check, so nothing may skip this one there. Into staging, only when scope
-    # found an engine change. check-repo.mjs holds this condition.
-    if: always() && (github.base_ref != 'staging' || needs.scope.outputs.run == 'true')
+    # Into main (or by hand) it runs whatever scope did (scope is skipped there), so nothing may
+    # skip it; !cancelled(), not always(), so a newer push can still cancel it. Into staging, only
+    # when scope found an engine change. check-repo.mjs holds this name and condition exactly.
+    if: ${{ !cancelled() && (github.base_ref != 'staging' || needs.scope.outputs.run == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:

@@ -47,11 +47,13 @@ jobs:
           fi
 
   web:
-    name: Build, test and audit the viewer
+    # Its own name into staging, so a skipped run there never answers for main's required check
+    # (see ci.yml's build job).
+    name: ${{ github.base_ref == 'staging' && 'Build, test and audit the viewer (staging)' || 'Build, test and audit the viewer' }}
     needs: scope
-    # Into main (or by hand) it always runs, whatever scope did: a skipped job counts as a passed
-    # required check. Into staging, only when scope found a change. check-repo.mjs holds this.
-    if: always() && (github.base_ref != 'staging' || needs.scope.outputs.run == 'true')
+    # Runs into main (or by hand) whatever scope did, and stays cancellable (!cancelled(), not
+    # always()); into staging, only when scope found a change. check-repo.mjs holds this exactly.
+    if: ${{ !cancelled() && (github.base_ref != 'staging' || needs.scope.outputs.run == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
