@@ -341,8 +341,12 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
 - Scanner tests never add an allow-list or swap in the production `UrlGuard`; they use
   `PageServerGuard` and assert `PrivateServer` saw nothing.
 - **Enough** means: the new behaviour, its edges from §2, and the failure path each have a test;
-  the full suite for the touched areas passes; nothing is skipped or focused. Coverage is not
-  measured here yet, so "enough" is judged in review.
+  the full suite for the touched areas passes; nothing is skipped or focused. Java line coverage
+  is measured by JaCoCo on `./mvnw -B verify` (the report is built, not committed:
+  `target/site/jacoco/index.html` in `service/`), which fails below a floor of 94% (measured
+  94.2%, December 2026). Raise the floor in `service/pom.xml` when coverage rises; never lower
+  it. A number is not "enough": that is still judged in review. The website's coverage is not
+  measured.
 
 ## 8. Security and privacy
 

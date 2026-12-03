@@ -169,6 +169,56 @@
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
       </plugin>
+      <!--
+        Test coverage (JaCoCo). prepare-agent hands the test JVM a Java agent (through the argLine
+        property, which surefire reads) that records which lines run. On ./mvnw -B verify, report
+        writes target/site/jacoco/index.html, then check fails the build if the share of lines
+        covered falls below the floor. The floor is what was measured when this was added,
+        rounded down, so it can only go up: raise it when coverage rises, never lower it to get
+        a pass (ENGINEERING.md §7). Tests that start a JVM of their own (ProbeTimeoutTest) aren't
+        counted, as the agent is only in surefire's JVM.
+      -->
+      <plugin>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+        <version>0.8.16</version>
+        <executions>
+          <execution>
+            <id>prepare-agent</id>
+            <goals>
+              <goal>prepare-agent</goal>
+            </goals>
+          </execution>
+          <!-- Both run in the verify phase, in this order: the report, then the floor. -->
+          <execution>
+            <id>report</id>
+            <goals>
+              <goal>report</goal>
+            </goals>
+          </execution>
+          <execution>
+            <id>check</id>
+            <goals>
+              <goal>check</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <rule>
+                  <element>BUNDLE</element>
+                  <limits>
+                    <limit>
+                      <counter>LINE</counter>
+                      <value>COVEREDRATIO</value>
+                      <!-- Measured 94.2% (3,445 of 3,658 lines), December 2026. -->
+                      <minimum>0.94</minimum>
+                    </limit>
+                  </limits>
+                </rule>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>
