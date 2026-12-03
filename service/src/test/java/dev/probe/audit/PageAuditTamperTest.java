@@ -64,6 +64,8 @@ class PageAuditTamperTest {
                     .filteredOn(f -> f.selector().equals("#faint")).extracting(ContrastFinding::ink).containsExactly("#aaaaaa");
             softly.assertThat(report.axe().failed()).as("axe-core's failures")
                     .extracting(f -> f.rule() + " " + f.selector()).contains("image-alt #no-alt");
+            softly.assertThat(report.images().needsHuman()).as("alt text for a person to check")
+                    .extracting(f -> f.rule() + " " + f.selector()).contains("alt-suspicious #file-alt");
             softly.assertThat(report.reflow().failed()).as("reflow failures")
                     .extracting(RuleFinding::selector).contains("#wide");
             softly.assertThat(report.structure().headings()).as("headings")

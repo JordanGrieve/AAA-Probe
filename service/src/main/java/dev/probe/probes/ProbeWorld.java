@@ -343,7 +343,19 @@ public final class ProbeWorld implements AutoCloseable {
                     continue;
                 }
                 Session session = add(cdp);
-                ownSessions.put(session.topFrameId(), session);
+                String id;
+                try {
+                    id = session.topFrameId();
+                } catch (PlaywrightException e) {
+                    // That frame went away in between (its iframe was removed). If it was the one
+                    // looked for, there is nothing left to reach; if not, the frames after it
+                    // may still hold it.
+                    continue;
+                }
+                ownSessions.put(id, session);
+                if (id.equals(frameId)) {
+                    return session;
+                }
             }
             return ownSessions.get(frameId);
         }

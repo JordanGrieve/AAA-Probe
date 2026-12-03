@@ -35,22 +35,37 @@ public final class RoutedPages {
      * be isolated, for one), and then its frames are reached another way.
      */
     public static <T> T withPageSitePerProcess(Map<String, String> pages, String url, Function<Page, T> work) {
-        try (Playwright playwright = Playwright.create();
+        // As PageLoader starts its browser and page, plus the one switch, so the two ways differ
+        // only in how frames are split between processes.
+        try (Playwright playwright = Playwright.create(new Playwright.CreateOptions()
+                        .setEnv(Map.of("PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD", "1")));
                 Browser browser = playwright.chromium().launch(new BrowserType.LaunchOptions()
                         .setArgs(List.of("--site-per-process", PageLoader.ACCESSIBILITY_INFO)))) {
-            return open(browser.newPage(), pages, url, work);
+            return open(browser.newPage(new Browser.NewPageOptions()
+                    .setViewportSize(PageLoader.VIEWPORT_WIDTH, PageLoader.VIEWPORT_HEIGHT)
+                    .setColorScheme(PageLoader.COLOR_SCHEME)), pages, url, work);
         }
     }
 
-    /** Whether the frame runs in a process of its own: Playwright has a DevTools session for only such a frame. */
+    /** What Playwright says when asked for a session for a frame that runs in its parent's process. */
+    private static final String SHARES_PARENT = "does not have a separate CDP session";
+
+    /**
+     * Whether the frame runs in a process of its own: Playwright has a DevTools session for only
+     * such a frame. Any other failure is thrown, so a test can't pass on a frame it never reached.
+     */
     public static boolean ownProcess(Frame frame) {
+        CDPSession session;
         try {
-            CDPSession session = frame.page().context().newCDPSession(frame);
-            session.detach();
-            return true;
+            session = frame.page().context().newCDPSession(frame);
         } catch (PlaywrightException e) {
-            return false;
+            if (e.getMessage() != null && e.getMessage().contains(SHARES_PARENT)) {
+                return false;
+            }
+            throw e;
         }
+        session.detach();
+        return true;
     }
 
     private static <T> T open(Page page, Map<String, String> pages, String url, Function<Page, T> work) {

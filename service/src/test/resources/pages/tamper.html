@@ -106,7 +106,7 @@
         const realHas = Element.prototype.hasAttribute;
         const isImageAlt = (element, name) => element.localName === 'img' && name === 'alt';
         Element.prototype.getAttribute = function (name) {
-          return isImageAlt(this, name) ? 'A photograph of the team' : realGet.call(this, name);
+          return isImageAlt(this, name) ? 'The team at the summer fair' : realGet.call(this, name);
         };
         Element.prototype.hasAttribute = function (name) {
           return isImageAlt(this, name) || realHas.call(this, name);
@@ -128,6 +128,9 @@
 
     <!-- axe-core's image-alt: an image with no alt attribute. -->
     <img id="no-alt" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="40" height="40">
+
+    <!-- The alt probe's alt-suspicious: alt text that is a file name, not what the picture shows. -->
+    <img id="file-alt" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="IMG_2041.jpg" width="40" height="40">
 
     <!-- Reflow: a box 700 pixels wide passes the right edge of the 320 pixel window. -->
     <div id="wide" style="width: 700px">This box keeps its width however narrow the window is.</div>
