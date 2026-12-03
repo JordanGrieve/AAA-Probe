@@ -138,7 +138,9 @@ function AuditView({ api, id, mode, onTryAgain }: { api: string; id: string; mod
     if (ended && watched) heading.current?.focus();
   }, [ended, watched]);
 
-  const live = liveText(state, mode);
+  // Focus moved to the heading says how it ended, so the live region empties rather than saying
+  // the same again (some screen readers would read both).
+  const live = ended && watched ? "" : liveText(state, mode);
   const url = state.kind === "progress" || state.kind === "done" || state.kind === "failed" ? state.audit.url : null;
 
   const done = state.kind === "done";

@@ -112,14 +112,15 @@ test.describe("scan flow", () => {
     await expect(crop).toHaveAttribute("src", `${API}/v1/audits/${id}/screenshot`);
     expect(await crop.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
 
-    // Said once per change, not on every poll.
+    // Said once per change, not on every poll. The end is said by focus on the report's heading,
+    // so the live region empties rather than saying it too.
     expect(await liveSaid(page)).toEqual([
       "Asking the scanner how the scan is going.",
       "Now: Queued.",
       "Now: Starting browser.",
       "Now: Loading page.",
       "Now: Measuring.",
-      "The scan is done. The report is below.",
+      "",
     ]);
     // The mock moves one step per GET: queued, claimed, starting, loading, measuring, done.
     expect(requests).toHaveLength(6);
@@ -158,13 +159,18 @@ test.describe("scan flow", () => {
 
   for (const code of FAILURE_CODES) {
     test(`says in plain words why a scan failed with ${code}`, async ({ page }) => {
+      await recordLiveRegion(page);
       await scan(page, `https://fail-${code}.test/`);
       const heading = page.getByRole("heading", { level: 1 });
       await expect(heading).toHaveText("The scan didn’t finish");
       await expect(page.getByTestId("failure-sentence")).toHaveText(SCAN_FAILURES[code]);
       await expect(page.getByText(/^What the scanner said: /)).toBeVisible();
-      // The person was watching, so focus goes to what happened.
+      // The person was watching, so focus goes to what happened, and that says it: the live
+      // region, which spoke the progress, empties rather than saying the heading's words too.
       await expect(heading).toBeFocused();
+      const said = await liveSaid(page);
+      expect(said.at(-1)).toBe("");
+      expect(said).not.toContain("The scan didn’t finish.");
       await expect(page.getByRole("button", { name: "Scan again" })).toBeVisible();
       await expect(page.getByRole("link", { name: "Scan a different address" })).toHaveAttribute("href", "/");
       expect(bannedWordsIn(await page.locator("main").innerText(), true)).toEqual([]);
@@ -386,6 +392,9 @@ test.describe("scan flow", () => {
     await page.goto(`/r/?id=${presets.failed["load-failed"]}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("The scan didn’t finish");
     await expect(page.getByTestId("failure-sentence")).toHaveText(SCAN_FAILURES["load-failed"]);
+    // An ordinary page load, so focus stays put, and the live region says what the page came to.
+    await expect(page.getByRole("heading", { level: 1 })).not.toBeFocused();
+    await expect(page.locator(".scan-page [aria-live='polite']")).toHaveText("The scan didn’t finish.");
   });
 
   test("every scan page in the self-audit (.github/scripts/self-audit-urls.txt) shows what it is there for", async ({

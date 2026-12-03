@@ -94,8 +94,9 @@ test.describe("header band", () => {
     const button = band(page).getByRole("button", { name: "Copy link" });
     await button.click();
 
-    const copied = band(page).getByRole("button", { name: "Copied", exact: true });
-    await expect(copied).toBeVisible();
+    // Its name stays "Copy link": the status says it, once, rather than the name changing too.
+    const copied = band(page).getByRole("button", { name: "Copy link", exact: true });
+    await expect(copied).toHaveText("Copied");
     await expect(copied.locator("svg.copied-tick")).toBeVisible();
     expect(await copied.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe("rgb(55, 48, 163)");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
@@ -105,7 +106,7 @@ test.describe("header band", () => {
     await expect(band(page).getByRole("status")).toHaveClass("visually-hidden");
 
     await page.clock.runFor(3100);
-    await expect(button).toBeVisible();
+    await expect(button).toHaveText("Copy link");
     await expect(band(page).getByRole("status")).toHaveText("");
   });
 
@@ -142,7 +143,7 @@ test.describe("header band", () => {
     await record(linkStatus);
     await link.click();
     await expect(linkStatus).toHaveText("Link copied.");
-    await band(page).getByRole("button", { name: "Copied", exact: true }).click();
+    await link.click();
     await expect.poll(async () => (await said(linkStatus)).filter((text) => text === "Link copied.").length).toBe(2);
   });
 

@@ -59,8 +59,9 @@ export function CopyButton({
 export const COPIED_FOR_MS = 3000;
 
 /**
- * Copies `text` and says so on the button itself: an accent outline, a tick and "Copied" for a
- * few seconds, with a hidden status for screen readers. Only a failure is written out beside it.
+ * Copies `text` and shows so on the button itself: an accent outline, a tick and "Copied" for a
+ * few seconds, with a hidden status that says it to screen readers. Only a failure is written
+ * out beside it.
  */
 export function CopyInPlaceButton({
   text,
@@ -89,12 +90,14 @@ export function CopyInPlaceButton({
     const timer = window.setTimeout(() => setShown(0), COPIED_FOR_MS);
     return () => window.clearTimeout(timer);
   }, [shown]);
-  const words = copied ? "Copied" : label;
   return (
     <span className="copy">
+      {/* The name stays the label while "Copied" shows: the status below says it was copied, once.
+          A name that changed too would be read out as well, by some screen readers, while the
+          button has focus; and a voice user's "click Copy prompt" keeps working. */}
       <Button
         className={[className, copied ? "button-copied" : undefined].filter(Boolean).join(" ") || undefined}
-        aria-label={context === undefined ? undefined : `${words}, ${context}`}
+        aria-label={context === undefined ? label : `${label}, ${context}`}
         onClick={() => {
           copy(text());
           setShown((n) => n + 1);
