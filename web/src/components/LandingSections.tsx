@@ -19,6 +19,7 @@ import { Swatch } from "./Swatch";
 import { StackedBar } from "./ui/Bar";
 import { ButtonLink } from "./ui/Button";
 import { Card } from "./ui/Card";
+import { SiteLink } from "./ui/SiteLink";
 
 export interface Example {
   report: Report;
@@ -85,9 +86,9 @@ export function MeasuresSection({ example }: { example: Example }) {
                 text goes to a person.
               </p>
               {measured !== null && (
-                <Link className="target-link more-link" href={`${href}#${findingAnchor(measured)}`}>
+                <SiteLink className="target-link more-link" href={`${href}#${findingAnchor(measured)}`}>
                   See this finding in the example report
-                </Link>
+                </SiteLink>
               )}
             </div>
             {measured !== null && (
@@ -135,9 +136,9 @@ export function MeasuresSection({ example }: { example: Example }) {
                 are grouped together.
               </p>
               {fixed !== null && (
-                <Link className="target-link more-link" href={`${href}#${findingAnchor(fixed)}`}>
+                <SiteLink className="target-link more-link" href={`${href}#${findingAnchor(fixed)}`}>
                   See these fixes in the example report
-                </Link>
+                </SiteLink>
               )}
             </div>
             {fixed !== null && (

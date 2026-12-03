@@ -36,6 +36,28 @@ test(`the footer's "Questions", from another page: the next Tab goes on from the
   await expectTabGoesOnFrom(page.locator("#faq-heading"));
 });
 
+for (const name of ["See this finding in the example report", "See these fixes in the example report"]) {
+  test(`the home page's “${name}”: the finding opens with focus on its heading`, async ({ page }) => {
+    await page.goto("/");
+    const link = page.getByRole("main").getByRole("link", { name });
+    // The finding's anchor, as its heading's id has it.
+    const fragment = ((await link.getAttribute("href")) ?? "").split("#")[1] ?? "";
+    expect(fragment).toMatch(/^finding-/);
+    await link.focus();
+    await link.press("Enter");
+    await expect.poll(() => decodeURIComponent(new URL(page.url()).hash)).toBe(`#${decodeURIComponent(fragment)}`);
+    // A plain <a> (SiteLink): the browser loads the example afresh, as any link to a place on
+    // another page does, rather than next/link swapping the page in and only scrolling.
+    await page.waitForLoadState();
+    const loaded = await page.evaluate(() => performance.getEntriesByType("navigation")[0]?.name ?? "");
+    expect(new URL(loaded).pathname).toBe("/example/");
+    // The report focuses the finding's heading as it opens.
+    const heading = page.getByRole("heading", { level: 2 }).and(page.locator(`[id="${fragment}"]`));
+    await expect(heading).toBeFocused();
+    await expectTabGoesOnFrom(heading);
+  });
+}
+
 test("an example's “Scan your own page”: the next Tab goes on from the scan box", async ({ page }) => {
   await page.goto("/example/");
   await follow(page.getByRole("main").getByRole("link", { name: "Scan your own page" }), "scan-url");
