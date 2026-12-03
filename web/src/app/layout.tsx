@@ -29,6 +29,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   colorScheme: "light",
   // The site header's white (--color-surface), for the browser's own toolbar where it takes one.
+  // Written out, not var(--color-surface): it goes into <meta name="theme-color">, which the
+  // browser reads as a colour before any CSS. tests/e2e/seo.spec.ts keeps it equal to the token.
   themeColor: "#ffffff",
 };
 
