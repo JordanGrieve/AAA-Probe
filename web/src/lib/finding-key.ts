@@ -9,7 +9,7 @@ import type { ContrastFinding, HumanReview, RuleFinding } from "./report";
 
 export type AnyFinding = ContrastFinding | HumanReview | RuleFinding;
 
-export const KEY_SEPARATOR = "|";
+const KEY_SEPARATOR = "|";
 
 export function findingKey(finding: AnyFinding): string {
   return finding.about.rule + KEY_SEPARATOR + finding.selector;

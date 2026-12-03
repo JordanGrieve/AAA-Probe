@@ -185,4 +185,5 @@ Skills run with the same permissions as the agent, so read a new skill before us
 
 Found by the review of 28 November 2026 and not yet done:
 
-1. **Dead code.** knip, for about 40 exports used only in their own file or in tests.
+1. **Dead code.** knip, for exports used only in their own file or in tests. The values `src/lib`
+   exports are checked by `tests/unit/exports.test.ts`; its types and the components aren't yet.
