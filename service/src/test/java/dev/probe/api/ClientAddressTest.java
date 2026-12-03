@@ -3,7 +3,12 @@ package dev.probe.api;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 /**
@@ -108,6 +113,32 @@ class ClientAddressTest {
 
         assertThat(clients.of(request("169.254.1.1", "203.0.113.5"))).isEqualTo("203.0.113.5");
         assertThat(clients.of(request("169.254.1.1", "1.2.3.4, 5.6.7.8, 203.0.113.5"))).isEqualTo("203.0.113.5");
+    }
+
+    /**
+     * The line that checks X-Forwarded-For on the real deploy (deploy/README.md, "Checking
+     * X-Forwarded-For") is DEBUG, so off, but when it is on it still names networks only: a full
+     * visitor address is personal data (ENGINEERING.md §8). The network is enough to see which
+     * entry was counted. A Logback appender on this class's logger records what it would write.
+     */
+    @Test
+    void theTrustCheckLogsNetworksNotAddresses() {
+        Logger logger = (Logger) LoggerFactory.getLogger(ClientAddress.class);
+        ListAppender<ILoggingEvent> lines = new ListAppender<>();
+        lines.start();
+        Level before = logger.getLevel();
+        logger.addAppender(lines);
+        logger.setLevel(Level.DEBUG);
+        try {
+            new ClientAddress(1).of(request("10.1.2.3", "198.51.100.77, 203.0.113.5, 2001:db8:1:2::9"));
+        } finally {
+            logger.setLevel(before);
+            logger.detachAppender(lines);
+        }
+
+        assertThat(lines.list).extracting(ILoggingEvent::getFormattedMessage).containsExactly(
+                "X-Forwarded-For [198.51.100.0/24, 203.0.113.0/24, 2001:db8:1::/48] from peer 10.1.2.0/24:"
+                        + " counted as 2001:db8:1::/48");
     }
 
     @Test

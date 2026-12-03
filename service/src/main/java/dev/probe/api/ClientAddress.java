@@ -84,8 +84,13 @@ class ClientAddress {
         }
         String client = entries.size() < trustedProxyHops ? peer : entries.get(entries.size() - trustedProxyHops);
         // Off unless the log level of this class is DEBUG: for checking the real deploy once
-        // (deploy/README.md, "Checking X-Forwarded-For"). Visitors' addresses are not logged otherwise.
-        log.debug("X-Forwarded-For {} from peer {}: counted as {}", entries, peer, client);
+        // (deploy/README.md, "Checking X-Forwarded-For"). Even then it names networks (/24, /48),
+        // never a visitor's full address, which is personal data; the network is enough to see
+        // which entry was counted.
+        if (log.isDebugEnabled()) {
+            log.debug("X-Forwarded-For {} from peer {}: counted as {}", entries.stream().map(ClientAddress::network).toList(),
+                    network(peer), network(client));
+        }
         return client;
     }
 

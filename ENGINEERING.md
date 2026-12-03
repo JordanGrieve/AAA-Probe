@@ -368,7 +368,8 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
   only ever splices in constants.
 - **Personal data.** Screenshots can show whatever the scanned page showed; they are kept only
   as long as the privacy page says (`web/src/app/privacy`). Don't log scanned page content,
-  report bodies or full client addresses.
+  report bodies, full client addresses (log the network) or a URL's path and query (log its
+  site with `LoggedUrl.of`).
 - **Dependencies.** Exact versions everywhere (`./check.sh deploy` refuses a range in
   `deploy/gcp/cost-stop/requirements.txt`). Dependabot opens weekly updates for Maven, npm,
   Docker, pip and actions (`.github/dependabot.yml`); `web.yml` fails on a high vulnerability in

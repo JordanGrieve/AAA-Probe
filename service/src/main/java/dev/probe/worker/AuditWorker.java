@@ -4,6 +4,7 @@ import com.microsoft.playwright.PlaywrightException;
 import dev.probe.audit.AuditReport;
 import dev.probe.audit.PageAudit;
 import dev.probe.browser.BotCheckPage;
+import dev.probe.browser.LoggedUrl;
 import dev.probe.browser.PageLoader;
 import dev.probe.browser.RequestGate;
 import dev.probe.guard.UrlGuard;
@@ -137,7 +138,8 @@ public class AuditWorker {
     }
 
     private void run(AuditJobs.Claim claim) {
-        log.info("Audit {} attempt {}: {}", claim.id(), claim.attempt(), claim.url());
+        // The site only (LoggedUrl): a URL's path and query can carry a token or personal data.
+        log.info("Audit {} attempt {}: {}", claim.id(), claim.attempt(), LoggedUrl.of(claim.url()));
         URI url;
         try {
             // Checked again: the API checked it, but what a name resolves to can change since.
