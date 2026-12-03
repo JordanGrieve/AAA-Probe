@@ -1,0 +1,51 @@
+# Screen reader passes
+
+What a screen reader said on this site, step by step, newest first. How to run one is in
+ENGINEERING.md §6. An automated scan can't show a page is accessible, and neither can one pass
+with one screen reader: this is what was heard, not a verdict on the site.
+
+## 3 December 2026: NVDA 2026.3.2 with Chromium 159 on Windows 11
+
+**How.** An agent (Claude Code) ran `web/scripts/nvda-pass.mjs` on `out-scan/` with the mock
+API, built from `staging` at `43f4572`. NVDA ran with its voice muted, and what it said was read
+from its log. That is the same text its Speech Viewer shows. The keys went to the page through
+Playwright, so NVDA was in browse mode, but none of its own commands were pressed.
+
+| Step | What NVDA said (shortened) | Against what a person should hear |
+|---|---|---|
+| 1. The landing page opens | The page title. "Skip to main content, same page, link". "banner landmark". "Site, navigation landmark, list with 3 items". "main landmark". "heading, level 1, Check a web page against WCAG 2.2…" | As expected |
+| 2. First Tab, Enter, Tab | "Skip to main content, same page, link". After Enter: "main landmark", then the whole of main in one go (below). The next Tab: "Scan a page, form landmark. Address of the page to scan, edit", its hint, "blank" | The skip works; the read-out after it is long |
+| 3. The scan box, empty, then "not a url" | "Enter the address of the page to scan.", then the same with the hint. Then "Enter the address of a web page, starting with https://.", twice the same way | The problem is read at once, twice (below) |
+| 4. The footer's "Scan a page", Enter, Tab | After Enter: "main landmark … Scan a page, form landmark. Address of the page to scan, edit, invalid entry", the problem and hint, "not a url". Tab: "Scan, button" | As expected: focus goes into the box, which is reported invalid |
+| 5. The first FAQ question (open on load) | "Does a clean scan mean there is nothing left to fix?, button, expanded, heading, level 3". Enter: "collapsed" | As expected |
+| 6. Narrow window: Menu, Enter, Escape | "Site, navigation landmark, Menu, button, collapsed". Enter: "expanded". Escape: "collapsed", and nothing else, so focus stayed on Menu | As expected |
+| 7. An example report opens | The title. "Example report, link, current page". "heading, level 1, Demo page". "In this report, navigation landmark, list with 9 items. Overview, same page, link, current page" | As expected |
+| 8. A findings filter, ArrowDown | "WCAG level, combo box, All levels (A, AA and AAA), collapsed". ArrowDown: "Failed: showing 6 of 7. Filtered to level A and AA.", then "A and AA" | As expected: the count is read without focus moving |
+| 9. Copy prompt | "Copy prompt, for your agent, button". Enter: "Prompt copied.", then "Copied, for your agent" | Works, said twice (below) |
+| 10. A scan from start to report | "Now: Queued.", "Now: Starting browser.", "Now: Loading page.", "Now: Measuring.", each once. "The scan is done. The report is below." Then "main landmark, Fix groups fixture, heading, level 1" | As expected |
+
+**What sounded wrong or long:**
+- **After the skip link, NVDA reads all of main.** `<main id="main" tabIndex={-1}>`
+  (`web/src/app/layout.tsx`) takes focus, and NVDA reads a focused container's whole text. The
+  skip itself works: the next Tab is in main. Changing it (for example, pointing the skip link at
+  each page's first heading) would change every page and the specs that hold the skip link, so
+  it is left for a decision.
+- **The scan box's problem is said twice.** The `role="alert"` reads it, then NVDA reads the
+  field's new description (`aria-describedby`). Kept: the alert is what other screen readers
+  announce, and the description is what is read when someone comes back to the field.
+- **"Copied" is said twice.** First the status "Prompt copied.", then NVDA reads the focused
+  button's new name. Kept: VoiceOver doesn't announce a focused button's name change, so the
+  status is what it relies on.
+- "English (not supported)" in step 1 is NVDA's muted voice saying it has no English voice. It
+  is not from the site.
+
+**Not covered by this pass:**
+- Tabbing through every stop on a page (NVDA step 3 in ENGINEERING.md §6). Only the stops in the
+  steps above were heard.
+- NVDA's own browse-mode commands: H and D to move by heading and landmark, and the NVDA+F7
+  lists (NVDA steps 1 and 2 in ENGINEERING.md §6). Headings and landmarks were read in order as
+  each page loaded, but moving by them was not tried.
+- Firefox, JAWS and Narrator.
+- VoiceOver on macOS and iOS, which needs a Mac or an iPhone.
+- A real Windows high-contrast theme. The browser tests emulate forced colours.
+- A person listening: speed, how much is said, and whether it makes sense by ear.

@@ -1,0 +1,262 @@
+// A screen reader pass with a real NVDA, recorded rather than listened to (ENGINEERING.md §6).
+//
+// NVDA writes everything it says to its log at the input/output level ("Speaking [...]", the same
+// text its Speech Viewer shows), so this needs no ears: it starts NVDA with speech muted, drives a
+// visible Chromium through the site with the keyboard, then reads back what NVDA said during each
+// step. Windows only (NVDA is). Run from web/, after `npm run build:scan`:
+//
+//   NVDA=<path to a portable nvda.exe> node scripts/nvda-pass.mjs [--out <file.json>]
+//
+// It prints what NVDA said in each step beside what a person should hear, and writes the same as
+// JSON (by default nvda-pass.json in the system's temp folder, outside the repository). It serves
+// out-scan/ on 127.0.0.1:8001 and the mock API on 3199 itself (the scan build's API, whose CORS
+// list includes 8001), so those ports must be free. Quit any NVDA already running: a second one
+// replaces it, and this quits whichever is running at the end. For about two minutes a Chromium
+// window takes the foreground: NVDA only follows the foreground window. Don't type meanwhile.
+//
+// Setting up NVDA once: download it from https://download.nvaccess.org/, check its signature
+// (NV Access Limited), make a portable copy with `nvda_X.exe --create-portable-silent
+// --portable-path=<folder>`, and in <folder>/userConfig/nvda.ini set `[speech] synth = silence`
+// and `[general] showWelcomeDialogAtStartup = False`.
+//
+// Keys go to the page through Playwright (CDP), not the operating system, so NVDA's own browse-mode
+// commands (H, D, NVDA+F7) can't be pressed from here: headings and landmarks are what NVDA reads as
+// each page loads, and the accessibility tree checks in verify-web-change cover the rest. The log
+// also holds whatever NVDA read before the browser took the foreground, so only the steps' own
+// time windows are kept, and the raw log is deleted at the end.
+import { chromium } from "@playwright/test";
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const NVDA = process.env.NVDA;
+if (!NVDA || !existsSync(NVDA)) {
+  console.error("Set NVDA to the path of a portable nvda.exe (see this file's header).");
+  process.exit(2);
+}
+const outArg = process.argv.indexOf("--out");
+// Outside the repository by default: the file holds what NVDA said, which is for the PR, not git.
+const OUT = outArg > 0 ? process.argv[outArg + 1] : join(tmpdir(), "nvda-pass.json");
+const LOG = join(tmpdir(), `nvda-pass-${Date.now()}.log`);
+const BASE = "http://127.0.0.1:8001";
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const clock = (d = new Date()) =>
+  [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, "0")).join(":") +
+  "." +
+  String(d.getMilliseconds()).padStart(3, "0");
+
+// The window NVDA must follow. Windows refuses to hand the foreground to a background process
+// unless it has just had input, hence the Alt key-up before SetForegroundWindow.
+const FOREGROUND = `
+Add-Type @"
+using System; using System.Runtime.InteropServices; using System.Text;
+public static class Fg {
+  public delegate bool P(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(P cb, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte sc, uint f, UIntPtr x);
+}
+"@
+$found = [IntPtr]::Zero
+[void][Fg]::EnumWindows({ param($h, $l)
+  $sb = New-Object System.Text.StringBuilder 512; [void][Fg]::GetWindowText($h, $sb, 512)
+  if ([Fg]::IsWindowVisible($h) -and $sb.ToString() -like "*Chrome for Testing*") { $script:found = $h; return $false }
+  return $true }, [IntPtr]::Zero)
+if ($found -ne [IntPtr]::Zero) { [Fg]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero); [void][Fg]::SetForegroundWindow($found) }
+`;
+const foreground = () =>
+  execFileSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", FOREGROUND], { stdio: "ignore" });
+
+// Each step: what a person would do, and what they should hear.
+const STEPS = [
+  {
+    name: "Landing page opens",
+    expect: "The page title, then the page read from the top: the banner, the h1, landmarks named.",
+    run: async (page) => {
+      await page.goto(`${BASE}/`);
+      await sleep(5000);
+    },
+  },
+  {
+    name: "First Tab: the skip link, then Enter",
+    expect: '"Skip to main content, link"; after Enter, the next Tab lands inside main.',
+    run: async (page) => {
+      await page.keyboard.press("Tab");
+      await sleep(1500);
+      await page.keyboard.press("Enter");
+      await sleep(1000);
+      await page.keyboard.press("Tab");
+      await sleep(1500);
+    },
+  },
+  {
+    name: "Scan box: the address field, then submit it empty and with a bad address",
+    expect: "Its label and hint; the problem read out at once, and the field reported invalid.",
+    run: async (page) => {
+      await page.locator('input[type="url"]').first().focus();
+      await sleep(1800);
+      await page.keyboard.press("Enter");
+      await sleep(2000);
+      await page.keyboard.type("not a url");
+      await page.keyboard.press("Enter");
+      await sleep(2000);
+    },
+  },
+  {
+    name: "Footer's Scan a page link, then Tab",
+    expect: "After Enter, the scan box has focus (its label read); Tab goes on to Scan, not the footer.",
+    run: async (page) => {
+      await page.locator("footer").getByRole("link", { name: "Scan a page" }).focus();
+      await sleep(1200);
+      await page.keyboard.press("Enter");
+      await sleep(1500);
+      await page.keyboard.press("Tab");
+      await sleep(1500);
+    },
+  },
+  {
+    name: "The first question in the FAQ (open when the page loads): close it",
+    expect: '"button, expanded", then "collapsed".',
+    run: async (page) => {
+      await page.locator(".faq-question button").first().focus();
+      await sleep(1500);
+      await page.keyboard.press("Enter");
+      await sleep(1500);
+    },
+  },
+  {
+    name: "Narrow window: the Menu button, open, then Escape",
+    expect: '"Menu, button, collapsed"; "expanded"; after Escape, back on Menu, collapsed.',
+    run: async (page) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(`${BASE}/`);
+      await sleep(4000);
+      await page.getByRole("button", { name: "Menu" }).focus();
+      await sleep(1500);
+      await page.keyboard.press("Enter");
+      await sleep(1800);
+      await page.keyboard.press("Escape");
+      await sleep(1800);
+      await page.setViewportSize({ width: 1280, height: 800 });
+    },
+  },
+  {
+    name: "An example report opens; the In this report links",
+    expect: "The report read from its h1; the current tab link says current page.",
+    run: async (page) => {
+      await page.goto(`${BASE}/example/audit/`);
+      await sleep(5000);
+      await page.getByRole("navigation", { name: "In this report" }).getByRole("link").first().focus();
+      await sleep(1500);
+    },
+  },
+  {
+    name: "Findings: change a filter with the arrow keys",
+    expect: "The filter's label; the new count read out without focus moving.",
+    run: async (page) => {
+      await page.goto(`${BASE}/example/audit/?tab=failed`);
+      await sleep(4000);
+      await page.locator("form.filters select").first().focus();
+      await sleep(1500);
+      await page.keyboard.press("ArrowDown");
+      await sleep(2000);
+    },
+  },
+  {
+    name: "Copy the agent prompt",
+    expect: '"Copy prompt, button"; then the status "Prompt copied." (NVDA also reads the new name).',
+    run: async (page) => {
+      await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
+      await page.goto(`${BASE}/example/audit/`);
+      await sleep(4000);
+      await page.getByRole("button", { name: "Copy prompt" }).focus();
+      await sleep(1500);
+      await page.keyboard.press("Enter");
+      await sleep(2000);
+    },
+  },
+  {
+    name: "A scan from start to report",
+    expect: "Each stage read once as it happens (live region), then the report's h1 when it finishes.",
+    run: async (page) => {
+      await page.goto(`${BASE}/`);
+      await sleep(4000);
+      await page.locator('input[type="url"]').first().focus();
+      await page.keyboard.type("https://example.com/");
+      await page.keyboard.press("Enter");
+      await sleep(16000);
+    },
+  },
+];
+
+// NVDA's log, as (time, words) pairs: "IO - speech.speech.speak (HH:MM:SS.mmm) …" then
+// "Speaking [ … ]". Only the quoted strings are words; the rest are speech commands.
+function spoken(log) {
+  const out = [];
+  const lines = log.split(/\r?\n/);
+  for (let i = 0; i < lines.length - 1; i += 1) {
+    const head = lines[i].match(/^IO - speech\.speech\.speak \((\d\d:\d\d:\d\d\.\d{3})\)/);
+    if (!head || !lines[i + 1].startsWith("Speaking [")) continue;
+    const words = [...lines[i + 1].matchAll(/'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"/g)]
+      .map((m) => (m[1] ?? m[2]).trim())
+      .filter((w) => w && w !== "en");
+    if (words.length) out.push({ at: head[1], words: words.join(" | ") });
+  }
+  return out;
+}
+
+const servers = [
+  spawn(process.execPath, ["scripts/serve.mjs", "out-scan", "8001"], { stdio: "ignore" }),
+  spawn(process.execPath, ["scripts/mock-api.mjs", "3199"], { stdio: "ignore" }),
+];
+spawn(NVDA, [`--log-file=${LOG}`, "--log-level=12"], { detached: true, stdio: "ignore" }).unref();
+const results = [];
+let browser;
+let browserVersion = "unknown";
+try {
+  await sleep(9000);
+  browser = await chromium.launch({
+    headless: false,
+    args: ["--force-renderer-accessibility", "--window-size=1320,920"],
+  });
+  browserVersion = browser.version();
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await page.goto("about:blank");
+  for (const step of STEPS) {
+    foreground();
+    await sleep(500);
+    const from = clock();
+    let error = null;
+    try {
+      await step.run(page);
+    } catch (e) {
+      error = String(e).split("\n")[0];
+    }
+    results.push({ name: step.name, expect: step.expect, from, to: clock(), error });
+  }
+} finally {
+  await browser?.close();
+  try {
+    execFileSync(NVDA, ["-q"]);
+  } catch {
+    // Already gone.
+  }
+  for (const server of servers) server.kill();
+}
+await sleep(3000);
+const log = existsSync(LOG) ? readFileSync(LOG, "utf8") : "";
+rmSync(LOG, { force: true });
+const said = spoken(log);
+const nvdaVersion = log.match(/Starting NVDA version (\S+)/)?.[1] ?? "unknown";
+for (const r of results) r.heard = said.filter((s) => s.at >= r.from && s.at <= r.to).map((s) => s.words);
+const run = { nvda: nvdaVersion, browser: `Playwright Chromium ${browserVersion} (headed)`, steps: results };
+writeFileSync(OUT, JSON.stringify(run, null, 2));
+console.log(`NVDA ${run.nvda}, ${run.browser}`);
+for (const r of results) {
+  console.log(`\n## ${r.name}${r.error ? `  [ERROR ${r.error}]` : ""}\nExpected: ${r.expect}`);
+  for (const h of r.heard) console.log(`  - ${h}`);
+}
+console.log(`\nWritten: ${OUT}`);
