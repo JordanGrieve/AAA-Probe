@@ -40,6 +40,8 @@ Playwright, so NVDA was in browse mode, but none of its own commands were presse
   is not from the site.
 
 **Not covered by this pass:**
+- Tabbing through every stop on a page (NVDA step 3 in ENGINEERING.md §6). Only the stops in the
+  steps above were heard.
 - NVDA's own browse-mode commands: H and D to move by heading and landmark, and the NVDA+F7
   lists (NVDA steps 1 and 2 in ENGINEERING.md §6). Headings and landmarks were read in order as
   each page loaded, but moving by them was not tried.
