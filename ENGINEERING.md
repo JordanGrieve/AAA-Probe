@@ -179,7 +179,8 @@ where behaviour changed, and anything not done or not verified written in the PR
 - Shell scripts (and the husky hooks) pass shellcheck, set up in `.shellcheckrc`, in
   `./check.sh repo`. A `# shellcheck disable=SC…` is for a pattern that is meant, with the reason
   on the same line; there are two (`check.sh`, `deploy/local/prove.sh`). The workflows pass
-  actionlint, which also runs shellcheck on each `run:` script.
+  actionlint, which also runs shellcheck on each `run:` script. The cost stop's Python passes
+  ruff's lint and format check (`deploy/gcp/cost-stop/ruff.toml`) in `./check.sh deploy`.
 
 **Java (`service/`)**
 - Packages and import directions are in the project-structure skill: `api` never imports
@@ -374,7 +375,8 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
   as long as the privacy page says (`web/src/app/privacy`). Don't log scanned page content,
   report bodies or full client addresses.
 - **Dependencies.** Exact versions everywhere (`./check.sh deploy` refuses a range in
-  `deploy/gcp/cost-stop/requirements.txt`). Dependabot opens weekly updates for Maven, npm,
+  `deploy/gcp/cost-stop/requirements.txt` and `deploy/gcp/cost-stop/requirements-dev.txt`, whose
+  ruff also carries its hashes). Dependabot opens weekly updates for Maven, npm,
   Docker, pip and actions (`.github/dependabot.yml`); `web.yml` fails on a high vulnerability in
   shipped npm packages. A cost stop update is live only after `deploy/gcp/14-cost-stop.sh`. Base images by digest; actions by full commit SHA with `permissions: contents: read`.
 

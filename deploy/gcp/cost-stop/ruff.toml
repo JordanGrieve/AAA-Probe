@@ -1,0 +1,14 @@
+# Ruff, the cost stop's linter and formatter (./check.sh deploy: `ruff check` and
+# `ruff format --check` on this folder; the version is pinned in requirements-dev.txt).
+# A ruff.toml rather than a pyproject.toml: gcloud uploads this whole folder, and Google's Python
+# buildpack reads a pyproject.toml as a way to install dependencies; it ignores this file.
+
+# deploy/gcp/14-cost-stop.sh deploys with --runtime=python312: change the two together.
+target-version = "py312"
+# The longest line the code already had.
+line-length = 120
+
+[lint]
+# pycodestyle, Pyflakes, import order, bugbear, pyupgrade, simplify and Ruff's own rules: the
+# code passed all of them when this was added (December 2026).
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]

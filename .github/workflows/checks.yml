@@ -7,7 +7,7 @@
 #   the agent files import it; the PR template matches its definition of done; actions pinned,
 #   read-only permissions, the right triggers), every shell script parses and passes shellcheck,
 #   and actionlint reads the workflows;
-# - deploy: the cost stop's tests, the deploy scripts parse, the alert policies are JSON;
+# - deploy: the cost stop's tests and ruff, the deploy scripts parse, the alert policies are JSON;
 # - web: `npm run check` (Prettier, ESLint with jsx-a11y, Stylelint tokens, suppressions, the
 #   type check, the Vitest suite);
 # - service: the engine's compile (javac -Xlint:all -Werror: the Java lint and type check).
@@ -91,6 +91,15 @@ jobs:
           echo "$ACTIONLINT_SHA256  actionlint.tar.gz" | sha256sum --check --strict
           tar -xzf actionlint.tar.gz actionlint
           mv actionlint "$RUNNER_TEMP/bin/"
+
+      # Ruff for the cost stop, from pip with its hashes (pip refuses a wheel that doesn't match).
+      # In a venv, as Ubuntu's Python refuses packages installed beside its own; the venv's python3
+      # comes first on PATH, so check.sh runs the cost stop's tests and ruff with it.
+      - name: Install ruff (deploy/gcp/cost-stop/requirements-dev.txt)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --quiet --require-hashes --no-deps -r deploy/gcp/cost-stop/requirements-dev.txt
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
 
       - name: Quick checks
         run: ./check.sh --quick

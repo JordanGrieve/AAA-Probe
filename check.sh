@@ -31,7 +31,7 @@ cd "$ROOT" || exit 2
 describe() {
   case "$1" in
     repo) echo "ENGINEERING.md's paths and commands exist, agent files point at it, the PR template's checklist matches, workflows pinned, with no key written twice and the triggers and job names branch protection needs, shell scripts parse and pass shellcheck, actionlint on the workflows" ;;
-    deploy) echo "the cost stop's tests, every deploy script parses, the alert policies are JSON (as deploy-checks.yml)" ;;
+    deploy) echo "the cost stop's tests and ruff, every deploy script parses, the alert policies are JSON (as deploy-checks.yml)" ;;
     web) echo "web/: npm run check (Prettier, ESLint + jsx-a11y, Stylelint tokens, suppressions, typecheck, Vitest)" ;;
     web-build) echo "web/: npm audit of shipped deps, both static builds, Playwright browser tests (as web.yml)" ;;
     service) echo "service/: ./mvnw -B verify (javac -Werror, every JUnit test incl. Testcontainers Postgres and real Chromium, the jar)" ;;
@@ -159,16 +159,30 @@ area_deploy() {
   local python
   python="$(python_cmd)" || fail "Python 3.9+ is needed for the cost stop's tests" || return 1
   (cd deploy/gcp/cost-stop && "$python" -B -m unittest -v test_main.py) || return 1
+  # Ruff's lint and format check, at requirements-dev.txt's version (ruff.toml says which rules).
+  # --no-cache: gcloud uploads this folder as the function, so nothing is written into it.
+  local ruff_pin ruff_version
+  ruff_pin="$(sed -n 's/^ruff==\([^ ]*\).*/\1/p' deploy/gcp/cost-stop/requirements-dev.txt)"
+  if ruff_version="$("$python" -m ruff --version 2> /dev/null)"; then
+    [ "$ruff_version" = "ruff $ruff_pin" ] ||
+      fail "$ruff_version is installed, requirements-dev.txt pins $ruff_pin: $python -m pip install --require-hashes -r deploy/gcp/cost-stop/requirements-dev.txt" || return 1
+    (cd deploy/gcp/cost-stop && "$python" -m ruff check --no-cache . && "$python" -m ruff format --no-cache --check .) || return 1
+  else
+    missing_tool ruff "$python -m pip install --require-hashes -r deploy/gcp/cost-stop/requirements-dev.txt (a venv is best)" || return 1
+  fi
   # Exact versions only (ENGINEERING.md §8): a range lets the next deploy install code nobody
   # tested, and Dependabot ("pip" in .github/dependabot.yml) moves the pins instead.
-  local loose
-  # Allowed: blank and comment lines, and name (with any [extras]) == one version, then a comment.
-  loose="$(grep -vnE '^\s*(#.*)?$|^[A-Za-z0-9._-]+(\[[A-Za-z0-9,._-]+\])?==[0-9][0-9A-Za-z.+!]*\s*(#.*)?$' deploy/gcp/cost-stop/requirements.txt)"
-  if [ -n "$loose" ]; then
-    echo "  deploy/gcp/cost-stop/requirements.txt: pin each package to one exact version (name==1.2.3):" >&2
-    echo "$loose" >&2
-    return 1
-  fi
+  local loose requirements
+  for requirements in deploy/gcp/cost-stop/requirements.txt deploy/gcp/cost-stop/requirements-dev.txt; do
+    # Allowed: blank and comment lines; name (with any [extras]) == one version, then a comment or
+    # a `\` going on to its hashes; and those hashes, as pip's --require-hashes reads them.
+    loose="$(grep -vnE '^\s*(#.*)?$|^[A-Za-z0-9._-]+(\[[A-Za-z0-9,._-]+\])?==[0-9][0-9A-Za-z.+!]*\s*(#.*|\\)?$|^\s+--hash=sha256:[0-9a-f]{64}\s*\\?$' "$requirements")"
+    if [ -n "$loose" ]; then
+      echo "  $requirements: pin each package to one exact version (name==1.2.3):" >&2
+      echo "$loose" >&2
+      return 1
+    fi
+  done
   # Wider than deploy-checks.yml's list: the container's entrypoint and the proof's helper too.
   parse_shell deploy/gcp/*.sh deploy/local/*.sh deploy/local/proof/*.sh deploy/vercel/*.sh deploy/container/*.sh || return 1
   # A token as a command's argument shows in the process list to anyone on the machine
