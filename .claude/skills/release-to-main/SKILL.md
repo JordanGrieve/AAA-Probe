@@ -31,19 +31,17 @@ The three-dot diff should be empty, because a release merge brings no change of 
 isn't, `main` has a change that never went through `staging`, such as a hotfix. Stop and tell
 Jordan before merging anything: the release would carry it or conflict with it.
 
-If the count isn't 0, sync through a PR, as for any other change to `staging`. Name the branch
-by date, so the next release's sync doesn't trip over an old branch or folder:
+If the count isn't 0, open a PR from `main` itself into `staging` (Jordan's choice, 3 December
+2026). There's no branch or worktree to make or clean up. `main` is protected, so merging it
+doesn't delete it.
 
 ```bash
-day=$(date +%Y-%m-%d)
-git worktree add ../wt-sync-main -b "chore/sync-main-$day" origin/staging
-cd ../wt-sync-main && git merge --no-edit origin/main && git push -u origin "chore/sync-main-$day"
-gh pr create --base staging --title "Sync main's release merge into staging" \
+gh pr create --base staging --head main --title "Sync main's release merge into staging" \
   --body "Brings main's release merge commit into staging, so the next release PR is up to date. No file changes."
 ```
 
-Merge it once its quick check passes (a PR into `staging`, so you may). Then run `git fetch
-origin`, and `git worktree remove ../wt-sync-main` from the main checkout. Don't start step 2 until
+Merge it with a merge commit once its quick check passes. It's a PR into `staging`, so you may.
+Then run `git fetch origin`. Don't start step 2 until
 `git rev-list --count origin/staging..origin/main` prints 0.
 
 ## 2. Run every check locally on up-to-date `staging`
