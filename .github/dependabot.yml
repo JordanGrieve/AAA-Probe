@@ -1,7 +1,9 @@
 # Dependabot opens a pull request when a dependency has a newer version or a security fix.
-# Each pull request runs the workflows whose paths it touches (ci.yml for service/, web.yml
-# for web/) like any other, so an update that breaks the build or a test shows up red before
-# anyone merges it.
+# Its pull requests go into staging, the default branch, like any other, so they run only the
+# quick checks (checks.yml: the Java compile and the website's `npm run check`). The Java tests,
+# the browser tests and Probe's audit (ci.yml, web.yml) run only on the PR into main, so before
+# merging an update, run ./check.sh --changed on its branch or start ci.yml / web.yml on it by hand
+# (Actions, "Run workflow"; ENGINEERING.md §3).
 #
 # Four kinds of dependency are covered (docker is described beside its entry):
 # - maven: the libraries in service/pom.xml (Spring Boot, Playwright, Jackson and the rest).
@@ -26,8 +28,8 @@ updates:
     commit-message:
       prefix: "deps"
 
-  # npm: the report viewer's packages (web/package.json and its lock file). Each update runs
-  # web.yml, including Probe's audit of the built viewer at AAA.
+  # npm: the report viewer's packages (web/package.json and its lock file). web.yml, with
+  # Probe's audit of the built viewer at AAA, runs on an update only when started by hand (above).
   - package-ecosystem: npm
     directory: /web
     schedule:

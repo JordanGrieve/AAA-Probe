@@ -1,10 +1,12 @@
 // The repository-wide checks: the ones no area's own tooling can see. Run by `./check.sh repo`
-// and by .github/workflows/checks.yml on every pull request, whatever it changes.
+// and by .github/workflows/checks.yml on every pull request and every push to staging, whatever
+// it changes.
 //
 //   node .github/checks/check-repo.mjs
 //
-// It lives in .github/checks/, not .github/scripts/, because web.yml runs (for about 20 minutes)
-// on every change to .github/scripts/, which holds the site's self-audit.
+// It lives in .github/checks/, not .github/scripts/, because .github/scripts/ holds the site's
+// self-audit: `./check.sh --changed` runs the site's builds, browser tests and audit for any
+// change there.
 //
 // 1. ENGINEERING.md tells the truth, as far as a machine can read it: every code span that starts
 //    with a top-level folder or file (`web/src/lib/report.ts`, `check.sh`) is a file or folder
@@ -181,12 +183,13 @@ for (const file of workflows) {
 // main in one big pull request. Branch protection requires checks by job name, and a required
 // check that never starts never passes, so:
 // - checks.yml runs on every pull request (no branch or path filter): its job is required on both;
+//   and on every push to staging, the default branch, so a merge that breaks it is seen at once;
 // - the area workflows run on every pull request into main (no path filter): theirs are required
 //   on main;
 // - every job name branch protection requires still exists (a renamed job would leave every merge
 //   waiting for a check nobody runs). Change this list and the protection rule together.
 const REQUIRED = {
-  "checks.yml": { branches: null, job: "Quick checks (./check.sh --quick)" },
+  "checks.yml": { branches: null, job: "Quick checks (./check.sh --quick)", push: "staging" },
   "ci.yml": { branches: "main", job: "Build and test" },
   "web.yml": { branches: "main", job: "Build, test and audit the viewer" },
   "deploy-checks.yml": { branches: "main", job: "Cost stop tests and deploy scripts" },
@@ -212,6 +215,13 @@ for (const [file, want] of Object.entries(REQUIRED)) {
   }
   if (want.branches !== null && !(branches && branches[1].split(",").map((b) => b.trim()).includes(want.branches))) {
     problem(path, `must run on pull requests into ${want.branches} (\`branches: [${want.branches}]\` under pull_request)`);
+  }
+  if (want.push) {
+    const push = block(text, "push");
+    const pushBranches = push?.match(/^\s*branches:\s*\[([^\]]*)\]/m);
+    if (!(pushBranches && pushBranches[1].split(",").map((b) => b.trim()).includes(want.push))) {
+      problem(path, `must run on pushes to ${want.push} (\`push:\` with \`branches: [${want.push}]\`)`);
+    }
   }
   if (!new RegExp(`^\\s+name:\\s*${escapeRegExp(want.job)}\\s*$`, "m").test(text)) {
     problem(path, `has no job named "${want.job}", which branch protection requires`);

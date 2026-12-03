@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The one command that runs this repository's checks (ENGINEERING.md, "Checks"). Run it from
+# The one command that runs this repository's checks (ENGINEERING.md §1). Run it from
 # the repository root, in Git Bash on Windows or any POSIX shell.
 #
 #   ./check.sh               every area, in order: what CI runs across all its workflows
@@ -232,6 +232,13 @@ changed_areas() {
   grep -qE '^(web/|schema/|\.github/scripts/|\.github/workflows/web\.yml)' <<< "$files" && wanted+=(audit)
   if grep -qE '^(Dockerfile|\.dockerignore|deploy/container/)' <<< "$files"; then
     echo "Note: the image changed. No area here builds it; run deploy/local/prove.sh (Docker) by hand." >&2
+  fi
+  # Not added here, to keep --changed fast; said instead, so a pass isn't read as more than it is.
+  if grep -qE '^(service/src/main/|probes/|content/)' <<< "$files"; then
+    echo "Note: the engine changed. Probe's scan of its own site (CI's web.yml) runs on the new engine; run './check.sh web-build audit' before the release." >&2
+  fi
+  if grep -qE '^(check\.sh|\.github/workflows/checks\.yml)' <<< "$files"; then
+    echo "Note: the checks themselves changed. Run './check.sh --quick' too, which runs what they define." >&2
   fi
   echo "${wanted[@]}"
 }

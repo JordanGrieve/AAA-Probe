@@ -1,6 +1,7 @@
 # The quick checks (`./check.sh --quick`) on every pull request, into staging or main, whatever it
-# changes. They are the required check on staging, where feature branches merge, and one of the
-# required checks on main (ENGINEERING.md §3). In about four minutes:
+# changes, and on every push to staging (each merge). They are the required check on staging,
+# where feature branches merge, and one of the required checks on main (ENGINEERING.md §3). In
+# about four minutes:
 #
 # - repo: .github/checks/check-repo.mjs (ENGINEERING.md's paths, scripts, areas and skills exist;
 #   the agent files import it; the PR template matches its definition of done; actions pinned,
@@ -17,6 +18,11 @@ name: Checks
 
 on:
   pull_request:
+  # And on staging itself, after each merge: staging's protection doesn't require a branch to be
+  # up to date, so two PRs that each passed can still break it together. This run says so within
+  # minutes rather than at the next release.
+  push:
+    branches: [staging]
   workflow_dispatch:
 
 # Least privilege: the job only reads the repository.
