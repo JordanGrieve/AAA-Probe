@@ -99,11 +99,15 @@ def stop_costs(event):
     reason = reason_to_close(notification, stop_at)
     if reason is None:
         if "incident" in notification:
-            print(f"Alert '{notification['incident'].get('policy_name')}' is {notification['incident'].get('state')}: "
-                  "not a tripwire opening, the API stays open.")
+            print(
+                f"Alert '{notification['incident'].get('policy_name')}' is {notification['incident'].get('state')}: "
+                "not a tripwire opening, the API stays open."
+            )
         else:
-            print(f"Spend {notification.get('costAmount')} of {notification.get('budgetAmount')} "
-                  f"{notification.get('currencyCode', '')}: under {stop_at:.0%} of the budget, the API stays open.")
+            print(
+                f"Spend {notification.get('costAmount')} of {notification.get('budgetAmount')} "
+                f"{notification.get('currencyCode', '')}: under {stop_at:.0%} of the budget, the API stays open."
+            )
         return
     service = os.environ["API_SERVICE"]  # projects/<id>/locations/<region>/services/<name>
     credentials, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"])

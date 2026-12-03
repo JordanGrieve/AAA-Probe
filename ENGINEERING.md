@@ -176,6 +176,11 @@ where behaviour changed, and anything not done or not verified written in the PR
   the site (HANDOFF.md §10; `neverClaimsCompliance` and `web/tests/unit/wording.test.ts`).
 - Never switch a check off to get a pass. A rule wrong for the whole project changes once, in
   its config, with the reason beside it.
+- Shell scripts (and the husky hooks) pass shellcheck, set up in `.shellcheckrc`, in
+  `./check.sh repo`. A `# shellcheck disable=SC…` is for a pattern that is meant, with the reason
+  on the same line; there are two (`check.sh`, `deploy/local/prove.sh`). The workflows pass
+  actionlint, which also runs shellcheck on each `run:` script. The cost stop's Python passes
+  ruff's lint and format check (`deploy/gcp/cost-stop/ruff.toml`) in `./check.sh deploy`.
 
 **Java (`service/`)**
 - Packages and import directions are in the project-structure skill: `api` never imports
@@ -343,12 +348,15 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
 - Scanner tests never add an allow-list or swap in the production `UrlGuard`; they use
   `PageServerGuard` and assert `PrivateServer` saw nothing.
 - **Enough** means: the new behaviour, its edges from §2, and the failure path each have a test;
-  the full suite for the touched areas passes; nothing is skipped or focused. Java line coverage
-  is measured by JaCoCo on `./mvnw -B verify` (the report is built, not committed:
-  `target/site/jacoco/index.html` in `service/`), which fails below a floor of 94% (measured
-  94.2%, December 2026). Raise the floor in `service/pom.xml` when coverage rises; never lower
-  it. A number is not "enough": that is still judged in review. The website's coverage is not
-  measured.
+  the full suite for the touched areas passes; nothing is skipped or focused. Coverage has
+  floors that only ever go up, never down:
+  - Java lines: JaCoCo on `./mvnw -B verify` fails below the floor in `service/pom.xml` (94%;
+    measured 94.2%, December 2026). The report is built, not committed:
+    `target/site/jacoco/index.html` in `service/`.
+  - The website's logic, `web/src/lib/`: `npm run test:coverage` (part of `npm run check`) fails
+    below the floors in `web/vitest.config.mts`.
+
+  A coverage number is not "enough": that is still judged in review.
 
 ## 8. Security and privacy
 
@@ -377,9 +385,16 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
   report bodies, full client addresses (log the network) or a URL's path and query (log its
   site with `LoggedUrl.of`).
 - **Dependencies.** Exact versions everywhere (`./check.sh deploy` refuses a range in
-  `deploy/gcp/cost-stop/requirements.txt`). Dependabot opens weekly updates for Maven, npm,
+  `deploy/gcp/cost-stop/requirements.txt` and `deploy/gcp/cost-stop/requirements-dev.txt`, whose
+  ruff also carries its hashes). Dependabot opens weekly updates for Maven, npm,
   Docker, pip and actions (`.github/dependabot.yml`); `web.yml` fails on a high vulnerability in
-  shipped npm packages. A cost stop update is live only after `deploy/gcp/14-cost-stop.sh`. Base images by digest, the tests' Testcontainers images too (`PinnedImagesTest`, which says how to move one; Dependabot can't); actions by full commit SHA with `permissions: contents: read`.
+  shipped npm packages. A cost stop update is live only after `deploy/gcp/14-cost-stop.sh`.
+  Base images by digest, the tests' Testcontainers images too (`PinnedImagesTest`, which says how
+  to move one; Dependabot can't); actions by full commit SHA with `permissions: contents: read`.
+  A tool CI downloads is an exact release checked against its SHA-256 (`.github/workflows/checks.yml`).
+  Two things in the image are not pinned, on purpose (the `Dockerfile` says why): apt packages
+  (signed by Ubuntu; pinned versions vanish from its archive), and Chromium, whose version is
+  Playwright's and whose download Playwright checks by size, not hash.
 
 ## 9. Performance
 

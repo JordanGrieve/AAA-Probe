@@ -9,6 +9,16 @@
 #
 # Every base image is pinned by digest, so a rebuild uses exactly the same bytes. To move to a
 # newer one: docker pull <image:tag>, then docker inspect --format '{{index .RepoDigests 0}}' <image:tag>.
+#
+# What is not pinned, on purpose (decided December 2026; ENGINEERING.md §8):
+# - apt packages: no versions. apt checks each one against Ubuntu's signed archive index, so what
+#   arrives is what Ubuntu published; but the archive keeps only the newest build of each package,
+#   so a pinned version stops installing at Ubuntu's next security update and the build breaks.
+#   Unpinned, a rebuild takes those updates. A snapshot mirror would pin them, and freeze the
+#   security fixes with them until someone moved it by hand.
+# - Chromium: its version is fixed by Playwright's (service/pom.xml): Playwright's own installer
+#   fetches the one build that Playwright release names, from Playwright's CDN over HTTPS. It
+#   checks the download's size, not a hash, and Microsoft publishes none to check it against.
 
 # ---- 1. Build the jar, and unpack Playwright's driver for Linux ----
 FROM eclipse-temurin:25-jdk-noble@sha256:4ddc1a8bdaf283421df5487411aff10b797ccf1e06a339041005114c8f489b5c AS build

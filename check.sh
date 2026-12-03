@@ -18,6 +18,7 @@
 # service and audit: the Java one, see .claude/skills/project-structure "Commands").
 # One run of web-build or audit per machine at a time: they use fixed ports (3100, 3101, 3199,
 # 8000, 8001), so two worktrees checking at once collide.
+# shellcheck disable=SC2329 # the area_* functions are called by name, as "$fn", in Run below
 set -uo pipefail
 
 # The areas, in the order a full run takes them. check-repo.mjs reads this line, so the areas
@@ -29,9 +30,9 @@ cd "$ROOT" || exit 2
 
 describe() {
   case "$1" in
-    repo) echo "ENGINEERING.md's paths and commands exist, agent files point at it, the PR template's checklist matches, workflows pinned, with no key written twice and the triggers and job names branch protection needs, shell scripts parse" ;;
-    deploy) echo "the cost stop's tests, every deploy script parses, the alert policies are JSON (as deploy-checks.yml)" ;;
-    web) echo "web/: npm run check (Prettier, ESLint + jsx-a11y, Stylelint tokens, suppressions, typecheck, Vitest); probes/: ESLint and Prettier" ;;
+    repo) echo "ENGINEERING.md's paths and commands exist, agent files point at it, the PR template's checklist matches, content/ and schema/ JSON parses, workflows pinned, with no key written twice and the triggers and job names branch protection needs, shell scripts parse and pass shellcheck, actionlint on the workflows" ;;
+    deploy) echo "the cost stop's tests and ruff, every deploy script parses, every JSON file under deploy/ parses" ;;
+    web) echo "web/: npm run check (Prettier, ESLint + jsx-a11y, Stylelint tokens, suppressions, typecheck, Vitest with coverage floors); probes/: ESLint and Prettier" ;;
     web-build) echo "web/: npm audit of shipped deps, both static builds, Playwright browser tests (as web.yml)" ;;
     service) echo "service/: ./mvnw -B verify (javac -Werror, every JUnit test incl. Testcontainers Postgres and real Chromium, the jar)" ;;
     audit) echo "Probe scans its own built site at AAA (.github/scripts/self-audit.sh, as web.yml)" ;;
@@ -96,28 +97,114 @@ parse_shell() {
     [ -f "$script" ] || continue
     bash -n "$script" || { echo "  does not parse: $script" >&2; status=1; }
   done
-  return $status
+  return "$status"
+}
+
+# The linters CI installs at exact versions (checks.yml): shellcheck, actionlint, ruff. Without one,
+# CI fails (CI is set there), so a broken install can never pass as a skip; a laptop skips that
+# check, says so here and again in the table at the end.
+SKIPPED_TOOLS=()
+missing_tool() { # missing_tool <name> <how to install it>
+  if [ -n "${CI:-}" ]; then
+    fail "$1 is not installed, and CI must run it: $2"
+    return 1
+  fi
+  echo "  !!! $1 not installed: skipped. CI runs it; to run it here: $2" >&2
+  SKIPPED_TOOLS+=("$1")
+}
+
+# Every shell script git knows (tracked, or new and not ignored, as check-repo.mjs reads them), and
+# the husky hooks, which have no .sh. Third-party skills (a .claude/skills/<name>/ that
+# skills-lock.json names) are left out: they are upstream's files, replaced at each update.
+shell_scripts() {
+  local file skill
+  git ls-files --cached --others --exclude-standard -- '*.sh' web/.husky | sort -u | while IFS= read -r file; do
+    case "$file" in
+      web/.husky/_/*) continue ;;
+      .claude/skills/*)
+        skill="${file#.claude/skills/}"
+        grep -qF "\"${skill%%/*}\": {" skills-lock.json && continue
+        ;;
+    esac
+    [ -f "$file" ] && echo "$file"
+  done
+}
+
+# Every shell script through shellcheck, with .shellcheckrc's settings. bash -n says a script
+# parses; this finds what runs wrongly: unquoted expansions, exit codes lost, `cd` failures ignored.
+lint_shell() {
+  command -v shellcheck > /dev/null || { missing_tool shellcheck "the release for your system (checks.yml names the version)"; return; }
+  local scripts=() file
+  while IFS= read -r file; do scripts+=("$file"); done < <(shell_scripts)
+  # The canary: a list that matched nothing would pass every script.
+  [ "${#scripts[@]}" -ge 20 ] || fail "only ${#scripts[@]} shell scripts found to lint; is the list still read?" || return 1
+  shellcheck "${scripts[@]}"
+}
+
+# actionlint on .github/workflows/: expressions, contexts, job needs and runner labels that GitHub
+# only rejects when the workflow runs, and each `run:` script through shellcheck when it is here.
+lint_workflows() {
+  command -v actionlint > /dev/null || { missing_tool actionlint "the release for your system (checks.yml names the version)"; return; }
+  actionlint
+}
+
+# The JSON in content/ and schema/ parses. The jar and the site read them, but only their builds
+# would say so; this says it in a second. (deploy/'s JSON is checked in the deploy area.)
+parse_json() {
+  local files=() file
+  while IFS= read -r file; do files+=("$file"); done < <(git ls-files --cached --others --exclude-standard -- 'content/*.json' 'schema/*.json')
+  [ "${#files[@]}" -ge 5 ] || fail "only ${#files[@]} JSON files found in content/ and schema/; is the list still read?" || return 1
+  node -e '
+    const { readFileSync } = require("node:fs");
+    let bad = 0;
+    for (const file of process.argv.slice(1)) {
+      try {
+        JSON.parse(readFileSync(file, "utf8"));
+      } catch (error) {
+        console.error("  not valid JSON: " + file + ": " + error.message);
+        bad = 1;
+      }
+    }
+    process.exit(bad);
+  ' "${files[@]}"
 }
 
 area_repo() {
   node .github/checks/check-repo.mjs || return 1
-  parse_shell check.sh .github/scripts/*.sh web/.husky/pre-commit web/.husky/pre-push
+  parse_json || return 1
+  parse_shell check.sh .github/scripts/*.sh web/.husky/pre-commit web/.husky/pre-push || return 1
+  lint_shell || return 1
+  lint_workflows
 }
 
 area_deploy() {
   local python
   python="$(python_cmd)" || fail "Python 3.9+ is needed for the cost stop's tests" || return 1
   (cd deploy/gcp/cost-stop && "$python" -B -m unittest -v test_main.py) || return 1
+  # Ruff's lint and format check, at requirements-dev.txt's version (ruff.toml says which rules).
+  # --no-cache: gcloud uploads this folder as the function, so nothing is written into it.
+  local ruff_pin ruff_version
+  ruff_pin="$(sed -n 's/^ruff==\([^ ]*\).*/\1/p' deploy/gcp/cost-stop/requirements-dev.txt)"
+  if ruff_version="$("$python" -m ruff --version 2> /dev/null)"; then
+    [ "$ruff_version" = "ruff $ruff_pin" ] ||
+      fail "$ruff_version is installed, requirements-dev.txt pins $ruff_pin: $python -m pip install --require-hashes -r deploy/gcp/cost-stop/requirements-dev.txt" || return 1
+    (cd deploy/gcp/cost-stop && "$python" -m ruff check --no-cache . && "$python" -m ruff format --no-cache --check .) || return 1
+  else
+    missing_tool ruff "$python -m pip install --require-hashes -r deploy/gcp/cost-stop/requirements-dev.txt (a venv is best)" || return 1
+  fi
   # Exact versions only (ENGINEERING.md §8): a range lets the next deploy install code nobody
   # tested, and Dependabot ("pip" in .github/dependabot.yml) moves the pins instead.
-  local loose
-  # Allowed: blank and comment lines, and name (with any [extras]) == one version, then a comment.
-  loose="$(grep -vnE '^\s*(#.*)?$|^[A-Za-z0-9._-]+(\[[A-Za-z0-9,._-]+\])?==[0-9][0-9A-Za-z.+!]*\s*(#.*)?$' deploy/gcp/cost-stop/requirements.txt)"
-  if [ -n "$loose" ]; then
-    echo "  deploy/gcp/cost-stop/requirements.txt: pin each package to one exact version (name==1.2.3):" >&2
-    echo "$loose" >&2
-    return 1
-  fi
+  local loose requirements
+  for requirements in deploy/gcp/cost-stop/requirements.txt deploy/gcp/cost-stop/requirements-dev.txt; do
+    # Allowed: blank and comment lines; name (with any [extras]) == one version, then a comment or
+    # a `\` going on to its hashes; and those hashes, as pip's --require-hashes reads them.
+    loose="$(grep -vnE '^\s*(#.*)?$|^[A-Za-z0-9._-]+(\[[A-Za-z0-9,._-]+\])?==[0-9][0-9A-Za-z.+!]*\s*(#.*|\\)?$|^\s+--hash=sha256:[0-9a-f]{64}\s*\\?$' "$requirements")"
+    if [ -n "$loose" ]; then
+      echo "  $requirements: pin each package to one exact version (name==1.2.3):" >&2
+      echo "$loose" >&2
+      return 1
+    fi
+  done
   # Wider than deploy-checks.yml's list: the container's entrypoint and the proof's helper too.
   parse_shell deploy/gcp/*.sh deploy/local/*.sh deploy/local/proof/*.sh deploy/vercel/*.sh deploy/container/*.sh || return 1
   # A token as a command's argument shows in the process list to anyone on the machine
@@ -130,10 +217,14 @@ area_deploy() {
     echo "$leak" >&2
     return 1
   fi
-  local policy
-  for policy in deploy/gcp/monitoring/*.json; do
-    "$python" -m json.tool "$policy" > /dev/null || { echo "  not valid JSON: $policy" >&2; return 1; }
-  done
+  # Every JSON file here parses: the alert policies, the image cleanup policy, Vercel's firewall
+  # rules. A broken one is otherwise found by the deploy script that sends it, half way through.
+  local json found=0
+  while IFS= read -r json; do
+    found=$((found + 1))
+    "$python" -m json.tool "$json" > /dev/null || { echo "  not valid JSON: $json" >&2; return 1; }
+  done < <(git ls-files --cached --others --exclude-standard -- 'deploy/*.json')
+  [ "$found" -ge 10 ] || fail "only $found JSON files found under deploy/; is the list still read?"
 }
 
 area_web() {
@@ -186,11 +277,11 @@ area_audit() {
     fi
   done
   local jar
-  jar="$(ls service/target/probe-service-*.jar 2> /dev/null | grep -v -- '-plain' | head -n 1)"
+  jar="$(find service/target -maxdepth 1 -name 'probe-service-*.jar' ! -name '*-plain*' 2> /dev/null | sort | head -n 1)"
   if [ -z "$jar" ] || [ -n "$(find service/src/main service/pom.xml probes content -type f -newer "$jar" -print -quit)" ]; then
     echo "No jar, or one older than the engine's sources: building it without tests (./mvnw -B -q package -DskipTests)."
     (cd service && ./mvnw -B -q package -DskipTests) || return 1
-    jar="$(ls service/target/probe-service-*.jar | grep -v -- '-plain' | head -n 1)"
+    jar="$(find service/target -maxdepth 1 -name 'probe-service-*.jar' ! -name '*-plain*' | sort | head -n 1)"
   fi
   local port
   for port in 8000 8001 3199; do
@@ -228,7 +319,7 @@ area_audit() {
   fi
   stop_servers
   trap - EXIT INT TERM
-  return $status
+  return "$status"
 }
 
 # The audit's servers. Global so the traps can reach them; started without a subshell around
@@ -287,8 +378,8 @@ case "${1:-}" in
     read -r -a selected <<< "$areas_line"
     ;;
   -h | --help)
-    # The header comment above `set`, however long it grows.
-    sed -n '2,/^set -uo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'
+    # The header comment above `set`, however long it grows, without shellcheck's directive.
+    sed -n '2,/^set -uo/p' "$0" | sed '$d' | grep -v '^# shellcheck ' | sed 's/^# \{0,1\}//'
     exit 0
     ;;
   "")
@@ -333,6 +424,9 @@ done
 echo
 echo "━━ check.sh"
 printf '%s\n' "${results[@]}"
+if [ "${#SKIPPED_TOOLS[@]}" -gt 0 ]; then
+  echo "!!! Not installed here, so not run: ${SKIPPED_TOOLS[*]}. CI runs them (checks.yml)."
+fi
 if [ "$overall" -eq 0 ]; then
   echo "Every area that ran passed."
 else
