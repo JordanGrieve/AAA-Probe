@@ -133,10 +133,10 @@ export interface Member {
 }
 
 /** How many quoted texts a summary names before "and N more". */
-export const AFFECTED_NAMED = 3;
+const AFFECTED_NAMED = 3;
 
 /** The page's own texts, quoted, a few of them: '“Work”, “About”, “Built by hand” and 5 more'. */
-export function quotedTexts(texts: readonly string[]): string {
+function quotedTexts(texts: readonly string[]): string {
   const unique = [...new Set(texts.map((t) => t.replace(/\s+/g, " ").trim()).filter((t) => t !== ""))];
   if (unique.length === 0) return "text with no characters WCAG Checker could read";
   const named = unique.slice(0, AFFECTED_NAMED).map((t) => `“${truncate(t, 28)}”`);
@@ -236,7 +236,7 @@ function contrastGroupView(report: Report, group: FixGroup): ContrastGroupView {
  * "Lighten blue-grey text #9397ab to #abb0c4 (AAA)": the change in words, with the colours as
  * the CSS has them. "Change" when the direction isn't clear (see-through ink, or as light).
  */
-export function contrastHeadline(ink: string, fixes: { level: string; colour: string }[]): string {
+function contrastHeadline(ink: string, fixes: { level: string; colour: string }[]): string {
   const from = colourCode(ink);
   const name = colourName(ink, true) ?? "coloured";
   const [first, second] = fixes;

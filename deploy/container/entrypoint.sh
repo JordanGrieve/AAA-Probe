@@ -77,7 +77,7 @@ if [ "${ready:-no}" != yes ]; then
   exit 70
 fi
 
-# shellcheck disable=SC2086
+# shellcheck disable=SC2086 # java_opts is a list of options, split on purpose (as above).
 java $java_opts -jar "$jar" --spring.profiles.active="worker,$environment" \
   --probe.browser.proxy="http://127.0.0.1:$proxy_port" &
 java_pid=$!

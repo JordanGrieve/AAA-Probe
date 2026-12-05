@@ -1,0 +1,5 @@
+# ShellCheck's settings for every shell script here (./check.sh repo runs it; shellcheck finds this
+# file by walking up from each script). The deploy scripts `source "$(dirname "$0")/config.sh"`:
+# these let shellcheck follow that file, so the variables it sets are known where they are used.
+source-path=SCRIPTDIR
+external-sources=true

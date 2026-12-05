@@ -71,9 +71,13 @@ const STRUCTURED_DATA = {
   citation: SOURCES.map((s) => s.href),
 };
 
-function Cite({ source }: { source: Source }) {
+/**
+ * A source, by its title: in the sentence that makes its claim, or on its own in the list of
+ * sources, where it is a target of its own size (target-link, 2.5.5).
+ */
+function Cite({ source, className }: { source: Source; className?: string }) {
   return (
-    <a href={source.href} rel="noopener">
+    <a href={source.href} rel="noopener" className={className}>
       {source.title}
     </a>
   );
@@ -225,7 +229,7 @@ export default function Overlays() {
         <ul className="article-sources">
           {SOURCES.map((s) => (
             <li key={s.href}>
-              <Cite source={s} />
+              <Cite source={s} className="target-link" />
               <span className="article-source-by">{s.by}</span>
             </li>
           ))}
@@ -236,7 +240,7 @@ export default function Overlays() {
             <ul className="article-sources">
               {FURTHER_READING.map((s) => (
                 <li key={s.href}>
-                  <Cite source={s} />
+                  <Cite source={s} className="target-link" />
                   <span className="article-source-by">{s.by}</span>
                 </li>
               ))}

@@ -13,6 +13,7 @@
 // in two columns and it scrolls with the page, so nothing scrolls sideways at 320px (1.4.10).
 // Not printed: the printout has every view, one after another.
 import { useEffect, useRef, type MouseEvent } from "react";
+import { isPlainClick } from "@/lib/links";
 import { REPORT_TABS, type ReportTab } from "@/lib/url-state";
 import { TAB_LABELS } from "@/lib/words";
 import { Tag } from "./ui/Tag";
@@ -44,7 +45,7 @@ export function ReportTabs({ current, counts, hrefFor, onSelect }: Props) {
 
   function follow(event: MouseEvent<HTMLAnchorElement>, tab: ReportTab) {
     // A new tab or window (modifier keys, middle click) follows the link as it is.
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!isPlainClick(event)) return;
     event.preventDefault();
     onSelect(tab);
   }

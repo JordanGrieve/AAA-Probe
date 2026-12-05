@@ -34,8 +34,12 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @ActiveProfiles({"api", "prod"})
 class ProdProfileTest {
 
-    /** The Debian image ships a self-signed "snakeoil" certificate that Postgres can serve. */
-    private static final PostgreSQLContainer TLS_POSTGRES = new PostgreSQLContainer("postgres:17")
+    /**
+     * postgres:17, the Debian image: it ships a self-signed "snakeoil" certificate that Postgres
+     * can serve. Pinned by digest; Dependabot can't update it: PinnedImagesTest says how to move it.
+     */
+    private static final PostgreSQLContainer TLS_POSTGRES = new PostgreSQLContainer(
+            "postgres@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9")
             .withCommand("postgres", "-c", "ssl=on",
                     "-c", "ssl_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem",
                     "-c", "ssl_key_file=/etc/ssl/private/ssl-cert-snakeoil.key");

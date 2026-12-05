@@ -43,12 +43,15 @@ number=$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')
 token=$(gcloud auth print-access-token)
 
 # Calls the Monitoring or Service Usage REST API (notification channels have no GA gcloud command).
+# The token reaches curl on stdin (-H @-), never as an argument: arguments show in the process
+# list to anyone on the machine. printf is a shell builtin, so it starts no process of its own.
 rest() {
   local method="$1" url="$2" body="${3:-}"
   if [ -n "$body" ]; then
-    curl -fsS -X "$method" -H "Authorization: Bearer $token" -H "Content-Type: application/json" "$url" -d "$body"
+    printf 'Authorization: Bearer %s\n' "$token" |
+      curl -fsS -X "$method" -H @- -H "Content-Type: application/json" "$url" -d "$body"
   else
-    curl -fsS -X "$method" -H "Authorization: Bearer $token" "$url"
+    printf 'Authorization: Bearer %s\n' "$token" | curl -fsS -X "$method" -H @- "$url"
   fi
 }
 

@@ -260,7 +260,11 @@ function FixesChart({ report, failed }: { report: Report; failed: number }) {
   );
 }
 
-/** One chart card: its heading and the drawing, with its numbers printed as text beside it. */
+/**
+ * One chart card: its heading and the drawing, with its numbers printed as text beside it. A
+ * section under its heading, not named: a named section is a landmark, and five more in the
+ * overview would bury the ones that matter. "At a glance" around them is the one landmark.
+ */
 function Chart({
   id,
   title,
@@ -273,8 +277,8 @@ function Chart({
   children: ReactNode;
 }) {
   return (
-    <Card className={wide ? "chart chart-wide" : "chart"} aria-labelledby={`${id}-heading`} data-testid={id} data-lift>
-      <h4 id={`${id}-heading`}>{title}</h4>
+    <Card className={wide ? "chart chart-wide" : "chart"} data-testid={id} data-lift>
+      <h4>{title}</h4>
       {children}
     </Card>
   );

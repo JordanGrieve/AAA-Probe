@@ -9,6 +9,8 @@ import dev.probe.jobs.AuditJobs;
 import dev.probe.jobs.FailureCode;
 import dev.probe.jobs.RateLimits;
 import dev.probe.worker.AuditWorker;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -26,9 +28,12 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
@@ -372,6 +377,35 @@ class AuditQueueTest {
         assertThat(audit.failureMessage()).isEqualTo("10.0.0.1 points to a private address, which WCAG Checker doesn't scan.");
         assertThat(audit.report()).isNull();
         assertThat(audit.hasScreenshot()).isFalse();
+    }
+
+    /**
+     * A scanned URL's path and query can carry a token, a session id or an email address (a
+     * password-reset link, say), and logs are kept longer and read more widely than the audit.
+     * So the worker's log lines name the audit and the site only: not the submitted URL's path
+     * or query, nor those of the requests its page made that were refused. The page here asks
+     * for an image at a private address whose URL carries a secret, and its own URL carries
+     * another.
+     */
+    @Test
+    @Timeout(value = 120, unit = TimeUnit.SECONDS)
+    @ExtendWith(OutputCaptureExtension.class)
+    void logLinesNameTheSiteButNeverAUrlsPathOrQuery(CapturedOutput output) {
+        String trap = "http://10.0.0.1/leak?token=probe-request-secret";
+        UUID id = jobs.insert(PageServer.url("/pages/escape.html?kind=image&trap="
+                + URLEncoder.encode(trap, StandardCharsets.UTF_8) + "&session=probe-page-secret"));
+        AuditWorker worker = new AuditWorker(jobs, guard, pageLoader, pageAudit, json, Duration.ofSeconds(60), 1);
+
+        assertThat(worker.drain()).isEqualTo(1);
+
+        assertThat(jobs.find(id).orElseThrow().status()).isEqualTo("done");
+        assertThat(output.getAll())
+                .contains("Audit " + id + " attempt 1: " + PageServer.origin())
+                .contains("Refused 1 request(s) while loading " + PageServer.origin() + ", to [http://10.0.0.1]")
+                .doesNotContain("probe-page-secret")
+                .doesNotContain("probe-request-secret")
+                .doesNotContain("/pages/escape.html")
+                .doesNotContain("/leak");
     }
 
     /**

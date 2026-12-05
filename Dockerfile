@@ -9,6 +9,16 @@
 #
 # Every base image is pinned by digest, so a rebuild uses exactly the same bytes. To move to a
 # newer one: docker pull <image:tag>, then docker inspect --format '{{index .RepoDigests 0}}' <image:tag>.
+#
+# What is not pinned, on purpose (decided December 2026; ENGINEERING.md §8):
+# - apt packages: no versions. apt checks each one against Ubuntu's signed archive index, so what
+#   arrives is what Ubuntu published; but the archive keeps only the newest build of each package,
+#   so a pinned version stops installing at Ubuntu's next security update and the build breaks.
+#   Unpinned, a rebuild takes those updates. A snapshot mirror would pin them, and freeze the
+#   security fixes with them until someone moved it by hand.
+# - Chromium: its version is fixed by Playwright's (service/pom.xml): Playwright's own installer
+#   fetches the one build that Playwright release names, from Playwright's CDN over HTTPS. It
+#   checks the download's size, not a hash, and Microsoft publishes none to check it against.
 
 # ---- 1. Build the jar, and unpack Playwright's driver for Linux ----
 FROM eclipse-temurin:25-jdk-noble@sha256:4ddc1a8bdaf283421df5487411aff10b797ccf1e06a339041005114c8f489b5c AS build
@@ -42,7 +52,7 @@ RUN mkdir /tmp/driver && cd /tmp/driver \
 # ---- 2. Build the egress proxy (Stripe's Smokescreen) from source ----
 # v1, the maintained stable line (v2 is untagged and its README warns of breaking changes),
 # pinned to a commit. go install checks the code against Go's public checksum database.
-FROM golang:1.26-bookworm@sha256:dc40a13b61304647ed7e5d581d246b86413dfc29d63c6d018310feb93cd98fc0 AS proxy
+FROM golang:1.27-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34 AS proxy
 RUN CGO_ENABLED=0 go install -trimpath -tags=smokescreen_no_prometheus \
     github.com/stripe/smokescreen@e77be504f8f40ed6f169d0b8791bfdf9deed74d3
 

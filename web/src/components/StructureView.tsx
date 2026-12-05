@@ -8,14 +8,15 @@ import { landmarkWords, structureSentence } from "@/lib/structure";
 import { plural } from "@/lib/words";
 import { EvidenceItem, EvidenceList, EvidenceNote, FindingLinks } from "./EvidenceList";
 import { Card } from "./ui/Card";
+import { ViewLink, type ViewTarget } from "./ViewLink";
 
 interface Props {
   report: Report;
   /** The Needs a human tab, filtered to the page structure check. */
-  humanHref: string;
+  humanTo: ViewTarget;
 }
 
-export function StructureView({ report, humanHref }: Props) {
+export function StructureView({ report, humanTo }: Props) {
   const structure = report.structure;
   const entries = entriesFor(report).filter((e) => e.probe === "structure");
   const about = (selector: string) => entries.filter((e) => e.item.finding.selector === selector);
@@ -33,9 +34,9 @@ export function StructureView({ report, humanHref }: Props) {
         <>
           <ul className="keyboard-counts" data-testid="structure-counts">
             <li>
-              <a className="target-link" href={humanHref}>
+              <ViewLink className="target-link" to={humanTo}>
                 {plural(structure.needsHuman.length, "item", "items")} for a person to check
-              </a>
+              </ViewLink>
             </li>
           </ul>
           <p className="chart-note">

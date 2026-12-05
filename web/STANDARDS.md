@@ -56,7 +56,8 @@ focusable non-controls) and by the browser tests' structure checks.
   colours (`CanvasText`, `Canvas`, `ButtonText`) with `forced-color-adjust: none`, and kinds told
   apart by colour are told apart by shape there (solid, striped, empty).
 - A link to a place on a page (`#…`, `/#…`) is a plain `<a>` (`SiteLink` and `ButtonLink` do it),
-  so the browser moves focus there; `next/link` would only scroll.
+  so the browser moves focus there; `next/link` would only scroll. ESLint refuses `next/link`
+  anywhere but `SiteLink`.
 - To make a part rise into place as its page opens, and lift in as it first scrolls into view,
   mark it `data-lift` (the layout's `<LiftIn />` does the rest, on every page). Mark a page's
   blocks (a heading group, a section, a card), not the rows of a long list. Never hide content
@@ -71,7 +72,8 @@ accessible: anything new also gets a keyboard run-through and a screen reader ch
 ## CSS: tokens only
 
 - `src/app/tokens.css` is the one place a colour, font size, weight or family, line height,
-  letter spacing, radius, border width, space or layer (`z-index`) is written as a raw value.
+  letter spacing, radius, border width, space, layer (`z-index`) or motion timing (a transition's
+  or animation's duration, delay or easing) is written as a raw value.
   `globals.css` uses them through `var(--…)`.
 - Before adding a token, use the nearest one that exists. A new token is for a new kind of
   thing, not for a value one pixel away from an existing one.
@@ -83,7 +85,8 @@ accessible: anything new also gets a keyboard run-through and a screen reader ch
 
 Checked by Stylelint (`stylelint.config.mjs`): any raw colour outside `tokens.css` (hex, a name,
 `rgb()`, `hsl()` and the rest) fails, and so does any raw value for the properties above, in a
-shorthand or not, and any other breakpoint or `min-width`/`max-width` media query.
+shorthand or not, and any other breakpoint or `min-width`/`max-width` media query. ESLint
+refuses a hex colour written in markup (an SVG's `fill="#…"`): draw it from CSS or `currentColor`.
 
 ## Components: reuse before writing
 
@@ -184,4 +187,5 @@ Skills run with the same permissions as the agent, so read a new skill before us
 
 Found by the review of 28 November 2026 and not yet done:
 
-1. **Dead code.** knip, for about 40 exports used only in their own file or in tests.
+1. **Dead code.** knip, for exports used only in their own file or in tests. The values `src/lib`
+   exports are checked by `tests/unit/exports.test.ts`; its types and the components aren't yet.

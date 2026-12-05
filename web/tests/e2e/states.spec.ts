@@ -66,6 +66,7 @@ test("Copy link keeps the focus ring's white gap once copied", async ({ page, co
   await page.getByRole("button", { name: "Copy link" }).focus();
   await page.keyboard.press("Enter");
   const copied = page.getByRole("button", { name: "Copied", exact: true });
+  await expect(copied).toHaveText("Copied");
   await expect(copied).toBeFocused();
   const shadow = await copied.evaluate((el) => getComputedStyle(el).boxShadow);
   // The accent edge drawn inside, and the white gap outside it, under the ring.
@@ -163,7 +164,7 @@ for (const scheme of ["light", "dark"] as const) {
     test("a bar's fill shows along its track", async ({ page }) => {
       await page.goto("/example/audit/");
       const ground = await groundOf(page);
-      const levels = page.getByRole("region", { name: "Failures by WCAG level" });
+      const levels = page.getByTestId("chart-levels");
       // Level AA has the most failures, so its fill runs the whole track.
       const fill = levels
         .getByRole("listitem")

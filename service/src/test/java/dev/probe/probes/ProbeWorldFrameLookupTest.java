@@ -110,8 +110,12 @@ class ProbeWorldFrameLookupTest {
             return new StandIn(null);
         }
 
+        /**
+         * Since Playwright 1.65 this is the one {@code send} to implement: the two-argument form
+         * ProbeWorld calls is a default method that passes no options on to it.
+         */
         @Override
-        public JsonObject send(String method, JsonObject args) {
+        public JsonObject send(String method, JsonObject args, CDPSession.SendOptions options) {
             calls.add(method);
             if (frameId == null) {
                 throw new PlaywrightException("Protocol error (" + method + "): Target closed");

@@ -35,8 +35,8 @@ time: they use fixed ports 3100, 3101, 3199, 8000 and 8001.
 | What | Command |
 |---|---|
 | Every check CI runs, across all its workflows (root) | `./check.sh` (`./check.sh --list` says what each area runs) |
-| Only what this branch touches (root) | `./check.sh --changed` |
-| Fast loop: no builds, no Docker (root; 30s on a warm machine) | `./check.sh --quick` |
+| Only what this branch touches (root; its "Note:" lines say what else to run) | `./check.sh --changed` |
+| Fast loop: the Java compile, no site build, no jar, no Docker (root; 30s on a warm machine) | `./check.sh --quick` |
 | Website: install, develop, all fast checks (from `web/`) | `npm ci`, `npm run dev`, `npm run check` |
 | Website: builds, browser tests (from `web/`) | `npm run build`, `npm run build:scan`, `CI=1 npx playwright test` |
 | Website: one unit test, one browser spec (from `web/`) | `npx vitest run tests/unit/colour.test.ts`, `CI=1 npx playwright test tests/e2e/faq.spec.ts` |
@@ -44,6 +44,11 @@ time: they use fixed ports 3100, 3101, 3199, 8000 and 8001.
 | Engine: one test class or method (from `service/`) | `./mvnw -B test -Dtest=ContrastMathTest` (or `-Dtest=ContrastMathTest#name`) |
 | Scan a page with this checkout (root, after a build) | `java -jar service/target/probe-service-*.jar <url> --screenshot x.jpg > report.json` |
 | The production image, proved locally (root) | `deploy/local/prove.sh` (Docker) |
+
+**Git hooks** (installed by `npm ci` in `web/`, through husky): before a commit, Prettier,
+ESLint and Stylelint on the staged `web/` files (`web/.husky/pre-commit`); before a push,
+`npm run check` (`web/.husky/pre-push`). They cover `web/` only, so a Java, probe or deploy
+change still needs `./check.sh --changed`. Never skip one with `--no-verify`.
 
 **What deploys where.**
 
@@ -53,12 +58,18 @@ time: they use fixed ports 3100, 3101, 3199, 8000 and 8001.
 | `main`, engine change | Nothing deploys. The API (`probe-api`) and worker (`probe-worker`) on Cloud Run run the image last pushed by hand: the `release-scanner` skill and `deploy/README.md`. |
 | `staging` (the default branch), feature branches, PRs | CI only. Vercel skips preview builds. |
 
-**What CI runs.** On every PR, into `staging` or `main`: `checks.yml`, `./check.sh --quick` (about
-four minutes: repo, deploy, `npm run check`, the engine's compile). On the PR into `main` also:
+**What CI runs.** On every PR, into `staging` or `main`, and on every push to `staging` (each
+merge): `checks.yml`, `./check.sh --quick` (about a minute on GitHub, 20 to 30 seconds on a warm
+machine: repo, deploy, `npm run check`, the engine's compile). On the PR into `main` also:
 `ci.yml` (every Java test), `web.yml` (both builds, the browser tests, Probe's AAA scan of the
-site) and `deploy-checks.yml`, unfiltered, about 25 minutes. Any of them can be run by hand on any
-branch from the repository's Actions tab ("Run workflow"). The repository is public, so Actions
-minutes cost nothing; the split is for waiting time.
+site) and `deploy-checks.yml`, unfiltered; they run side by side, and `web.yml` is the long one
+(12 to 25 minutes). On a PR into `staging`, `ci.yml` runs too when it changes the engine
+(`service/`, `probes/`, `content/`, `schema/`, `web/fixtures/`, or the workflow itself), and
+`web.yml` when it changes the site's dependencies (`web/package.json`, `web/package-lock.json`),
+the engine's code or the audit. There they run under names ending "(staging)", so a skipped one
+can never count for `main`'s required checks: not required, but wait for them (§3). No workflow deploys anything. Any of them can be run by hand on any branch
+from the repository's Actions tab ("Run workflow"). The repository is public, so Actions minutes
+cost nothing; the split is for waiting time.
 
 ## 2. Workflow for every change
 
@@ -107,17 +118,31 @@ where behaviour changed, and anything not done or not verified written in the PR
   check is the quick one, so it merges in minutes. When Jordan is happy with what is on
   `staging`, one PR from `staging` into `main` runs the full CI once, and its merge is the
   release (the site deploys from `main`). Never open a feature PR into `main`.
-- **Branches:** `feature/<topic>`, `fix/<topic>`, `chore/<topic>`, from `staging`. A branch is
-  deleted when its PR merges (the repository setting); `staging` and `main` are protected, so
-  they are never deleted and never pushed to directly.
-- **Protection.** `staging`: changes only by PR, "Quick checks (./check.sh --quick)" must pass.
+- **Branches:** `feature/<topic>`, `fix/<topic>`, `chore/<topic>`, `test/<topic>`, from
+  `staging` (Dependabot names its own `dependabot/…`). A branch is deleted when its PR merges
+  (the repository setting); `staging` and `main` are protected, so they are never deleted and
+  never pushed to directly.
+- **Protection.** `staging`: changes only by PR, "Quick checks (./check.sh --quick)" must pass,
+  every review conversation must be resolved, admins included; it need not be up to date.
   `main`: changes only by PR, that check plus "Build and test", "Build, test and audit the viewer"
   and "Cost stop tests and deploy scripts" must pass, the branch must be up to date with `main`,
   and every review conversation must be resolved. Admins are held to it too. The workflows and
   `.github/checks/check-repo.mjs` name these jobs; rename one only together with the rule.
-- **Commits:** plain English, "Area: what changed and why it matters", about 70 characters, no
-  `feat:`-style prefixes (see `git log --oneline`). The body says why, wrapped, as bullets if
-  several. Agents end with the `Co-Authored-By:` trailer their harness gives.
+- **Commits:** plain English, "Area: what changed and why it matters" (or a plain sentence),
+  about 70 characters and never over 90, no `feat:`-style prefixes (see `git log --oneline`;
+  Dependabot's `deps:` and `ci:` are the one exception). The body says why, wrapped, as bullets
+  if several. Agents end with the `Co-Authored-By:` trailer their harness gives.
+- **A PR into `staging` that changes the engine or a dependency** also gets `ci.yml` or
+  `web.yml` (§1). GitHub doesn't require them there, so it would let the PR merge while they
+  run: don't. Wait until they're green. This matters most for Dependabot, whose PRs run no local
+  checks: read its changelog too. A Playwright update changes the Chromium that measures
+  contrast, so a moved measurement there is a finding. A pip or Docker update gets neither
+  workflow. `./check.sh deploy` tests the cost stop's logic with its Google libraries stubbed
+  and checks the pins are exact, but installs nothing, so for a pip update also install the pins
+  together in a fresh venv, run `pip check`, and import `main` with them, from the root:
+  `python -m venv /tmp/cs`, `/tmp/cs/bin/pip install -r deploy/gcp/cost-stop/requirements.txt`,
+  `/tmp/cs/bin/pip check`, then `(cd deploy/gcp/cost-stop && /tmp/cs/bin/python -c "import main")`
+  (on Windows, `Scripts/` for `bin/`). `deploy/local/prove.sh` covers a Docker update.
 - **Batch pushes.** Commit locally, push and open the PR when the piece of work is done or
   Jordan says so: every push to a PR runs its checks again.
 - **The PR description** is `.github/pull_request_template.md`: what and why, how it was tested
@@ -132,9 +157,14 @@ where behaviour changed, and anything not done or not verified written in the PR
   PR from `staging` into `main` merges only when Jordan says so. Merge commits only (the
   repository allows nothing else): squashing `staging` into `main` would leave the two branches
   with different histories and the next release in conflict.
-- **Before the PR into `main`:** run `./check.sh` on an up-to-date `staging` (all areas), and
-  look at the site built from it (the `verify-web-change` skill), so the 25-minute CI is a
-  confirmation, not the first run.
+- **Before merging into `staging`:** read every CodeRabbit comment and fix or answer it. If
+  CodeRabbit says "Review limit reached" (about one review an hour), run `code-review` yourself
+  and say so in the PR.
+- **The PR into `main`** is the `release-to-main` skill. It brings `main`'s last merge back into
+  `staging`, runs `./check.sh` on an up-to-date `staging` (all areas), and looks at the site built
+  from it, so the full CI confirms a result rather than giving the first one. It also writes the
+  release PR's body, and reviews the whole release (`pr-review-toolkit:review-pr`, or
+  `code-review` against `origin/main`).
 - **After the merge into `main`:** for `web/`, open www.wcagchecker.dev in a browser (curl gets
   Vercel's 429 bot challenge) and check the change live. For the engine, nothing is live until
   the `release-scanner` skill has run; say so in the PR.
@@ -151,10 +181,17 @@ where behaviour changed, and anything not done or not verified written in the PR
   the site (HANDOFF.md §10; `neverClaimsCompliance` and `web/tests/unit/wording.test.ts`).
 - Never switch a check off to get a pass. A rule wrong for the whole project changes once, in
   its config, with the reason beside it.
+- Shell scripts (and the husky hooks) pass shellcheck, set up in `.shellcheckrc`, in
+  `./check.sh repo`. A `# shellcheck disable=SC…` is for a pattern that is meant, with the reason
+  on the same line (`./check.sh repo` refuses one without). The workflows pass
+  actionlint, which also runs shellcheck on each `run:` script. The cost stop's Python passes
+  ruff's lint and format check (`deploy/gcp/cost-stop/ruff.toml`) in `./check.sh deploy`.
 
 **Java (`service/`)**
 - Packages and import directions are in the project-structure skill: `api` never imports
   Playwright or the engine; SQL lives only in `jobs`; `colour` imports nothing; no cycles.
+  `PackageRulesTest` fails on an import that breaks them. A new rule goes into the skill and that
+  test together.
 - Every bean in `api`, `jobs`, `guard`, `worker` carries `@Profile`, so the CLI starts with no
   web server and no database.
 - As the code already does: records for data, constructor injection (no field injection),
@@ -173,18 +210,21 @@ where behaviour changed, and anything not done or not verified written in the PR
   skill, "Adding things").
 
 **Probes (`probes/`)**
-- One file per probe, a function expression returning an API object, no build step.
+- One file per probe, a function expression returning an API object, no build step. ESLint
+  (`probes/eslint.config.mjs`) and Prettier (`probes/prettier.config.mjs`) check them, with
+  the website's tools, in `./check.sh web`.
 - No probe without its self-test page in `probes/selftest/` and a test that loads it
   (`ContrastSelfTestTest`, `AxeProbeTest`, or the `audit` package's `<Name>AuditTest`).
-- Never paste a helper into another probe: `selectorFor` already exists in five copies that
-  have drifted apart. Raise a shared helper file first (reuse-first skill, "Probe JS").
+- Never paste a helper into another probe: helpers two probes need live in `probes/shared.js`,
+  which every probe gets as its argument (reuse-first skill, "Probe JS").
 - Measure from pixels and computed style, never regexes over stylesheets (HANDOFF.md §7). Never
   work around a product bug inside a probe.
 - Probe JS and axe-core run in Probe's own world, through
   `service/src/main/java/dev/probe/probes/ProbeWorld.java`, never `page.evaluate`: in the page's
   world its scripts can replace a probe, or the built-ins it calls, and lie (`PageAuditTamperTest`).
-- `probes/vendor/` is byte for byte with its licence and a pinned SHA-512. An axe-core upgrade
-  is a deliberate change: new `content/rules.json` entries, then a baseline reset.
+- `probes/vendor/` is byte for byte with its licence and a pinned SHA-512, checked each time
+  the file loads (`ProbeScripts.vendored`; axe's pin is `AxeProbe.AXE_SHA512`). An axe-core
+  upgrade is a deliberate change: new `content/rules.json` entries, then a baseline reset.
 
 **Website (`web/`)**: `web/STANDARDS.md` in full. In short: strict TypeScript, no `any`; client
 components only where the browser is needed; derive values during render rather than syncing
@@ -215,7 +255,8 @@ in words (`ScanProblemAlert`, `Unavailable`) and never let one throw.
   disclosure button with `aria-expanded` and `aria-controls`, `dialog` for dialogs.
 - Every input has a visible `label` tied with `htmlFor`; hints and errors tied with
   `aria-describedby`, errors marked `aria-invalid` (the scan box, `web/src/components/ScanBox.tsx`,
-  is the pattern). Related controls sit in a `fieldset` with a `legend`.
+  is the pattern). Related controls sit in a `fieldset` with a `legend` (the filter forms in
+  `web/src/components/Findings.tsx` and `web/src/components/Coverage.tsx`).
 - ARIA only where HTML has no element for the job, and never a role the element already has.
 
 ## 6. Accessibility
@@ -228,8 +269,12 @@ otherwise.
 **Keyboard.** Everything works with Tab, Shift+Tab, Enter, Space, Escape and the arrow keys
 where a widget needs them. Order follows the page. No traps. Focus is always visible and never
 under the sticky header. When the thing with focus disappears, focus moves somewhere sensible
-(the narrow menu returns focus to its button on Escape). A dialog traps focus while open and
-restores it on close.
+(the narrow menu returns focus to its button on Escape). A link that only changes the query
+(`?tab=…`) is handled in the page: focus stays on the link (the report tabs,
+`web/src/components/ReportTabs.tsx`) or, when the link goes with its view, moves to the new
+view's heading (`web/src/components/ViewLink.tsx`, for the counts;
+`web/tests/e2e/count-links.spec.ts`). Never a plain `<a href="?…">` that reloads the page and
+drops focus to the top. A dialog (the site has none today) traps focus while open and restores it on close.
 
 **Screen readers.** Every control has an accessible name that contains its visible label
 (2.5.3). Images have meaningful alt text, decorative ones `alt=""`. Async results are announced:
@@ -290,7 +335,7 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
 
 | Kind | Where | Run one |
 |---|---|---|
-| Java unit and integration (60 classes, 738 tests; 11 classes need Docker for Testcontainers Postgres) | `service/src/test/java/dev/probe/`, mirroring the main package; tests that start the whole app or the scanner sit in `dev.probe` itself | `./mvnw -B test -Dtest=<Class>` |
+| Java unit and integration (65 classes, 770 tests counting each parameter case, December 2026; 11 classes need Docker for Testcontainers Postgres) | `service/src/test/java/dev/probe/`, mirroring the main package; tests that start the whole app or the scanner sit in `dev.probe` itself | `./mvnw -B test -Dtest=<Class>` |
 | Fixture pages for probes | `service/src/test/resources/pages/<topic>.html`, cases as `data-case` and `data-expect-*` | add a case to an existing page before a new class |
 | Probe self-tests | `probes/selftest/<name>.html`, loaded by `ContrastSelfTestTest`, `AxeProbeTest` or `audit/<Name>AuditTest` | as above |
 | Website logic (Vitest, Node) | `web/tests/unit/<name>.test.ts` | `npx vitest run tests/unit/<name>.test.ts` |
@@ -307,15 +352,23 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
 - Scanner tests never add an allow-list or swap in the production `UrlGuard`; they use
   `PageServerGuard` and assert `PrivateServer` saw nothing.
 - **Enough** means: the new behaviour, its edges from §2, and the failure path each have a test;
-  the full suite for the touched areas passes; nothing is skipped or focused. Coverage is not
-  measured here yet, so "enough" is judged in review.
+  the full suite for the touched areas passes; nothing is skipped or focused. Coverage has
+  floors that only ever go up, never down:
+  - Java lines: JaCoCo on `./mvnw -B verify` fails below the floor in `service/pom.xml` (93%;
+    measured 94.1%, December 2026). The report is built, not committed:
+    `target/site/jacoco/index.html` in `service/`.
+  - The website's logic, `web/src/lib/`: `npm run test:coverage` (part of `npm run check`) fails
+    below the floors in `web/vitest.config.mts`.
+
+  A coverage number is not "enough": that is still judged in review.
 
 ## 8. Security and privacy
 
 - **Secrets** live in Google Secret Manager (`probe-db-url`, the Turnstile secret) and reach the
   app as environment variables (`PROBE_DB_URL`, `PROBE_TURNSTILE_SECRET`). Never in the repo, a
   committed `.env`, a log line, a test or a command argument; `deploy/gcp/07-database-secret.sh`
-  pipes it. Never print one.
+  pipes it, and `deploy/gcp/15-tripwires.sh` hands its access token to curl on stdin
+  (`-H @-`); `./check.sh deploy` refuses `Bearer $…` in a deploy script. Never print one.
 - **Every URL the scanner touches goes through `UrlGuard`**: the submitted URL, each browser
   request and redirect hop, and each connection; the egress proxy (Smokescreen,
   `deploy/container/egress-proxy.flags`) repeats the deny ranges. Keep the two in step. Never
@@ -333,10 +386,19 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
   only ever splices in constants.
 - **Personal data.** Screenshots can show whatever the scanned page showed; they are kept only
   as long as the privacy page says (`web/src/app/privacy`). Don't log scanned page content,
-  report bodies or full client addresses.
-- **Dependencies.** Exact versions. Dependabot opens weekly updates for Maven, npm, Docker and
-  actions (`.github/dependabot.yml`); `web.yml` fails on a high vulnerability in shipped npm
-  packages. Base images by digest; actions by full commit SHA with `permissions: contents: read`.
+  report bodies, full client addresses (log the network) or a URL's path and query (log its
+  site with `LoggedUrl.of`).
+- **Dependencies.** Exact versions everywhere (`./check.sh deploy` refuses a range in
+  `deploy/gcp/cost-stop/requirements.txt` and `deploy/gcp/cost-stop/requirements-dev.txt`, whose
+  ruff also carries its hashes). Dependabot opens weekly updates for Maven, npm,
+  Docker, pip and actions (`.github/dependabot.yml`); `web.yml` fails on a high vulnerability in
+  shipped npm packages. A cost stop update is live only after `deploy/gcp/14-cost-stop.sh`.
+  Base images by digest, the tests' Testcontainers images too (`PinnedImagesTest`, which says how
+  to move one; Dependabot can't); actions by full commit SHA with `permissions: contents: read`.
+  A tool CI downloads is an exact release checked against its SHA-256 (`.github/workflows/checks.yml`).
+  Two things in the image are not pinned, on purpose (the `Dockerfile` says why): apt packages
+  (signed by Ubuntu; pinned versions vanish from its archive), and Chromium, whose version is
+  Playwright's and whose download Playwright checks by size, not hash.
 
 ## 9. Performance
 
@@ -365,6 +427,7 @@ installed in your own Claude Code, so check your list before relying on one.
 | Adding a file, package, probe, fixture or test | `project-structure` | repo |
 | Writing a helper (look first) | `reuse-first` | repo |
 | Proving a website change works | `verify-web-change` | repo |
+| Releasing: the PR from `staging` into `main`, and the check after it | `release-to-main` | repo |
 | Deploying or rolling back the scanner | `release-scanner` | repo |
 | UI and UX work on the site | `frontend-ui-engineering`, `web-design-guidelines` | repo |
 | React and component design | `vercel-react-best-practices`, `vercel-composition-patterns` | repo |
@@ -377,10 +440,12 @@ installed in your own Claude Code, so check your list before relying on one.
 | Reviewing a branch or PR against this file | `code-review`, `pr-review-toolkit:review-pr` | yours |
 | Anything touching the API, the guard, the worker, input or data | `security-review`, `owasp-security`, `secure-code-review` | yours |
 | Accessibility review of a page or design | `accessibility-review`, `accessibility` | yours |
-| Visual design of a new screen | `frontend-design` | yours |
+| Visual design of a new screen | `frontend-design:frontend-design` | yours |
+| A chart on the report's overview | `dataviz` | yours |
+| Designing a Java package's interface, or where a seam goes | `codebase-design` | yours |
 | Seeing a change running; driving a browser | `run`, `agent-browser` | yours |
 | Tidying a finished change | `simplify` | yours |
-| Making or improving a skill | `skill-creator` | yours |
+| Making or improving a skill | `anthropic-skills:skill-creator` | yours |
 <!-- skills:end -->
 
 **Parallel subagents (2 to 4)** for wide audits, changes that cross `service/`, `web/` and

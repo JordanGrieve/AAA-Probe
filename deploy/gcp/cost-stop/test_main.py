@@ -25,8 +25,11 @@ class OverBudget(unittest.TestCase):
 
     def test_a_forecast_alone_never_closes_it(self):
         # Forecast notifications still carry the actual cost so far, which is what counts.
-        self.assertFalse(over_budget({"costAmount": 3, "budgetAmount": 10, "alertThresholdExceeded": 1.0,
-                                      "forecastThresholdExceeded": 1.0}))
+        self.assertFalse(
+            over_budget(
+                {"costAmount": 3, "budgetAmount": 10, "alertThresholdExceeded": 1.0, "forecastThresholdExceeded": 1.0}
+            )
+        )
 
     def test_a_message_without_a_budget_never_closes_it(self):
         self.assertFalse(over_budget({"costAmount": 5}))
@@ -54,8 +57,10 @@ class Tripped(unittest.TestCase):
 class ReasonToClose(unittest.TestCase):
     def test_says_which_safety_net_fired(self):
         self.assertIn("8.5 of 10", reason_to_close({"costAmount": 8.5, "budgetAmount": 10}, stop_at=0.8))
-        self.assertIn("probe-tripwire: API requests",
-                      reason_to_close(incident("open", "probe-tripwire: API requests"), stop_at=0.8))
+        self.assertIn(
+            "probe-tripwire: API requests",
+            reason_to_close(incident("open", "probe-tripwire: API requests"), stop_at=0.8),
+        )
         self.assertIsNone(reason_to_close({"costAmount": 1, "budgetAmount": 10}, stop_at=0.8))
 
 
@@ -117,17 +122,23 @@ class CloseApi(unittest.TestCase):
 
 class WithoutPublic(unittest.TestCase):
     def test_removes_only_all_users_from_the_invoker_role(self):
-        policy = {"etag": "x", "bindings": [
-            {"role": "roles/run.invoker", "members": ["allUsers", "serviceAccount:a@b"]},
-            {"role": "roles/run.admin", "members": ["allUsers"]},
-        ]}
+        policy = {
+            "etag": "x",
+            "bindings": [
+                {"role": "roles/run.invoker", "members": ["allUsers", "serviceAccount:a@b"]},
+                {"role": "roles/run.admin", "members": ["allUsers"]},
+            ],
+        }
         closed, changed = without_public(policy)
         self.assertTrue(changed)
         self.assertEqual(closed["etag"], "x")
-        self.assertEqual(closed["bindings"], [
-            {"role": "roles/run.invoker", "members": ["serviceAccount:a@b"]},
-            {"role": "roles/run.admin", "members": ["allUsers"]},
-        ])
+        self.assertEqual(
+            closed["bindings"],
+            [
+                {"role": "roles/run.invoker", "members": ["serviceAccount:a@b"]},
+                {"role": "roles/run.admin", "members": ["allUsers"]},
+            ],
+        )
 
     def test_drops_the_binding_when_all_users_was_its_only_member(self):
         closed, changed = without_public({"bindings": [{"role": "roles/run.invoker", "members": ["allUsers"]}]})

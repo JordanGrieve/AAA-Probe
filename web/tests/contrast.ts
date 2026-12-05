@@ -1,7 +1,7 @@
 // WCAG contrast of two computed CSS colours ("rgb(r, g, b)"), or of two drawn pixels, for the
-// browser tests that check the viewer's own colours. Test code only: the viewer itself never
-// computes a ratio (the engine measures them; HANDOFF §7).
-import { expect } from "@playwright/test";
+// browser tests that check the viewer's own colours, and for the unit test that checks the ratios
+// written in tokens.css. Test code only: the viewer itself never computes a ratio (the engine
+// measures them; HANDOFF §7). No test runner's imports, so both Playwright and Vitest can use it.
 
 /** The relative luminance of a colour from its red, green and blue, each 0 to 255. */
 export function channelLuminance(red: number, green: number, blue: number): number {
@@ -15,8 +15,8 @@ export function channelLuminance(red: number, green: number, blue: number): numb
 /** The relative luminance of a computed CSS colour, "rgb(r, g, b)". */
 export function luminance(css: string): number {
   const parts = css.match(/\d+(\.\d+)?/g);
-  expect(parts, `a colour in ${css}`).not.toBeNull();
-  const [r, g, b] = parts!.slice(0, 3).map(Number);
+  if (parts === null || parts.length < 3) throw new Error(`No colour in ${css}`);
+  const [r, g, b] = parts.slice(0, 3).map(Number);
   return channelLuminance(r!, g!, b!);
 }
 

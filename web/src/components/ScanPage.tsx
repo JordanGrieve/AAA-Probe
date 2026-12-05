@@ -12,7 +12,7 @@
 //   /scan/ to watch it.
 // - Failed, not found and the scanner being down each say so plainly (HANDOFF §13: "degrades
 //   gracefully"), with somewhere to go next.
-import Link from "next/link";
+import { SiteLink } from "./ui/SiteLink";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { EXAMPLE_PATH, permalinkHref, scanHref } from "@/lib/links";
@@ -48,7 +48,7 @@ export function ScanPage({ api, mode }: { api: string | null; mode: Mode }) {
           <h1>Hosted scan</h1>
           <Unavailable>
             The hosted scan isn&rsquo;t available on this site yet, so there is no scan to show.{" "}
-            <Link href={EXAMPLE_PATH}>See an example report</Link>.
+            <SiteLink href={EXAMPLE_PATH}>See an example report</SiteLink>.
           </Unavailable>
         </Card>
       </div>
@@ -85,7 +85,7 @@ function ScanById({ api, mode }: { api: string; mode: Mode }) {
           <h1>No scan named</h1>
           <Unavailable>
             This address doesn&rsquo;t say which scan to show: it should end in <code>?id=</code> and the scan&rsquo;s
-            id. <Link href="/">Start a scan on the home page</Link>.
+            id. <SiteLink href="/">Start a scan on the home page</SiteLink>.
           </Unavailable>
         </Card>
       </div>
@@ -138,7 +138,9 @@ function AuditView({ api, id, mode, onTryAgain }: { api: string; id: string; mod
     if (ended && watched) heading.current?.focus();
   }, [ended, watched]);
 
-  const live = liveText(state, mode);
+  // Focus moved to the heading says how it ended, so the live region empties rather than saying
+  // the same again (some screen readers would read both).
+  const live = ended && watched ? "" : liveText(state, mode);
   const url = state.kind === "progress" || state.kind === "done" || state.kind === "failed" ? state.audit.url : null;
 
   const done = state.kind === "done";
@@ -236,7 +238,7 @@ function Body({ state, api, id, onTryAgain }: { state: State; api: string; id: s
           </p>
           <p>
             Keep this page open: the report opens here when the scan is done. To come back to it later, keep{" "}
-            <Link href={permalinkHref(id)}>the link to this scan&rsquo;s report</Link>.
+            <SiteLink href={permalinkHref(id)}>the link to this scan&rsquo;s report</SiteLink>.
           </p>
         </>
       );
@@ -246,14 +248,14 @@ function Body({ state, api, id, onTryAgain }: { state: State; api: string; id: s
       return (
         <Unavailable>
           The scanner has no scan with this id. The link may be mistyped or cut short, or the scan may be more than 30
-          days old: the scanner keeps each scan for 30 days. <Link href="/">Start a new scan</Link>.
+          days old: the scanner keeps each scan for 30 days. <SiteLink href="/">Start a new scan</SiteLink>.
         </Unavailable>
       );
     case "unreachable":
       return (
         <Unavailable action={<Button onClick={onTryAgain}>Try again</Button>}>
           {SCAN_UNREACHABLE} It may be down for a moment, so try again in a few minutes. Meanwhile you can{" "}
-          <Link href={EXAMPLE_PATH}>see an example report</Link>.
+          <SiteLink href={EXAMPLE_PATH}>see an example report</SiteLink>.
         </Unavailable>
       );
     case "gave-up":
@@ -308,9 +310,9 @@ function Failed({ audit, api }: { audit: Audit; api: string }) {
         </p>
       )}
       <ScanAgain api={api} url={audit.url}>
-        <Link className="target-link" href="/">
+        <SiteLink className="target-link" href="/">
           Scan a different address
-        </Link>
+        </SiteLink>
       </ScanAgain>
     </>
   );

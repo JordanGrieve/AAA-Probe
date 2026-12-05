@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { SiteLink } from "@/components/ui/SiteLink";
 import { BarList, Donut } from "@/components/Dashboard";
 import {
   FaqSection,
@@ -169,9 +169,9 @@ function Preview({ report, href }: { report: Report; href: string }) {
         )}
       </div>
       <p className="preview-link">
-        <Link className="target-link" href={href}>
+        <SiteLink className="target-link" href={href}>
           Open the example report
-        </Link>
+        </SiteLink>
       </p>
     </Card>
   );

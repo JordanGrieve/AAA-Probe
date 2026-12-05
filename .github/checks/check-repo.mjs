@@ -1,10 +1,12 @@
 // The repository-wide checks: the ones no area's own tooling can see. Run by `./check.sh repo`
-// and by .github/workflows/checks.yml on every pull request, whatever it changes.
+// and by .github/workflows/checks.yml on every pull request and every push to staging, whatever
+// it changes.
 //
 //   node .github/checks/check-repo.mjs
 //
-// It lives in .github/checks/, not .github/scripts/, because web.yml runs (for about 20 minutes)
-// on every change to .github/scripts/, which holds the site's self-audit.
+// It lives in .github/checks/, not .github/scripts/, because .github/scripts/ holds the site's
+// self-audit: `./check.sh --changed` runs the site's builds, browser tests and audit for any
+// change there.
 //
 // 1. ENGINEERING.md tells the truth, as far as a machine can read it: every code span that starts
 //    with a top-level folder or file (`web/src/lib/report.ts`, `check.sh`) is a file or folder
@@ -181,12 +183,13 @@ for (const file of workflows) {
 // main in one big pull request. Branch protection requires checks by job name, and a required
 // check that never starts never passes, so:
 // - checks.yml runs on every pull request (no branch or path filter): its job is required on both;
+//   and on every push to staging, the default branch, so a merge that breaks it is seen at once;
 // - the area workflows run on every pull request into main (no path filter): theirs are required
 //   on main;
 // - every job name branch protection requires still exists (a renamed job would leave every merge
 //   waiting for a check nobody runs). Change this list and the protection rule together.
 const REQUIRED = {
-  "checks.yml": { branches: null, job: "Quick checks (./check.sh --quick)" },
+  "checks.yml": { branches: null, job: "Quick checks (./check.sh --quick)", push: "staging" },
   "ci.yml": { branches: "main", job: "Build and test" },
   "web.yml": { branches: "main", job: "Build, test and audit the viewer" },
   "deploy-checks.yml": { branches: "main", job: "Cost stop tests and deploy scripts" },
@@ -213,8 +216,46 @@ for (const [file, want] of Object.entries(REQUIRED)) {
   if (want.branches !== null && !(branches && branches[1].split(",").map((b) => b.trim()).includes(want.branches))) {
     problem(path, `must run on pull requests into ${want.branches} (\`branches: [${want.branches}]\` under pull_request)`);
   }
-  if (!new RegExp(`^\\s+name:\\s*${escapeRegExp(want.job)}\\s*$`, "m").test(text)) {
+  if (want.push) {
+    const push = block(text, "push");
+    const pushBranches = push?.match(/^\s*branches:\s*\[([^\]]*)\]/m);
+    if (!(pushBranches && pushBranches[1].split(",").map((b) => b.trim()).includes(want.push))) {
+      problem(path, `must run on pushes to ${want.push} (\`push:\` with \`branches: [${want.push}]\`)`);
+    }
+    if (push !== null && /^\s*paths(-ignore)?:/m.test(push)) {
+      problem(path, `filters push by path; it must run after every merge into ${want.push}`);
+    }
+    // A concurrency group holds one pending run, so a group every push shares lets a third quick
+    // merge replace the second's waiting run, and the second is never checked. Each push needs a
+    // group of its own: its commit (CodeRabbit on #84).
+    const group = text.match(/^concurrency:\s*\n\s+group:\s*(.+)$/m);
+    if (group && !group[1].includes("github.sha")) {
+      problem(path, `its concurrency group must include github.sha for pushes, or a merge into ${want.push} can go unchecked`);
+    }
+  }
+  // The required job: named plainly, or (a job that also runs into staging) with a name of its
+  // own there. GitHub counts a skipped job as a passed check, and checks belong to the commit, so
+  // a run skipped into staging must never carry main's required name. Such a job's condition is
+  // exactly STAGING_IF: it can skip only into staging, and stays cancellable. Compared as whole
+  // strings, not by what they contain: a condition can contain the right words and still skip.
+  const plainName = `name: ${want.job}`;
+  const stagingName = `name: \${{ github.base_ref == 'staging' && '${want.job} (staging)' || '${want.job}' }}`;
+  const STAGING_IF = "if: ${{ !cancelled() && (github.base_ref != 'staging' || needs.scope.outputs.run == 'true') }}";
+  const job = jobBlock(text, (line) => line.trim() === plainName || line.trim() === stagingName);
+  if (job === null) {
     problem(path, `has no job named "${want.job}", which branch protection requires`);
+  } else {
+    const conditions = job.filter((line) => /^ {4}if:/.test(line)).map((line) => line.trim());
+    const staged = job.some((line) => line.trim() === stagingName);
+    if (!staged && conditions.length > 0) {
+      problem(path, `"${want.job}" has \`${conditions.join(" ")}\`; a required job may not skip into main`);
+    }
+    if (staged && !(conditions.length === 1 && conditions[0] === STAGING_IF)) {
+      problem(
+        path,
+        `"${want.job}" runs into staging under its own name, so its condition must be exactly \`${STAGING_IF}\` (it has ${conditions.length ? `\`${conditions.join(" ")}\`` : "none"})`,
+      );
+    }
   }
 }
 
@@ -243,13 +284,17 @@ function checklist(text) {
 // The lines of one trigger under `on:` (`  pull_request:` and what is indented under it), or null
 // when the workflow has no such trigger. Read line by line: there is no YAML parser in the
 // standard library, and the workflows here use the block form. A one-line `on: [push]` reads as
-// "no pull_request trigger" and fails loudly, which is the safe direction.
+// "no pull_request trigger" and fails loudly, which is the safe direction. A comment line is
+// skipped whatever its indent: YAML ignores it, and checks.yml's comment under `pull_request:` sat
+// at two spaces, so it ended the block there and hid any filter written below it (CodeRabbit on
+// #84). The next key, not a comment, is where a block ends.
 function block(text, trigger) {
   const lines = text.split("\n");
   const start = lines.findIndex((line) => new RegExp(`^  ${trigger}:\\s*$`).test(line));
   if (start === -1) return null;
   const body = [];
   for (const line of lines.slice(start + 1)) {
+    if (line.trim().startsWith("#")) continue;
     if (line.trim() && !line.startsWith("    ")) break;
     body.push(line);
   }
@@ -293,6 +338,21 @@ function duplicateKeys(text) {
     if (/:\s*[|>][-+0-9]*\s*(#.*)?$/.test(rest)) textUnder = column;
   }
   return found;
+}
+
+// The lines of the job (under `jobs:`, its key at two spaces) that has a line `isNamed` accepts, from
+// its key to the next job's key or the end of the file; null when no job has such a line. Read
+// line by line like block() above: the job's own settings are at four spaces.
+function jobBlock(text, isNamed) {
+  const lines = text.split("\n");
+  const at = lines.findIndex(isNamed);
+  if (at === -1) return null;
+  const isKey = (line) => /^ {2}[\w-]+:\s*$/.test(line);
+  let start = at;
+  while (start > 0 && !isKey(lines[start])) start -= 1;
+  let end = at + 1;
+  while (end < lines.length && !isKey(lines[end]) && !/^\S/.test(lines[end])) end += 1;
+  return lines.slice(start, end);
 }
 
 function escapeRegExp(text) {

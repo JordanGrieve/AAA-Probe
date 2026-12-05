@@ -1,9 +1,11 @@
 # Dependabot opens a pull request when a dependency has a newer version or a security fix.
-# Each pull request runs the workflows whose paths it touches (ci.yml for service/, web.yml
-# for web/) like any other, so an update that breaks the build or a test shows up red before
-# anyone merges it.
+# Its pull requests go into staging, the default branch, like any other. Each runs the quick
+# checks (checks.yml); a Maven update also runs every Java test (ci.yml) and the site's build,
+# browser tests and Probe's audit (web.yml), and an npm update web.yml, because they change what
+# those test (their "scope" jobs). Those two aren't required on staging, so wait for them before
+# merging (ENGINEERING.md §3). Docker and pip updates get the quick checks only.
 #
-# Four kinds of dependency are covered (docker is described beside its entry):
+# Five kinds of dependency are covered (docker and pip are described beside their entries):
 # - maven: the libraries in service/pom.xml (Spring Boot, Playwright, Jackson and the rest).
 #   A Playwright update also changes which Chromium the tests run against, so read its CI
 #   result with care: a contrast measurement that moves is a finding, not noise.
@@ -26,8 +28,8 @@ updates:
     commit-message:
       prefix: "deps"
 
-  # npm: the report viewer's packages (web/package.json and its lock file). Each update runs
-  # web.yml, including Probe's audit of the built viewer at AAA.
+  # npm: the report viewer's packages (web/package.json and its lock file). web.yml, with
+  # Probe's audit of the built viewer at AAA, runs on each update (above).
   - package-ecosystem: npm
     directory: /web
     schedule:
@@ -46,10 +48,26 @@ updates:
           - "react-dom"
           - "@types/react"
           - "@types/react-dom"
+      # @vitest/coverage-v8 names its own vitest version exactly as a peer, so npm refuses a bump
+      # of one without the other (#58 bumped vitest alone).
+      vitest:
+        patterns:
+          - "vitest"
+          - "@vitest/*"
     ignore:
       # TypeScript 7 (the native compiler) isn't supported by typescript-eslint yet, which
       # eslint-config-next uses. Lift this once it is.
       - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # ESLint 10: eslint-plugin-jsx-a11y 6.10.2 and eslint-plugin-react (through
+      # eslint-config-next) accept ESLint 9 at most, so `npm ci` refuses it (#67 failed on that,
+      # December 2026). Lift this once both list ^10 in their peer dependencies.
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+      # The types follow the Node the site builds and runs its checks on: 22 (`engines`, the
+      # workflows' node-version). Newer types would let code use APIs Node 22 doesn't have (#68
+      # offered 26). Move this together with the Node version.
+      - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
     commit-message:
       prefix: "deps"
@@ -58,6 +76,21 @@ updates:
   # proxy). They are pinned by digest, so without this they never get security updates.
   - package-ecosystem: docker
     directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "deps"
+
+  # pip: the cost stop's Cloud Function (deploy/gcp/cost-stop/requirements.txt), pinned exactly
+  # (./check.sh deploy refuses a range), and ruff, which checks it (requirements-dev.txt in the
+  # same folder, with hashes: Dependabot reads every requirements*.txt here and moves the hashes
+  # with the version). Nothing redeploys the function by itself: after merging an update to it,
+  # run deploy/gcp/14-cost-stop.sh and check it with a fake incident (deploy/README.md,
+  # "Testing the safety net").
+  - package-ecosystem: pip
+    directory: /deploy/gcp/cost-stop
     schedule:
       interval: weekly
       day: monday
