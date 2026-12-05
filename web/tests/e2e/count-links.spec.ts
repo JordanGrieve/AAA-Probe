@@ -6,10 +6,51 @@
 import { expect, test } from "@playwright/test";
 
 const CASES = [
-  { tab: "keyboard", counts: "keyboard-counts", list: /^Failed/, probe: "keyboard" },
-  { tab: "reflow", counts: "reflow-counts", list: /^Failed/, probe: "reflow" },
-  { tab: "structure", counts: "structure-counts", list: /^Needs a human/, probe: "structure" },
+  {
+    tab: "keyboard",
+    label: "Keyboard",
+    counts: "keyboard-counts",
+    listName: "Failed",
+    list: /^Failed/,
+    probe: "keyboard",
+  },
+  {
+    tab: "reflow",
+    label: "Narrow screen",
+    counts: "reflow-counts",
+    listName: "Failed",
+    list: /^Failed/,
+    probe: "reflow",
+  },
+  {
+    tab: "structure",
+    label: "Page structure",
+    counts: "structure-counts",
+    listName: "Needs a human",
+    list: /^Needs a human/,
+    probe: "structure",
+  },
 ] as const;
+
+// The report's status message says which view shows, for a screen reader. Opened from its tab, a
+// view's message is "Showing Keyboard."; the count must replace it with the list it opened, or the
+// message names a view that has gone (CodeRabbit on #84).
+for (const c of CASES) {
+  test(`the ${c.tab} tab's count says in the status message which list it opened`, async ({ page }) => {
+    await page.goto("/example/keyboard/");
+    await page
+      .getByRole("navigation", { name: "In this report" })
+      .getByRole("link", { name: new RegExp(`^${c.label}`) })
+      .click();
+    await expect(page.getByRole("status").filter({ hasText: `Showing ${c.label}.` })).toHaveCount(1);
+
+    await page.getByTestId(c.counts).getByRole("link").first().click();
+
+    await expect(page.locator("#findings-heading")).toBeFocused();
+    await expect(page.getByRole("status").filter({ hasText: `Showing ${c.label}.` })).toHaveCount(0);
+    await expect(page.getByRole("status").filter({ hasText: `${c.listName}: showing` })).toHaveCount(1);
+  });
+}
 
 for (const c of CASES) {
   test(`the ${c.tab} tab's first count opens its list in place, with focus on the list's heading`, async ({ page }) => {

@@ -168,11 +168,14 @@ function LoadedReport({
     };
   }, []);
 
+  /** The status message for a view: a findings list says how many of it show (as the line beside its filters does). */
+  const statusOf = (tab: ReportTab, filters: ViewState["filters"]) =>
+    isFindingsTab(tab) ? findingsStatus(report, filters, tab) : `Showing ${TAB_LABELS[tab]}.`;
+
   /** Shows a tab, closing any open finding; focus stays on the tab chosen. */
   function selectTab(next: ReportTab) {
     onViewChange({ ...view, tab: next }, null);
-    // One message: a findings list says how many of it show (as the line beside its filters does).
-    setAnnounced(isFindingsTab(next) ? findingsStatus(report, view.filters, next) : `Showing ${TAB_LABELS[next]}.`);
+    setAnnounced(statusOf(next, view.filters));
     // Start the new view at its top, just under the bar: when scrolled past it (the tab bar
     // stuck), rather than part-way down; and when it starts too near the bottom of the window to
     // see (a short window, a tall report header), so choosing a tab always shows something new.
@@ -190,7 +193,8 @@ function LoadedReport({
   /**
    * A link from one view to another (the Keyboard, Narrow screen and Page structure tabs' counts):
    * shown in place, and, because the link goes with the view it was in, focus moves to the new
-   * view's heading once its tab shows (the pendingFocus effect above).
+   * view's heading once its tab shows (the pendingFocus effect above). The status message moves
+   * with it, or it would still name the view the link was in.
    */
   function viewTarget(next: ViewState): ViewTarget {
     return {
@@ -198,6 +202,7 @@ function LoadedReport({
       open: () => {
         pendingFocus.current = TAB_HEADINGS[next.tab];
         onViewChange(next, null);
+        setAnnounced(statusOf(next.tab, next.filters));
       },
     };
   }
