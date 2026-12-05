@@ -6,7 +6,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -29,12 +34,20 @@ class PackageRulesTest {
     private static final Pattern IMPORT = Pattern.compile("^import\\s+(?:static\\s+)?([\\w.]+\\*?)", Pattern.MULTILINE);
 
     /**
-     * A package (with its subpackages), the imports it may not use, and why. Each forbidden entry
-     * is a package name: an import from it or from below it breaks the rule. {@code probes.*}
-     * stands for any one probe's package, {@code probes.contrast} and the like, and not for
-     * {@code probes} itself.
+     * A package (with its subpackages, unless {@code only} says just that one), the imports it may
+     * not use, and why. Each forbidden entry is a package name: an import from it or from below it
+     * breaks the rule. {@code probes.*} stands for any one probe's package, {@code probes.contrast}
+     * and the like, and not for {@code probes} itself.
      */
-    private record Rule(String from, List<String> forbidden, String why) {}
+    private record Rule(String from, boolean only, List<String> forbidden, String why) {
+        Rule(String from, List<String> forbidden, String why) {
+            this(from, false, forbidden, why);
+        }
+
+        boolean covers(String pkg) {
+            return only ? pkg.equals(from) : inPackage(pkg, from);
+        }
+    }
 
     private static final List<Rule> RULES = List.of(
             new Rule("api", List.of("com.microsoft.playwright", "dev.probe.browser", "dev.probe.audit",
@@ -45,6 +58,9 @@ class PackageRulesTest {
             new Rule("colour", engineExcept("colour"), "colour is the bottom layer"),
             new Rule("browser", engineExcept("browser"), "browser imports nothing else from dev.probe"),
             new Rule("probes", engineExcept("probes", "colour"), "probes.<name> may import only probes and colour"),
+            // The line above lets colour into probes itself too: that is for probes.<name> only.
+            new Rule("probes", true, List.of("dev.probe.colour"),
+                    "probes itself imports nothing else from dev.probe; only probes.<name> may use colour"),
             new Rule("summary", List.of("dev.probe.browser", "dev.probe.probes", "dev.probe.fixes"),
                     "summary reads finished reports: copy the type into AuditReport instead"),
             new Rule("fixes", List.of("dev.probe.probes.*"), "fixes must not import probes.<name>"),
@@ -79,7 +95,7 @@ class PackageRulesTest {
             while (m.find()) {
                 String imported = m.group(1);
                 for (Rule rule : RULES) {
-                    if (!inPackage(pkg, rule.from()) || importsOwnPackage(imported, pkg, rule.from())) {
+                    if (!rule.covers(pkg) || importsOwnPackage(imported, pkg, rule.from())) {
                         continue;
                     }
                     for (String forbidden : rule.forbidden()) {
@@ -102,6 +118,68 @@ class PackageRulesTest {
                 assertThat(packages).as("a package named %s", rule.from()).anyMatch(p -> inPackage(p, rule.from()));
             }
         }
+    }
+
+    /**
+     * "No cycles" (project-structure): the rules above name imports one package may not use, but
+     * not every pair, so a new import can close a loop that no rule names: audit importing
+     * summary, which already imports audit, broke nothing above (CodeRabbit on #84).
+     */
+    @Test
+    void noPackageImportsItsWayBackToItself() throws IOException {
+        Map<String, Set<String>> edges = new TreeMap<>();
+        for (Path file : javaFiles()) {
+            String pkg = packageOf(file);
+            Matcher m = IMPORT.matcher(Files.readString(file));
+            while (m.find()) {
+                String target = projectPackage(m.group(1));
+                if (target != null && !target.equals(pkg)) {
+                    edges.computeIfAbsent(pkg, k -> new TreeSet<>()).add(target);
+                }
+            }
+        }
+        assertThat(edges).as("the import graph between dev.probe's packages").isNotEmpty();
+
+        List<String> cycles = new ArrayList<>();
+        for (String start : edges.keySet()) {
+            List<String> loop = pathBack(start, start, edges, new HashSet<>());
+            if (loop != null) {
+                cycles.add(String.join(" -> ", loop.stream().map(p -> p.isEmpty() ? "dev.probe" : p).toList()));
+            }
+        }
+        assertThat(cycles).as("packages that import their way back to themselves").isEmpty();
+    }
+
+    /** The dev.probe package an import comes from ("colour" for dev.probe.colour.Contrast.ratio), or null. */
+    private static String projectPackage(String imported) {
+        if (!imported.startsWith("dev.probe.")) {
+            return null;
+        }
+        List<String> parts = new ArrayList<>();
+        for (String part : imported.substring("dev.probe.".length()).split("\\.")) {
+            if (part.equals("*") || !Character.isLowerCase(part.charAt(0))) {
+                break;
+            }
+            parts.add(part);
+        }
+        return String.join(".", parts);
+    }
+
+    /** A path of imports from node to target (node first, target last), or null if there is none. */
+    private static List<String> pathBack(String node, String target, Map<String, Set<String>> edges, Set<String> seen) {
+        for (String next : edges.getOrDefault(node, Set.of())) {
+            if (next.equals(target)) {
+                return new ArrayList<>(List.of(node, next));
+            }
+            if (seen.add(next)) {
+                List<String> rest = pathBack(next, target, edges, seen);
+                if (rest != null) {
+                    rest.addFirst(node);
+                    return rest;
+                }
+            }
+        }
+        return null;
     }
 
     private static List<Path> javaFiles() throws IOException {
