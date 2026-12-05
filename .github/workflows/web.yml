@@ -156,7 +156,7 @@ jobs:
       # Probe's audit of its own site, with the command-line tool from this same commit: Java
       # 25, the jar, and the Chromium its Playwright version wants (in a folder of its own, apart
       # from the one the browser tests above use), each cached.
-      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '25'
