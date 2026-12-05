@@ -23,10 +23,13 @@
  * Precision: the canvas stores 8-bit premultiplied pixels, so alpha resolves to 1/255 and
  * very translucent ink loses some colour precision. Out-of-gamut colours (wide oklch) are
  * mapped into sRGB by the browser.
+ *
+ * selectorFor is probes/shared.js's, passed in as `shared`.
  */
-(() => {
+(shared) => {
   'use strict';
 
+  const { selectorFor } = shared;
   /** Text inside these is never rendered as page text. */
   const EXCLUDED_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE']);
   const TEXT_SAMPLE_LENGTH = 80;
@@ -143,36 +146,12 @@
     return rects;
   }
 
-  function isUniqueId(id) {
-    return document.querySelectorAll('#' + CSS.escape(id)).length === 1;
-  }
-
-  /** A selector that matches exactly this element: the nearest unique id, then a child path. */
-  function selectorFor(element) {
-    const parts = [];
-    let node = element;
-    while (node && node !== document.documentElement) {
-      if (node.id && isUniqueId(node.id)) {
-        parts.unshift('#' + CSS.escape(node.id));
-        return parts.join(' > ');
-      }
-      let part = node.localName;
-      const parent = node.parentElement;
-      if (parent) {
-        const sameTag = Array.from(parent.children).filter((c) => c.localName === node.localName);
-        if (sameTag.length > 1) {
-          part += ':nth-of-type(' + (sameTag.indexOf(node) + 1) + ')';
-        }
-      }
-      parts.unshift(part);
-      node = parent;
-    }
-    parts.unshift('html');
-    return parts.join(' > ');
-  }
-
   function textSample(textNodes) {
-    const text = textNodes.map((t) => t.data).join(' ').replace(/\s+/g, ' ').trim();
+    const text = textNodes
+      .map((t) => t.data)
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim();
     return text.length > TEXT_SAMPLE_LENGTH ? text.slice(0, TEXT_SAMPLE_LENGTH - 1) + '…' : text;
   }
 
@@ -254,9 +233,8 @@
         fontWeight: Number(style.fontWeight),
         opacity,
         // The property a fix must set. The fill colour equals `color` when it is currentcolor.
-        inkProperty: style.getPropertyValue('-webkit-text-fill-color') === style.color
-          ? 'color'
-          : '-webkit-text-fill-color',
+        inkProperty:
+          style.getPropertyValue('-webkit-text-fill-color') === style.color ? 'color' : '-webkit-text-fill-color',
         ink: { r: ink.r, g: ink.g, b: ink.b, alpha: ink.alpha * opacity },
         exemption: isInactiveControl(element) ? 'inactive-control' : null,
         cautions,
@@ -288,9 +266,16 @@
     return indices.map((index) => {
       const { element, textNodes } = measured[index];
       const rects = textRects(textNodes);
-      const inViewport = rects.length > 0 && rects.every((r) =>
-        r.x >= 0 && r.y >= 0 && r.x + r.width <= viewport.width && r.y + r.height <= viewport.height
-        && isUncovered(element, r));
+      const inViewport =
+        rects.length > 0 &&
+        rects.every(
+          (r) =>
+            r.x >= 0 &&
+            r.y >= 0 &&
+            r.x + r.width <= viewport.width &&
+            r.y + r.height <= viewport.height &&
+            isUncovered(element, r),
+        );
       return { index, rects, inViewport };
     });
   }
@@ -395,8 +380,11 @@
     .map(([property, value]) => property + ': ' + value + ' !important;')
     .join(' ');
   const inkHider = new CSSStyleSheet();
-  inkHider.replaceSync(['*', '*::before', '*::after', '*::marker', '*::placeholder', '*::first-letter', '*::first-line']
-    .map((selector) => selector + ' { ' + hiddenDeclarations + ' }').join('\n'));
+  inkHider.replaceSync(
+    ['*', '*::before', '*::after', '*::marker', '*::placeholder', '*::first-letter', '*::first-line']
+      .map((selector) => selector + ' { ' + hiddenDeclarations + ' }')
+      .join('\n'),
+  );
 
   let hiddenInline = [];
 
@@ -441,4 +429,4 @@
   }
 
   return { measureInk, glyphBoxes, scrollToText, restoreScroll, hideInk, showInk, overrideInk, restoreInk };
-})
+};

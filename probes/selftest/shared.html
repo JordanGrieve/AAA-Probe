@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Shared helpers fixture</title>
+  <style>
+    body { margin: 0; padding: 0 16px; font: 16px/1.5 sans-serif; background: #fff; color: #111; }
+  </style>
+</head>
+<body>
+  <!--
+    Each data-case element is one case for SharedHelpersTest, which runs probes/shared.js (the
+    helpers every probe gets) in Probe's own world here. Cases sit in the page and inside open
+    shadow roots (declarative, so no script builds them).
+
+      data-expect-selector  what selectorFor must return for the element. Outside a shadow root
+                            the test also checks the selector finds exactly that element.
+      data-expect-shown     what isShown must return: drawn, and not hidden from assistive
+                            technology.
+      data-expect-html      "whole": htmlOf is the element's whole outerHTML; "cut": its first
+                            300 characters and an ellipsis.
+
+    The selectors outside shadow roots are the ones every probe wrote before the helpers were
+    shared, so a probe's report is unchanged by sharing them.
+  -->
+  <main id="main">
+    <p id="lone" data-case="an element with a unique id is named by it" data-expect-selector="#lone"
+       data-expect-shown="true" data-expect-html="whole">Lone</p>
+    <p id="a:b.c" data-case="an id with CSS punctuation is escaped" data-expect-selector="#a\:b\.c">Punctuation</p>
+    <p id="1st" data-case="an id starting with a digit is escaped" data-expect-selector="#\31 st">Digit</p>
+    <section id="wrap">
+      <p>First</p>
+      <p data-case="the nearest unique id, then the element's place among its own tag"
+         data-expect-selector="#wrap > p:nth-of-type(2)">Second</p>
+      <em data-case="an element alone of its tag gets no position" data-expect-selector="#wrap > em">Only</em>
+    </section>
+    <div id="twice-a"><span id="dup" data-case="an id used twice is not used"
+                            data-expect-selector="#twice-a > span">One</span></div>
+    <div id="twice-b"><span id="dup">Two</span></div>
+  </main>
+  <article>
+    <b data-case="with no id above it, a path from the root element"
+       data-expect-selector="html > body > article > b">No id</b>
+  </article>
+
+  <div id="host">
+    <template shadowrootmode="open">
+      <div><span data-case="inside a shadow root: the host, then the path inside it"
+                 data-expect-selector="#host >>> div > span" data-expect-shown="true">Shadow</span></div>
+      <p id="inner" data-case="an id inside a shadow root is not used" data-expect-selector="#host >>> p">Inner</p>
+      <section>
+        <div class="inner-host">
+          <template shadowrootmode="open">
+            <i data-case="a shadow root inside a shadow root" data-expect-selector="#host >>> section > div >>> i">Deep</i>
+          </template>
+        </div>
+      </section>
+      <slot></slot>
+    </template>
+    <span data-case="a host's own child, shown through a slot, is in the page"
+          data-expect-selector="#host > span" data-expect-shown="true">Slotted</span>
+  </div>
+
+  <div aria-hidden="true"><p data-case="inside aria-hidden is not shown" data-expect-shown="false">Hidden from AT</p></div>
+  <p hidden data-case="the hidden attribute is not shown" data-expect-shown="false">Hidden</p>
+  <div inert><p data-case="inside inert is not shown" data-expect-shown="false">Inert</p></div>
+  <p style="visibility: hidden" data-case="visibility hidden is not shown" data-expect-shown="false">Invisible</p>
+  <p style="display: none" data-case="display none is not shown" data-expect-shown="false">Not drawn</p>
+  <div style="visibility: hidden">
+    <p style="visibility: visible" data-case="made visible inside a hidden parent is shown"
+       data-expect-shown="true">Visible again</p>
+  </div>
+
+  <p data-case="long HTML is cut to 300 characters" data-expect-html="cut">This paragraph is long enough
+    that its outerHTML passes three hundred characters, so htmlOf keeps only the first three hundred
+    and adds an ellipsis. The selector identifies the element; the HTML only helps a person read it,
+    so a page with very long markup doesn't make the report heavy. A few more words make sure.</p>
+</body>
+</html>

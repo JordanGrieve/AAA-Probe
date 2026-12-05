@@ -104,7 +104,11 @@ function ReflowItem({ entry }: { entry: Entry }) {
       selector={entry.item.finding.selector}
       name={
         <>
-          <a href={`#${entry.anchor}`}>{message}</a> <StateTag state={entry.state} />
+          {/* The link stands on its own, not in a sentence, so it is a target of its own size (2.5.5). */}
+          <a href={`#${entry.anchor}`} className="target-link">
+            {message}
+          </a>{" "}
+          <StateTag state={entry.state} />
         </>
       }
     />

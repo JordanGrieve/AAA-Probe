@@ -59,8 +59,9 @@ export function CopyButton({
 export const COPIED_FOR_MS = 3000;
 
 /**
- * Copies `text` and says so on the button itself: an accent outline, a tick and "Copied" for a
- * few seconds, with a hidden status for screen readers. Only a failure is written out beside it.
+ * Copies `text` and shows so on the button itself: an accent outline, a tick and "Copied" for a
+ * few seconds, with a hidden status that says it to screen readers. Only a failure is written
+ * out beside it.
  */
 export function CopyInPlaceButton({
   text,
@@ -84,14 +85,19 @@ export function CopyInPlaceButton({
   const [state, copy] = useCopy();
   const [shown, setShown] = useState(0);
   const copied = state === "copied" && shown > 0;
+  const words = copied ? "Copied" : label;
   useEffect(() => {
     if (shown === 0) return;
     const timer = window.setTimeout(() => setShown(0), COPIED_FOR_MS);
     return () => window.clearTimeout(timer);
   }, [shown]);
-  const words = copied ? "Copied" : label;
   return (
     <span className="copy">
+      {/* The name follows the visible words, "Copied" included (WCAG 2.5.3, level A: a voice user
+          says what they see). The status below says it too, because a name change on the focused
+          button isn't announced by every screen reader; so some say it twice. That is the price
+          of keeping "Copied" on the button (Jordan's choice, PR #70) without failing 2.5.3: the
+          December 2026 audit's "said twice" fix kept the name "Copy …" and failed it. */}
       <Button
         className={[className, copied ? "button-copied" : undefined].filter(Boolean).join(" ") || undefined}
         aria-label={context === undefined ? undefined : `${words}, ${context}`}

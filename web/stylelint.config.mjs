@@ -1,7 +1,7 @@
 // Stylelint keeps the stylesheets on the design tokens in src/app/tokens.css.
 //
 // - tokens.css is the one file where a colour, font size, weight, family, line height, letter
-//   spacing, radius, border width, space or layer is written as a raw value.
+//   spacing, radius, border width, space, layer or motion timing is written as a raw value.
 // - Everywhere else a colour of any kind (hex, a name, rgb(), hsl()...) is refused, the
 //   properties below must use var(--…), and media queries use only the five breakpoints.
 //
@@ -32,6 +32,12 @@ const SPACING_MARGIN_PADDING = /^(margin|padding)(-(top|right|bottom|left|block|
 /** Gaps between grid and flex items. */
 const SPACING_GAP = /^(row-|column-)?gap$/;
 
+/** How long a transition or animation takes, waits and eases: tokens too (--lift-*, --fold-*). */
+const MOTION = /^(transition|animation)-(duration|delay|timing-function)$/;
+
+/** No time at all, and CSS's own named easings, which are words rather than tuned numbers. */
+const MOTION_KEYWORDS = /^(0m?s|linear|ease|ease-in|ease-out|ease-in-out|step-start|step-end)$/;
+
 /** The breakpoints, as tokens.css lists them. */
 const BREAKPOINTS = ["30rem", "48rem", "56rem", "64rem", "80rem"];
 
@@ -61,6 +67,7 @@ const config = {
         "outline-offset",
         SPACING_MARGIN_PADDING,
         SPACING_GAP,
+        MOTION,
       ].map(String),
       {
         // The allowances for text-relative, hairline and print values are for spacing only:
@@ -69,6 +76,7 @@ const config = {
           "": [USES_A_TOKEN, KEYWORDS].map(String),
           [String(SPACING_MARGIN_PADDING)]: [USES_A_TOKEN, KEYWORDS, TEXT_RELATIVE, HAIRLINE, PRINT_MARGIN].map(String),
           [String(SPACING_GAP)]: [USES_A_TOKEN, KEYWORDS, TEXT_RELATIVE].map(String),
+          [String(MOTION)]: [USES_A_TOKEN, KEYWORDS, MOTION_KEYWORDS].map(String),
         },
         ignoreFunctions: false,
         expandShorthand: true,

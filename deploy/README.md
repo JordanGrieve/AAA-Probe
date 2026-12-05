@@ -287,10 +287,12 @@ gcloud --project="$PROJECT_ID" run services update probe-api --region=europe-wes
 `dev.probe.api` package, not the `ClientAddress` class.) Checked on 22 November 2026: Cloud
 Run gave `[<sent>, <visitor>]`, so one trusted hop is right.
 
-The line should read `X-Forwarded-For [198.51.100.77, <your address>] … counted as <your
-address>` (your address: `curl -s https://api.ipify.org`). If the list has another entry after
-your address, the setting is wrong: tell Claude, don't change it by guesswork. The last command
-turns the logging off again (it logs visitors' addresses).
+The line names networks, not addresses, so no visitor's full address is logged. It should read
+`X-Forwarded-For [198.51.100.0/24, <your network>] … counted as <your network>` (your network:
+`curl -s https://api.ipify.org` with its last number as `0/24`; for an IPv6 address, its first
+three groups and `::/48`). If the list has another entry after your network, the setting is
+wrong: tell Claude, don't change it by guesswork. The last command turns the logging off again
+(it logs a line for every request).
 
 ## The local proof (`deploy/local/`)
 

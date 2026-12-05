@@ -256,7 +256,7 @@ summary:hover {
   background: var(--color-sunken);
 }
 
-/* Two classes, so it wins over .button. White on indigo is 10.8:1. */
+/* Two classes, so it wins over .button. White on indigo is 9.9:1. */
 .button.button-primary,
 a.button.button-primary {
   color: var(--color-accent-ink);
@@ -675,7 +675,7 @@ select {
     top: 0;
     z-index: var(--layer-header);
     box-shadow: var(--shadow-sm);
-    transition: top 0.25s ease;
+    transition: top var(--slide-duration) ease;
   }
 
   /* Slid away by sticking it just above the window, not by a transform: a transform on the
@@ -739,6 +739,11 @@ a.brand:visited {
   flex: none;
   width: 2rem;
   height: 2rem;
+  color: var(--color-accent-ink); /* the lens */
+}
+
+.brand-mark-ground {
+  fill: var(--color-accent);
 }
 
 /* The wordmark: Sora, self-hosted by next/font, falling back to the site's own sans. */
@@ -915,13 +920,13 @@ a.site-nav-link:visited {
      the page's JavaScript starts, isn't animated. */
   .site-nav-wrap[data-animate] .site-nav {
     transition:
-      transform 0.32s cubic-bezier(0.32, 0.72, 0, 1),
-      visibility 0s linear 0.32s;
+      transform var(--menu-duration) var(--ease-menu),
+      visibility 0s linear var(--menu-duration);
   }
 
   .site-nav-wrap[data-animate][data-open] .site-nav {
     transition:
-      transform 0.32s cubic-bezier(0.32, 0.72, 0, 1),
+      transform var(--menu-duration) var(--ease-menu),
       visibility 0s;
   }
 
@@ -940,30 +945,30 @@ a.site-nav-link:visited {
 
   .site-nav-wrap[data-animate] .site-nav > li {
     transition:
-      opacity 0.2s ease,
-      transform 0.2s ease;
+      opacity var(--menu-link-out) ease,
+      transform var(--menu-link-out) ease;
   }
 
   .site-nav-wrap[data-animate][data-open] .site-nav > li {
     transition:
-      opacity 0.3s ease,
-      transform 0.3s ease;
+      opacity var(--menu-link-in) ease,
+      transform var(--menu-link-in) ease;
   }
 
   .site-nav-wrap[data-animate][data-open] .site-nav > li:nth-child(1) {
-    transition-delay: 0.08s;
+    transition-delay: calc(2 * var(--menu-link-stagger));
   }
 
   .site-nav-wrap[data-animate][data-open] .site-nav > li:nth-child(2) {
-    transition-delay: 0.12s;
+    transition-delay: calc(3 * var(--menu-link-stagger));
   }
 
   .site-nav-wrap[data-animate][data-open] .site-nav > li:nth-child(3) {
-    transition-delay: 0.16s;
+    transition-delay: calc(4 * var(--menu-link-stagger));
   }
 
   .site-nav-wrap[data-animate][data-open] .site-nav > li:nth-child(4) {
-    transition-delay: 0.2s;
+    transition-delay: calc(5 * var(--menu-link-stagger));
   }
 
   :root[data-js] .site-nav-wrap .site-nav-link {
@@ -2379,7 +2384,7 @@ a.report-tab[aria-current="page"] {
     top: var(--header-now, var(--header-full));
     z-index: var(--layer-tabs);
     box-shadow: var(--shadow-sm);
-    transition: top 0.25s ease;
+    transition: top var(--slide-duration) ease;
   }
 
   html[data-header="hidden"] .report-tabs {
@@ -3046,12 +3051,19 @@ a.report-tab[aria-current="page"] {
 }
 
 /* Each select at least wide enough for the longest first option ("All levels (A, AA and AAA)")
-   with the arrow beside it, so none cuts its words short; with less room, one to a line. */
+   with the arrow beside it, so none cuts its words short; with less room, one to a line. A
+   fieldset, named by its visually hidden legend: without the browser's border, padding and
+   margin, and free to narrow (a fieldset is at least as wide as its contents otherwise), it is
+   drawn as the plain row it replaced. */
 .filter-fields {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--space-3) var(--space-4);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .filter-fields > .field {
@@ -4130,8 +4142,7 @@ a.finding-row:visited {
   .report-tabs,
   button,
   select,
-  .copy,
-  [role="tablist"] {
+  .copy {
     display: none !important;
   }
 

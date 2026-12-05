@@ -1,3 +1,4 @@
+# shellcheck shell=sh # husky 9 runs each hook with `sh -e`, so it has no shebang
 # Before each push: the website's full standards check, the same gates CI runs first
 # (STANDARDS.md): Prettier's format, ESLint with the strict accessibility rules, Stylelint's token rules, no
 # switched-off checks, the type check and the unit tests. The browser tests and the site's

@@ -38,6 +38,9 @@ class InProcessWorkerLauncher implements WorkerLauncher {
             try {
                 worker.drain();
             } catch (RuntimeException e) {
+                // Logged, because an executor's task otherwise fails without a word. Each audit
+                // handles its own failure, so this is the queue's (the database gone). Nothing is
+                // lost: a claimed audit's lease runs out and the next submit's drain retries it.
                 log.error("Local worker failed", e);
             }
         });

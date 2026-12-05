@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Sora } from "next/font/google";
-import Link from "next/link";
+import { SiteLink } from "@/components/ui/SiteLink";
 import { BrandMark } from "@/components/BrandMark";
 import { HeaderScroll } from "@/components/HeaderScroll";
 import { JUMPED_SCRIPT, LiftIn } from "@/components/LiftIn";
@@ -29,6 +29,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   colorScheme: "light",
   // The site header's white (--color-surface), for the browser's own toolbar where it takes one.
+  // Written out, not var(--color-surface): it goes into <meta name="theme-color">, which the
+  // browser reads as a colour before any CSS. tests/e2e/seo.spec.ts keeps it equal to the token.
   themeColor: "#ffffff",
 };
 
@@ -66,10 +68,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <header className="site-header">
           <div className="site-header-inner">
             <p className="site-name">
-              <Link href="/" className="brand">
+              <SiteLink href="/" className="brand">
                 <BrandMark />
                 <span className="brand-name">{SITE_NAME}</span>
-              </Link>
+              </SiteLink>
             </p>
             <SiteNav scanOn={scanOn} />
           </div>

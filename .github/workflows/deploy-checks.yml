@@ -1,6 +1,6 @@
 # Checks the safety net's code before it is deployed: the cost stop function's tests (it closes
-# the API on a budget or tripwire message), every deploy script's syntax, and the alert policies'
-# JSON. Nothing here touches Google Cloud. On the pull request into main, unfiltered, as a
+# the API on a budget or tripwire message), every deploy script's syntax, and that every JSON
+# file under deploy/ parses. Nothing here touches Google Cloud. On the pull request into main, unfiltered, as a
 # required check there (ci.yml says why); pull requests into staging run the same checks in
 # checks.yml's quick job (`./check.sh --quick` includes the deploy area).
 name: Deploy checks
@@ -37,5 +37,6 @@ jobs:
       - name: Deploy scripts parse
         run: for script in deploy/gcp/*.sh deploy/local/*.sh deploy/vercel/*.sh; do bash -n "$script"; done
 
-      - name: Alert policies are valid JSON
-        run: for policy in deploy/gcp/monitoring/*.json; do python3 -m json.tool "$policy" > /dev/null; done
+      # The alert policies, the image cleanup policy and Vercel's firewall rules.
+      - name: Every JSON file under deploy/ is valid
+        run: git ls-files -z -- 'deploy/*.json' | xargs -0 -n 1 python3 -m json.tool > /dev/null

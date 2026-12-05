@@ -12,6 +12,7 @@
 # What each check shows is written next to it. The network, from compose.yaml:
 #   172.30.0.11 api, .12 worker, .13 cli, .20 the attacker's site, .30 the trap (an internal
 #   service that counts every connection it gets), .53 the DNS server we control.
+# shellcheck disable=SC2015 # every `check && pass ... || fail ...` here is meant: pass only echoes
 set -uo pipefail
 cd "$(dirname "$0")" || exit 1
 # Git Bash on Windows rewrites arguments that look like Unix paths (/opt/...) into Windows ones,

@@ -68,7 +68,9 @@ updates:
       prefix: "deps"
 
   # pip: the cost stop's Cloud Function (deploy/gcp/cost-stop/requirements.txt), pinned exactly
-  # (./check.sh deploy refuses a range). Nothing redeploys it by itself: after merging an update,
+  # (./check.sh deploy refuses a range), and ruff, which checks it (requirements-dev.txt in the
+  # same folder, with hashes: Dependabot reads every requirements*.txt here and moves the hashes
+  # with the version). Nothing redeploys the function by itself: after merging an update to it,
   # run deploy/gcp/14-cost-stop.sh and check it with a fake incident (deploy/README.md,
   # "Testing the safety net").
   - package-ecosystem: pip

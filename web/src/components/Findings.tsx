@@ -197,8 +197,9 @@ function FilterForm({
     rules.push({ rule: filters.rule, count: 0 });
   }
   return (
-    <form className="filters" aria-label="Filter the findings" onSubmit={(event) => event.preventDefault()}>
-      <div className="filter-fields">
+    <form className="filters" onSubmit={(event) => event.preventDefault()}>
+      <fieldset className="filter-fields">
+        <legend className="visually-hidden">Filter the findings</legend>
         <LevelFilter id="filter-level" value={filters.level} onChange={(level) => onChange({ ...filters, level })} />
         <FilterSelect
           id="filter-owner"
@@ -225,7 +226,7 @@ function FilterForm({
           onChange={(probe) => onChange({ ...filters, probe })}
         />
         <ClearFilters active={anyFilter(filters)} onClear={() => onChange(NO_FILTERS)} />
-      </div>
+      </fieldset>
     </form>
   );
 }

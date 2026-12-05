@@ -7,7 +7,7 @@
 // the box's description (aria-describedby) and an alert, and focus goes back to the box when
 // the address is what needs changing. Each scan carries a token from Cloudflare's bot check
 // (useBotCheck.tsx), whose widget sits under the box and shows only when it needs a box ticked.
-import Link from "next/link";
+import { SiteLink } from "./ui/SiteLink";
 import { useRef } from "react";
 import { EXAMPLE_PATH } from "@/lib/links";
 import { useBotCheck } from "./useBotCheck";
@@ -52,8 +52,8 @@ export function ScanBox({
           </Button>
         </div>
         <p id={`${id}-coming`} className="scan-coming">
-          The hosted scan is coming. Until then, <Link href={EXAMPLE_PATH}>see an example report</Link> to find out what
-          you get.
+          The hosted scan is coming. Until then, <SiteLink href={EXAMPLE_PATH}>see an example report</SiteLink> to find
+          out what you get.
         </p>
       </form>
     );

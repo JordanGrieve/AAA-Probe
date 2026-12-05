@@ -7,11 +7,12 @@ import { defineConfig, devices } from "@playwright/test";
 // - out-scan/ (npm run build:scan), with NEXT_PUBLIC_PROBE_API set to the mock API
 //   (scripts/mock-api.mjs), which is started here too: the scan flow, tests/e2e/scan-flow.spec.ts,
 //   and reports changed by hand shown at a permalink, tests/e2e/report-variants.spec.ts, and
-//   the "Scan a page" links, which only it has, tests/e2e/fragment-links-scan.spec.ts.
+//   the "Scan a page" links, which only it has, tests/e2e/fragment-links-scan.spec.ts, and the
+//   target sizes on the scan's pages, tests/e2e/touch-targets-scan.spec.ts.
 const PORT = 3100;
 const SCAN_PORT = 3101;
 const MOCK_API_PORT = 3199;
-const SCAN_SPEC = /(scan-flow|report-variants|layout-shift-scan|fragment-links-scan)\.spec\.ts$/;
+const SCAN_SPEC = /(scan-flow|report-variants|layout-shift-scan|fragment-links-scan|touch-targets-scan)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "tests/e2e",

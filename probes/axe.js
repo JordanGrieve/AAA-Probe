@@ -15,9 +15,7 @@
    * an entry is itself a list. Joined here into one readable string.
    */
   function selectorOf(target) {
-    return target
-      .map((part) => (Array.isArray(part) ? part.join(' >>> ') : part))
-      .join(' >>> frame >>> ');
+    return target.map((part) => (Array.isArray(part) ? part.join(' >>> ') : part)).join(' >>> frame >>> ');
   }
 
   /** What axe found wrong with this element, in its own words, one line per check. */
@@ -70,4 +68,4 @@
   }
 
   return { finish };
-}
+};

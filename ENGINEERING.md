@@ -139,9 +139,10 @@ where behaviour changed, and anything not done or not verified written in the PR
   contrast, so a moved measurement there is a finding. A pip or Docker update gets neither
   workflow. `./check.sh deploy` tests the cost stop's logic with its Google libraries stubbed
   and checks the pins are exact, but installs nothing, so for a pip update also install the pins
-  together in a fresh venv, run `pip check`, and import `main` with them (`python -m venv x`,
-  `x/bin/pip install -r deploy/gcp/cost-stop/requirements.txt`, `x/bin/pip check`, then
-  `x/bin/python -c "import main"` from that folder). `deploy/local/prove.sh` covers a Docker update.
+  together in a fresh venv, run `pip check`, and import `main` with them, from the root:
+  `python -m venv /tmp/cs`, `/tmp/cs/bin/pip install -r deploy/gcp/cost-stop/requirements.txt`,
+  `/tmp/cs/bin/pip check`, then `(cd deploy/gcp/cost-stop && /tmp/cs/bin/python -c "import main")`
+  (on Windows, `Scripts/` for `bin/`). `deploy/local/prove.sh` covers a Docker update.
 - **Batch pushes.** Commit locally, push and open the PR when the piece of work is done or
   Jordan says so: every push to a PR runs its checks again.
 - **The PR description** is `.github/pull_request_template.md`: what and why, how it was tested
@@ -180,6 +181,11 @@ where behaviour changed, and anything not done or not verified written in the PR
   the site (HANDOFF.md §10; `neverClaimsCompliance` and `web/tests/unit/wording.test.ts`).
 - Never switch a check off to get a pass. A rule wrong for the whole project changes once, in
   its config, with the reason beside it.
+- Shell scripts (and the husky hooks) pass shellcheck, set up in `.shellcheckrc`, in
+  `./check.sh repo`. A `# shellcheck disable=SC…` is for a pattern that is meant, with the reason
+  on the same line (`./check.sh repo` refuses one without). The workflows pass
+  actionlint, which also runs shellcheck on each `run:` script. The cost stop's Python passes
+  ruff's lint and format check (`deploy/gcp/cost-stop/ruff.toml`) in `./check.sh deploy`.
 
 **Java (`service/`)**
 - Packages and import directions are in the project-structure skill: `api` never imports
@@ -204,19 +210,21 @@ where behaviour changed, and anything not done or not verified written in the PR
   skill, "Adding things").
 
 **Probes (`probes/`)**
-- One file per probe, a function expression returning an API object, no build step.
+- One file per probe, a function expression returning an API object, no build step. ESLint
+  (`probes/eslint.config.mjs`) and Prettier (`probes/prettier.config.mjs`) check them, with
+  the website's tools, in `./check.sh web`.
 - No probe without its self-test page in `probes/selftest/` and a test that loads it
   (`ContrastSelfTestTest`, `AxeProbeTest`, or the `audit` package's `<Name>AuditTest`).
-- Never paste a helper into another probe: `selectorFor` and `isUniqueId` already exist in five
-  copies each, and `interaction.js`'s `selectorFor` has drifted from the other four (it handles
-  shadow roots). Raise a shared helper file first (reuse-first skill, "Probe JS").
+- Never paste a helper into another probe: helpers two probes need live in `probes/shared.js`,
+  which every probe gets as its argument (reuse-first skill, "Probe JS").
 - Measure from pixels and computed style, never regexes over stylesheets (HANDOFF.md §7). Never
   work around a product bug inside a probe.
 - Probe JS and axe-core run in Probe's own world, through
   `service/src/main/java/dev/probe/probes/ProbeWorld.java`, never `page.evaluate`: in the page's
   world its scripts can replace a probe, or the built-ins it calls, and lie (`PageAuditTamperTest`).
-- `probes/vendor/` is byte for byte with its licence and a pinned SHA-512. An axe-core upgrade
-  is a deliberate change: new `content/rules.json` entries, then a baseline reset.
+- `probes/vendor/` is byte for byte with its licence and a pinned SHA-512, checked each time
+  the file loads (`ProbeScripts.vendored`; axe's pin is `AxeProbe.AXE_SHA512`). An axe-core
+  upgrade is a deliberate change: new `content/rules.json` entries, then a baseline reset.
 
 **Website (`web/`)**: `web/STANDARDS.md` in full. In short: strict TypeScript, no `any`; client
 components only where the browser is needed; derive values during render rather than syncing
@@ -248,8 +256,7 @@ in words (`ScanProblemAlert`, `Unavailable`) and never let one throw.
 - Every input has a visible `label` tied with `htmlFor`; hints and errors tied with
   `aria-describedby`, errors marked `aria-invalid` (the scan box, `web/src/components/ScanBox.tsx`,
   is the pattern). Related controls sit in a `fieldset` with a `legend` (the filter forms in
-  `web/src/components/Findings.tsx` and `web/src/components/Coverage.tsx` don't yet: a known gap,
-  so don't copy them).
+  `web/src/components/Findings.tsx` and `web/src/components/Coverage.tsx`).
 - ARIA only where HTML has no element for the job, and never a role the element already has.
 
 ## 6. Accessibility
@@ -328,7 +335,7 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
 
 | Kind | Where | Run one |
 |---|---|---|
-| Java unit and integration (61 classes, 740 tests counting each parameter case, December 2026; 11 classes need Docker for Testcontainers Postgres) | `service/src/test/java/dev/probe/`, mirroring the main package; tests that start the whole app or the scanner sit in `dev.probe` itself | `./mvnw -B test -Dtest=<Class>` |
+| Java unit and integration (65 classes, 770 tests counting each parameter case, December 2026; 11 classes need Docker for Testcontainers Postgres) | `service/src/test/java/dev/probe/`, mirroring the main package; tests that start the whole app or the scanner sit in `dev.probe` itself | `./mvnw -B test -Dtest=<Class>` |
 | Fixture pages for probes | `service/src/test/resources/pages/<topic>.html`, cases as `data-case` and `data-expect-*` | add a case to an existing page before a new class |
 | Probe self-tests | `probes/selftest/<name>.html`, loaded by `ContrastSelfTestTest`, `AxeProbeTest` or `audit/<Name>AuditTest` | as above |
 | Website logic (Vitest, Node) | `web/tests/unit/<name>.test.ts` | `npx vitest run tests/unit/<name>.test.ts` |
@@ -345,8 +352,15 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
 - Scanner tests never add an allow-list or swap in the production `UrlGuard`; they use
   `PageServerGuard` and assert `PrivateServer` saw nothing.
 - **Enough** means: the new behaviour, its edges from §2, and the failure path each have a test;
-  the full suite for the touched areas passes; nothing is skipped or focused. Coverage is not
-  measured here yet, so "enough" is judged in review.
+  the full suite for the touched areas passes; nothing is skipped or focused. Coverage has
+  floors that only ever go up, never down:
+  - Java lines: JaCoCo on `./mvnw -B verify` fails below the floor in `service/pom.xml` (93%;
+    measured 94.1%, December 2026). The report is built, not committed:
+    `target/site/jacoco/index.html` in `service/`.
+  - The website's logic, `web/src/lib/`: `npm run test:coverage` (part of `npm run check`) fails
+    below the floors in `web/vitest.config.mts`.
+
+  A coverage number is not "enough": that is still judged in review.
 
 ## 8. Security and privacy
 
@@ -372,11 +386,19 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
   only ever splices in constants.
 - **Personal data.** Screenshots can show whatever the scanned page showed; they are kept only
   as long as the privacy page says (`web/src/app/privacy`). Don't log scanned page content,
-  report bodies or full client addresses.
+  report bodies, full client addresses (log the network) or a URL's path and query (log its
+  site with `LoggedUrl.of`).
 - **Dependencies.** Exact versions everywhere (`./check.sh deploy` refuses a range in
-  `deploy/gcp/cost-stop/requirements.txt`). Dependabot opens weekly updates for Maven, npm,
+  `deploy/gcp/cost-stop/requirements.txt` and `deploy/gcp/cost-stop/requirements-dev.txt`, whose
+  ruff also carries its hashes). Dependabot opens weekly updates for Maven, npm,
   Docker, pip and actions (`.github/dependabot.yml`); `web.yml` fails on a high vulnerability in
-  shipped npm packages. A cost stop update is live only after `deploy/gcp/14-cost-stop.sh`. Base images by digest; actions by full commit SHA with `permissions: contents: read`.
+  shipped npm packages. A cost stop update is live only after `deploy/gcp/14-cost-stop.sh`.
+  Base images by digest, the tests' Testcontainers images too (`PinnedImagesTest`, which says how
+  to move one; Dependabot can't); actions by full commit SHA with `permissions: contents: read`.
+  A tool CI downloads is an exact release checked against its SHA-256 (`.github/workflows/checks.yml`).
+  Two things in the image are not pinned, on purpose (the `Dockerfile` says why): apt packages
+  (signed by Ubuntu; pinned versions vanish from its archive), and Chromium, whose version is
+  Playwright's and whose download Playwright checks by size, not hash.
 
 ## 9. Performance
 

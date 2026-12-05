@@ -68,7 +68,7 @@ export const DEFAULT_EXAMPLE = "audit";
 /** The examples' names, in list order. Each has its own page at /example/<name>/. */
 export const EXAMPLE_NAMES = EXAMPLES.map((e) => e.name);
 
-export function examplePages(): ViewPage[] {
+function examplePages(): ViewPage[] {
   return EXAMPLES.map(({ name, title, json, image, narrow }) => {
     const parsed = checkReport(json, `${name}.json`);
     if (!parsed.ok) {

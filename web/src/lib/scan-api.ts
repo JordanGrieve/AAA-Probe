@@ -23,7 +23,7 @@ export function scanApiBase(value: string | undefined): string | null {
 
 export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
-export const STAGES = ["starting-browser", "loading-page", "measuring"] as const;
+const STAGES = ["starting-browser", "loading-page", "measuring"] as const;
 export type Stage = (typeof STAGES)[number];
 export const FAILURE_CODES = ["blocked-address", "load-failed", "site-blocked", "timeout", "internal"] as const;
 export type FailureCode = (typeof FAILURE_CODES)[number];
@@ -208,7 +208,7 @@ export function screenshotAddress(api: string, audit: Audit): string | null {
 }
 
 /** The reflow check's screenshot's full address, by the same rule. */
-export function reflowScreenshotAddress(api: string, audit: Audit): string | null {
+function reflowScreenshotAddress(api: string, audit: Audit): string | null {
   return addressOnApi(api, audit.reflowScreenshot);
 }
 
