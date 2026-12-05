@@ -1,12 +1,16 @@
 # Builds and tests the report viewer (web/), then runs Probe on it: the viewer must meet its
 # own audit at AAA (HANDOFF §2). Runs on the pull request into main, unfiltered: a required check
 # there, and the site's scan uses the engine built from the same commit, so an engine change is
-# scanned too (see ci.yml for why not on the push to main, and checks.yml for staging).
+# scanned too (see ci.yml for why not on the push to main, and checks.yml for staging). Also on a
+# pull request into staging that changes the site's dependencies (a Dependabot update, which runs
+# no local checks), the engine the scan uses, or this audit itself (the "scope" job): not required
+# there. A change to web/src alone doesn't start it; its author runs ./check.sh --changed, which
+# builds and scans the site locally.
 name: Web
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, staging]
   workflow_dispatch:
 
 # Least privilege: the job only reads the repository.
@@ -18,8 +22,38 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Into staging only: whether the pull request touches what only this workflow checks (see ci.yml's
+  # scope job for how the diff is read).
+  scope:
+    name: Dependencies or engine changed?
+    if: github.base_ref == 'staging'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.paths.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: paths
+        run: |
+          changed="$(git diff --no-renames --name-only HEAD^1 HEAD)"
+          printf '%s\n' "$changed"
+          if grep -qE '^(web/package\.json|web/package-lock\.json|service/src/main/|service/pom\.xml|probes/|content/|schema/|\.github/scripts/|\.github/workflows/web\.yml)' <<< "$changed"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
   web:
-    name: Build, test and audit the viewer
+    # Its own name into staging, so a skipped run there never answers for main's required check
+    # (see ci.yml's build job).
+    name: ${{ github.base_ref == 'staging' && 'Build, test and audit the viewer (staging)' || 'Build, test and audit the viewer' }}
+    needs: scope
+    # Runs into main (or by hand) whatever scope did, and stays cancellable (!cancelled(), not
+    # always()); into staging, only when scope found a change. check-repo.mjs holds this exactly.
+    if: ${{ !cancelled() && (github.base_ref != 'staging' || needs.scope.outputs.run == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:

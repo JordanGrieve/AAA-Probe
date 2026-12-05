@@ -7,17 +7,18 @@ import { edgePlace, reflowSentence } from "@/lib/reflow";
 import type { Report } from "@/lib/report";
 import { CountLinks, EvidenceItem, EvidenceList } from "./EvidenceList";
 import { ScreenshotMap } from "./ScreenshotMap";
+import type { ViewTarget } from "./ViewLink";
 import { StateTag } from "./ui/Tag";
 
 interface Props {
   report: Report;
   reflowImageUrl: string | null;
   /** The Failed and Needs a human tabs, filtered to the reflow check. */
-  failedHref: string;
-  humanHref: string;
+  failedTo: ViewTarget;
+  humanTo: ViewTarget;
 }
 
-export function ReflowView({ report, reflowImageUrl, failedHref, humanHref }: Props) {
+export function ReflowView({ report, reflowImageUrl, failedTo, humanTo }: Props) {
   const reflow = report.reflow;
   const entries = entriesFor(report).filter((e) => e.probe === "reflow");
   const evidence = reflow?.evidence ?? null;
@@ -38,8 +39,8 @@ export function ReflowView({ report, reflowImageUrl, failedHref, humanHref }: Pr
               <CountLinks
                 failed={reflow.failed.length}
                 human={reflow.needsHuman.length}
-                failedHref={failedHref}
-                humanHref={humanHref}
+                failedTo={failedTo}
+                humanTo={humanTo}
               />
             </li>
           </ul>

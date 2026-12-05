@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import dev.probe.browser.PageSettler;
 import dev.probe.probes.contrast.Caution;
 import dev.probe.probes.contrast.Exemption;
-import dev.probe.probes.contrast.InkReport.Limitation;
+import dev.probe.probes.contrast.InkReport;
 import dev.probe.probes.contrast.SkipReason;
 import java.time.Instant;
 import java.util.List;
@@ -526,6 +526,37 @@ public record AuditReport(
      */
     public record Settled(
             int scrollSteps, boolean reachedBottom, int animationsStillRunning, int endlessAnimationsPaused) {}
+
+    /**
+     * Parts of the page the contrast probe could not look inside, and how many. A copy of the
+     * probe's record, for the same reason as {@link Settled}: the summary reads reports and must
+     * not import a probe (PackageRulesTest).
+     */
+    public record Limitation(LimitationKind kind, int count) {
+
+        static List<Limitation> from(List<InkReport.Limitation> limitations) {
+            return limitations.stream()
+                    .map(l -> new Limitation(LimitationKind.of(l.kind()), l.count()))
+                    .toList();
+        }
+    }
+
+    /** The same names in the report as {@link InkReport.LimitationKind}. */
+    public enum LimitationKind {
+        @JsonProperty("shadow-root") SHADOW_ROOT,
+        @JsonProperty("frame") FRAME;
+
+        /**
+         * A switch expression must name every constant, so a kind the probe adds without a copy
+         * here stops the build rather than a scan.
+         */
+        static LimitationKind of(InkReport.LimitationKind kind) {
+            return switch (kind) {
+                case SHADOW_ROOT -> SHADOW_ROOT;
+                case FRAME -> FRAME;
+            };
+        }
+    }
 
     /** @param measuredWithoutFailure text measured with nothing to report against AA or AAA */
     public record Summary(int failed, int needsHuman, int exempt, int notTested, int measuredWithoutFailure) {}

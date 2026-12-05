@@ -1,6 +1,7 @@
 # The quick checks (`./check.sh --quick`) on every pull request, into staging or main, whatever it
-# changes. They are the required check on staging, where feature branches merge, and one of the
-# required checks on main (ENGINEERING.md §3). In about four minutes:
+# changes, and on every push to staging (each merge). They are the required check on staging,
+# where feature branches merge, and one of the required checks on main (ENGINEERING.md §3). In
+# about a minute:
 #
 # - repo: .github/checks/check-repo.mjs (ENGINEERING.md's paths, scripts, areas and skills exist;
 #   the agent files import it; the PR template matches its definition of done; actions pinned,
@@ -10,21 +11,30 @@
 #   type check, the Vitest suite);
 # - service: the engine's compile (javac -Xlint:all -Werror: the Java lint and type check).
 #
-# The slow checks (every Java test, the browser tests, the site's own AAA scan) run once, on the
-# big pull request from staging into main: ci.yml, web.yml and deploy-checks.yml. Not a deploy: it
-# only reads the repository.
+# The slow checks (every Java test, the browser tests, the site's own AAA scan) run in full on the
+# big pull request from staging into main: ci.yml, web.yml and deploy-checks.yml. Into staging,
+# ci.yml and web.yml run only when a pull request changes what they test (their "scope" jobs). Not
+# a deploy: it only reads the repository.
 name: Checks
 
 on:
   pull_request:
+  # And on staging itself, after each merge: staging's protection doesn't require a branch to be
+  # up to date, so two PRs that each passed can still break it together. This run says so within
+  # minutes rather than at the next release.
+  push:
+    branches: [staging]
   workflow_dispatch:
 
 # Least privilege: the job only reads the repository.
 permissions:
   contents: read
 
+# A newer push to a pull request cancels the run it replaces. Each push to staging gets a group of
+# its own (its commit): a group holds only one pending run, so with one group for staging, a third
+# quick merge would replace the second's waiting run and that merge would never be checked.
 concurrency:
-  group: checks-${{ github.ref }}
+  group: ${{ github.event_name == 'push' && format('checks-{0}-{1}', github.ref, github.sha) || format('checks-{0}', github.ref) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

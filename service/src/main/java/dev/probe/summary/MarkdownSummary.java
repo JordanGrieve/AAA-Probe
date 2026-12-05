@@ -21,7 +21,7 @@ import dev.probe.audit.AuditReport.RuleFinding;
 import dev.probe.audit.AuditReport.Settled;
 import dev.probe.audit.AuditReport.UnavailableFix;
 import dev.probe.audit.AuditReport.UnavailableReason;
-import dev.probe.probes.contrast.InkReport.Limitation;
+import dev.probe.audit.AuditReport.Limitation;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;

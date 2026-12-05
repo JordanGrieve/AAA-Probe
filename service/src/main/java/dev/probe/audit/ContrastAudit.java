@@ -11,6 +11,7 @@ import dev.probe.audit.AuditReport.GroupFix;
 import dev.probe.audit.AuditReport.GroupUnavailableFix;
 import dev.probe.audit.AuditReport.GroupUnavailableReason;
 import dev.probe.audit.AuditReport.HumanReview;
+import dev.probe.audit.AuditReport.Limitation;
 import dev.probe.audit.AuditReport.NotTested;
 import dev.probe.audit.AuditReport.Summary;
 import dev.probe.audit.AuditReport.Target;
@@ -127,7 +128,7 @@ public class ContrastAudit {
                 needsHuman,
                 exempt,
                 notTested,
-                report.limitations(),
+                Limitation.from(report.limitations()),
                 null, // PageAudit adds axe-core's results
                 null, // PageAudit adds the keyboard and voice checks
                 null, // and the reflow check

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The one command that runs this repository's checks (ENGINEERING.md, "Checks"). Run it from
+# The one command that runs this repository's checks (ENGINEERING.md §1). Run it from
 # the repository root, in Git Bash on Windows or any POSIX shell.
 #
 #   ./check.sh               every area, in order: what CI runs across all its workflows
@@ -108,8 +108,28 @@ area_deploy() {
   local python
   python="$(python_cmd)" || fail "Python 3.9+ is needed for the cost stop's tests" || return 1
   (cd deploy/gcp/cost-stop && "$python" -B -m unittest -v test_main.py) || return 1
+  # Exact versions only (ENGINEERING.md §8): a range lets the next deploy install code nobody
+  # tested, and Dependabot ("pip" in .github/dependabot.yml) moves the pins instead.
+  local loose
+  # Allowed: blank and comment lines, and name (with any [extras]) == one version, then a comment.
+  loose="$(grep -vnE '^\s*(#.*)?$|^[A-Za-z0-9._-]+(\[[A-Za-z0-9,._-]+\])?==[0-9][0-9A-Za-z.+!]*\s*(#.*)?$' deploy/gcp/cost-stop/requirements.txt)"
+  if [ -n "$loose" ]; then
+    echo "  deploy/gcp/cost-stop/requirements.txt: pin each package to one exact version (name==1.2.3):" >&2
+    echo "$loose" >&2
+    return 1
+  fi
   # Wider than deploy-checks.yml's list: the container's entrypoint and the proof's helper too.
   parse_shell deploy/gcp/*.sh deploy/local/*.sh deploy/local/proof/*.sh deploy/vercel/*.sh deploy/container/*.sh || return 1
+  # A token as a command's argument shows in the process list to anyone on the machine
+  # (ENGINEERING.md §8). Pass it on stdin instead: printf 'Authorization: Bearer %s\n' "$token" | curl -H @-
+  local leak
+  # A variable after "Bearer" (but not printf's %s, the safe form above), or curl's --oauth2-bearer.
+  leak="$(grep -rnE 'Bearer[^%]*\$|--oauth2-bearer' deploy --include='*.sh')"
+  if [ -n "$leak" ]; then
+    echo "  a token is passed as an argument (send it on stdin with curl -H @-):" >&2
+    echo "$leak" >&2
+    return 1
+  fi
   local policy
   for policy in deploy/gcp/monitoring/*.json; do
     "$python" -m json.tool "$policy" > /dev/null || { echo "  not valid JSON: $policy" >&2; return 1; }
@@ -232,6 +252,13 @@ changed_areas() {
   grep -qE '^(web/|schema/|\.github/scripts/|\.github/workflows/web\.yml)' <<< "$files" && wanted+=(audit)
   if grep -qE '^(Dockerfile|\.dockerignore|deploy/container/)' <<< "$files"; then
     echo "Note: the image changed. No area here builds it; run deploy/local/prove.sh (Docker) by hand." >&2
+  fi
+  # Not added here, to keep --changed fast; said instead, so a pass isn't read as more than it is.
+  if grep -qE '^(service/src/main/|probes/|content/)' <<< "$files"; then
+    echo "Note: the engine changed. Probe's scan of its own site runs on the new engine: web.yml does it on the PR, './check.sh web-build audit' here." >&2
+  fi
+  if grep -qE '^(check\.sh|\.github/workflows/checks\.yml)' <<< "$files"; then
+    echo "Note: the checks themselves changed. Run './check.sh --quick' too, which runs what they define." >&2
   fi
   echo "${wanted[@]}"
 }

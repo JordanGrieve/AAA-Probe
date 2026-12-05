@@ -16,7 +16,13 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  */
 public final class ScannerTestSupport {
 
-    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+    /**
+     * Room for 400 connections, not Postgres's 100: Spring keeps every test class's context, and
+     * its pool of 10, open for the whole run (ScannerTestSupportTest). fsync stays off, as in
+     * Testcontainers' own command, which this one replaces: nothing here needs to survive a crash.
+     */
+    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine")
+            .withCommand("postgres", "-c", "fsync=off", "-c", "max_connections=400");
 
     static {
         POSTGRES.start();

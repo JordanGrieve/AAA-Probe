@@ -28,3 +28,18 @@ export function permalinkHref(id: string): string {
 export function usesClientNavigation(href: string): boolean {
   return href.startsWith("/") && !href.startsWith("//") && !href.includes("#");
 }
+
+/**
+ * Whether a click on a link is a plain one, which the page may handle itself (a report's tabs and
+ * counts show their view in place). A middle click or a modifier key (a new tab or window, a
+ * download) is left to the browser, so the link still works as any link does.
+ */
+export function isPlainClick(event: {
+  button: number;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+}): boolean {
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}

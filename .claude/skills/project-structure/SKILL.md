@@ -91,7 +91,8 @@ api ────► guard, jobs                (never browser, audit, worker or 
 worker ─► guard, jobs, audit, browser
 ```
 
-Rules:
+Rules (`service/src/test/java/dev/probe/PackageRulesTest.java` checks each one from the source's
+imports; change a rule here and there together):
 - `api` must not import Playwright or the engine (HANDOFF §5: "The app never imports
   Playwright. The only coupling is the HTTP contract"). It reaches the worker only through
   `jobs.WorkerLauncher`.

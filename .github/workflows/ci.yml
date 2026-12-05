@@ -5,12 +5,14 @@ name: CI
 
 # Runs on the pull request into main: the one big merge from staging (ENGINEERING.md §3), with no
 # path filter, because "Build and test" is a required check on main and a check that never starts
-# never passes. Pull requests into staging get the quick checks instead (checks.yml). Not on the
-# push to main afterwards: main only moves through that pull request, which must be up to date,
-# so its run already tested what lands. Run it by hand on any branch from the Actions tab.
+# never passes. Also on a pull request into staging that changes the engine (the "scope" job
+# below): not required there, but the only Java test run an engine change or a Maven update from
+# Dependabot gets before the release. Not on the push to main afterwards: main only moves through
+# that pull request, which must be up to date, so its run already tested what lands. Run it by
+# hand on any branch from the Actions tab.
 on:
   pull_request:
-    branches: [main]
+    branches: [main, staging]
   workflow_dispatch:
 
 # Least privilege: the job only reads the repository.
@@ -23,8 +25,42 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Into staging only: whether the pull request touches what this workflow tests. Read from the
+  # merge commit GitHub makes for a pull request, whose first parent is the base branch, so the
+  # diff is exactly the pull request's change. --no-renames: a moved file is listed at both its
+  # old and its new path, so moving code out of service/ still counts as an engine change.
+  scope:
+    name: Engine changed?
+    if: github.base_ref == 'staging'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.paths.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: paths
+        run: |
+          changed="$(git diff --no-renames --name-only HEAD^1 HEAD)"
+          printf '%s\n' "$changed"
+          if grep -qE '^(service/|probes/|content/|schema/|web/fixtures/|\.github/workflows/ci\.yml)' <<< "$changed"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
-    name: Build and test
+    # Its own name into staging: GitHub counts a skipped job as a passed check, and checks belong
+    # to the commit, so a run skipped here must never answer for main's required "Build and test"
+    # (a pull request retargeted from staging to main runs nothing new).
+    name: ${{ github.base_ref == 'staging' && 'Build and test (staging)' || 'Build and test' }}
+    needs: scope
+    # Into main (or by hand) it runs whatever scope did (scope is skipped there), so nothing may
+    # skip it; !cancelled(), not always(), so a newer push can still cancel it. Into staging, only
+    # when scope found an engine change. check-repo.mjs holds this name and condition exactly.
+    if: ${{ !cancelled() && (github.base_ref != 'staging' || needs.scope.outputs.run == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
