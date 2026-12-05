@@ -137,7 +137,11 @@ where behaviour changed, and anything not done or not verified written in the PR
   run: don't. Wait until they're green. This matters most for Dependabot, whose PRs run no local
   checks: read its changelog too. A Playwright update changes the Chromium that measures
   contrast, so a moved measurement there is a finding. A pip or Docker update gets neither
-  workflow: `./check.sh deploy` covers the cost stop, and `deploy/local/prove.sh` the image.
+  workflow. `./check.sh deploy` tests the cost stop's logic with its Google libraries stubbed
+  and checks the pins are exact, but installs nothing, so for a pip update also install the pins
+  together in a fresh venv, run `pip check`, and import `main` with them (`python -m venv x`,
+  `x/bin/pip install -r deploy/gcp/cost-stop/requirements.txt`, `x/bin/pip check`, then
+  `x/bin/python -c "import main"` from that folder). `deploy/local/prove.sh` covers a Docker update.
 - **Batch pushes.** Commit locally, push and open the PR when the piece of work is done or
   Jordan says so: every push to a PR runs its checks again.
 - **The PR description** is `.github/pull_request_template.md`: what and why, how it was tested
