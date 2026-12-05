@@ -60,15 +60,22 @@ look at the changed pages (the `verify-web-change` skill, step 3).
 
 When the results are written down, remove the worktree from your own checkout, so the next
 release can make it again at the same path. Nothing in it is kept: it is a detached copy of
-`origin/staging`, and fixes go through PRs. Build output is gitignored, so `status` lists only
-work: a changed file, or a new one. If it lists anything, a fix was started here by mistake:
-move it to a branch of its own before removing, because `--force` deletes it.
+`origin/staging`, and fixes go through PRs. `--force` deletes everything in it, so look first:
 
 ```bash
 cd <your own checkout>
-git -C ../wt-release-check status --short          # expect nothing, new files included
-git worktree remove --force ../wt-release-check    # --force: node_modules and builds
+git -C ../wt-release-check status --short            # expect nothing, new files included
+git -C ../wt-release-check status --short --ignored  # expect only the build output below
+git worktree remove --force ../wt-release-check      # --force: node_modules and builds
 ```
+
+The first `status` lists work: a changed file or a new one means a fix was started here by
+mistake, so move it to a branch of its own. The second also lists ignored paths. After a full
+`./check.sh` they are `service/target/` and, under `web/`, `.husky/_/`, `.next/`,
+`next-env.d.ts`, `node_modules/`, `out/`, `out-scan/`, `playwright-report/`, `src/generated/`,
+`test-results/` and `tsconfig.tsbuildinfo`. Anything else, such as a `.env`,
+`.claude/settings.local.json` or `deploy/gcp/.last-image`, was put there by hand: copy it out
+if it's needed before removing.
 
 On Windows, `git worktree remove` can fail with "Filename too long" inside `node_modules`. Delete
 the folder from PowerShell with `Remove-Item -LiteralPath "\\?\<full path>\wt-release-check"
