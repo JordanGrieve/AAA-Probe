@@ -48,10 +48,26 @@ updates:
           - "react-dom"
           - "@types/react"
           - "@types/react-dom"
+      # @vitest/coverage-v8 names its own vitest version exactly as a peer, so npm refuses a bump
+      # of one without the other (#58 bumped vitest alone).
+      vitest:
+        patterns:
+          - "vitest"
+          - "@vitest/*"
     ignore:
       # TypeScript 7 (the native compiler) isn't supported by typescript-eslint yet, which
       # eslint-config-next uses. Lift this once it is.
       - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # ESLint 10: eslint-plugin-jsx-a11y 6.10.2 and eslint-plugin-react (through
+      # eslint-config-next) accept ESLint 9 at most, so `npm ci` refuses it (#67 failed on that,
+      # December 2026). Lift this once both list ^10 in their peer dependencies.
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+      # The types follow the Node the site builds and runs its checks on: 22 (`engines`, the
+      # workflows' node-version). Newer types would let code use APIs Node 22 doesn't have (#68
+      # offered 26). Move this together with the Node version.
+      - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
     commit-message:
       prefix: "deps"
