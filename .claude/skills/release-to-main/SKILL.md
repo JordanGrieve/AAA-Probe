@@ -58,6 +58,21 @@ You need JDK 25, Docker running, and the fixed ports free (ENGINEERING.md §1). 
 blocks the release. Fix it with a PR into `staging`, never on the release branch. Then build and
 look at the changed pages (the `verify-web-change` skill, step 3).
 
+When the results are written down, remove the worktree from your own checkout, so the next
+release can make it again at the same path. Nothing in it is kept: it is a detached copy of
+`origin/staging`, and fixes go through PRs. If `status` lists anything but build output, a fix
+was started here by mistake: move it to a branch of its own before removing.
+
+```bash
+cd <your own checkout>
+git -C ../wt-release-check status --short --untracked-files=no   # expect nothing
+git worktree remove --force ../wt-release-check                  # --force: node_modules and builds
+```
+
+On Windows, `git worktree remove` can fail with "Filename too long" inside `node_modules`. Delete
+the folder from PowerShell with `Remove-Item -LiteralPath "\\?\<full path>\wt-release-check"
+-Recurse -Force`, then run `git worktree prune`.
+
 ## 3. Open the release PR
 
 List the PRs in it:

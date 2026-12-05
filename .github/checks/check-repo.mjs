@@ -225,6 +225,13 @@ for (const [file, want] of Object.entries(REQUIRED)) {
     if (push !== null && /^\s*paths(-ignore)?:/m.test(push)) {
       problem(path, `filters push by path; it must run after every merge into ${want.push}`);
     }
+    // A concurrency group holds one pending run, so a group every push shares lets a third quick
+    // merge replace the second's waiting run, and the second is never checked. Each push needs a
+    // group of its own: its commit (CodeRabbit on #84).
+    const group = text.match(/^concurrency:\s*\n\s+group:\s*(.+)$/m);
+    if (group && !group[1].includes("github.sha")) {
+      problem(path, `its concurrency group must include github.sha for pushes, or a merge into ${want.push} can go unchecked`);
+    }
   }
   // The required job: named plainly, or (a job that also runs into staging) with a name of its
   // own there. GitHub counts a skipped job as a passed check, and checks belong to the commit, so
@@ -277,13 +284,17 @@ function checklist(text) {
 // The lines of one trigger under `on:` (`  pull_request:` and what is indented under it), or null
 // when the workflow has no such trigger. Read line by line: there is no YAML parser in the
 // standard library, and the workflows here use the block form. A one-line `on: [push]` reads as
-// "no pull_request trigger" and fails loudly, which is the safe direction.
+// "no pull_request trigger" and fails loudly, which is the safe direction. A comment line is
+// skipped whatever its indent: YAML ignores it, and checks.yml's comment under `pull_request:` sat
+// at two spaces, so it ended the block there and hid any filter written below it (CodeRabbit on
+// #84). The next key, not a comment, is where a block ends.
 function block(text, trigger) {
   const lines = text.split("\n");
   const start = lines.findIndex((line) => new RegExp(`^  ${trigger}:\\s*$`).test(line));
   if (start === -1) return null;
   const body = [];
   for (const line of lines.slice(start + 1)) {
+    if (line.trim().startsWith("#")) continue;
     if (line.trim() && !line.startsWith("    ")) break;
     body.push(line);
   }

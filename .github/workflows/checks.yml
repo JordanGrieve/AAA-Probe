@@ -30,8 +30,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request cancels the run it replaces. Each push to staging gets a group of
+# its own (its commit): a group holds only one pending run, so with one group for staging, a third
+# quick merge would replace the second's waiting run and that merge would never be checked.
 concurrency:
-  group: checks-${{ github.ref }}
+  group: ${{ github.event_name == 'push' && format('checks-{0}-{1}', github.ref, github.sha) || format('checks-{0}', github.ref) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
