@@ -60,13 +60,14 @@ look at the changed pages (the `verify-web-change` skill, step 3).
 
 When the results are written down, remove the worktree from your own checkout, so the next
 release can make it again at the same path. Nothing in it is kept: it is a detached copy of
-`origin/staging`, and fixes go through PRs. If `status` lists anything but build output, a fix
-was started here by mistake: move it to a branch of its own before removing.
+`origin/staging`, and fixes go through PRs. Build output is gitignored, so `status` lists only
+work: a changed file, or a new one. If it lists anything, a fix was started here by mistake:
+move it to a branch of its own before removing, because `--force` deletes it.
 
 ```bash
 cd <your own checkout>
-git -C ../wt-release-check status --short --untracked-files=no   # expect nothing
-git worktree remove --force ../wt-release-check                  # --force: node_modules and builds
+git -C ../wt-release-check status --short          # expect nothing, new files included
+git worktree remove --force ../wt-release-check    # --force: node_modules and builds
 ```
 
 On Windows, `git worktree remove` can fail with "Filename too long" inside `node_modules`. Delete
