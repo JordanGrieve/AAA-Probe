@@ -27,7 +27,8 @@ concurrency:
 jobs:
   # Into staging only: whether the pull request touches what this workflow tests. Read from the
   # merge commit GitHub makes for a pull request, whose first parent is the base branch, so the
-  # diff is exactly the pull request's change.
+  # diff is exactly the pull request's change. --no-renames: a moved file is listed at both its
+  # old and its new path, so moving code out of service/ still counts as an engine change.
   scope:
     name: Engine changed?
     if: github.base_ref == 'staging'
@@ -42,7 +43,7 @@ jobs:
           fetch-depth: 2
       - id: paths
         run: |
-          changed="$(git diff --name-only HEAD^1 HEAD)"
+          changed="$(git diff --no-renames --name-only HEAD^1 HEAD)"
           printf '%s\n' "$changed"
           if grep -qE '^(service/|probes/|content/|schema/|web/fixtures/|\.github/workflows/ci\.yml)' <<< "$changed"; then
             echo "run=true" >> "$GITHUB_OUTPUT"
