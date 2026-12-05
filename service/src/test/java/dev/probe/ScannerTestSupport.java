@@ -19,9 +19,14 @@ public final class ScannerTestSupport {
     /**
      * postgres:17-alpine, pinned by digest, the same as deploy/local/compose.yaml's. Dependabot
      * can't update it: PinnedImagesTest says how to move it to a newer image.
+     *
+     * <p>Room for 400 connections, not Postgres's 100: Spring keeps every test class's context,
+     * and its pool of 10, open for the whole run (ScannerTestSupportTest). fsync stays off, as in
+     * Testcontainers' own command, which this one replaces: nothing here needs to survive a crash.
      */
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(
-            "postgres@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73");
+            "postgres@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73")
+            .withCommand("postgres", "-c", "fsync=off", "-c", "max_connections=400");
 
     static {
         POSTGRES.start();

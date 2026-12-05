@@ -29,7 +29,7 @@ updates:
       prefix: "deps"
 
   # npm: the report viewer's packages (web/package.json and its lock file). web.yml, with
-  # Probe's audit of the built viewer at AAA, runs on an update only when started by hand (above).
+  # Probe's audit of the built viewer at AAA, runs on each update (above).
   - package-ecosystem: npm
     directory: /web
     schedule:

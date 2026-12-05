@@ -38,7 +38,7 @@ jobs:
           fetch-depth: 2
       - id: paths
         run: |
-          changed="$(git diff --name-only HEAD^1 HEAD)"
+          changed="$(git diff --no-renames --name-only HEAD^1 HEAD)"
           printf '%s\n' "$changed"
           if grep -qE '^(web/package\.json|web/package-lock\.json|service/src/main/|service/pom\.xml|probes/|content/|schema/|\.github/scripts/|\.github/workflows/web\.yml)' <<< "$changed"; then
             echo "run=true" >> "$GITHUB_OUTPUT"
