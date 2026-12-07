@@ -70,8 +70,11 @@ COPY --from=build /opt/playwright-driver /opt/playwright-driver
 # Latin, Cyrillic, Greek, Chinese, Japanese, Thai and emoji render as they would for a visitor.
 # After a Playwright upgrade, run the local proof (deploy/local): a missing library stops the
 # browser starting there.
+# libatomic1 is for Playwright's own Node, not Chromium: from Playwright 1.65 the driver's bundled
+# node needs libatomic.so.1, which the JRE image doesn't carry, and without it this step stops at
+# "error while loading shared libraries" before any browser is installed (seen 7 December 2026).
 RUN apt-get update \
- && apt-get install -y --no-install-recommends tini \
+ && apt-get install -y --no-install-recommends tini libatomic1 \
     libasound2t64 libatk-bridge2.0-0t64 libatk1.0-0t64 libatspi2.0-0t64 libdbus-1-3 libdrm2 libexpat1 \
     libgbm1 libglib2.0-0t64 libnspr4 libnss3 libudev1 libx11-6 libxcb1 libxcomposite1 libxdamage1 \
     libxext6 libxfixes3 libxkbcommon0 libxrandr2 \
