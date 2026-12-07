@@ -74,8 +74,10 @@ With it set (FRONTEND-PLAN §5, "The scan flow in the frontend"):
   screenshot fetched from the API. The address becomes `/r/?id=<id>` (a history replace), so
   the address bar holds the link to share, a reload shows the report rather than progress, and
   Back goes where the person came from. Focus moves to the report's heading.
-- **Failed:** a plain sentence per failure code (`lib/words.ts`, `SCAN_FAILURES`), what the
-  scanner said, **Scan again** (sends the same address again) and a link to scan another.
+- **Failed:** a "Scan stopped" tag, a plain sentence per failure code (`lib/words.ts`,
+  `SCAN_FAILURES`), the page, what the person can do about it (`SCAN_FAILURE_OPTIONS`), what the
+  scanner said in a disclosure, **Scan again** (sends the same address again) and a link to scan
+  another.
 - **Down:** says the scanner can't be reached, with **Try again**, and points to the example report (HANDOFF §13, "degrades gracefully").
 
 ### The mock API

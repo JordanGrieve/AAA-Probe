@@ -18,6 +18,7 @@ import {
   rateLimitedText,
   refusedText,
   SCAN_FAILURES,
+  SCAN_FAILURE_OPTIONS,
 } from "@/lib/words";
 import { FAILURE_CODES, RATE_LIMITS } from "@/lib/scan-api";
 import { fixtureJson } from "../fixtures";
@@ -30,6 +31,20 @@ describe("the hosted scan's wording", () => {
     for (const sentence of sentences) {
       expect(sentence).toMatch(/^[A-Z].*\.$/);
       expect(bannedWordsIn(sentence, true)).toEqual([]);
+    }
+  });
+
+  it("says what to do about every failure code, each way on with its reason and no verdict words", () => {
+    for (const code of FAILURE_CODES) {
+      const options = SCAN_FAILURE_OPTIONS[code];
+      expect(options.length, code).toBeGreaterThan(0);
+      // The titles are the list's keys on the page.
+      expect(new Set(options.map((option) => option.title)).size, code).toBe(options.length);
+      for (const { title, detail } of options) {
+        expect(title, code).toMatch(/^[A-Z].*[^.]$/);
+        expect(detail, code).toMatch(/^[A-Z].*\.$/);
+        expect(bannedWordsIn(`${title}\n${detail}`, true), code).toEqual([]);
+      }
     }
   });
 
