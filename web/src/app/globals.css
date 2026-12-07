@@ -4007,10 +4007,11 @@ a.finding-row:visited {
   counter-increment: scan-option;
 }
 
-/* Each way on is numbered in a circle, to tell them apart; one alone has no number. The list is
-   an <ol>, so a screen reader says the numbers itself. */
+/* Each way on is numbered in a circle, the likeliest first; one alone has no number. The list is
+   an <ol>, so a screen reader says each number itself: the drawn one has empty alternative text
+   (the "/" in content), or it would be read a second time, run into the words. */
 .scan-options li::before {
-  content: counter(scan-option);
+  content: counter(scan-option) / "";
   grid-row: 1 / span 2;
   width: var(--step-size);
   height: var(--step-size);
@@ -4060,10 +4061,6 @@ a.finding-row:visited {
   margin-top: var(--space-5);
   padding-top: var(--space-5);
   border-top: var(--border-thin) solid var(--color-line);
-}
-
-.scan-card-failed .scan-actions {
-  margin-top: 0;
 }
 
 /* A scan that ended without a report and has no tag saying so: a thick edge along the top, drawn

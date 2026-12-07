@@ -379,7 +379,7 @@ export const SCAN_FAILURES: Record<FailureCode, string> = {
 
 /**
  * What the person can do about each failure, under the sentence above: each a few words to act
- * on and one sentence saying why. Ways on, not steps in order.
+ * on and one sentence saying why. Ways on, the likeliest first; the page numbers them.
  */
 export const SCAN_FAILURE_OPTIONS: Record<FailureCode, readonly { title: string; detail: string }[]> = {
   "blocked-address": [
