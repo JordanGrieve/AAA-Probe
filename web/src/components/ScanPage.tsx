@@ -19,12 +19,13 @@ import { EXAMPLE_PATH, permalinkHref, scanHref } from "@/lib/links";
 import { auditViewPage, failureCode, getAudit, progressStep, type Audit } from "@/lib/scan-api";
 import { pollAudit } from "@/lib/scan-poll";
 import type { ViewPage } from "@/lib/view-page";
-import { SCAN_FAILURES, SCAN_STEPS, SCAN_UNREACHABLE } from "@/lib/words";
+import { SCAN_FAILURES, SCAN_FAILURE_OPTIONS, SCAN_STEPS, SCAN_UNREACHABLE } from "@/lib/words";
 import { ReportView } from "./ReportView";
 import { useViewState } from "./useAddress";
 import { useBotCheck } from "./useBotCheck";
-import { Button } from "./ui/Button";
+import { Button, ButtonLink } from "./ui/Button";
 import { Card } from "./ui/Card";
+import { Tag } from "./ui/Tag";
 import { Unavailable } from "./ui/Unavailable";
 import { ScanProblemAlert, useScanSubmit } from "./useScanSubmit";
 
@@ -141,7 +142,6 @@ function AuditView({ api, id, mode, onTryAgain }: { api: string; id: string; mod
   // Focus moved to the heading says how it ended, so the live region empties rather than saying
   // the same again (some screen readers would read both).
   const live = ended && watched ? "" : liveText(state, mode);
-  const url = state.kind === "progress" || state.kind === "done" || state.kind === "failed" ? state.audit.url : null;
 
   const done = state.kind === "done";
   // Nothing on screen moves from one state to the next (no layout shift): the outer box keeps
@@ -174,9 +174,10 @@ function AuditView({ api, id, mode, onTryAgain }: { api: string; id: string; mod
           {/* Drawn afresh when the scan ends (failed, not found and the rest), where the live
               line above leaves the page: new, rather than moved up into its place. */}
           <div key={state.kind === "waiting" || state.kind === "progress" ? "running" : "ended"}>
-            {url !== null && !done && (
+            {/* A failed scan names its page itself, under what happened (Failed). */}
+            {state.kind === "progress" && (
               <p className="scan-url">
-                Page: <span className="url">{url}</span>
+                Page: <span className="url">{state.audit.url}</span>
               </p>
             )}
             <Body state={state} api={api} id={id} onTryAgain={onTryAgain} />
@@ -297,22 +298,42 @@ function Steps({ current }: { current: number }) {
   );
 }
 
+/**
+ * A failed scan: that it stopped (a tag with a shape, not colour alone), why in one sentence, the
+ * page, what the person can do, and the two ways to scan. The scanner's own message repeats the
+ * sentence in its words, so it waits in a disclosure.
+ */
 function Failed({ audit, api }: { audit: Audit; api: string }) {
+  const code = failureCode(audit);
   const message = audit.failure?.message.trim() ?? "";
   return (
     <>
+      <Tag tone="problem" size="large" as="p">
+        Scan stopped
+      </Tag>
       <p className="failure-sentence" data-testid="failure-sentence">
-        {SCAN_FAILURES[failureCode(audit)]}
+        {SCAN_FAILURES[code]}
       </p>
+      <p className="scan-url">
+        Page: <span className="url">{audit.url}</span>
+      </p>
+      <h2 className="scan-options-heading">What you can do</h2>
+      <ol className="scan-options">
+        {SCAN_FAILURE_OPTIONS[code].map(({ title, detail }) => (
+          <li key={title}>
+            <span className="scan-option-title">{title}</span>
+            <span className="scan-option-detail">{detail}</span>
+          </li>
+        ))}
+      </ol>
       {message !== "" && (
-        <p>
-          What the scanner said: <span className="url">{message}</span>
-        </p>
+        <details className="scan-said">
+          <summary>What the scanner said</summary>
+          <p className="url">{message}</p>
+        </details>
       )}
       <ScanAgain api={api} url={audit.url}>
-        <SiteLink className="target-link" href="/">
-          Scan a different address
-        </SiteLink>
+        <ButtonLink href="/">Scan a different address</ButtonLink>
       </ScanAgain>
     </>
   );
