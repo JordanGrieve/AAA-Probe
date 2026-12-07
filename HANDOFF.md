@@ -7,7 +7,8 @@ is done; README.md says what Probe does today).
 **State (December 2026):** built and live. The website is www.wcagchecker.dev (the site is named
 WCAG Checker; Probe is the engine), the hosted scanner runs on Cloud Run, and the command-line
 tool ships in the same jar. Sections below that describe plans are kept as the record of what was
-decided and why; where a decision changed, the section says so with its date.
+decided and why. Some carry a later decision with its date (§3, §4); a plan with no such note may
+have been built differently since, and README.md says what exists.
 
 ## 1. How to work with me
 

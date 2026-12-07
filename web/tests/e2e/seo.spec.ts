@@ -111,6 +111,17 @@ test.describe("pages kept out of search results", () => {
       await page.goto(path);
       expect((await head(page)).robots).toBe("noindex, follow");
     });
+
+    // These are the links people send each other (a report, an example), and they set no
+    // picture of their own: it comes from the layout.
+    test(`${path} still shows the site's picture in a link preview`, async ({ page }) => {
+      await page.goto(path);
+      const meta = await head(page);
+      expect(meta.ogImage).toBe(`${SITE}/link-preview.png`);
+      expect(meta.twitterImage).toBe(meta.ogImage);
+      expect(meta.twitterCard).toBe("summary_large_image");
+      expect(meta.ogImageAlt).toContain("WCAG Checker");
+    });
   }
 });
 

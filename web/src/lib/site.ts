@@ -19,7 +19,7 @@ export const INDEXED_PATHS = ["/", OVERLAYS_PATH, PRIVACY_PATH] as const;
 /**
  * The picture a link to the site shows in a preview (a chat, a social post): the size previews
  * ask for, with its words for people who can't see it. Drawn by scripts/og-image.mjs, which says
- * how to redraw it; `alt` repeats the words in the picture, so change both together.
+ * how to redraw it; `alt` is the site's name and the picture's headline, so change both together.
  */
 export const LINK_PREVIEW = {
   url: "/link-preview.png",
