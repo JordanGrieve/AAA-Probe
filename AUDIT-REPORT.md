@@ -1,5 +1,12 @@
 # Skills audit: Probe engine
 
+**A record from November 2026, not the current state.** This audit was run on the first engine
+branch, before the hosted scanner, the website or ENGINEERING.md existed. All three things it
+says block the hosted scanner (§5) have been dealt with since: every URL goes through `UrlGuard`
+and the egress proxy, the probes run in a world of their own (§3), and the production image is
+built by the `Dockerfile` (deploy/README.md). The later audit of the whole repository is in pull
+requests #84 and #85.
+
 Branch `audit/skills-baseline`, cut from `engine/v1-skeleton` at `fe9cfaa`. Nothing pushed,
 nothing merged, nothing committed to `main`.
 
