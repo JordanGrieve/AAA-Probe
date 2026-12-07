@@ -237,7 +237,8 @@ deliberate change, because results can change between versions.
   map (`wcag.json`). Edit them like code: the tests check every axe rule has an entry, every
   WCAG 2.2 criterion is listed, statuses agree with the rules, and the wording never claims a
   page meets WCAG.
-- `AUDIT-REPORT.md` is the last code audit.
+- `AUDIT-REPORT.md` is the first code audit (November 2026), kept as a record.
+- `SECURITY.md` says how to report a security problem.
 - The hosted scanner's tests start Postgres in Docker (Testcontainers), so Docker must be
   running for `./mvnw verify`.
 - Work lands on `staging` (the default branch) through pull requests, and reaches `main` (which

@@ -3,7 +3,8 @@
 import { describe, expect, it } from "vitest";
 import robots from "../../src/app/robots";
 import sitemap from "../../src/app/sitemap";
-import { INDEXED_PATHS, NOT_INDEXED, OVERLAYS_PATH, SITE_URL, pageMetadata } from "../../src/lib/site";
+import { INDEXED_PATHS, LINK_PREVIEW, NOT_INDEXED, OVERLAYS_PATH, SITE_URL, pageMetadata } from "../../src/lib/site";
+import { bannedWordsIn } from "../wording";
 
 describe("the site's address", () => {
   it("is the www address on its own domain, over https, with no slash at the end", () => {
@@ -47,7 +48,16 @@ describe("pageMetadata", () => {
       description: "Words.",
       siteName: "WCAG Checker",
     });
-    expect(meta.twitter).toMatchObject({ card: "summary", title: "A title", description: "Words." });
+    expect(meta.twitter).toMatchObject({ card: "summary_large_image", title: "A title", description: "Words." });
+  });
+
+  it("names the site's picture for link previews, with words for it, on the page itself", () => {
+    // A page's openGraph replaces the layout's, so a page that left the picture out would have none.
+    expect(meta.openGraph?.images).toEqual([LINK_PREVIEW]);
+    expect(meta.twitter?.images).toEqual([LINK_PREVIEW]);
+    expect(LINK_PREVIEW).toMatchObject({ url: "/link-preview.png", width: 1200, height: 630 });
+    expect(LINK_PREVIEW.alt).toContain("WCAG Checker");
+    expect(bannedWordsIn(LINK_PREVIEW.alt, true)).toEqual([]);
   });
 
   it("adds the site's name to the title unless the title already has it", () => {

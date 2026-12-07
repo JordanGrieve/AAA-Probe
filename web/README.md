@@ -392,6 +392,7 @@ tests/e2e/          Playwright, against the builds in out/ and out-scan/
 scripts/serve.mjs   a small static server for out/ (Node only, no dependency)
 scripts/mock-api.mjs  the hosted scanner's API, faked (Node only); mock-api-presets.json its known audits
 scripts/build-scan.mjs  the build with NEXT_PUBLIC_PROBE_API set, into out-scan/
+scripts/og-image.mjs  redraws public/link-preview.png, the picture link previews show (run after a build)
 ```
 
 The coding standards, and which check enforces each, are in [STANDARDS.md](STANDARDS.md).
