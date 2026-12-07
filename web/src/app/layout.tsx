@@ -8,7 +8,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteNav } from "@/components/SiteNav";
 import { SkipLink } from "@/components/SkipLink";
 import { scanApiBase } from "@/lib/scan-api";
-import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { LINK_PREVIEW, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./tokens.css";
 import "./globals.css";
 
@@ -22,6 +22,9 @@ export const metadata: Metadata = {
   description:
     "A free WCAG 2.2 accessibility checker: colour contrast measured from real pixels, every fix tested in the page, and a list of what still needs a person.",
   applicationName: SITE_NAME,
+  // For pages that don't name their own (a report's link, the examples): the site's picture.
+  openGraph: { siteName: SITE_NAME, locale: "en_GB", images: [LINK_PREVIEW] },
+  twitter: { card: "summary_large_image", images: [LINK_PREVIEW] },
 };
 
 export const viewport: Viewport = {

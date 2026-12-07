@@ -18,7 +18,12 @@ async function head(page: Page) {
       ogUrl: attr('meta[property="og:url"]', "content"),
       ogTitle: attr('meta[property="og:title"]', "content"),
       ogSiteName: attr('meta[property="og:site_name"]', "content"),
+      ogImage: attr('meta[property="og:image"]', "content"),
+      ogImageAlt: attr('meta[property="og:image:alt"]', "content"),
+      ogImageWidth: attr('meta[property="og:image:width"]', "content"),
+      ogImageHeight: attr('meta[property="og:image:height"]', "content"),
       twitterCard: attr('meta[name="twitter:card"]', "content"),
+      twitterImage: attr('meta[name="twitter:image"]', "content"),
       jsonLd: Array.from(document.querySelectorAll('script[type="application/ld+json"]')).map(
         (s) => s.textContent ?? "",
       ),
@@ -53,9 +58,28 @@ test.describe("pages to be found from a search", () => {
       expect(meta.canonical).toBe(`${SITE}${path}`);
       expect(meta.ogUrl).toBe(`${SITE}${path}`);
       expect(meta.ogSiteName).toBe("WCAG Checker");
-      expect(meta.twitterCard).toBe("summary");
+      expect(meta.twitterCard).toBe("summary_large_image");
       expect(meta.robots).toBeNull();
       expect(bannedWordsIn(`${meta.title}\n${meta.description}`, true)).toEqual([]);
+    });
+
+    test(`${path} has a picture for link previews, at the site's own address, with words for it`, async ({
+      page,
+      request,
+    }) => {
+      await page.goto(path);
+      const meta = await head(page);
+      // The size link previews ask for; a smaller picture is shown as a thumbnail or not at all.
+      expect(meta.ogImageWidth).toBe("1200");
+      expect(meta.ogImageHeight).toBe("630");
+      expect(meta.ogImage).toBe(`${SITE}/link-preview.png`);
+      expect(meta.twitterImage).toBe(meta.ogImage);
+      expect(meta.ogImageAlt).toContain("WCAG Checker");
+      expect(bannedWordsIn(meta.ogImageAlt!, true)).toEqual([]);
+      // The built site really serves it, as a PNG.
+      const served = await request.get(new URL(meta.ogImage!).pathname);
+      expect(served.status()).toBe(200);
+      expect(served.headers()["content-type"]).toBe("image/png");
     });
   }
 
