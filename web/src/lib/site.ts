@@ -17,6 +17,18 @@ export const PRIVACY_PATH = "/privacy/";
 export const INDEXED_PATHS = ["/", OVERLAYS_PATH, PRIVACY_PATH] as const;
 
 /**
+ * The picture a link to the site shows in a preview (a chat, a social post): the size previews
+ * ask for, with its words for people who can't see it. Drawn by scripts/og-image.mjs, which says
+ * how to redraw it; `alt` is the site's name and the picture's headline, so change both together.
+ */
+export const LINK_PREVIEW = {
+  url: "/link-preview.png",
+  width: 1200,
+  height: 630,
+  alt: `${SITE_NAME}: check a web page against WCAG 2.2, and see how to fix what fails.`,
+} as const;
+
+/**
  * Metadata for a page people should find from a search: its title, description, its one address
  * (so a copy at another address isn't counted separately) and the same words for link previews.
  */
@@ -38,8 +50,10 @@ export function pageMetadata({
     title: absoluteTitle ? { absolute: title } : title,
     description,
     alternates: { canonical: path },
-    openGraph: { type, url: path, title, description, siteName: SITE_NAME, locale: "en_GB" },
-    twitter: { card: "summary", title, description },
+    // The picture is named here, not left to the layout: a page that sets openGraph replaces the
+    // layout's whole, picture included.
+    openGraph: { type, url: path, title, description, siteName: SITE_NAME, locale: "en_GB", images: [LINK_PREVIEW] },
+    twitter: { card: "summary_large_image", title, description, images: [LINK_PREVIEW] },
   };
 }
 

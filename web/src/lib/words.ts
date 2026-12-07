@@ -371,12 +371,44 @@ export const SCAN_STEPS = ["Queued", "Starting browser", "Loading page", "Measur
 export const SCAN_FAILURES: Record<FailureCode, string> = {
   "blocked-address":
     "WCAG Checker didn't scan this page, because its address leads to a private network or to the scanner's own computer, which the scanner never visits.",
-  "load-failed": "The page couldn't be loaded. Check that the address is right and the site is up, then scan again.",
-  "site-blocked":
-    "The site showed a bot check instead of its page, so there was nothing to scan. Its security service turns away automated visitors such as WCAG Checker. The site's owner can let the scanner through, or you can run WCAG Checker on your own computer, where the check may let you in.",
-  timeout:
-    "The page took more than two minutes to load and measure, so the scan was stopped. Very long or slow pages can do this.",
-  internal: "Something went wrong inside the scanner, not on your page. Try again in a few minutes.",
+  "load-failed": "The page couldn't be loaded.",
+  "site-blocked": "The site showed a bot check instead of its page, so there was nothing to scan.",
+  timeout: "The page took more than two minutes to load and measure, so the scan was stopped.",
+  internal: "Something went wrong inside the scanner, not on your page.",
+};
+
+/**
+ * What the person can do about each failure, under the sentence above: each a few words to act
+ * on and one sentence saying why. Ways on, the likeliest first; the page numbers them.
+ */
+export const SCAN_FAILURE_OPTIONS: Record<FailureCode, readonly { title: string; detail: string }[]> = {
+  "blocked-address": [
+    {
+      title: "Scan a page on the public web",
+      detail: "The hosted scanner only visits addresses that anyone on the internet can reach.",
+    },
+  ],
+  "load-failed": [
+    { title: "Check the address", detail: "A mistyped address, or a page that has moved, can't be loaded." },
+    { title: "Check that the site is up", detail: "Open the page in your own browser. If it loads there, scan again." },
+  ],
+  "site-blocked": [
+    { title: "Run WCAG Checker on your own computer", detail: "From there the bot check may let you in." },
+    {
+      title: "Ask the site's owner to let the scanner through",
+      detail: "The site's security service turns away automated visitors such as WCAG Checker.",
+    },
+  ],
+  timeout: [
+    { title: "Scan again", detail: "A site that was slow for a moment may load in time on a second try." },
+    { title: "Scan a shorter page", detail: "Very long or slow pages can take more than two minutes to measure." },
+  ],
+  internal: [
+    {
+      title: "Scan again in a few minutes",
+      detail: "The fault is the scanner's, so there is nothing to change on your page.",
+    },
+  ],
 };
 
 /** Why a 429 refused a scan, one sentence per limit (lib/scan-api.ts RATE_LIMITS). */

@@ -11,8 +11,10 @@ import { STATE_LABELS } from "@/lib/words";
  * - "neutral": muted on white with a light edge (a count of 0).
  * - "quiet": on the sunken grey (what needs a person).
  * - "outline": text colour on white with a text-coloured edge (a WCAG level).
+ * - "problem": text colour on the pale problem ground, with the problem's edge and a solid
+ *   square before the words (a scan that stopped).
  */
-export type TagTone = "accent" | "neutral" | "quiet" | "outline";
+export type TagTone = "accent" | "neutral" | "quiet" | "outline" | "problem";
 
 /**
  * - "small": a level in a small box ("AA").

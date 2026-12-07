@@ -109,7 +109,7 @@ The small primitives are in `src/components/ui/`:
 | `ButtonLink` | Going somewhere, drawn as a button: a `SiteLink` |
 | `SiteLink` | A link: `next/link` for a page of this site, a plain `<a>` for a place on a page (`#…`, `/#…`) or another site, so following it moves focus to the place |
 | `Card` | A white card, as the element that means it (`as` section, div, aside, article, ol, ul, li) |
-| `Tag` | A number or a few words in a small shape: `tone` accent, neutral, quiet or outline, `size` small, medium, large, tile or tile-large (not "badge": the wording check refuses the word) |
+| `Tag` | A number or a few words in a small shape: `tone` accent, neutral, quiet, outline or problem, `size` small, medium, large, tile or tile-large (not "badge": the wording check refuses the word) |
 | `StateTag`, `LevelTag` | Which list a finding is in ("Failed", "Needs a human"); a WCAG level in a box, with "Level" for screen readers |
 | `Bar`, `StackedBar` | One count as a fill against the largest; the coverage of every criterion as parts of one bar |
 | `FilterSelect`, `LevelFilter`, `ClearFilters` | A labelled filter whose first option is no filter; the WCAG level filter; "Clear the filters", always in the row, switched off with `aria-disabled` when there is nothing to clear |

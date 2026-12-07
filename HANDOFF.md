@@ -1,8 +1,14 @@
 # Probe: project handoff
 
-Written 2026-11-20 to carry the project into a new chat. Paste this file, or point the new chat at it, before asking for anything.
+Written 2026-11-20, before any code, as the project's brief. It is still the brief: its product,
+security and wording decisions win where another document disagrees (ENGINEERING.md says how work
+is done; README.md says what Probe does today).
 
-**State in one line:** planning and research are done, most decisions are made, **no code has been written**, and the folder is not yet a git repository.
+**State (December 2026):** built and live. The website is www.wcagchecker.dev (the site is named
+WCAG Checker; Probe is the engine), the hosted scanner runs on Cloud Run, and the command-line
+tool ships in the same jar. Sections below that describe plans are kept as the record of what was
+decided and why. Some carry a later decision with its date (§3, §4); a plan with no such note may
+have been built differently since, and README.md says what exists.
 
 ## 1. How to work with me
 

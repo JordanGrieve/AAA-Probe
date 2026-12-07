@@ -505,6 +505,24 @@ details[open] > summary::before,
   border: var(--border-thin) solid var(--color-text);
 }
 
+/* --color-text on --color-problem-bg is 15.9:1. The square is drawn with borders, not a
+   background, so it stays in forced colours. */
+.tag-problem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: var(--color-problem-bg);
+  color: var(--color-text);
+  border: var(--border-thin) solid var(--color-problem-edge);
+}
+
+.tag-problem::before {
+  content: "";
+  flex: none;
+  border: var(--border-edge) solid var(--color-problem-edge);
+  border-radius: var(--radius-xs);
+}
+
 /* Page header: heading and facts on the left, actions on the right, wrapping when narrow. */
 .page-header {
   display: flex;
@@ -558,8 +576,7 @@ details[open] > summary::before,
 
 /* A problem: a thick edge and its words, on a pale ground; never colour alone. */
 .problem,
-.unavailable,
-.failure-sentence {
+.unavailable {
   border-left: var(--border-edge) solid var(--color-problem-edge);
   background: var(--color-problem-bg);
   border-radius: var(--radius-sm);
@@ -3955,10 +3972,101 @@ a.finding-row:visited {
   gap: var(--space-3) var(--space-5);
 }
 
-/* A scan that ended without a report: a thick edge along the top, drawn over the card's own
-   border rather than as a thicker border, so the heading doesn't move down when a scan's card
-   changes to it (layout shift). A border, not a background, so it shows in forced colours. */
-.scan-card-failed::before,
+/* A failed scan (ScanPage.tsx, Failed): what happened, the page, what to do, then the buttons.
+   All of it comes under the heading, so the heading stays where the progress page had it. */
+.failure-sentence {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-lg);
+}
+
+.scan-card-failed .scan-url {
+  margin: var(--space-5) 0 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-sunken);
+  border-radius: var(--radius-md);
+}
+
+.scan-options-heading {
+  margin: var(--space-6) 0 0;
+  font-size: var(--text-lg);
+}
+
+.scan-options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: scan-option;
+}
+
+.scan-options li {
+  display: grid;
+  grid-template-columns: var(--step-size) minmax(0, 1fr);
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-4) 0;
+  border-bottom: var(--border-thin) solid var(--color-line);
+  counter-increment: scan-option;
+}
+
+/* Each way on is numbered in a circle, the likeliest first; one alone has no number. The list is
+   an <ol>, so a screen reader says each number itself: the drawn one has empty alternative text
+   (the "/" in content), or it would be read a second time, run into the words. */
+.scan-options li::before {
+  content: counter(scan-option) / "";
+  grid-row: 1 / span 2;
+  width: var(--step-size);
+  height: var(--step-size);
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-round);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-none);
+}
+
+.scan-options li:last-child {
+  border-bottom: 0;
+}
+
+.scan-options li:only-child {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.scan-options li:only-child::before {
+  content: none;
+}
+
+.scan-option-title {
+  font-weight: var(--weight-medium);
+}
+
+.scan-option-detail {
+  grid-column: -2;
+  color: var(--color-muted);
+}
+
+.scan-said {
+  margin-top: var(--space-5);
+}
+
+.scan-said[open] > summary {
+  margin-bottom: var(--space-3);
+}
+
+.scan-said p {
+  margin: 0;
+}
+
+.scan-card-failed .scan-again {
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: var(--border-thin) solid var(--color-line);
+}
+
+/* A scan that ended without a report and has no tag saying so: a thick edge along the top, drawn
+   over the card's own border rather than as a thicker border, so the heading doesn't move down
+   when a scan's card changes to it (layout shift). A border, not a background, so it shows in
+   forced colours. */
 .scan-card-not-found::before,
 .scan-card-unreachable::before,
 .scan-card-gave-up::before,

@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { FAILURE_CODES } from "../../src/lib/scan-api";
-import { SCAN_FAILURES } from "../../src/lib/words";
+import { SCAN_FAILURES, SCAN_FAILURE_OPTIONS } from "../../src/lib/words";
 import { bannedWordsIn } from "../wording";
 
 const API = "http://127.0.0.1:3199";
@@ -164,13 +164,27 @@ test.describe("scan flow", () => {
       const heading = page.getByRole("heading", { level: 1 });
       await expect(heading).toHaveText("The scan didn’t finish");
       await expect(page.getByTestId("failure-sentence")).toHaveText(SCAN_FAILURES[code]);
-      await expect(page.getByText(/^What the scanner said: /)).toBeVisible();
+      await expect(page.getByText("Scan stopped", { exact: true })).toBeVisible();
+      await expect(page.getByText(`Page: https://fail-${code}.test/`, { exact: true })).toBeVisible();
+      // What to do about it: a heading under the page's, then each way on with its reason.
+      await expect(page.getByRole("heading", { level: 2, name: "What you can do" })).toBeVisible();
+      const options = page.getByRole("main").getByRole("listitem");
+      await expect(options).toHaveText(SCAN_FAILURE_OPTIONS[code].map(({ title, detail }) => title + detail));
       // The person was watching, so focus goes to what happened, and that says it: the live
       // region, which spoke the progress, empties rather than saying the heading's words too.
       await expect(heading).toBeFocused();
-      const said = await liveSaid(page);
-      expect(said.at(-1)).toBe("");
-      expect(said).not.toContain("The scan didn’t finish.");
+      const spoken = await liveSaid(page);
+      expect(spoken.at(-1)).toBe("");
+      expect(spoken).not.toContain("The scan didn’t finish.");
+      // The scanner's own message waits in a disclosure, closed until asked for: the next Tab
+      // stop after the heading, opened from the keyboard.
+      const said = page.getByRole("group").filter({ hasText: "What the scanner said" });
+      await expect(said.locator("p")).toBeHidden();
+      await page.keyboard.press("Tab");
+      await expect(said.locator("summary")).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(said.locator("p")).toBeVisible();
+      await expect(said.locator("p")).not.toHaveText("");
       await expect(page.getByRole("button", { name: "Scan again" })).toBeVisible();
       await expect(page.getByRole("link", { name: "Scan a different address" })).toHaveAttribute("href", "/");
       expect(bannedWordsIn(await page.locator("main").innerText(), true)).toEqual([]);
@@ -425,6 +439,14 @@ test.describe("scan flow", () => {
       await expect(page.getByRole("heading", { level: 1 }), path).toHaveText(expected[index] as string);
     }
     await expect(page.getByTestId("failure-sentence")).toBeVisible();
+  });
+
+  test("a failed scan's page fits a 320px-wide window", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`/r/?id=${presets.failed["site-blocked"]}`);
+    await expect(page.getByRole("heading", { level: 2, name: "What you can do" })).toBeVisible();
+    await page.getByText("What the scanner said").click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   });
 
   test("the progress page fits a 320px-wide window", async ({ page }) => {

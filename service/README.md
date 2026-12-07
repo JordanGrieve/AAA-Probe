@@ -224,5 +224,4 @@ All of it is in `deploy/README.md`; the parts in this code:
 - **The rest of prod:** `probe.api.trusted-proxy-hops=1`, `/livez` and `/readyz` (Actuator,
   nothing else exposed, no database check so health checks never wake Neon), graceful shutdown.
 
-Still to do: retention of old audits (and their screenshots); see "Later work" in
-`deploy/README.md`.
+What is still to do is under "Later work" in `deploy/README.md`.
