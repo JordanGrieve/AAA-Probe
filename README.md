@@ -57,9 +57,9 @@ AAA, with:
   - `checked`: automation covers most of what it asks. Only text contrast (1.4.3 and 1.4.6),
     which Probe measures on all visible text, is marked this way, and even there the `note` lists
     what a person still checks (text in images, hover and focus states);
-  - `partly-checked`: automation finds some failures, but a person must still test it (30
+  - `partly-checked`: automation finds some failures, but a person must still test it (32
     criteria, from the axe-core rules tagged with them and Probe's keyboard and voice rules);
-  - `not-checked`: only a person can test it. This is most of WCAG (54 criteria). A criterion
+  - `not-checked`: only a person can test it. This is most of WCAG (52 criteria). A criterion
     whose rules did not run on the page is also `not-checked`;
   - `obsolete`: 4.1.1 Parsing, which WCAG 2.2 removed;
 - `note`: what a person still needs to check;
@@ -128,8 +128,8 @@ a needs-a-human item); for every other rule, the element's `html`. Copy both fro
   per group, for example "Change `#9397ab` to `#abb0c4` (verified, AAA): clears 15 failures"
   or "Fix `image-alt` (1.1.1, A): 3 elements. Some images have no text alternative, …". Ranked
   by level (A, then AA, then AAA), then by how many failures the change clears. There is no score.
-- one line on coverage, for example "Automated checks cover 32 of 86 WCAG 2.2 criteria at least
-  in part; the other 54 need a person (see the report's coverage)."
+- one line on coverage, for example "Automated checks cover 34 of 86 WCAG 2.2 criteria at least
+  in part; the other 52 need a person (see the report's coverage)."
 - each failure: contrast failures with their fixes, other WCAG rules with axe-core's description.
 - with a decisions file: what your decisions did on the page (dismissed, decided, needing a
   fresh look, not used, no longer found), each with its note.

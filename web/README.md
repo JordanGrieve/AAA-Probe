@@ -203,9 +203,10 @@ There is no page for opening report files: the command-line tool's reports are r
 `probe summary` (`../README.md`). The old viewer's address, `/view/`, redirects to the home page
 for good (`vercel.json`; the local server in `scripts/serve.mjs` doesn't read it).
 
-The site reads report format (`schemaVersion`) 2, and still opens format 1 (from before the
-keyboard and voice checks): `lib/report.ts` brings it up to format 2 as it reads it (no
-`interaction`, a fix group's `axeRule` renamed `rule`). A report from a newer or older Probe is
+The site reads report format (`schemaVersion`) 5, and still opens formats 1 to 4:
+`lib/report.ts` brings each up to format 5 as it reads it (format 1 had no keyboard and voice
+checks and called a fix group's `rule` `axeRule`; format 2 had no reflow check, format 3 no page
+structure check, format 4 no alt text alerts). A report from a newer or older Probe is
 refused with a message saying which, rather than shown wrong.
 
 ## What it shows
@@ -410,7 +411,9 @@ and Playwright.
 
 ## CI
 
-`.github/workflows/web.yml` runs on changes to `web/`, `schema/` or itself: install, an audit of
+`.github/workflows/web.yml` runs on the pull request into `main`, and on a pull request into
+`staging` that changes the site's dependencies, the engine or the audit (ENGINEERING.md §1):
+install, an audit of
 the shipped dependencies, lint, CSS lint, the suppressions check, type check, unit tests, both builds (`out/`, and `out-scan/` with the mock API), browser tests, then
 serves `out/`, `out-scan/` and the mock API and scans them with Probe's command-line tool from
 the same commit at `--fail-on AAA` (`.github/scripts/self-audit.sh`, with the URLs in
