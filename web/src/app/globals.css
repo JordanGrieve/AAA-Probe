@@ -4007,10 +4007,14 @@ a.finding-row:visited {
   counter-increment: scan-option;
 }
 
-/* Each way on is numbered in a circle, the likeliest first; one alone has no number. The list is
-   an <ol>, so a screen reader says each number itself: the drawn one has empty alternative text
-   (the "/" in content), or it would be read a second time, run into the words. */
+/* Each way on is numbered in a circle, the likeliest first; one alone has no number. The number
+   is for the eye: it has empty alternative text (the "/" in content), as read out it would run
+   into the title, and a screen reader already says the list and how many items it holds. The
+   first content line is for browsers that don't know the "/" form (Safari before 17.4, Firefox
+   before 128): they drop the second line, and without the first no circle would be drawn and the
+   title would fall into its narrow column. */
 .scan-options li::before {
+  content: counter(scan-option);
   content: counter(scan-option) / "";
   grid-row: 1 / span 2;
   width: var(--step-size);

@@ -169,7 +169,9 @@ test.describe("scan flow", () => {
       // What to do about it: a heading under the page's, then each way on with its reason.
       await expect(page.getByRole("heading", { level: 2, name: "What you can do" })).toBeVisible();
       const options = page.getByRole("main").getByRole("listitem");
-      await expect(options).toHaveText(SCAN_FAILURE_OPTIONS[code].map(({ title, detail }) => title + detail));
+      // A space between each title and its reason, so without the page's styles (reader views,
+      // copying) they don't run together.
+      await expect(options).toHaveText(SCAN_FAILURE_OPTIONS[code].map(({ title, detail }) => `${title} ${detail}`));
       // The person was watching, so focus goes to what happened, and that says it: the live
       // region, which spoke the progress, empties rather than saying the heading's words too.
       await expect(heading).toBeFocused();
