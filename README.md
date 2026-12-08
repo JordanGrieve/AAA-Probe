@@ -48,8 +48,8 @@ or do is lost to anyone who cannot see them", affecting "people who are blind or
 readers, and people browsing with images turned off". It is copied into the report, so a report
 explains itself. It explains the problem; it is never a fix. The text is Probe's own, kept in
 [`content/rules.json`](content/rules.json): one entry for Probe's contrast check
-(`text-contrast`), one for each keyboard and voice rule, and one for each of the 65 axe-core rules
-Probe runs. A test runs axe-core and fails if it runs a rule with no entry.
+(`text-contrast`), one for each keyboard, voice, narrow-screen, page structure and alt text rule,
+and one for each of the 65 axe-core rules Probe runs. A test runs axe-core and fails if it runs a rule with no entry.
 
 The report also has a **`coverage`** section: every WCAG 2.2 success criterion at A, AA and
 AAA, with:
@@ -57,9 +57,10 @@ AAA, with:
   - `checked`: automation covers most of what it asks. Only text contrast (1.4.3 and 1.4.6),
     which Probe measures on all visible text, is marked this way, and even there the `note` lists
     what a person still checks (text in images, hover and focus states);
-  - `partly-checked`: automation finds some failures, but a person must still test it (30
-    criteria, from the axe-core rules tagged with them and Probe's keyboard and voice rules);
-  - `not-checked`: only a person can test it. This is most of WCAG (54 criteria). A criterion
+  - `partly-checked`: automation finds some failures, but a person must still test it (32
+    criteria, from the axe-core rules tagged with them and Probe's keyboard, voice, narrow-screen
+    and page structure rules);
+  - `not-checked`: only a person can test it. This is most of WCAG (52 criteria). A criterion
     whose rules did not run on the page is also `not-checked`;
   - `obsolete`: 4.1.1 Parsing, which WCAG 2.2 removed;
 - `note`: what a person still needs to check;
@@ -128,8 +129,8 @@ a needs-a-human item); for every other rule, the element's `html`. Copy both fro
   per group, for example "Change `#9397ab` to `#abb0c4` (verified, AAA): clears 15 failures"
   or "Fix `image-alt` (1.1.1, A): 3 elements. Some images have no text alternative, …". Ranked
   by level (A, then AA, then AAA), then by how many failures the change clears. There is no score.
-- one line on coverage, for example "Automated checks cover 32 of 86 WCAG 2.2 criteria at least
-  in part; the other 54 need a person (see the report's coverage)."
+- one line on coverage, for example "Automated checks cover 34 of 86 WCAG 2.2 criteria at least
+  in part; the other 52 need a person (see the report's coverage)."
 - each failure: contrast failures with their fixes, other WCAG rules with axe-core's description.
 - with a decisions file: what your decisions did on the page (dismissed, decided, needing a
   fresh look, not used, no longer found), each with its note.

@@ -149,7 +149,7 @@ What each step does, in plain words:
    to paste Neon's string. It goes to Secret Manager through a pipe, never as an argument, so it
    is not in your shell history or on screen. Run again to replace it.
 8. **Worker job.** One task, `--max-retries 0` (the queue retries audits itself, through its
-   lease), 60-minute task limit, 2 CPUs and 3 GB. The API's account may start it.
+   lease), 30-minute task limit, 2 CPUs and 3 GB. The API's account may start it.
 9. **API service.** Public (`--allow-unauthenticated`, ingress all), 0 to 3 instances, 40
    requests at once each, 1 CPU and 1 GB, extra CPU while starting (Java starts faster), a
    startup check on `/readyz`. Prints the API's address.
@@ -350,7 +350,7 @@ service's answer as its report).
 - **In the worker's container, not a sidecar.** Cloud Run jobs do support sidecars (generally
   available since April 2025), but Google does not document what happens to a sidecar when the
   main container exits; a proxy that kept running could keep the task alive (and billed) until
-  its 60-minute limit. A sidecar would also share the worker's network (localhost), so it would
+  its 30-minute limit. A sidecar would also share the worker's network (localhost), so it would
   isolate little. Instead `tini` starts the entrypoint, which starts the proxy, waits until it
   accepts connections, then starts the worker; if either stops, the other is stopped.
 - **Everything goes through it.** Chromium is launched with `--proxy-server` and no bypass list

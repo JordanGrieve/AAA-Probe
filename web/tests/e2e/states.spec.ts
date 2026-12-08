@@ -42,12 +42,18 @@ test.describe("a state that thickens an edge moves nothing", () => {
 });
 
 test("a pressed button looks pressed, the default and the primary", async ({ page }) => {
-  /** The background while the pointer is over the button, and while it is held down on it. */
+  /**
+   * The background while the pointer is over the button, and while it is held down on it. The
+   * pointer is let go away from it, so the press is never a click: a link pressed here isn't
+   * followed, and its navigation can't cut off the test's next page.goto (it did from Next 16.5,
+   * where the 404 page's link loads a new document rather than changing page in place).
+   */
   async function hoverAndPressed(button: Locator): Promise<[string, string]> {
     await button.hover();
     const hover = await button.evaluate((el) => getComputedStyle(el).backgroundColor);
     await page.mouse.down();
     const pressed = await button.evaluate((el) => getComputedStyle(el).backgroundColor);
+    await page.mouse.move(0, 0);
     await page.mouse.up();
     return [hover, pressed];
   }

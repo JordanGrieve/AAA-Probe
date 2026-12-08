@@ -65,7 +65,7 @@ on your own machine. Use the CLI for that.
 - `jobs.AuditJobs`: all the SQL on `audits`. The queue claims with `SELECT … FOR UPDATE SKIP
   LOCKED`, so workers never share an audit, and leases it for `probe.worker.lease` (5 minutes).
   A worker that dies loses its audit when the lease runs out; another worker retries it. After
-  `probe.worker.max-attempts` (3) claims it fails as `internal` (the dead letter).
+  `probe.worker.max-attempts` (2) claims it fails as `internal` (the dead letter).
   `jobs.RateLimits` is the rate limit's SQL.
 - `audit.PageAudit`: settles the page, then runs axe-core, the contrast probe, the keyboard walk
   and voice control checks, reads the page's structure (`audit.StructureAudit`,
@@ -221,7 +221,9 @@ All of it is in `deploy/README.md`; the parts in this code:
   `-pooler`: migrations hold a session lock, which the pooler does not support) and uses small
   Hikari pools with no idle connections. `ProdProfileTest` starts the API in profiles api and
   prod against a TLS Postgres.
-- **The rest of prod:** `probe.api.trusted-proxy-hops=1`, `/livez` and `/readyz` (Actuator,
-  nothing else exposed, no database check so health checks never wake Neon), graceful shutdown.
+- **The rest of prod:** `probe.api.trusted-proxy-hops=1`, Actuator's health endpoint, at
+  `/actuator/health` and as `/livez` and `/readyz` (nothing else exposed), graceful shutdown.
+  `/livez` and `/readyz` have no database check, so they never wake Neon; `/actuator/health`
+  does run the database check.
 
 What is still to do is under "Later work" in `deploy/README.md`.
