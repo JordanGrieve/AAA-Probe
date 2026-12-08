@@ -1,19 +1,31 @@
 # The pages Probe scans of its own site (.github/scripts/self-audit.sh, from web.yml).
 #
-# The built site (port 8000): the landing page, the overlays page, each bundled example
-# report (each opens on its overview tab, with its charts), What to fix first, each findings tab,
+# The built site (port 8000): the landing page, the overlays page, the privacy page, the page for
+# an address that doesn't exist (404.html, as Vercel serves it), each bundled example report
+# (each opens on its overview tab, with its charts) and the tab that shows the check it is there
+# for (keyboard, narrow screen, page structure, alt text), What to fix first, each findings tab,
 # filtered views (findings filters open the Failed tab), the coverage tab one status at a time
 # (the whole table is longer than Probe's screenshot budget for one page), and a finding detail
 # of each kind (failed contrast, contrast for a person, exempt, axe-core failed and needing a
-# person).
+# person). A page or view missing here is never scanned (ENGINEERING.md §7).
 http://127.0.0.1:8000/
 http://127.0.0.1:8000/accessibility-overlays/
+http://127.0.0.1:8000/privacy/
+http://127.0.0.1:8000/no-such-page/
 http://127.0.0.1:8000/example/
 http://127.0.0.1:8000/example/audit/
 http://127.0.0.1:8000/example/axe/
 http://127.0.0.1:8000/example/reveal/
+http://127.0.0.1:8000/example/reflow/
+http://127.0.0.1:8000/example/reflow/?tab=reflow
+http://127.0.0.1:8000/example/structure/
+http://127.0.0.1:8000/example/structure/?tab=structure
+http://127.0.0.1:8000/example/alt/
+http://127.0.0.1:8000/example/alt/?tab=needs-human
+http://127.0.0.1:8000/example/keyboard/
 http://127.0.0.1:8000/example/keyboard/?tab=keyboard
 http://127.0.0.1:8000/example/keyboard/?tab=failed
+http://127.0.0.1:8000/example/fix-groups/
 http://127.0.0.1:8000/example/fix-groups/?cstatus=obsolete
 http://127.0.0.1:8000/example/fix-groups/?tab=fix-first
 http://127.0.0.1:8000/example/axe/?tab=fix-first

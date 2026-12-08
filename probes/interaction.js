@@ -118,28 +118,33 @@
   }
 
   /**
-   * Which of a grid of points across the part of the element inside the window show
+   * Which of a grid of points across each of the element's boxes inside the window show
    * something else: the element, its content or something it sits inside answers there,
-   * otherwise it is covered.
+   * otherwise it is covered. A link that wraps is tested on each line's piece, not on the
+   * rectangle round them all: that rectangle also takes in what stands beside the link on those
+   * lines, such as a bold word before it, which covers none of it (a false failure on the
+   * privacy page's list, 8 December 2026).
    */
-  function coverOf(element, visible) {
+  function coverOf(element, boxes) {
     let sampled = 0;
     let covered = 0;
     let coveredBy = null;
-    const columns = Math.max(1, Math.min(COVER_GRID, Math.floor(visible.width / 4)));
-    const rows = Math.max(1, Math.min(COVER_GRID, Math.floor(visible.height / 4)));
-    for (let i = 0; i < columns; i++) {
-      for (let j = 0; j < rows; j++) {
-        const x = visible.x + ((i + 0.5) * visible.width) / columns;
-        const y = visible.y + ((j + 0.5) * visible.height) / rows;
-        const hit = hitAt(x, y);
-        if (hit === null) {
-          continue;
-        }
-        sampled++;
-        if (!(containsComposed(element, hit) || containsComposed(hit, element))) {
-          covered++;
-          coveredBy ??= coverName(hit);
+    for (const box of boxes) {
+      const columns = Math.max(1, Math.min(COVER_GRID, Math.floor(box.width / 4)));
+      const rows = Math.max(1, Math.min(COVER_GRID, Math.floor(box.height / 4)));
+      for (let i = 0; i < columns; i++) {
+        for (let j = 0; j < rows; j++) {
+          const x = box.x + ((i + 0.5) * box.width) / columns;
+          const y = box.y + ((j + 0.5) * box.height) / rows;
+          const hit = hitAt(x, y);
+          if (hit === null) {
+            continue;
+          }
+          sampled++;
+          if (!(containsComposed(element, hit) || containsComposed(hit, element))) {
+            covered++;
+            coveredBy ??= coverName(hit);
+          }
         }
       }
     }
@@ -227,10 +232,11 @@
   }
 
   /**
-   * The boxes 2.4.13 measures an indicator against, inside the window. An element is one box,
-   * except a link or other inline element that wraps: then each line's piece is its own box (its
-   * outline goes round each piece), not the one rectangle round them all. Each says which of its
-   * edges the window cuts off: no indicator can be seen along those, so none is asked for.
+   * The boxes 2.4.13 measures an indicator against, and the cover test (coverOf) samples, inside
+   * the window. An element is one box, except a link or other inline element that wraps: then
+   * each line's piece is its own box (its outline goes round each piece), not the one rectangle
+   * round them all. Each says which of its edges the window cuts off: no indicator can be seen
+   * along those, so none is asked for.
    */
   function partsOf(element, viewport) {
     const parts = [];
@@ -312,6 +318,10 @@
     const rect = element.getBoundingClientRect();
     const viewport = { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight };
     const visible = insideWindow(rect, viewport);
+    // Each line's piece inside the window (partsOf). With none inside it, nothing of the element
+    // is on screen to be covered: the rectangle round the pieces can still reach into the window
+    // (a link wrapping past its edge), but what it takes in there isn't the element.
+    const parts = visible === null ? [] : partsOf(element, viewport);
     return {
       kind: 'element',
       ...description,
@@ -322,7 +332,7 @@
       browserRing: getComputedStyle(element).outlineStyle === 'auto',
       viewport,
       visible,
-      cover: visible === null ? { sampled: 0, covered: 0, coveredBy: null } : coverOf(element, visible),
+      cover: parts.length === 0 ? { sampled: 0, covered: 0, coveredBy: null } : coverOf(element, parts),
     };
   }
 

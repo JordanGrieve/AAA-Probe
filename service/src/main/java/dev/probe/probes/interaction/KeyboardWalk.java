@@ -52,7 +52,7 @@ public record KeyboardWalk(List<TabStop> stops, Ended ended, List<Integer> loop,
      *     the page depends on the scroll
      * @param viewport the window's size without scrollbars; null for a frame
      * @param visible the part of {@code box} inside the window; null when none is
-     * @param cover what covers that part; null for a frame
+     * @param cover what covers each line's piece of it inside the window; null for a frame
      * @param browserRing whether its focus indicator is the ring the browser draws itself
      *     ({@code outline-style: auto}), whose look the browser decides
      */
@@ -65,7 +65,8 @@ public record KeyboardWalk(List<TabStop> stops, Ended ended, List<Integer> loop,
     public record Size(double width, double height) {}
 
     /**
-     * Points tested across the element's part inside the window.
+     * Points tested across each line's piece of the element inside the window (one piece unless it is
+     * an inline element that wraps).
      *
      * @param sampled points where something answered
      * @param covered points where something other than the element (or what it sits inside) answered

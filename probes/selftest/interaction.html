@@ -70,6 +70,13 @@
        data-case="a link that wraps onto two lines is measured piece by piece, not as the rectangle round both"
        data-expect-none="focus-appearance focus-visible focus-not-obscured focus-partly-obscured">ab cd</a></p>
 
+    <!-- The same wrap, with a bold word of its own before the link on line one (the privacy
+         page's list of processors, 8 December 2026): the rectangle round both pieces takes in
+         the bold word, which is not the link and not round it, but covers none of it. -->
+    <p style="top: 1000px; width: 23ch; margin: 0; font: 16px/1.5 monospace"><strong>xxxxxxxxxxxxxxxxxxx</strong> <a class="strong" href="#v"
+       data-case="a link that wraps past a bold word beside it on its first line is not covered by that word"
+       data-expect-none="focus-not-obscured focus-partly-obscured">ab cd</a></p>
+
     <a class="strong" href="#a" style="top: 3000px"
        data-case="a link far down the page, from which focus jumps back up"
        data-expect-none="focus-order-jump">Far down</a>
