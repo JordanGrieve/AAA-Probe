@@ -48,8 +48,8 @@ or do is lost to anyone who cannot see them", affecting "people who are blind or
 readers, and people browsing with images turned off". It is copied into the report, so a report
 explains itself. It explains the problem; it is never a fix. The text is Probe's own, kept in
 [`content/rules.json`](content/rules.json): one entry for Probe's contrast check
-(`text-contrast`), one for each keyboard and voice rule, and one for each of the 65 axe-core rules
-Probe runs. A test runs axe-core and fails if it runs a rule with no entry.
+(`text-contrast`), one for each keyboard, voice, narrow-screen, page structure and alt text rule,
+and one for each of the 65 axe-core rules Probe runs. A test runs axe-core and fails if it runs a rule with no entry.
 
 The report also has a **`coverage`** section: every WCAG 2.2 success criterion at A, AA and
 AAA, with:
@@ -58,7 +58,8 @@ AAA, with:
     which Probe measures on all visible text, is marked this way, and even there the `note` lists
     what a person still checks (text in images, hover and focus states);
   - `partly-checked`: automation finds some failures, but a person must still test it (32
-    criteria, from the axe-core rules tagged with them and Probe's keyboard and voice rules);
+    criteria, from the axe-core rules tagged with them and Probe's keyboard, voice, narrow-screen
+    and page structure rules);
   - `not-checked`: only a person can test it. This is most of WCAG (52 criteria). A criterion
     whose rules did not run on the page is also `not-checked`;
   - `obsolete`: 4.1.1 Parsing, which WCAG 2.2 removed;
