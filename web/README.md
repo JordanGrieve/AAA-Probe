@@ -412,7 +412,7 @@ and Playwright.
 ## CI
 
 `.github/workflows/web.yml` runs on the pull request into `main`, and on a pull request into
-`staging` that changes the site's dependencies, the engine or the audit (ENGINEERING.md §1):
+`staging` that changes the site's dependencies, the engine's code or the audit (ENGINEERING.md §1):
 install, an audit of
 the shipped dependencies, lint, CSS lint, the suppressions check, type check, unit tests, both builds (`out/`, and `out-scan/` with the mock API), browser tests, then
 serves `out/`, `out-scan/` and the mock API and scans them with Probe's command-line tool from
