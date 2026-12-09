@@ -522,6 +522,19 @@ export function stoppedByText(stoppedBy: Check["stoppedBy"]): string | null {
   }
 }
 
+/** Which pages the overview's totals count: the ones whose reports could be read. */
+export function checkCountedText(read: number, checked: number): string {
+  if (read === 0) return "None of the pages could be scanned, so there is nothing to count.";
+  if (checked === 1) return "Counted on the one page checked.";
+  if (read === checked) return `Counted across all ${checked} pages checked.`;
+  return `Counted across the ${plural(read, "page", "pages")} whose ${pluralWord(read, "report", "reports")} could be read, of ${checked} checked.`;
+}
+
+/** How many of the pages a fix is on: "On 2 of 4 pages". */
+export function checkFixPagesText(on: number, of: number): string {
+  return of === 1 ? "On the one page" : `On ${on} of ${plural(of, "page", "pages")}`;
+}
+
 /** Why a page that finished can't be shown in the check's overview (lib/check.ts). */
 export const CHECK_PAGE_UNREADABLE = {
   fetch: "Its report couldn’t be fetched from the scanner.",

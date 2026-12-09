@@ -2,14 +2,17 @@
 
 // The landing page's URL box. Until NEXT_PUBLIC_PROBE_API is set (lib/scan-api.ts) the box is
 // shown switched off, with a note saying the hosted scan is coming and where to go instead.
-// With it set, submitting starts a scan and goes to its progress page (/scan/?id=). A refused
+// With it set, submitting starts a scan and goes to its progress page (/scan/?id=), or, with "Also
+// check up to 4 more pages" ticked, a check of several pages and its page (/check/?id=). A refused
 // address, too many scans or the scanner being down is said next to the box: the message is
 // the box's description (aria-describedby) and an alert, and focus goes back to the box when
 // the address is what needs changing. Each scan carries a token from Cloudflare's bot check
 // (useBotCheck.tsx), whose widget sits under the box and shows only when it needs a box ticked.
 import { SiteLink } from "./ui/SiteLink";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { EXAMPLE_PATH } from "@/lib/links";
+import { MAX_CHECK_PAGES } from "@/lib/scan-api";
+import { CHECK_PAGES_LABEL, scanHintText } from "@/lib/words";
 import { useBotCheck } from "./useBotCheck";
 import { Button } from "./ui/Button";
 import { ScanProblemAlert, isAddressProblem, useScanSubmit } from "./useScanSubmit";
@@ -65,11 +68,14 @@ function LiveScanBox({ api, id, name }: { api: string; id: string; name: string 
   const [botSlot, botCheck] = useBotCheck();
   const { start, problem, busy, answers } = useScanSubmit(api, botCheck);
   const input = useRef<HTMLInputElement>(null);
+  // Unticked at first: one page, as the box always did. Ticked, the check scans the address and
+  // up to four more pages of its site, and takes minutes rather than seconds.
+  const [severalPages, setSeveralPages] = useState(false);
   const addressProblem = isAddressProblem(problem);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const next = await start(input.current?.value ?? "");
+    const next = await start(input.current?.value ?? "", severalPages ? MAX_CHECK_PAGES : 1);
     // The address needs changing: put the person back in the box (it reads out the message).
     if (isAddressProblem(next) && document.activeElement !== input.current) {
       input.current?.focus();
@@ -100,10 +106,19 @@ function LiveScanBox({ api, id, name }: { api: string; id: string; name: string 
           {busy ? "Starting the scan…" : "Scan"}
         </Button>
       </div>
+      <p className="scan-pages">
+        <input
+          id={`${id}-pages`}
+          name="pages"
+          type="checkbox"
+          checked={severalPages}
+          onChange={(event) => setSeveralPages(event.target.checked)}
+        />
+        <label htmlFor={`${id}-pages`}>{CHECK_PAGES_LABEL}</label>
+      </p>
       <ScanProblemAlert id={`${id}-problem`} problem={problem} answers={answers} botSlot={botSlot} />
       <p id={`${id}-hint`} className="scan-hint">
-        Free. No sign-up. About 30 seconds. Only the address you type is sent. The page must be public, and the report
-        opens here when it&rsquo;s done.
+        {scanHintText(severalPages)}
       </p>
     </form>
   );

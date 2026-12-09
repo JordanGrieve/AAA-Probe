@@ -1,12 +1,12 @@
 "use client";
 
 // Starting a hosted scan: POST the address with the bot check's token (lib/scan-api.ts,
-// useBotCheck.tsx), then go to its progress page. Used
+// useBotCheck.tsx), then go to its progress page (or, for several pages, the check's). Used
 // by the landing page's scan box and by "Scan again" after a scan fails. A refusal stays on the
 // page, as a problem the caller shows next to its control.
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { scanHref } from "@/lib/links";
+import { checkHref, scanHref } from "@/lib/links";
 import { addressToScan, submitScan } from "@/lib/scan-api";
 import { BOT_CHECK_FAILED, SCAN_UNREACHABLE, rateLimitedText, refusedText } from "@/lib/words";
 import type { BotCheck, BotCheckSlot } from "./useBotCheck";
@@ -33,7 +33,8 @@ export function useScanSubmit(api: string, botCheck: BotCheck) {
   const [answers, setAnswers] = useState(0);
   const sending = useRef(false);
 
-  async function start(typed: string): Promise<ScanProblem | null> {
+  /** `pages` above 1 asks for a check of that many pages of the site, which has its own page (/check/). */
+  async function start(typed: string, pages = 1): Promise<ScanProblem | null> {
     if (sending.current) return null;
     const url = addressToScan(typed);
     let next: ScanProblem | null = null;
@@ -44,12 +45,13 @@ export function useScanSubmit(api: string, botCheck: BotCheck) {
       setBusy(true);
       setProblem(null);
       const token = await botCheck.token();
-      const result = await submitScan(api, url, fetch, token);
+      const result = await submitScan(api, url, fetch, token, pages);
       botCheck.reset();
       sending.current = false;
       setBusy(false);
       if (result.kind === "started") {
-        router.push(scanHref(result.id));
+        // A service that started no check (one from before checks) still scans the first page.
+        router.push(result.check === null ? scanHref(result.id) : checkHref(result.check));
         return null;
       }
       if (result.kind === "refused") next = { kind: "refused", text: result.message ?? refusedText(result.code) };

@@ -96,6 +96,9 @@ export type CheckResult =
   | { kind: "unreachable" }
   | { kind: "unexpected"; status: number };
 
+/** The most pages one check may ask for, the address given included (the API refuses more with invalid-pages). */
+export const MAX_CHECK_PAGES = 5;
+
 export type SubmitResult =
   /** `check` is the check's id when several pages were asked for and the service started one. */
   | { kind: "started"; id: string; check: string | null }
