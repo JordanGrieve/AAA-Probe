@@ -5,6 +5,8 @@ import { parseCheck, type Check, type CheckAudit } from "@/lib/scan-api";
 import {
   CHECK_PAGES_LABEL,
   CHECK_PAGE_UNREADABLE,
+  checkCountedText,
+  checkFixPagesText,
   checkPageState,
   checkProgressText,
   foundInText,
@@ -84,6 +86,16 @@ describe("foundInText and stoppedByText", () => {
     expect(sentences[1]).toMatch(/as many scans as it can/);
     expect(new Set(sentences).size).toBe(3);
     for (const sentence of sentences) expect(sentence).toMatch(/^Fewer pages were checked than asked for, because /);
+  });
+
+  it("says which pages the totals count, and how many pages a fix is on", () => {
+    expect(checkCountedText(0, 3)).toBe("None of the pages could be scanned, so there is nothing to count.");
+    expect(checkCountedText(1, 1)).toBe("Counted on the one page checked.");
+    expect(checkCountedText(5, 5)).toBe("Counted across all 5 pages checked.");
+    expect(checkCountedText(4, 5)).toBe("Counted across the 4 pages whose reports could be read, of 5 checked.");
+    expect(checkCountedText(1, 2)).toBe("Counted across the 1 page whose report could be read, of 2 checked.");
+    expect(checkFixPagesText(1, 1)).toBe("On the one page");
+    expect(checkFixPagesText(2, 4)).toBe("On 2 of 4 pages");
   });
 
   it("uses no verdict words anywhere", () => {
