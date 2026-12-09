@@ -89,6 +89,22 @@ test.describe("site menu on a narrow window", () => {
     await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
   });
 
+  test("starts its links below the header when the header wraps onto two lines, as at 400% zoom", async ({ page }) => {
+    // 400% zoom of a 1280×1024 window: the logo and the Menu button no longer fit on one line.
+    await page.setViewportSize({ width: 320, height: 256 });
+    await page.goto("/");
+    await menu(page).click();
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "true");
+    const header = (await page.getByRole("banner").boundingBox())!;
+    const button = (await menu(page).boundingBox())!;
+    expect(header.height).toBeGreaterThan(64);
+    for (const link of await site(page).getByRole("link").all()) {
+      // Neither the link nor its 3px focus ring (2px away) is under the button (1.4.10, 2.4.11).
+      const box = (await link.boundingBox())!;
+      expect(box.y - 5).toBeGreaterThanOrEqual(button.y + button.height);
+    }
+  });
+
   test("shows the links as they are when the page's JavaScript doesn't run", async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 800 } });
     const page = await context.newPage();
