@@ -1,251 +1,200 @@
-# Probe
+# WCAG Checker
 
-Probe checks web pages against WCAG 2.2, at A, AA and AAA, in a real Chromium.
+A free web accessibility checker that tests a page against WCAG 2.2 at levels A, AA and AAA,
+measures colour contrast from the real pixels, and checks every fix it suggests in the page
+before showing it.
 
-- **Contrast**, measured by Probe from the pixels behind the text. For each failure it lists
-  the closest colour that meets the ratio, after applying that colour in the page and
-  measuring it again.
-- **The other WCAG rules axe-core can check** (alt text, names, labels and so on), with axe's
-  description of each problem. Probe does not compute fixes for these yet. axe's own contrast
-  rules are off: contrast comes from Probe's measurement only.
-- **Keyboard**, by pressing Tab through the page from the top, as a keyboard user does. At each
-  stop Probe photographs the element with focus and without and compares them: nothing changed
-  fails 2.4.7, an indicator smaller than a 2px outline or changing less than 3:1 fails 2.4.13
-  (the ring the browser draws itself is exempt, as WCAG says). It checks nothing covers the
-  focused element (2.4.11 wholly, 2.4.12 in part) and that focus never gets stuck going round
-  a few controls when Tab and Escape are tried (2.1.2). It leaves to a person, as needs a
-  human: things with a pointer cursor Tab never reaches (2.1.1), positive tabindex values and
-  big jumps back up the page (2.4.3), and a skip link whose target is missing (2.4.1). The
-  report keeps the order Tab took, with each stop's name and role.
-- **Voice control**: form fields whose visible label isn't part of the name assistive
-  technology and voice control get (2.5.3), so saying the label doesn't reach them. axe-core
-  checks the same for buttons and links.
+**Live:** https://www.wcagchecker.dev
 
-Names and roles come from Chromium's own accessibility tree. These checks measure what screen
-readers and voice control rely on; they are not a screen reader or voice control run.
+![An example WCAG Checker report: the page's details, tabs for What to fix first, Failed, Needs a human, Not tested, Page structure, Keyboard, Narrow screen and Coverage, and the first fix group](docs/images/report.png)
 
-An automated scan can't show a page is accessible. It shows what was measured.
+The engine inside it is called **Probe**. It is a Java service that drives a real Chromium. The
+same engine runs behind the website, as a command-line tool, and in this repository's CI, where
+it scans the site itself.
 
-Every result falls into one of three groups:
-- **Failed:** measured, misses a level, with a verified fix where Probe computes one (contrast).
-- **Needs a human:** measured, but a person must judge, for example text over a gradient.
-- **Not tested:** not measured, each with its reason.
+## About
 
-The report also groups the failures into **fix groups** ("what to fix first"):
-- **Contrast:** text in the same colour that misses the same level. Probe looks for one colour,
-  same hue, that meets the level on every ground the text sits on, applies it to all of them
-  at once and measures again. Text that misses AA is grouped at AA and gets a colour for AA and
-  one for AAA; text that misses only AAA gets an AAA colour. When no one colour works (for
-  example the same grey on a dark ground and a light one), the group says so and each element
-  keeps its own fix.
-- **Other WCAG rules:** one group per axe-core rule, and one per keyboard or voice rule, with
-  every element that fails it. These have no computed fix.
+Most automated accessibility checkers read colours from the CSS and report a list of rule IDs.
+That misses text on images and gradients, and it leaves people to guess at a fix. WCAG Checker
+is built for designers, developers and content editors who need to know what to change:
 
-Every finding and fix group carries **`about`**: what its rule means in plain words, who it
-affects and who usually makes the change (design, development and/or content), with the WCAG
-criteria. For example, for `image-alt`: "Some images have no text alternative, so what they show
-or do is lost to anyone who cannot see them", affecting "people who are blind or use screen
-readers, and people browsing with images turned off". It is copied into the report, so a report
-explains itself. It explains the problem; it is never a fix. The text is Probe's own, kept in
-[`content/rules.json`](content/rules.json): one entry for Probe's contrast check
-(`text-contrast`), one for each keyboard and voice rule, and one for each of the 65 axe-core rules
-Probe runs. A test runs axe-core and fails if it runs a rule with no entry.
+- **Contrast from pixels, with fixes that were tested.** Probe measures the ground behind each
+  piece of text from a screenshot. For each failure it finds the closest colour that meets the
+  ratio, applies that colour in the page, and measures again before suggesting it.
+- **What to fix first.** Failures are grouped so that one change clears each group. For
+  example, one replacement colour for every piece of text that uses the same grey.
+- **More than a rule list.** Alongside axe-core's rules, Probe has its own checks:
+  - it tabs through the page and photographs each focus stop;
+  - it checks that labels match accessible names, for voice control;
+  - it checks the page at 320px wide (reflow);
+  - it lists headings and landmarks, and flags alt text that looks wrong.
+- **Honest about its limits.** Every result is **Failed**, **Needs a human** or **Not tested**.
+  A coverage table shows how far automation reached each of the 87 WCAG 2.2 criteria. There is
+  no score and no badge, because an automated scan can't show a page is accessible. Tests fail
+  the build if any wording claims otherwise.
+- **A prompt for your coding agent.** Each report can be downloaded or copied as a Markdown
+  prompt listing its failures and its needs-a-human items.
 
-The report also has a **`coverage`** section: every WCAG 2.2 success criterion at A, AA and
-AAA, with:
-- `status`, how far automated checks reached it on this page:
-  - `checked`: automation covers most of what it asks. Only text contrast (1.4.3 and 1.4.6),
-    which Probe measures on all visible text, is marked this way, and even there the `note` lists
-    what a person still checks (text in images, hover and focus states);
-  - `partly-checked`: automation finds some failures, but a person must still test it (30
-    criteria, from the axe-core rules tagged with them and Probe's keyboard and voice rules);
-  - `not-checked`: only a person can test it. This is most of WCAG (54 criteria). A criterion
-    whose rules did not run on the page is also `not-checked`;
-  - `obsolete`: 4.1.1 Parsing, which WCAG 2.2 removed;
-- `note`: what a person still needs to check;
-- `rules`: the rules that ran for it on this page;
-- `failed` and `needsHuman`: how many findings on the page are against it.
+[docs/report.md](docs/report.md) explains what each check measures and how the report is laid
+out.
 
-The statuses and notes are in [`content/wcag.json`](content/wcag.json). Which rules check a
-criterion comes from the rules' WCAG tags, not from a list kept by hand. Coverage is the honest
-answer to "is that everything?": no, most criteria need a person.
+## Interesting decisions
 
-Before measuring, Probe settles the page:
-- It scrolls to the bottom and back, so sections that appear on scroll are shown.
-- It waits up to 5 seconds for CSS animations and transitions to finish.
-- It pauses animations that never end.
+- **A fix is only shown once it has been measured in the page.** Contrast is calculated from
+  rendered pixels, because CSS colours don't say what sits behind text on an image, a gradient
+  or a translucent layer. A suggested colour is applied in the page and measured again before
+  it is shown.
+- **Scanning other people's pages safely, on a small budget.**
+  - The API and worker run on Google Cloud Run and scale to zero. Neon Postgres holds the queue
+    and pauses when idle.
+  - Chromium reaches the web only through an egress proxy (Stripe's Smokescreen), which refuses
+    private, loopback and cloud metadata addresses.
+  - Each address, each site and the whole service have scan limits, and a cost stop closes the
+    API when spending passes 80% of the monthly budget.
+  - [deploy/README.md](deploy/README.md) has the details and the reasons.
+- **The site is held to the standard it checks.** On every release, CI builds the website and
+  scans each page and report view with Probe at level AAA. Any failure fails the build.
+  Browser tests also cover keyboard use, 320px reflow, touch target size, reduced motion,
+  forced colours and layout shift.
 
-The report says what it did and where it fell short. Animations driven by JavaScript alone (`requestAnimationFrame`) can't be seen, so Probe can't wait for them.
+## Tech stack
 
-## Decisions
+| Part | Built with |
+|---|---|
+| Engine, CLI, API and worker ([`service/`](service/)) | Java 25, Spring Boot 4.2, Playwright for Java (Chromium), Flyway |
+| In-page checks ([`probes/`](probes/)) | Plain JavaScript run in the page, and axe-core 4.14.1 |
+| Website ([`web/`](web/)) | Next.js 16 and React 19 as a static export, plain CSS on design tokens, no UI framework |
+| Data | PostgreSQL (Neon in production) |
+| Hosting | Vercel (website), Google Cloud Run (API and worker), Cloudflare Turnstile (bot check) |
+| Quality | JUnit and Testcontainers, Vitest, Playwright, ESLint, Stylelint, Prettier, GitHub Actions |
 
-Some findings need a person: Probe can't judge text over a photo, and a measurement can be wrong
-for an element. Write your decisions on findings, each with a note saying why, in a
-`probe-decisions.json` and commit it to your repository: git then records who made each decision
-and when, with no accounts and no database. `probe summary --decisions probe-decisions.json`
-applies them (see [Several pages](#several-pages-probe-summary)).
+## Getting started
 
-| Decision | On | Effect in `probe summary` |
+You need:
+
+- JDK 25 for the engine;
+- Node.js 22 or later for the website;
+- Docker, only to run the hosted scanner or the engine's full test suite.
+
+### Scan a page from the command line
+
+Run these from `service/`, in Git Bash or another POSIX shell. Install Playwright's Chromium
+once:
+
+```bash
+./mvnw -B -q compile exec:java -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install chromium"
+```
+
+Build the jar:
+
+```bash
+./mvnw -B -q package -DskipTests
+```
+
+Scan a page. The JSON report goes to stdout, and `--screenshot` saves the page as it was
+measured:
+
+```bash
+java -jar target/probe-service-0.2.0.jar https://example.com/ --screenshot report.jpg > report.json
+```
+
+[docs/cli.md](docs/cli.md) covers exit codes, scanning several pages with `probe summary`, and
+recording decisions on findings.
+
+### Run the website
+
+Run these from `web/`. Install the dependencies:
+
+```bash
+npm ci
+```
+
+Start the development server at http://localhost:3000:
+
+```bash
+npm run dev
+```
+
+The example reports work straight away. The scan box stays switched off until
+`NEXT_PUBLIC_PROBE_API` points at a running API. [web/README.md](web/README.md) explains how to
+connect one.
+
+### Run the hosted scanner
+
+The API and worker need Postgres in Docker. [service/README.md](service/README.md) walks through
+starting them locally and scanning a page through the API.
+
+## Configuration
+
+The website reads these at build time:
+
+| Variable | Required | What it does |
 |---|---|---|
-| `meets`, `does-not-meet`, `not-applicable` | needs-a-human items | Listed as decided; counted out of `needs-human-open`. These never fail the job anyway. |
-| `false-positive`, `not-applicable` | failed findings | Dismissed: the failure no longer fails the job. It is still counted in `failed`, still listed with the other failures, and listed again under "Dismissed by your decisions" with your note. |
+| `NEXT_PUBLIC_PROBE_API` | No | The hosted scanner's API address. Unset, the scan box is shown switched off. |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | No | Cloudflare Turnstile's public site key for the bot check. Unset, there is no bot check. |
 
-- **One page only.** A decision names the page exactly as it was scanned (the URL given to Probe) and
-  never applies to another page. To decide the same thing on several pages, record it on each.
-- **Only while the element is unchanged.** Each decision keeps a fingerprint of what the finding
-  saw (the text and its colours, or the element's markup). If the element changes, the decision
-  is not applied, the finding counts again, and the summary lists it under "Decision needs a
-  fresh look: the element changed".
-- **Nothing is hidden.** Decisions that match no finding on their page are listed as "No longer
-  found". Probe applies your decisions; it never makes one, and a dismissal is your call, not a
-  finding that the element is fine.
+`NEXT_PUBLIC_TURNSTILE_SCRIPT` and `PROBE_EXPORT_DIR` are also read, but only by the tests and
+the scan build (`npm run build:scan`).
 
-The file's shape is [`schema/decisions.schema.json`](schema/decisions.schema.json):
+The scanner's settings (database, allowed origins, limits) are listed in
+[service/README.md](service/README.md) and [deploy/README.md](deploy/README.md).
 
-```json
-{
-  "decisionsVersion": 1,
-  "decisions": [
-    {
-      "page": "http://localhost:3000/",
-      "key": "text-contrast|main > p.lede",
-      "fingerprint": "Welcome back|#777777|#ffffff",
-      "decision": "false-positive",
-      "note": "The text sits on a dark hero image that loads after the scan.",
-      "by": "Sam",
-      "date": "2026-11-21"
-    }
-  ]
-}
-```
+## Scripts
 
-`key` is the finding's rule and selector, `<about.rule>|<selector>` from the report.
-`fingerprint` is what the finding saw: for contrast, `<text>|<ink>|<ground>` (`worstGround` for
-a needs-a-human item); for every other rule, the element's `html`. Copy both from the report.
+Run the website's scripts from `web/`:
 
-**What `probe summary` prints** (Markdown): totals, then for each page:
-- **What to fix first:** the failures grouped so that one change clears each group, one line
-  per group, for example "Change `#9397ab` to `#abb0c4` (verified, AAA): clears 15 failures"
-  or "Fix `image-alt` (1.1.1, A): 3 elements. Some images have no text alternative, …". Ranked
-  by level (A, then AA, then AAA), then by how many failures the change clears. There is no score.
-- one line on coverage, for example "Automated checks cover 32 of 86 WCAG 2.2 criteria at least
-  in part; the other 54 need a person (see the report's coverage)."
-- each failure: contrast failures with their fixes, other WCAG rules with axe-core's description.
-- with a decisions file: what your decisions did on the page (dismissed, decided, needing a
-  fresh look, not used, no longer found), each with its note.
-
-## Command line
-
-You need Java 25. Run these from `service/`:
-
-```sh
-./mvnw -B package                       # builds target/probe-service-*.jar
-java -jar target/probe-service-*.jar https://example.com > report.json
-java -jar target/probe-service-*.jar https://example.com --screenshot report.jpg > report.json
-java -jar target/probe-service-*.jar summary --fail-on AA results/
-java -jar target/probe-service-*.jar summary --decisions ../probe-decisions.json results/
-```
-
-`probe <url>` prints one page's JSON report on stdout. Its shape is defined by
-[`schema/report.schema.json`](schema/report.schema.json) (JSON Schema 2020-12), and the
-report's `schemaVersion` says which version of that shape it follows. Exit codes:
-
-| Code | Meaning |
+| Command | What it does |
 |---|---|
-| 0 | Done |
-| 1 | The page could not be loaded |
-| 2 | Bad arguments, or a `--decisions` file that is missing or not valid (the message says what is wrong) |
-| 3 | The page hit the deadline (`-Dprobe.timeout=60s`) |
-| 4 | `probe summary` found failures at the `--fail-on` level |
+| `npm run dev` | Starts the development server |
+| `npm run build` | Builds the static site into `out/` |
+| `npm run check` | Runs formatting, lint, CSS lint, the suppression check, type checking and unit tests |
+| `npm run test:e2e` | Runs the Playwright browser tests (build first; see [web/README.md](web/README.md)) |
 
-### Several pages: `probe summary`
+Run the repository-wide checks from the root:
 
-Scan each page in its own process (a page that hangs is then stopped at its own deadline
-without losing the others) into one folder, numbered in scan order:
-
-```
-results/page-001.url    the URL
-results/page-001.exit   the CLI's exit code
-results/page-001.json   its stdout: the report (empty if the scan failed)
-results/page-001.err    its stderr: why it failed, if it did
-results/page-001.jpg    the screenshot (--screenshot)
-```
-
-`probe summary results/` then prints a Markdown summary of every page and exits with the code
-that should decide a CI job ([`.github/scripts/self-audit.sh`](.github/scripts/self-audit.sh)
-does all of this for Probe's own site). `--fail-on` says which failures count:
-
-| `--fail-on` | Fails on |
+| Command | What it does |
 |---|---|
-| `AAA` (default) | any failure: contrast that misses 1.4.6 or 1.4.3, and every axe-core, keyboard and voice rule |
-| `AA` | contrast that misses 1.4.3, and other rules at level A or AA |
-| `never` | nothing: report only |
+| `./check.sh` | Runs every check: repo rules, deploy scripts, the website, the engine and the self-audit |
+| `./check.sh --quick` | Runs the fast checks that run on every pull request |
+| `./check.sh --changed` | Runs the checks for what the current branch changed |
+| `./check.sh --list` | Lists what each area runs |
 
-A page that could not be scanned fails the run even with `never`, because a scan that didn't
-happen must not look like one that found nothing; so does a `--decisions` file that is there but
-not valid. "Needs a human" and "not tested" never fail it.
+## Project structure
 
-### Screenshots
+```text
+service/    Java engine: the CLI, the HTTP API and the queue worker (one jar)
+probes/     JavaScript run inside the scanned page, each with its own self-test pages
+content/    Probe's own words: rule explanations and the WCAG 2.2 coverage map
+schema/     JSON Schemas for the report and the decisions file
+web/        The website: a static Next.js site
+deploy/     Scripts and config for Google Cloud Run, Neon, Vercel and the local proof run
+docs/       What the report contains, and the command-line reference
+```
 
-`--screenshot <file>` also saves one full-page screenshot as JPEG, taken after everything is measured. The report still goes to stdout.
+## Deployment
 
-- **The image:** the page as it was measured, at one pixel per CSS pixel (1280 wide). Pages taller than 15,000px are cut off there, and the report says so.
-- **In the report:** `evidence` gives the image's file name (no folder, so keep the two together), its size and whether it was cut off.
-- **Boxes:** each contrast and axe-core finding gets a `box`: where its element sits on the image. It is `null` for an element inside an iframe or shadow root, an element with no size, or one below the cut.
-- **Without the option:** no screenshot is taken, and `evidence` and every `box` are `null`.
+Work lands on `staging` through pull requests, and reaches `main` in one release pull request
+from `staging`. That release runs the full CI: every Java test, both website builds, the
+browser tests, Probe's AAA scan of the site, and the deploy checks. Merging into `main` deploys
+the website on Vercel. The scanner is released separately to Google Cloud Run, as described in
+[deploy/README.md](deploy/README.md).
 
-**Privacy:** a screenshot shows whatever the page showed, which can include personal data (names, emails, account details). Probe writes it only to the file you name, next to the JSON report. Treat both the same way.
+## Further reading
 
-## Website
-
-`web/` is a static site: a landing page at `/` with the hosted scan's box, the hosted scan's
-reports (`/scan/`, `/r/`), and bundled example reports (`/example/`). Each report opens on five
-charts of what was measured, then the scan conditions, what to fix first (with before and after
-colour samples) and every finding, with the screenshot cropped around the element and outlined.
-The overview ends with **Give this to your agent**: the report's failures and needs-a-human items
-as a Markdown prompt for a coding agent, to download as a `.md` file or copy.
-
-The site has no server code. CI runs Probe on the built site at `--fail-on AAA`
-(`.github/workflows/web.yml`, with `.github/scripts/self-audit.sh`). See
-[web/README.md](web/README.md) to run, test and build it.
-
-## Hosted scanner
-
-The same engine as an HTTP API with a Postgres queue and a worker: `POST /v1/audits` with a URL,
-then poll `GET /v1/audits/{id}` for the report and screenshot. The website's scan box uses it. It
-runs on Google Cloud Run ([deploy/README.md](deploy/README.md)); see
-[service/README.md](service/README.md) to run it locally.
+- [ENGINEERING.md](ENGINEERING.md): how work is done here. It covers the workflow, code
+  standards, accessibility practice, testing and the definition of done.
+- [web/STANDARDS.md](web/STANDARDS.md): the website's coding and accessibility standards, and
+  the check that enforces each one.
+- [web/SCREEN-READER.md](web/SCREEN-READER.md): what NVDA said on this site, step by step.
+- [SECURITY.md](SECURITY.md): how to report a security problem.
 
 ## Third-party code
 
-Uses [axe-core](https://github.com/dequelabs/axe-core) 4.14.1 (MPL 2.0), unmodified, in
-`probes/vendor/axe-core/` with its licence. Its SHA-512 is pinned in a test; upgrading it is a
-deliberate change, because results can change between versions.
+The engine uses [axe-core](https://github.com/dequelabs/axe-core) 4.14.1 (MPL 2.0), unmodified,
+in `probes/vendor/axe-core/` with its licence. Its SHA-512 hash is pinned in a test, because
+results can change between versions, so upgrading it has to be a deliberate change.
 
-## Development
+## Licence
 
-- `ENGINEERING.md` is how work is done here: the workflow, the code standard, the checks, the
-  skills map and the definition of done. `AGENTS.md` and `CLAUDE.md` make every agent read it.
-- `./check.sh` runs every check from the root (`--quick` for the fast ones, `--changed` for what
-  a branch touches, `--list` for what each area runs).
-- `HANDOFF.md` is the brief.
-- `.claude/skills/project-structure` shows where things go.
-- `web/STANDARDS.md` is the website's coding standards: semantic HTML, WCAG 2.2 AAA, design
-  tokens only, reusing components, and which check (git hook or CI) enforces each. It also lists
-  the agent skills in `.claude/skills/` used to review against them.
-- `content/` holds Probe's own words: rule explanations (`rules.json`) and the WCAG 2.2 coverage
-  map (`wcag.json`). Edit them like code: the tests check every axe rule has an entry, every
-  WCAG 2.2 criterion is listed, statuses agree with the rules, and the wording never claims a
-  page meets WCAG.
-- `AUDIT-REPORT.md` is the first code audit (November 2026), kept as a record.
-- `SECURITY.md` says how to report a security problem.
-- The hosted scanner's tests start Postgres in Docker (Testcontainers), so Docker must be
-  running for `./mvnw verify`.
-- Work lands on `staging` (the default branch) through pull requests, and reaches `main` (which
-  deploys the site) in one pull request from `staging`. Every pull request, and every merge into
-  `staging`, runs `.github/workflows/checks.yml` (`./check.sh --quick`); the one into `main` also runs
-  `./mvnw -B verify` (`.github/workflows/ci.yml`), the site's builds, browser tests and Probe's
-  scan of the built site (`.github/workflows/web.yml`), and `.github/workflows/deploy-checks.yml`.
-  A pull request into `staging` that changes the engine, or a Maven or npm dependency, runs
-  `ci.yml` or `web.yml` as well (their "scope" jobs list the paths); a pip or Docker update gets
-  the quick checks only. Both branches are protected; ENGINEERING.md §3 has the rules.
+Copyright Jordan Grieve. All rights reserved. The code is public so that it can be read, but it
+is not licensed for reuse. axe-core, in `probes/vendor/axe-core/`, keeps its own MPL 2.0 licence.

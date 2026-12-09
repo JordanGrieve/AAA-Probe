@@ -65,7 +65,7 @@ test.describe("header band", () => {
     expect(notice!.width).toBeGreaterThan(1000);
   });
 
-  test("offers to open the address only when it is a web address, and cuts a long one with the whole still there", async ({
+  test("offers to open the address only when it is a web address, and wraps a long one so all of it shows", async ({
     page,
   }) => {
     const long = `https://shop.example.com/collections/${"silk-sleepwear-".repeat(12)}?page=2`;
@@ -77,9 +77,19 @@ test.describe("header band", () => {
     expect(box!.width).toBeGreaterThanOrEqual(44);
     const address = band(page).locator(".address-text");
     await expect(address).toHaveText(long);
-    expect(
-      await address.evaluate((el) => [getComputedStyle(el).textOverflow, el.scrollWidth > el.clientWidth]),
-    ).toEqual(["ellipsis", true]);
+    // Wrapped, never cut: a tooltip (title) can't be opened from a keyboard or a touch screen, so
+    // cut text would be lost at 400% zoom (1.4.10) and with more text spacing (1.4.12).
+    for (const width of [1280, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(
+        await address.evaluate((el) => [
+          getComputedStyle(el).textOverflow,
+          el.scrollWidth > el.clientWidth,
+          document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        ]),
+      ).toEqual(["clip", false, false]);
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
     // Written out whole in "How the page was scanned".
     await expect(page.locator(".conditions")).toContainText(long);
 

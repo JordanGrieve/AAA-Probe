@@ -43,11 +43,8 @@ export function ReportHeader({ report, pageKey, imageUrl, headingRef, actions }:
         </h1>
         <div className="band-address">
           <p className="address-box">
-            {/* Cut with an ellipsis when long; the whole address is still the text (and in the overview's
-                "How the page was scanned"), so screen readers, copying and printing get all of it. */}
-            <span className="address-text url" title={target.finalUrl}>
-              {target.finalUrl}
-            </span>
+            {/* Wrapped when long, never cut, so all of it shows at any zoom (globals.css). */}
+            <span className="address-text url">{target.finalUrl}</span>
             {isWebAddress(target.finalUrl) && (
               <a className="address-open" href={target.finalUrl}>
                 Open<span className="visually-hidden"> the scanned page</span>

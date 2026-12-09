@@ -169,7 +169,9 @@ test.describe("scan flow", () => {
       // What to do about it: a heading under the page's, then each way on with its reason.
       await expect(page.getByRole("heading", { level: 2, name: "What you can do" })).toBeVisible();
       const options = page.getByRole("main").getByRole("listitem");
-      await expect(options).toHaveText(SCAN_FAILURE_OPTIONS[code].map(({ title, detail }) => title + detail));
+      // A space between each title and its reason, so without the page's styles (reader views,
+      // copying) they don't run together.
+      await expect(options).toHaveText(SCAN_FAILURE_OPTIONS[code].map(({ title, detail }) => `${title} ${detail}`));
       // The person was watching, so focus goes to what happened, and that says it: the live
       // region, which spoke the progress, empties rather than saying the heading's words too.
       await expect(heading).toBeFocused();
@@ -439,6 +441,32 @@ test.describe("scan flow", () => {
       await expect(page.getByRole("heading", { level: 1 }), path).toHaveText(expected[index] as string);
     }
     await expect(page.getByTestId("failure-sentence")).toBeVisible();
+  });
+
+  test("a failed scan's options keep their layout where the browser drops content's alternative text", async ({
+    page,
+  }) => {
+    // Safari before 17.4 and Firefox before 128 drop a whole `content: … / ""` declaration. The
+    // stylesheet is served here without that one declaration, as they read it: the plain
+    // `content` before it must still draw the number, or each title falls into its narrow column.
+    let removed = 0;
+    await page.route("**/*.css", async (route) => {
+      const response = await route.fetch();
+      const css = (await response.text()).replace(/content:\s*counter\(scan-option\)\s*\/\s*""\s*;?/g, () => {
+        removed++;
+        return "";
+      });
+      await route.fulfill({ response, body: css });
+    });
+    await page.goto(`/r/?id=${presets.failed["load-failed"]}`);
+    const options = page.getByRole("main").getByRole("listitem");
+    await expect(options).toHaveCount(2);
+    expect(removed).toBeGreaterThan(0);
+    for (const option of await options.all()) {
+      const title = await option.locator("span").first().boundingBox();
+      const detail = await option.locator("span").last().boundingBox();
+      expect(title?.x).toBe(detail?.x);
+    }
   });
 
   test("a failed scan's page fits a 320px-wide window", async ({ page }) => {

@@ -321,8 +321,7 @@ function Failed({ audit, api }: { audit: Audit; api: string }) {
       <ol className="scan-options">
         {SCAN_FAILURE_OPTIONS[code].map(({ title, detail }) => (
           <li key={title}>
-            <span className="scan-option-title">{title}</span>
-            <span className="scan-option-detail">{detail}</span>
+            <span className="scan-option-title">{title}</span> <span className="scan-option-detail">{detail}</span>
           </li>
         ))}
       </ol>

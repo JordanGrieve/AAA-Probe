@@ -906,8 +906,13 @@ a.site-nav-link:visited {
 
   /* The panel covers the whole window and slides in from the right. Shut, it waits off to the
      right and is hidden (visibility), so its links are out of the tab order and the
-     accessibility tree; visibility changes only once the slide out has finished. */
+     accessibility tree; visibility changes only once the slide out has finished.
+     Its links start below the header's measured height (--header-now, HeaderScroll.tsx), not
+     the one-line --header-h: on a very narrow window (400% zoom) the logo and the Menu button
+     wrap onto two lines, and the button would sit over the first link (1.4.10, 2.4.11). */
   :root[data-js] .site-nav-wrap .site-nav {
+    --menu-top: var(--header-now, var(--header-full));
+
     position: fixed;
     inset: 0;
     z-index: var(--layer-nav);
@@ -915,14 +920,15 @@ a.site-nav-link:visited {
     flex-wrap: nowrap;
     align-items: stretch;
     gap: 0;
-    padding: calc(var(--header-h) + var(--space-4)) var(--space-5) var(--space-7);
+    padding: calc(var(--menu-top) + var(--space-4)) var(--space-5) var(--space-7);
     overflow-y: auto;
     /* The links slide in from the right: never let that make the panel scroll
        sideways (a phone shows a scroll indicator for it). */
     overflow-x: hidden;
     overscroll-behavior: contain;
     background:
-      linear-gradient(var(--color-line), var(--color-line)) 0 var(--header-h) / 100% 1px no-repeat,
+      linear-gradient(var(--color-line), var(--color-line)) 0 calc(var(--menu-top) - var(--border-thin)) / 100% 1px
+        no-repeat,
       var(--color-surface);
     transform: translateX(100%);
     visibility: hidden;
@@ -2115,8 +2121,9 @@ a.footer-link:visited {
   margin-top: var(--space-3);
 }
 
-/* The address on one line, cut with an ellipsis when long (the whole of it is still its text,
-   and written out in "How the page was scanned"); "Open" beside it for a web address. */
+/* The whole address, wrapped anywhere when long, never cut: an ellipsis would hide the rest at
+   400% zoom (1.4.10) and with more text spacing (1.4.12), and its tooltip can't be opened from
+   a keyboard or a touch screen. "Open" beside it for a web address. */
 .address-box {
   display: inline-flex;
   align-items: center;
@@ -2124,17 +2131,14 @@ a.footer-link:visited {
   max-width: 100%;
   min-height: var(--target);
   margin: 0;
-  padding: 0 var(--space-1) 0 var(--space-3);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
   background: var(--color-sunken);
   border-radius: var(--radius-md);
 }
 
 .address-text {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  overflow-wrap: normal;
+  overflow-wrap: anywhere;
   font-size: var(--text-sm);
   color: var(--color-text);
 }
@@ -4007,10 +4011,14 @@ a.finding-row:visited {
   counter-increment: scan-option;
 }
 
-/* Each way on is numbered in a circle, the likeliest first; one alone has no number. The list is
-   an <ol>, so a screen reader says each number itself: the drawn one has empty alternative text
-   (the "/" in content), or it would be read a second time, run into the words. */
+/* Each way on is numbered in a circle, the likeliest first; one alone has no number. The number
+   is for the eye: it has empty alternative text (the "/" in content), as read out it would run
+   into the title, and a screen reader already says the list and how many items it holds. The
+   first content line is for browsers that don't know the "/" form (Safari before 17.4, Firefox
+   before 128): they drop the second line, and without the first no circle would be drawn and the
+   title would fall into its narrow column. */
 .scan-options li::before {
+  content: counter(scan-option);
   content: counter(scan-option) / "";
   grid-row: 1 / span 2;
   width: var(--step-size);
@@ -4370,13 +4378,7 @@ a.finding-row:visited {
     break-before: page;
   }
 
-  /* The whole address, wrapped; the link to open it would only repeat it. */
-  .address-text {
-    white-space: normal;
-    overflow: visible;
-    overflow-wrap: anywhere;
-  }
-
+  /* The link to open the address would only repeat it. */
   .address-open {
     display: none;
   }
