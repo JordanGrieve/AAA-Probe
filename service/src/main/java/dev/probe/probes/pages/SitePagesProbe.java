@@ -30,11 +30,12 @@ public class SitePagesProbe {
     }
 
     /**
+     * @param page the page's own address when it was read, after any redirects
      * @param sitemap the page addresses the sitemap lists, in its order; empty when there is none
      * @param sitemapAddress where they were read, or null when no sitemap was found
      * @param menu the links in the page's navigation landmarks and banner, absolute, in page order
      */
-    public record Found(List<String> sitemap, String sitemapAddress, List<String> menu) {}
+    public record Found(String page, List<String> sitemap, String sitemapAddress, List<String> menu) {}
 
     public Found read(Page page) {
         try (ProbeWorld world = ProbeWorld.open(page)) {

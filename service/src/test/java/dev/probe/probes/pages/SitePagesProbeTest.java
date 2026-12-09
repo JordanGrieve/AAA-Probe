@@ -97,6 +97,7 @@ class SitePagesProbeTest {
     @Test
     void readsTheSitemapAtTheUsualAddressWhenRobotsNamesNone() {
         Run run = read(Map.of(SITE + "/sitemap.xml", urlset(SITE + "/", SITE + "/about/", SITE + "/blog/")));
+        assertThat(run.found().page()).isEqualTo(PAGE);
         assertThat(run.found().sitemap()).containsExactly(SITE + "/", SITE + "/about/", SITE + "/blog/");
         assertThat(run.found().sitemapAddress()).isEqualTo(SITE + "/sitemap.xml");
     }

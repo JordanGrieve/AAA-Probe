@@ -5,10 +5,11 @@
  * Runs inside the scanned page. The file is a single function expression that returns this
  * probe's API:
  *
- *   read()   { sitemap, sitemapAddress, menu }: the page addresses listed in the site's sitemap
- *            (sitemapAddress is where they were read, or null when no sitemap was found), and
- *            the links in the page's own menus (its navigation landmarks and its banner), each
- *            as an absolute address, in the order they appear.
+ *   read()   { page, sitemap, sitemapAddress, menu }: the page's own address now (after any
+ *            redirects); the page addresses listed in the site's sitemap (sitemapAddress is where
+ *            they were read, or null when no sitemap was found); and the links in the page's own
+ *            menus (its navigation landmarks and its banner), each as an absolute address, in the
+ *            order they appear.
  *
  * The sitemap is the one robots.txt names, or /sitemap.xml when it names none. A sitemap index
  * is followed one level down, to its first MAX_CHILD_SITEMAPS sitemaps: an index of indexes is
@@ -183,16 +184,18 @@
 
   async function read() {
     readEnds = performance.now() + READ_TIMEOUT_MS;
+    // Where the page is now, after any redirects: the others are on its site, not the one typed.
+    const page = location.href;
     const menu = menuLinks();
     const named = await sitemapsInRobots();
     const candidates = named.length > 0 ? named : [new URL('/sitemap.xml', location.href).href];
     for (const address of candidates) {
       const pages = await readSitemap(address);
       if (pages !== null && pages.length > 0) {
-        return { sitemap: pages.slice(0, MAX_ADDRESSES), sitemapAddress: address, menu };
+        return { page, sitemap: pages.slice(0, MAX_ADDRESSES), sitemapAddress: address, menu };
       }
     }
-    return { sitemap: [], sitemapAddress: null, menu };
+    return { page, sitemap: [], sitemapAddress: null, menu };
   }
 
   return { read };
