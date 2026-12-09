@@ -203,7 +203,7 @@ where behaviour changed, and anything not done or not verified written in the PR
 - Settings are `probe.*` in `service/src/main/resources/application.properties`, read with `@Value`.
 - Migrations are append-only: a new `V<n+1>__<what>.sql`, never an edit to one that has run.
 - stdout carries only the JSON report; logs go to stderr (`logback-spring.xml`). CLI exit codes
-  are a contract (README.md "Command line").
+  are a contract (docs/cli.md).
 - javac runs `-Xlint:all -Werror`: a warning is a failed build. There is no Java formatter;
   match the surrounding code.
 - A report field changes the schema, the fixtures and the website together (project-structure
