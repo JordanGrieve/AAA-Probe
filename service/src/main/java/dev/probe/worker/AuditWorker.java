@@ -10,6 +10,7 @@ import dev.probe.browser.RequestGate;
 import dev.probe.guard.UrlGuard;
 import dev.probe.jobs.AuditJobs;
 import dev.probe.jobs.FailureCode;
+import dev.probe.probes.pages.SitePagesProbe;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URI;
@@ -19,6 +20,7 @@ import java.time.Duration;
 import java.util.Comparator;
 import java.util.Optional;
 import java.util.concurrent.Semaphore;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -59,6 +61,18 @@ public class AuditWorker {
     private final int maxBrowsers;
     /** Spots a site's bot check, which is scanned as nothing rather than as the site's page. */
     private BotCheckPage botChecks = BotCheckPage.DEFAULT;
+    /**
+     * Finds and queues a check's other pages when its first is scanned. Null in the constructors
+     * for tests, which queue single pages only: a check's first page claimed there fails on it,
+     * and is retried, then failed as internal, as any unexpected error is.
+     */
+    private final CheckPages checkPages;
+    /**
+     * How much of {@code probe.timeout} must be left after the first page's audit to read the
+     * site's other pages from it: the read gives up after 20 seconds (probes/pages.js), and the
+     * page's own report must not be lost to the deadline for the sake of the others.
+     */
+    static final Duration TIME_TO_FIND_PAGES = Duration.ofSeconds(30);
 
     public AuditWorker(AuditJobs jobs, UrlGuard guard, PageLoader pageLoader, PageAudit audit, JsonMapper json,
             Duration timeout, int maxBrowsers) {
@@ -68,8 +82,14 @@ public class AuditWorker {
     /** For tests: how long to wait for a bot check that may let the browser through. */
     public AuditWorker(AuditJobs jobs, UrlGuard guard, PageLoader pageLoader, PageAudit audit, JsonMapper json,
             Duration timeout, int maxBrowsers, BotCheckPage botChecks) {
-        this(jobs, guard, pageLoader, audit, json, timeout, maxBrowsers, false);
+        this(jobs, guard, pageLoader, audit, json, timeout, maxBrowsers, false, null);
         this.botChecks = botChecks;
+    }
+
+    /** For tests: the start-up checks, with no check's pages to find. */
+    public AuditWorker(AuditJobs jobs, UrlGuard guard, PageLoader pageLoader, PageAudit audit, JsonMapper json,
+            Duration timeout, int maxBrowsers, boolean requireProxy) {
+        this(jobs, guard, pageLoader, audit, json, timeout, maxBrowsers, requireProxy, null);
     }
 
     /**
@@ -80,7 +100,7 @@ public class AuditWorker {
     @Autowired
     public AuditWorker(AuditJobs jobs, UrlGuard guard, PageLoader pageLoader, PageAudit audit, JsonMapper json,
             @Value("${probe.timeout}") Duration timeout, @Value("${probe.worker.max-browsers}") int maxBrowsers,
-            @Value("${probe.worker.require-proxy:false}") boolean requireProxy) {
+            @Value("${probe.worker.require-proxy:false}") boolean requireProxy, CheckPages checkPages) {
         if (requireProxy && !pageLoader.proxied()) {
             throw new IllegalStateException("probe.worker.require-proxy is on but probe.browser.proxy is not set:"
                     + " the worker will not scan without its egress proxy");
@@ -102,6 +122,7 @@ public class AuditWorker {
         this.timeout = timeout;
         this.browsers = new Semaphore(maxBrowsers);
         this.maxBrowsers = maxBrowsers;
+        this.checkPages = checkPages;
     }
 
     /** How many audits this process may run at once; {@link WorkerRunner} drains with that many threads. */
@@ -152,6 +173,10 @@ public class AuditWorker {
         // An array of one so the lambda below can change it: a lambda may only use local
         // variables that are never reassigned, but the array's contents can change.
         PageLoader.Stage[] reached = {null};
+        // The site's other pages, read from a check's first page while it is open: null until
+        // read, and when there was no time left to read them or the read failed.
+        SitePagesProbe.Found[] found = {null};
+        long started = System.nanoTime();
         Path folder = null;
         try {
             folder = Files.createTempDirectory("probe-audit-");
@@ -166,12 +191,18 @@ public class AuditWorker {
                         if (check.isPresent()) {
                             throw new BotCheckPage.Shown(check.get());
                         }
-                        return audit.run(page, url, screenshot);
+                        AuditReport made = audit.run(page, url, screenshot);
+                        if (claim.firstOfCheck() && timeLeft(started).compareTo(TIME_TO_FIND_PAGES) >= 0) {
+                            found[0] = checkPages.read(page);
+                        }
+                        return made;
                     });
             byte[] jpeg = Files.exists(screenshot) ? Files.readAllBytes(screenshot) : null;
             Path reflow = PageAudit.reflowScreenshot(screenshot);
             byte[] reflowJpeg = Files.exists(reflow) ? Files.readAllBytes(reflow) : null;
-            finished(claim, jobs.finish(claim, json.writeValueAsString(report), jpeg, reflowJpeg));
+            String reportJson = json.writeValueAsString(report);
+            BooleanSupplier store = () -> jobs.finish(claim, reportJson, jpeg, reflowJpeg);
+            finished(claim, claim.firstOfCheck() ? checkPages.finish(claim, url, found[0], store) : store.getAsBoolean());
         } catch (PageLoader.BlockedException e) {
             // The page, or an address it redirected to, is one the guard refuses.
             FailureCode code = e.refusal().blockedAddress() ? FailureCode.BLOCKED_ADDRESS : FailureCode.LOAD_FAILED;
@@ -259,6 +290,11 @@ public class AuditWorker {
 
     private static RequestGate.Refusal refusal(UrlGuard.Rejected e) {
         return new RequestGate.Refusal(e.reason() == UrlGuard.Reason.BLOCKED_ADDRESS, e.getMessage());
+    }
+
+    /** How much of {@code probe.timeout} is left of a scan that started at {@code started} (System.nanoTime). */
+    private Duration timeLeft(long started) {
+        return timeout.minus(Duration.ofNanos(System.nanoTime() - started));
     }
 
     /** The API's name for a stage. */

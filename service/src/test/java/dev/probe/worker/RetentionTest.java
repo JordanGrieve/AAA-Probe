@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.probe.ScannerTestSupport;
 import dev.probe.jobs.AuditJobs;
+import dev.probe.jobs.Checks;
 import dev.probe.jobs.WorkerLaunches;
 import java.time.Duration;
 import java.util.UUID;
@@ -44,9 +45,13 @@ class RetentionTest {
     @Autowired
     WorkerLaunches launches;
 
+    @Autowired
+    Checks checks;
+
     @BeforeEach
     void emptyTheQueue() {
         db.sql("DELETE FROM audits").update();
+        db.sql("DELETE FROM checks").update();
     }
 
     @Test
@@ -70,9 +75,49 @@ class RetentionTest {
         UUID old = done(31);
         UUID recent = done(2);
 
-        new WorkerRunner(worker, launches, jobs, KEEP).run();
+        new WorkerRunner(worker, launches, jobs, checks, KEEP).run();
 
         assertThat(ids()).containsExactly(recent).doesNotContain(old);
+    }
+
+    @Test
+    void aCheckIsDeletedOnlyOnceItHasNoPagesLeft() throws Exception {
+        UUID emptied = check(31);
+        attach(done(31), emptied);
+        UUID stillHasAPage = check(31);
+        attach(done(31), stillHasAPage);
+        UUID recent = done(2);
+        attach(recent, stillHasAPage);
+        // A check younger than the retention is kept, even with no page yet.
+        UUID young = check(1);
+
+        new WorkerRunner(worker, launches, jobs, checks, KEEP).run();
+
+        assertThat(ids()).containsExactly(recent);
+        assertThat(db.sql("SELECT id FROM checks").query(UUID.class).list())
+                .containsExactlyInAnyOrder(stillHasAPage, young);
+    }
+
+    private UUID check(int daysAgo) {
+        UUID id = UUID.randomUUID();
+        db.sql("INSERT INTO checks (id, url, pages, created_at) VALUES (:id, 'https://example.com/', 5,"
+                        + " now() - :days * interval '1 day')")
+                .param("id", id)
+                .param("days", daysAgo)
+                .update();
+        return id;
+    }
+
+    /** Makes the audit the next page of the check. */
+    private void attach(UUID audit, UUID check) {
+        db.sql("""
+                UPDATE audits SET check_id = :check,
+                    check_position = (SELECT count(*) FROM audits WHERE check_id = :check)
+                WHERE id = :audit
+                """)
+                .param("check", check)
+                .param("audit", audit)
+                .update();
     }
 
     private UUID done(int daysAgo) {

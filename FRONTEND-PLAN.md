@@ -228,10 +228,14 @@ All charts are drawn from the report alone, so they work for a dropped-in report
 ### The API contract (both sides build to this)
 
 ```
-POST /v1/audits          {"url": "https://example.com/", "turnstileToken": "..."}
-  202 {"id": "<uuid>", "status": "queued"}
-  200 the same body, when the same URL was scanned in the last hour (cache)
-  400 {"error": "invalid-url" | "blocked-address", "message": "..."}
+POST /v1/audits          {"url": "https://example.com/", "turnstileToken": "...", "pages": 5}
+  "pages": optional, a whole number from 1 to 5 (1 when left out): how many pages of the site to
+      check, the url first. Above 1 it starts a check: the url is scanned, then up to pages - 1
+      others from the site's sitemap (or, with none, its menu), one per section.
+  202 {"id": "<uuid>", "status": "queued", "check": null | "<uuid>"}
+      (id is the url's own audit; check is set when pages is above 1)
+  200 the same body, when the same URL was scanned (or checked, with the same pages) in the last hour (cache)
+  400 {"error": "invalid-url" | "blocked-address" | "invalid-pages", "message": "..."}
   403 {"error": "bot-check-failed", "message": "..."}
       (the bot check is on and the token is missing, refused, or Cloudflare can't be asked)
   413 / 411 {"error": "invalid-url", "message": "..."}  (a body over 8 KB, or of unknown length)
@@ -248,7 +252,21 @@ GET /v1/audits/{id}
   404 {"error": "not-found", "message": "..."}
 GET /v1/audits/{id}/screenshot        image/jpeg
 GET /v1/audits/{id}/screenshot-320    image/jpeg: the reflow check's, the page 320 CSS pixels wide
+GET /v1/checks/{id}
+  200 {"id", "url", "pages": 2-5, "status": "running" | "done", "createdAt",
+       "foundIn": null | "sitemap" | "menu" | "none" | "unread"  (null until the url's scan has
+                    looked, and for good if it failed; "none": looked, found nothing to add;
+                    "unread": couldn't look, as the page left no time or the read failed),
+       "stoppedBy": null | "site" | "daily"  (the limit that kept pages out, if one did),
+       "audits": [{"id", "url", "status", "stage", "failure"}]}  (the url first, then in scan
+                                                       order; each report is at /v1/audits/{id})
+  404 {"error": "not-found", "message": "..."}
 ```
+
+- A check's other pages are found and queued when its url's scan finishes, so `audits` grows
+  from one entry; "done" means every page queued has finished and no more will be added. Each
+  page counts as one scan against the site's and everyone's limits (`stoppedBy` when one ran
+  out); the address's own limits count the submission once.
 
 - CORS allows the viewer's origins only.
 - `turnstileToken` is Cloudflare Turnstile's token from the scan form (`web/src/lib/turnstile.ts`).

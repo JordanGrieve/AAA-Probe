@@ -35,6 +35,24 @@ class ApiErrors {
 
     static final class NotFound extends RuntimeException {
         private static final long serialVersionUID = 1L;
+
+        NotFound() {
+            this("audit");
+        }
+
+        /** @param what what has no such id: "audit" or "check" */
+        NotFound(String what) {
+            super(what);
+        }
+    }
+
+    /** {@code pages} in a POST was not a whole number from 1 to the most allowed. */
+    static final class InvalidPages extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        InvalidPages(int max) {
+            super("Ask for 1 to " + max + " pages.");
+        }
     }
 
     static final class RateLimited extends RuntimeException {
@@ -72,7 +90,12 @@ class ApiErrors {
     @ExceptionHandler
     ResponseEntity<ApiError> notFound(NotFound e) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(new ApiError("not-found", "There's no audit with that id."));
+                .body(new ApiError("not-found", "There's no " + e.getMessage() + " with that id."));
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ApiError> invalidPages(InvalidPages e) {
+        return ResponseEntity.badRequest().body(new ApiError("invalid-pages", e.getMessage()));
     }
 
     @ExceptionHandler

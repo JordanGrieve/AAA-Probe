@@ -172,6 +172,19 @@ class ScanApiTest {
         assertThat(rows()).isZero();
     }
 
+    /** {@code pages} is a whole number from 1 to 5; anything else is refused before the address is looked at. */
+    @ParameterizedTest
+    @ValueSource(strings = {"6", "0", "-1", "2.5", "\"2\"", "true", "[5]", "{}", "99999999999"})
+    void refusesAskingForPagesOtherThanOneToFive(String pages) throws Exception {
+        HttpResponse<String> response = post("{\"url\": \"" + PageServer.url("/pages/titled.html") + "\", \"pages\": " + pages + "}");
+
+        assertThat(response.statusCode()).isEqualTo(400);
+        JsonNode body = JSON.readTree(response.body());
+        assertThat(body.get("error").asString()).isEqualTo("invalid-pages");
+        assertThat(body.get("message").asString()).isEqualTo("Ask for 1 to 5 pages.");
+        assertThat(rows()).isZero();
+    }
+
     @Test
     void anAuditThatDoesNotExistIsNotFound() throws Exception {
         UUID queued = jobs.insert(PageServer.url("/pages/titled.html"));
