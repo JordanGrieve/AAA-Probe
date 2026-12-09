@@ -1,16 +1,21 @@
 // The progress page's poller (lib/scan-poll.ts), on Vitest's fake timers: when it asks, when it
 // stops, and that nothing happens after it is stopped.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { parseAudit, type Audit, type AuditResult } from "@/lib/scan-api";
+import { parseAudit, parseCheck, type Audit, type AuditResult, type Check, type CheckResult } from "@/lib/scan-api";
 import {
+  CHECK_GIVE_UP_MS,
   FIRST_DELAY_MS,
   GIVE_UP_MS,
   MAX_DELAY_MS,
   MAX_NETWORK_FAILURES,
   NETWORK_RETRY_MS,
+  checkKey,
+  isCheckFinal,
   isFinal,
   nextDelay,
   pollAudit,
+  pollCheck,
+  type CheckPollUpdate,
   type PollUpdate,
 } from "@/lib/scan-poll";
 
@@ -174,5 +179,128 @@ describe("isFinal", () => {
     expect(isFinal(audit("queued"))).toBe(false);
     expect(isFinal(audit("running", "measuring"))).toBe(false);
     expect(isFinal({ kind: "unreachable" })).toBe(false);
+  });
+});
+
+/** A check's answer: its status and each page's status (and stage), as the service sends them. */
+function check(status: "running" | "done", pages: [string, string | null][]): CheckResult {
+  const parsed = parseCheck({
+    id: "00000000-0000-4000-8000-0000000000c1",
+    url: "https://example.com/",
+    pages: 5,
+    status,
+    createdAt: "2026-12-09T10:00:00Z",
+    foundIn: null,
+    stoppedBy: null,
+    audits: pages.map(([pageStatus, stage], index) => ({
+      id: `page-${index}`,
+      url: `https://example.com/${index}/`,
+      status: pageStatus,
+      stage,
+      failure: null,
+    })),
+  });
+  expect(parsed, "the test's check body").not.toBeNull();
+  return { kind: "check", check: parsed as Check };
+}
+
+function startCheck(answers: CheckResult[]) {
+  const asked: number[] = [];
+  const updates: CheckPollUpdate[] = [];
+  const t0 = Date.now();
+  let index = 0;
+  const stop = pollCheck({
+    load: async () => {
+      asked.push(Date.now() - t0);
+      const answer = answers[Math.min(index, answers.length - 1)] as CheckResult;
+      index += 1;
+      return answer;
+    },
+    onUpdate: (update) => updates.push(update),
+  });
+  return { asked, updates, stop };
+}
+
+describe("pollCheck", () => {
+  it("asks again a second after any page moves on or is added, and backs off while nothing changes", async () => {
+    const first = check("running", [["running", "measuring"]]);
+    const { asked } = startCheck([
+      first,
+      first,
+      check("running", [["done", null]]),
+      check("running", [
+        ["done", null],
+        ["queued", null],
+      ]),
+      check("running", [
+        ["done", null],
+        ["running", "loading-page"],
+      ]),
+    ]);
+    await vi.advanceTimersByTimeAsync(6000);
+    // 0, +1000; no change: +1500; a page done: +1000; a page added: +1000; a page moved on: +1000.
+    expect(asked.slice(0, 6)).toEqual([0, 1000, 2500, 3500, 4500, 5500]);
+  });
+
+  it("stops for good once the check is done, and not while its pages are all finished but more may come", async () => {
+    const { asked, updates } = startCheck([check("running", [["done", null]]), check("done", [["done", null]])]);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(asked).toEqual([0, 1000]);
+    expect(updates.map((u) => (u.kind === "check" ? u.check.status : u.kind))).toEqual(["running", "done"]);
+  });
+
+  it("stops for good on not found or an answer it can't read, and calls the service unreachable after three failures", async () => {
+    for (const final of [{ kind: "not-found" } as const, { kind: "unexpected", status: 500 } as const]) {
+      const { asked, updates } = startCheck([check("running", [["queued", null]]), final]);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(asked).toHaveLength(2);
+      expect(updates.at(-1)).toEqual(final);
+    }
+    const down = startCheck([{ kind: "unreachable" }]);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(down.asked).toEqual([0, NETWORK_RETRY_MS, NETWORK_RETRY_MS * 3]);
+    expect(down.updates).toEqual([{ kind: "unreachable" }]);
+  });
+
+  it("waits twenty minutes, longer than for one page, before giving up on a check that never finishes", async () => {
+    expect(CHECK_GIVE_UP_MS).toBeGreaterThan(GIVE_UP_MS);
+    const { updates } = startCheck([check("running", [["running", "loading-page"]])]);
+    await vi.advanceTimersByTimeAsync(GIVE_UP_MS + 60_000);
+    expect(updates.some((u) => u.kind === "gave-up")).toBe(false);
+    await vi.advanceTimersByTimeAsync(CHECK_GIVE_UP_MS - GIVE_UP_MS);
+    expect(updates.at(-1)).toEqual({ kind: "gave-up" });
+  });
+});
+
+describe("isCheckFinal and checkKey", () => {
+  it("is final for done, not found and unreadable; not while running or when the network failed", () => {
+    expect(isCheckFinal(check("done", [["done", null]]))).toBe(true);
+    expect(isCheckFinal({ kind: "not-found" })).toBe(true);
+    expect(isCheckFinal({ kind: "unexpected", status: 502 })).toBe(true);
+    expect(isCheckFinal(check("running", [["failed", null]]))).toBe(false);
+    expect(isCheckFinal({ kind: "unreachable" })).toBe(false);
+  });
+
+  it("changes when the check, a page's status or stage, or the number of pages does", () => {
+    const keys = [
+      checkKey(check("running", [["running", "loading-page"]])),
+      checkKey(check("running", [["running", "measuring"]])),
+      checkKey(check("running", [["done", null]])),
+      checkKey(
+        check("running", [
+          ["done", null],
+          ["queued", null],
+        ]),
+      ),
+      checkKey(
+        check("done", [
+          ["done", null],
+          ["queued", null],
+        ]),
+      ),
+      checkKey({ kind: "not-found" }),
+    ];
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(checkKey(check("running", [["done", null]]))).toBe(keys[2]);
   });
 });
