@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Pages probe fixture</title>
+  <style>
+    body { margin: 0; padding: 0 16px; font: 16px/1.5 sans-serif; background: #fff; color: #111; }
+    .closed { display: none; }
+  </style>
+</head>
+<body>
+  <!--
+    The menu links probes/pages.js finds (SitePagesProbeTest). Each link with data-expect-menu
+    says whether read() lists it among the menu's links: "true" or "false". The test serves this
+    page at http://site.test/ and answers the sitemap's addresses itself, case by case.
+  -->
+  <header>
+    <a href="/" data-expect-menu="true">Home</a>
+    <nav aria-label="Main">
+      <a href="/about/" data-expect-menu="true">About, in the banner's navigation</a>
+      <a href="blog/" data-expect-menu="true">Blog, relative to the page</a>
+      <ul class="closed">
+        <li><a href="/shop/" data-expect-menu="true">Shop, in a menu hidden behind a button</a></li>
+      </ul>
+      <a href="/about/" data-expect-menu="true">About again: listed once</a>
+    </nav>
+  </header>
+  <div role="navigation" aria-label="Sections">
+    <a href="https://other.test/partner/" data-expect-menu="true">On another site: the picker drops it, not the probe</a>
+  </div>
+  <main id="main">
+    <h1>Pages probe fixture</h1>
+    <p><a href="/in-the-text/" data-expect-menu="false">A link in the main text</a></p>
+    <article>
+      <header><a href="/article-header/" data-expect-menu="false">An article's header is not the banner</a></header>
+    </article>
+    <a data-expect-menu="false">An anchor with no address</a>
+  </main>
+  <footer>
+    <nav aria-label="Footer">
+      <a href="/privacy/" data-expect-menu="true">Privacy, in the footer's navigation</a>
+    </nav>
+    <a href="/terms/" data-expect-menu="false">Terms, in the footer but outside its navigation</a>
+  </footer>
+</body>
+</html>
