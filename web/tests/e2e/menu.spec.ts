@@ -95,7 +95,7 @@ test.describe("site menu on a narrow window", () => {
     await page.goto("/");
     await menu(page).click();
     await expect(menu(page)).toHaveAttribute("aria-expanded", "true");
-    const header = (await page.locator(".site-header").boundingBox())!;
+    const header = (await page.getByRole("banner").boundingBox())!;
     const button = (await menu(page).boundingBox())!;
     expect(header.height).toBeGreaterThan(64);
     for (const link of await site(page).getByRole("link").all()) {
