@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPlainClick, usesClientNavigation } from "../../src/lib/links";
+import { checkHref, isPlainClick, permalinkHref, scanHref, usesClientNavigation } from "../../src/lib/links";
 
 describe("usesClientNavigation", () => {
   it("is true for a page of this site, with or without a query", () => {
@@ -36,5 +36,19 @@ describe("isPlainClick", () => {
     expect(isPlainClick({ ...plain, ctrlKey: true })).toBe(false);
     expect(isPlainClick({ ...plain, shiftKey: true })).toBe(false);
     expect(isPlainClick({ ...plain, altKey: true })).toBe(false);
+  });
+});
+
+describe("scan, report and check addresses", () => {
+  it("puts the id in the query, escaped, on the static pages that read it", () => {
+    expect(scanHref("abc")).toBe("/scan/?id=abc");
+    expect(permalinkHref("abc")).toBe("/r/?id=abc");
+    expect(checkHref("abc")).toBe("/check/?id=abc");
+    expect(checkHref("a/b?c&d")).toBe("/check/?id=a%2Fb%3Fc%26d");
+  });
+
+  it("opens a report's permalink on a tab when given one", () => {
+    expect(permalinkHref("a b", "fix-first")).toBe("/r/?id=a%20b&tab=fix-first");
+    expect(permalinkHref("abc", "failed")).toBe("/r/?id=abc&tab=failed");
   });
 });

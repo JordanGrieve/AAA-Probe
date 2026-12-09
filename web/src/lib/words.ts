@@ -2,7 +2,7 @@
 // HANDOFF §10: no verdict words (tests/wording.ts lists them). tests/unit/wording.test.ts scans
 // this folder for them.
 import { OPAQUE, colourName, parseHexColour } from "./colour";
-import type { FailureCode, RateLimit } from "./scan-api";
+import type { Check, CheckAudit, CheckSource, FailureCode, RateLimit } from "./scan-api";
 import type { ReportTab } from "./url-state";
 import type { ContrastFinding, HumanReview, NotTested } from "./report";
 
@@ -456,3 +456,74 @@ export function privacyText(scanOn: boolean, botCheckOn: boolean): string {
 }
 
 export const SCAN_UNREACHABLE = "WCAG Checker's scanner can't be reached right now.";
+
+// --- A check of several pages (components/ScanBox.tsx, components/CheckPage.tsx) ---
+
+/** The scan box's opt-in, unticked at first: the address given and up to four more. */
+export const CHECK_PAGES_LABEL = "Also check up to 4 more pages from this site";
+
+/** The scan box's hint under the address: how long it takes, and what is sent. */
+export function scanHintText(severalPages: boolean): string {
+  return severalPages
+    ? "Free. No sign-up. Several pages take a few minutes. Only the address you type is sent: WCAG Checker finds the other pages on the site itself. The pages must be public, and the results open here when they’re done."
+    : "Free. No sign-up. About 30 seconds. Only the address you type is sent. The page must be public, and the report opens here when it’s done.";
+}
+
+/** A page of a check, in a word or two: where its scan has got to. */
+export function checkPageState(page: CheckAudit): string {
+  switch (page.status) {
+    case "queued":
+      return "Queued";
+    case "running":
+      return page.stage === "measuring" ? "Measuring" : "Loading";
+    case "done":
+      return "Done";
+    case "failed":
+      return "Couldn’t be scanned";
+  }
+}
+
+/** The check's progress, for its live region: said when a page moves on, is added or finishes. */
+export function checkProgressText(check: Check): string {
+  const [first] = check.audits;
+  if (first === undefined) return "Asking the scanner how the check is going.";
+  if (check.audits.length === 1 && check.status !== "done") return `The first page: ${checkPageState(first)}.`;
+  const finished = check.audits.filter((page) => page.status === "done" || page.status === "failed").length;
+  return `${finished} of ${plural(check.audits.length, "page", "pages")} finished.`;
+}
+
+/** Where a finished check's other pages came from, or why there were none. */
+export function foundInText(foundIn: CheckSource | null): string {
+  switch (foundIn) {
+    case "sitemap":
+      return "The other pages came from the site’s sitemap, one from each part of the site.";
+    case "menu":
+      return "The site has no sitemap, so the other pages came from the links in its menu.";
+    case "none":
+      return "No other pages were found on this site, so only this page was checked.";
+    case "unread":
+      return "WCAG Checker couldn’t look for more pages on this site this time, so only this page was checked.";
+    case null:
+      return "The first page couldn’t be scanned, so WCAG Checker didn’t look for more pages.";
+  }
+}
+
+/** Why fewer pages were checked than asked for, when a limit kept some out. */
+export function stoppedByText(stoppedBy: Check["stoppedBy"]): string | null {
+  switch (stoppedBy) {
+    case null:
+      return null;
+    case "site":
+      return "Fewer pages were checked than asked for, because this site has been scanned as many times as WCAG Checker allows in a day.";
+    case "daily":
+      return "Fewer pages were checked than asked for, because WCAG Checker has run as many scans as it can for now.";
+    case "other":
+      return "Fewer pages were checked than asked for, because one of WCAG Checker’s limits on scans was reached.";
+  }
+}
+
+/** Why a page that finished can't be shown in the check's overview (lib/check.ts). */
+export const CHECK_PAGE_UNREADABLE = {
+  fetch: "Its report couldn’t be fetched from the scanner.",
+  unfinished: "Its scan didn’t finish.",
+} as const;
