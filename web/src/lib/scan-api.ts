@@ -69,17 +69,22 @@ export interface Check {
   /** "done" when every page queued has finished and no more will be added. */
   status: "running" | "done";
   createdAt: string;
-  /** Where the other pages came from: null until the first page's scan has looked (for good if it failed). */
+  /**
+   * Where the other pages came from: null until the first page's scan has looked (for good if it
+   * failed). "none": it looked and found none; "unread": it couldn't look (the first page took too
+   * long, or reading its sitemap or menu failed), so only that page was checked.
+   */
   foundIn: CheckSource | null;
   /**
-   * The limit that kept pages out, if one did: the site's, or everyone's for the day. "other" is a
-   * limit this viewer doesn't know yet, from a newer service, so that pages left out are still said.
+   * The limit that kept pages out, if one did: the site's, or everyone's for the day ("daily" also
+   * covers the month's scanning time running out). "other" is a limit this viewer doesn't know
+   * yet, from a newer service, so that pages left out are still said.
    */
   stoppedBy: "site" | "daily" | "other" | null;
   audits: CheckAudit[];
 }
 
-const CHECK_SOURCES = ["sitemap", "menu", "none"] as const;
+const CHECK_SOURCES = ["sitemap", "menu", "none", "unread"] as const;
 export type CheckSource = (typeof CHECK_SOURCES)[number];
 
 /** One page of a check: the audit's progress without its report, which is at GET /v1/audits/{id}. */
@@ -285,8 +290,9 @@ export function parseCheck(value: unknown): Check | null {
     pages,
     status,
     createdAt,
-    // A source this viewer doesn't know is left unsaid; a limit it doesn't know is still said.
-    foundIn: isOneOf(foundIn, CHECK_SOURCES) ? foundIn : null,
+    // A source or a limit this viewer doesn't know is still said, as plainly as it can be: the
+    // other pages weren't read, or a limit kept some out.
+    foundIn: foundIn === null || foundIn === undefined ? null : isOneOf(foundIn, CHECK_SOURCES) ? foundIn : "unread",
     stoppedBy:
       stoppedBy === null || stoppedBy === undefined
         ? null

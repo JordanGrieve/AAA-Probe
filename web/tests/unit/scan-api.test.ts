@@ -390,9 +390,12 @@ describe("parseCheck", () => {
     expect(check?.audits[1]?.failure).toEqual({ code: "internal", message: "" });
   });
 
-  it("leaves a source it doesn't know unsaid, and still says a limit it doesn't know kept pages out", () => {
-    expect(parseCheck(checkBody({ foundIn: "robots" }))?.foundIn).toBeNull();
+  it("reads a source it doesn't know as unread, and still says a limit it doesn't know kept pages out", () => {
+    expect(parseCheck(checkBody({ foundIn: "unread" }))?.foundIn).toBe("unread");
+    expect(parseCheck(checkBody({ foundIn: "robots" }))?.foundIn).toBe("unread");
+    expect(parseCheck(checkBody({ foundIn: 7 }))?.foundIn).toBe("unread");
     expect(parseCheck(checkBody({ foundIn: undefined }))?.foundIn).toBeNull();
+    expect(parseCheck(checkBody({ foundIn: null }))?.foundIn).toBeNull();
     expect(parseCheck(checkBody({ foundIn: "menu" }))?.foundIn).toBe("menu");
     expect(parseCheck(checkBody({ foundIn: "none" }))?.foundIn).toBe("none");
     expect(parseCheck(checkBody({ stoppedBy: "hourly" }))?.stoppedBy).toBe("other");
