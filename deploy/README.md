@@ -22,7 +22,8 @@ Neon Postgres (the queue, reports, rate limits) ◄─────────�
   connection through it.
 - **The API is public with no shared secret** (decided 22 November 2026; HANDOFF §9). The
   viewer is a static site, so a secret in it would be public. The limits (per address 3 an
-  hour and 10 a day, per site 5 a day, everyone 75 a day), the queue cap, the browser cap, the
+  hour and 10 a day, per site 10 a day, everyone 150 a day, each page of a multi-page check
+  counting as one), the queue cap, the browser cap, the
   bot check (step 13) and CORS protect the API.
 - **Nothing runs while nobody scans.** The API scales to zero; a worker exists only while there
   are audits to scan; Neon pauses after 5 minutes without queries.
@@ -42,8 +43,8 @@ about $0.10 per GB a month; the repository keeps the newest 5 images, at most ab
 share most of their layers, so at most about $0.15), and Secret Manager (a few versions of one secret: free). Cloud Run charges only
 while a request or a worker runs, and has a monthly free allowance. Neon's free plan costs
 nothing. Step 10 sets a budget at £10 a month; steps 14 and 15 make it, and usage itself, close
-the API (below). The API's own limits: at most 75 scans a day and 1,000 a month for everyone
-together (`probe.api.daily-limit`, `probe.api.monthly-limit`), and 20 hours of scanning a month
+the API (below). The API's own limits: at most 150 scans a day and 2,000 a month for everyone
+together, each page of a multi-page check counting as one (`probe.api.daily-limit`, `probe.api.monthly-limit`), and 20 hours of scanning a month
 (`probe.api.monthly-worker-time`). To stop all charges at once, run
 `deploy/gcp/teardown.sh --project`.
 
@@ -86,7 +87,7 @@ deploy/vercel/firewall.sh                   # the site's Vercel firewall: bot ch
 **What stops a bill running away.** Three layers; whichever trips first closes the API.
 
 1. **The API's own limits, at once.** Scans per visitor (3 an hour, 10 a day), per network
-   (20 an hour per IPv4 /24 or IPv6 /48), per site (5 a day) and for everyone (75 a day, 1,000
+   (20 an hour per IPv4 /24 or IPv6 /48), per site (10 a day) and for everyone (150 a day, 2,000
    a month, and 20 hours of scanning a month). Every request: 600 a minute per address;
    screenshots 30 a minute per address and 1 GB an hour for everyone. A screenshot is stored at
    2 MB at most; a scanned page may make 400 requests (100 per host); a failing scan is tried
