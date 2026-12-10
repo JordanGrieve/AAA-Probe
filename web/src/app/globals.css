@@ -4156,7 +4156,10 @@ a.finding-row:visited {
   font-weight: var(--weight-medium);
 }
 
+/* Positioned, so the links' visually hidden words (absolutely placed) stay inside the scrolling
+   box: without it they sat past a 320px window's edge and the whole page scrolled sideways. */
 .check-table-scroll {
+  position: relative;
   background: var(--color-surface);
   border: var(--border-thin) solid var(--color-line);
   border-radius: var(--radius-lg);
@@ -4165,7 +4168,8 @@ a.finding-row:visited {
 .check-table {
   border-collapse: collapse;
   width: 100%;
-  min-width: 36rem;
+  /* Wide enough that the address column keeps about 11rem; narrower windows scroll the box. */
+  min-width: 40rem;
 }
 
 .check-table caption {
@@ -4191,7 +4195,7 @@ a.finding-row:visited {
 }
 
 .check-table .col-count {
-  width: 7rem;
+  width: 6rem;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }

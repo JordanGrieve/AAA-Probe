@@ -317,7 +317,6 @@ function Overview({
         level={1}
         headingId="check-heading"
         headingRef={headingRef}
-        kicker="Check of several pages"
         title={`Pages checked on ${frameLabel(check.url)}`}
         meta={
           <p>
