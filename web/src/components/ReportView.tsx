@@ -30,8 +30,11 @@ import type { ViewChange } from "./useAddress";
 import type { ViewTarget } from "./ViewLink";
 import { PageHeader } from "./ui/PageHeader";
 
-/** How much of a newly chosen view must show above the bottom of the window, in CSS pixels. */
-const MIN_VIEW_SHOWN = 160;
+/**
+ * How much of a newly chosen view must show above the bottom of the window, in CSS pixels: enough
+ * for a findings list's heading and filters, and the start of the list.
+ */
+const MIN_VIEW_SHOWN = 240;
 
 interface Props {
   page: ViewPage;

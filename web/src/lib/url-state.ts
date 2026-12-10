@@ -35,15 +35,14 @@ export interface CoverageFilters {
 
 /** The report's tabs, in the order the tab bar shows them. Three of them are the findings lists. */
 export type ReportTab = "overview" | "fix-first" | Tab | "structure" | "keyboard" | "reflow" | "coverage";
-export const REPORT_TABS: readonly ReportTab[] = [
-  "overview",
-  "fix-first",
-  ...TABS,
-  "structure",
-  "keyboard",
-  "reflow",
-  "coverage",
-];
+
+/** The tabs of what the scan found, first in the tab bar. */
+export const RESULT_TABS: readonly ReportTab[] = ["overview", "fix-first", ...TABS];
+
+/** The tabs of the page checks, after them (behind the bar's More button on a tablet). */
+export const CHECK_TABS: readonly ReportTab[] = ["structure", "keyboard", "reflow", "coverage"];
+
+export const REPORT_TABS: readonly ReportTab[] = [...RESULT_TABS, ...CHECK_TABS];
 
 /** Whether a tab is one of the three findings lists (Failed, Needs a human, Not tested). */
 export function isFindingsTab(tab: ReportTab): tab is Tab {

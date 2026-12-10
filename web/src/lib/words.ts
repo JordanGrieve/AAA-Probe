@@ -358,6 +358,15 @@ export const TAB_LABELS: Record<ReportTab, string> = {
   coverage: "Coverage",
 };
 
+/** The tab bar's buttons (components/ReportTabs.tsx): a phone's, which says Close once open, and a tablet's. */
+export const SECTIONS_NAV = {
+  sections: "Sections",
+  close: "Close",
+  more: "More",
+  /** For screen readers, before the name of the section showing. */
+  showing: "Showing",
+} as const;
+
 /** Which list a finding is in, as its tag says it (components/ui/Tag.tsx, StateTag). */
 export const STATE_LABELS: Record<"failed" | "needs-human" | "exempt", string> = {
   failed: "Failed",

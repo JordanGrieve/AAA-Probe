@@ -349,21 +349,391 @@ test.describe("tabs", () => {
     );
     expect(gap).toBeGreaterThanOrEqual(space3);
   });
+});
 
-  test("wrap on a 320px window with no sideways scrolling, and don't stick there", async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 640 });
-    await page.goto("/example/audit/");
-    const bar = page.getByTestId("report-tabs");
-    expect(await bar.evaluate((el) => getComputedStyle(el).position)).toBe("static");
-    for (const name of [/^Overview/, /^What to fix first/, /^Failed/, /^Needs a human/, /^Not tested/, /^Coverage/]) {
-      const link = nav(page).getByRole("link", { name });
-      await link.click();
-      const box = await link.boundingBox();
-      expect(box!.x).toBeGreaterThanOrEqual(0);
-      expect(box!.x + box!.width).toBeLessThanOrEqual(320);
-      expect(box!.height).toBeGreaterThanOrEqual(44);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth), String(name)).toBeLessThanOrEqual(320);
+// The tab bar's three layouts (ReportTabs.tsx, globals.css): a button and a list on a phone, five
+// links and a More button on a tablet, all nine links from 80rem. One set of links; CSS chooses.
+test.describe("tab bar layouts", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  const RESULTS = ["Overview", "What to fix first", "Failed", "Needs a human", "Not tested"];
+  const CHECKS = ["Page structure", "Keyboard", "Narrow screen", "Coverage"];
+  const ALL = [...RESULTS, ...CHECKS];
+  const bar = (page: Page) => page.getByTestId("report-tabs");
+  const sections = (page: Page) => nav(page).getByRole("button", { name: /Sections$|Close$/ });
+  const more = (page: Page) => nav(page).getByRole("button", { name: /^More/ });
+  const link = (page: Page, name: string) => nav(page).getByRole("link", { name: new RegExp(`^${name}`) });
+
+  /** The labels of the links that show. */
+  const showing = (page: Page) =>
+    nav(page)
+      .locator("a:visible .report-tab-label")
+      .evaluateAll((labels) => labels.map((label) => label.textContent));
+
+  async function open(page: Page, width: number, height = 800, path = "/example/audit/") {
+    await page.setViewportSize({ width, height });
+    await page.goto(path);
+    await expect(page.locator("html")).not.toHaveAttribute("data-view-pending");
+    // Measured by the bar's own script, so React is running.
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue("--tabs-now")))
+      .not.toBe("");
+  }
+
+  /** A font as wide on every machine: CI's own is wider than a desktop's, and may rightly wrap a row. */
+  const sameFont = (page: Page) => page.addStyleTag({ content: ":root { --font-sans: Arial, sans-serif; }" });
+
+  async function expectNoSidewaysScroll(page: Page, width: number) {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+
+  for (const width of [320, 390, 767]) {
+    test(`a phone (${width}px): one button, which opens all nine below the bar, over the report`, async ({ page }) => {
+      await open(page, width);
+      await expect(more(page)).toBeHidden();
+      expect(await showing(page)).toEqual([]);
+      const button = sections(page);
+      await expect(button).toHaveAccessibleName("Showing Overview Sections");
+      await expect(button).toHaveAttribute("aria-expanded", "false");
+      const barBox = (await bar(page).boundingBox())!;
+      expect(barBox.height).toBeGreaterThanOrEqual(60);
+      expect([barBox.x, barBox.width]).toEqual([0, width]);
+      expect((await button.boundingBox())!.width).toBe(width);
+
+      const before = (await page.getByTestId("overview-sentence").boundingBox())!;
+      const scrolled = await page.evaluate(() => window.scrollY);
+      await button.click();
+      await expect(button).toHaveAttribute("aria-expanded", "true");
+      await expect(button).toHaveAccessibleName("Showing Overview Close");
+      expect(await showing(page)).toEqual(ALL);
+      // Over the report: what is under it doesn't move (the window may scroll to make room).
+      const after = (await page.getByTestId("overview-sentence").boundingBox())!;
+      const moved = (await page.evaluate(() => window.scrollY)) - scrolled;
+      expect(after.y + moved).toBeCloseTo(before.y, 0);
+
+      // One per row, below the bar, the counts lined up on the right.
+      const boxes = await nav(page)
+        .getByRole("link")
+        .evaluateAll((all) => all.map((a) => a.getBoundingClientRect().toJSON() as DOMRect));
+      const bottom = await bar(page).evaluate((el) => el.getBoundingClientRect().bottom);
+      for (const [i, box] of boxes.entries()) {
+        expect(box.top, ALL[i]).toBeGreaterThanOrEqual((i === 0 ? bottom : boxes[i - 1]!.bottom) - 1);
+        expect(box.height, ALL[i]).toBeGreaterThanOrEqual(52);
+      }
+      const counts = await nav(page)
+        .locator(".report-tab-count:visible")
+        .evaluateAll((all) =>
+          all.filter((c) => c.closest("a") !== null).map((c) => Math.round(c.getBoundingClientRect().right)),
+        );
+      expect(counts).toHaveLength(4);
+      expect(new Set(counts).size).toBe(1);
+      await expectNoSidewaysScroll(page, width);
+    });
+  }
+
+  for (const width of [768, 1024, 1279]) {
+    test(`a tablet (${width}px): five links and More, which opens the page checks`, async ({ page }) => {
+      await open(page, width);
+      await expect(sections(page)).toBeHidden();
+      expect(await showing(page)).toEqual(RESULTS);
+      const button = more(page);
+      await expect(button).toHaveAttribute("aria-expanded", "false");
+      await expect(button).toHaveAccessibleName("More");
+      // One row, More at the right.
+      await sameFont(page);
+      const tops = await nav(page)
+        .locator("a:visible, button:visible")
+        .evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().top)));
+      expect(new Set(tops).size).toBe(1);
+      expect((await bar(page).boundingBox())!.height).toBeGreaterThanOrEqual(60);
+
+      await button.click();
+      await expect(button).toHaveAttribute("aria-expanded", "true");
+      expect(await showing(page)).toEqual(ALL);
+      const list = (await nav(page).getByRole("list").last().boundingBox())!;
+      const barBox = (await bar(page).boundingBox())!;
+      expect(list.width).toBe(250);
+      expect(list.x + list.width).toBeCloseTo(width, 0);
+      expect(list.y).toBeCloseTo(barBox.y + barBox.height, 0);
+      await expectNoSidewaysScroll(page, width);
+    });
+  }
+
+  for (const width of [1280, 1600]) {
+    test(`a laptop (${width}px): all nine in one row, no buttons`, async ({ page }) => {
+      await open(page, width);
+      await expect(nav(page).locator("button:visible")).toHaveCount(0);
+      expect(await showing(page)).toEqual(ALL);
+      await sameFont(page);
+      const tops = await nav(page)
+        .getByRole("link")
+        .evaluateAll((all) => all.map((a) => Math.round(a.getBoundingClientRect().top)));
+      expect(new Set(tops).size).toBe(1);
+      await expectNoSidewaysScroll(page, width);
+    });
+  }
+
+  test("a tablet row too wide for its window wraps, and never scrolls sideways", async ({ page }) => {
+    await open(page, 768);
+    await page.addStyleTag({ content: ".report-tab, .report-tabs button { letter-spacing: 0.12em; }" });
+    expect(await showing(page)).toEqual(RESULTS);
+    await expectNoSidewaysScroll(page, 768);
+    for (const box of await nav(page)
+      .locator("a:visible, button:visible")
+      .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON() as DOMRect))) {
+      expect(box.right).toBeLessThanOrEqual(768);
     }
+  });
+
+  test("the bar is black, and the section showing is cut out of it", async ({ page }) => {
+    for (const width of [390, 768, 1280]) {
+      await open(page, width);
+      const look = (el: Element) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color];
+      expect(await bar(page).evaluate(look), `${width}`).toEqual(["rgb(17, 24, 39)", "rgb(255, 255, 255)"]);
+      if (width === 390) await sections(page).click();
+      expect(await link(page, "Overview").evaluate(look), `${width}`).toEqual([
+        "rgb(245, 246, 250)",
+        "rgb(17, 24, 39)",
+      ]);
+      await expect(bar(page).locator(".tag")).toHaveCount(0);
+    }
+  });
+
+  test("on a phone, choosing a section closes the list and moves focus to its button", async ({ page }) => {
+    await open(page, 390);
+    await sections(page).focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    await expect(link(page, "Overview")).toBeFocused();
+    await link(page, "Failed").focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\?tab=failed$/);
+    await expect(sections(page)).toBeFocused();
+    await expect(sections(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(sections(page)).toHaveAccessibleName("Showing Failed 7 Sections");
+    expect(await showing(page)).toEqual([]);
+    await expect(page.locator("#panel-failed")).toBeVisible();
+  });
+
+  test("on a tablet, a page check closes the list and marks More; a result keeps focus", async ({ page }) => {
+    await open(page, 768);
+    const label = more(page).getByText("More", { exact: true });
+    const before = await label.boundingBox();
+    await more(page).click();
+    await link(page, "Keyboard").click();
+    await expect(page).toHaveURL(/\?tab=keyboard$/);
+    await expect(more(page)).toBeFocused();
+    expect(await showing(page)).toEqual(RESULTS);
+    // Marked by its look, and in words for a screen reader; its label stays, so nothing shifts.
+    await expect(more(page)).toHaveAccessibleName("More (showing Keyboard)");
+    expect(await more(page).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(245, 246, 250)");
+    expect((await label.boundingBox())!.x).toBe(before!.x);
+
+    await more(page).click();
+    await link(page, "Failed").click();
+    await expect(link(page, "Failed")).toBeFocused();
+    await expect(more(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(more(page)).toHaveAccessibleName("More");
+    expect(await more(page).evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgb(245, 246, 250)");
+  });
+
+  test("opened at a page check, a tablet's More is marked", async ({ page }) => {
+    for (const [tab, name] of [
+      ["structure", "Page structure"],
+      ["keyboard", "Keyboard"],
+      ["reflow", "Narrow screen"],
+      ["coverage", "Coverage"],
+    ] as const) {
+      await open(page, 1024, 800, `/example/audit/?tab=${tab}`);
+      await expect(more(page)).toHaveAccessibleName(`More (showing ${name})`);
+      expect(await more(page).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(245, 246, 250)");
+    }
+  });
+
+  for (const [width, which] of [
+    [390, sections],
+    [768, more],
+  ] as const) {
+    test(`at ${width}px, Escape, a click outside and Tab out all close the list`, async ({ page }) => {
+      await open(page, width);
+      const button = which(page);
+      const expanded = (value: "true" | "false") => expect(button).toHaveAttribute("aria-expanded", value);
+
+      await button.click();
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Escape");
+      await expanded("false");
+      await expect(button).toBeFocused();
+
+      await button.click();
+      await expanded("true");
+      await page.getByTestId("report-band").click({ position: { x: 5, y: 5 }, force: true });
+      await expanded("false");
+
+      // The button itself shuts it again.
+      await button.click();
+      await expanded("true");
+      await button.click();
+      await expanded("false");
+
+      // Off the end of the list, and back before the button.
+      await button.click();
+      await link(page, "Coverage").focus();
+      await page.keyboard.press("Tab");
+      await expanded("false");
+      expect(await page.evaluate(() => document.activeElement?.closest(".report-tabs") === null)).toBe(true);
+      await button.click();
+      const first = width === 390 ? button : link(page, "Overview");
+      await first.focus();
+      await page.keyboard.press("Shift+Tab");
+      await expanded("false");
+    });
+  }
+
+  test("a link opened in a new tab leaves the list open", async ({ page, context }) => {
+    await open(page, 390);
+    await sections(page).click();
+    const opened = context.waitForEvent("page");
+    await link(page, "Failed").click({ modifiers: ["ControlOrMeta"] });
+    await (await opened).close();
+    await expect(sections(page)).toHaveAttribute("aria-expanded", "true");
+    await expect(page).toHaveURL(/\/example\/audit\/$/);
+  });
+
+  test("crossing a breakpoint closes the list and moves focus off what it hides", async ({ page }) => {
+    const size = (width: number) => page.setViewportSize({ width, height: 800 });
+    await open(page, 390);
+    // A phone's button becomes the section showing.
+    await sections(page).click();
+    await expect(sections(page)).toBeFocused();
+    await size(768);
+    await expect(link(page, "Overview")).toBeFocused();
+    expect(await showing(page)).toEqual(RESULTS);
+    // A link that still shows keeps focus; one that doesn't hands it to the phone's button.
+    await size(390);
+    await expect(sections(page)).toBeFocused();
+    expect(await showing(page)).toEqual([]);
+    await sections(page).click();
+    await link(page, "Failed").focus();
+    await size(768);
+    await expect(link(page, "Failed")).toBeFocused();
+    await expect(more(page)).toHaveAttribute("aria-expanded", "false");
+    // A page check, hidden by the tablet's row, hands it to More.
+    await size(390);
+    await sections(page).click();
+    await link(page, "Keyboard").focus();
+    await size(767);
+    await expect(link(page, "Keyboard")).toBeFocused();
+    await size(768);
+    await expect(more(page)).toBeFocused();
+    // More becomes the first page check, and a page check becomes More.
+    await more(page).click();
+    await size(1280);
+    await expect(link(page, "Page structure")).toBeFocused();
+    await size(1279);
+    await expect(more(page)).toBeFocused();
+    await expect(more(page)).toHaveAttribute("aria-expanded", "false");
+    await size(390);
+    await expect(sections(page)).toBeFocused();
+  });
+
+  for (const [width, height] of [
+    [320, 420],
+    [320, 256],
+    [768, 420],
+  ] as const) {
+    test(`every link can be reached in a short window, ${width} by ${height}`, async ({ page }) => {
+      await open(page, width, height);
+      const button = width === 320 ? sections(page) : more(page);
+      await button.focus();
+      await page.keyboard.press("Enter");
+      for (const name of width === 320 ? ALL : CHECKS) {
+        await page.keyboard.press("Tab");
+        await expect(link(page, name)).toBeFocused();
+        const at = await link(page, name).evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return { top: r.top, bottom: r.bottom, seen: hit !== null && el.contains(hit) };
+        });
+        expect(at.seen, name).toBe(true);
+        expect(at.top, name).toBeGreaterThanOrEqual(0);
+        expect(at.bottom, name).toBeLessThanOrEqual(height);
+      }
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/\?tab=coverage$/);
+    });
+  }
+
+  test("sticks on a phone under the site header, or at the top once that is away, hiding nothing focused", async ({
+    page,
+  }) => {
+    await open(page, 390, 700, "/example/audit/?tab=failed");
+    const tops = () =>
+      page.evaluate(() => ({
+        bar: document.querySelector(".report-tabs")!.getBoundingClientRect().top,
+        header: document.querySelector(".site-header")!.getBoundingClientRect().bottom,
+      }));
+    await page.mouse.wheel(0, 2500);
+    await expect.poll(async () => (await tops()).bar).toBe(0);
+    await page.mouse.wheel(0, -300);
+    await expect.poll(async () => (await tops()).header).toBeGreaterThan(0);
+    // The header comes back above it, not over it.
+    await expect.poll(async () => (await tops()).bar - (await tops()).header).toBe(0);
+    // A control under the bar, reached by Tab, is scrolled clear of it (2.4.11).
+    const to = page.locator("#panel-failed .finding:nth-child(3) .finding-row");
+    const at = await to.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    await page.evaluate((y) => window.scrollTo(0, y - 400), at);
+    await page.waitForTimeout(100);
+    await page.evaluate((y) => window.scrollTo(0, y - 10), at);
+    await page
+      .locator("#panel-failed .finding:nth-child(2) .finding-row")
+      .evaluate((el) => (el as HTMLElement).focus({ preventScroll: true }));
+    await page.keyboard.press("Tab");
+    await expect(to).toBeFocused();
+    const clear = await to.evaluate(
+      (el) =>
+        el.getBoundingClientRect().top -
+        Math.max(
+          document.querySelector(".report-tabs")!.getBoundingClientRect().bottom,
+          document.querySelector(".site-header")!.getBoundingClientRect().bottom,
+        ),
+    );
+    expect(clear).toBeGreaterThanOrEqual(0);
+  });
+
+  test("scrolls with the page on a window too short for it to stick", async ({ page }) => {
+    await open(page, 320, 256);
+    expect(await bar(page).evaluate((el) => getComputedStyle(el).position)).not.toBe("sticky");
+  });
+
+  test("without JavaScript shows all nine links and no buttons, at every width", async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+    const page = await context.newPage();
+    for (const width of [320, 768, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/example/audit/");
+      await expect(nav(page).locator("a:visible"), `${width}`).toHaveCount(9);
+      await expect(nav(page).locator("button:visible"), `${width}`).toHaveCount(0);
+    }
+    await context.close();
+  });
+
+  test("controls inside the bar draw their focus ring inside it: white on black, the accent where cut out", async ({
+    page,
+  }) => {
+    await open(page, 768);
+    const ring = () =>
+      page.evaluate(() => {
+        const style = getComputedStyle(document.activeElement!);
+        return [style.outlineColor, parseFloat(style.outlineOffset) < 0];
+      });
+    await page.locator("#report-heading").focus();
+    while (!(await link(page, "Overview").evaluate((el) => el === document.activeElement))) {
+      await page.keyboard.press("Tab");
+    }
+    expect(await ring()).toEqual(["rgb(55, 48, 163)", true]);
+    await page.keyboard.press("Tab");
+    expect(await ring()).toEqual(["rgb(255, 255, 255)", true]);
   });
 });
 
