@@ -26,6 +26,20 @@
 // Submitting the same address again within an hour answers 200 with the earlier audit
 // unless it failed, as the real service does. The service being down is the mock not running.
 //
+// A check of several pages ("pages" from 2 to 5; anything but a whole number from 1 to 5 is 400
+// invalid-pages): the address is scanned as above, chosen by its host name, and each GET of the
+// check moves its pages on a step. When the first page finishes, the others appear (up to
+// pages - 1 of /products/, /about/, /blog/ and /contact/, with the axe, audit, reveal and reflow
+// reports) and go through queued, loading and measuring together. By host name:
+//   anything else             the other pages come from the sitemap
+//   menu.test                 from the links in the menu
+//   none.test                 none found: only the first page is checked
+//   unread.test               the scanner couldn't look: only the first page is checked
+//   one-fails.test            the second of the other pages times out
+//   limited-check.test        the site's daily limit lets one other page in (stoppedBy "site")
+// A first page that fails ends the check with no others. The same address and pages again
+// within an hour answers 200 with the earlier check.
+//
 // The bot check (service: api/BotCheck.java): the mock also serves a stand-in for Cloudflare
 // Turnstile's script at /turnstile/v0/api.js, which the scan build loads instead of Cloudflare's
 // (scripts/build-scan.mjs). Its widget shows nothing and hands out tokens "mock-token-<n>". A
@@ -142,6 +156,96 @@ for (const [code, id] of Object.entries(presets.failed)) {
 // Stays running, for the permalink of an audit that isn't finished.
 addAudit(presets.running, "https://stuck.test/", [LOADING]);
 
+const checks = new Map();
+/** Where a check's other pages are, after its address, and the report each one shows. */
+const OTHER_PAGES = [
+  ["products/", "axe"],
+  ["about/", "audit"],
+  ["blog/", "reveal"],
+  ["contact/", "reflow"],
+];
+
+/**
+ * What a check of this address finds once its first page is scanned: where the other pages came
+ * from, the limit that kept some out, and each other page's address and steps.
+ */
+function checkPlan(url, host, pages) {
+  const origin = new URL(url).origin;
+  const others = OTHER_PAGES.slice(0, pages - 1).map(([path, fixtureName], index) => ({
+    url: `${origin}/${path}`,
+    steps:
+      host === "one-fails.test" && index === 1
+        ? [QUEUED, LOADING, MEASURING, failed("timeout")]
+        : [QUEUED, LOADING, MEASURING, done(fixtureName)],
+  }));
+  if (host === "none.test") return { foundIn: "none", stoppedBy: null, others: [] };
+  if (host === "unread.test") return { foundIn: "unread", stoppedBy: null, others: [] };
+  if (host === "limited-check.test") return { foundIn: "sitemap", stoppedBy: "site", others: others.slice(0, 1) };
+  return { foundIn: host === "menu.test" ? "menu" : "sitemap", stoppedBy: null, others };
+}
+
+/** `plan` is what the first page's scan will find, or null once it has (or for a preset). */
+function addCheck(id, url, pages, ids, plan, found = { foundIn: null, stoppedBy: null }) {
+  const check = { id, url, pages, ids, plan, ...found, createdAt: new Date().toISOString() };
+  checks.set(id, check);
+  return check;
+}
+
+const finishedStatus = (audit) => ["done", "failed"].includes(current(audit).status);
+
+/** The GET body of a check, as the contract has it. */
+function checkView(check) {
+  const pages = check.ids.map((id) => audits.get(id));
+  return {
+    id: check.id,
+    url: check.url,
+    pages: check.pages,
+    status: check.plan === null && pages.every(finishedStatus) ? "done" : "running",
+    createdAt: check.createdAt,
+    foundIn: check.foundIn,
+    stoppedBy: check.stoppedBy,
+    audits: pages.map((audit) => {
+      const body = view(audit);
+      return { id: body.id, url: body.url, status: body.status, stage: body.stage, failure: body.failure };
+    }),
+  };
+}
+
+/** One step on: each unfinished page moves on, and the first page's finishing adds the others. */
+function advanceCheck(check) {
+  for (const id of check.ids) {
+    const audit = audits.get(id);
+    if (!finishedStatus(audit)) audit.step += 1;
+  }
+  const first = audits.get(check.ids[0]);
+  if (check.plan !== null && finishedStatus(first)) {
+    if (current(first).status === "done") {
+      check.foundIn = check.plan.foundIn;
+      check.stoppedBy = check.plan.stoppedBy;
+      for (const other of check.plan.others) check.ids.push(addAudit(randomUUID(), other.url, other.steps).id);
+    }
+    check.plan = null;
+  }
+}
+
+// The preset checks: each page is a finished audit with a fixture's report, a failure, or one
+// that stays queued or measuring.
+for (const preset of Object.values(presets.checks)) {
+  const ids = preset.audits.map((page) => {
+    const steps =
+      page.fixture !== undefined
+        ? [done(page.fixture)]
+        : page.failure !== undefined
+          ? [failed(page.failure)]
+          : [page.stays === "measuring" ? MEASURING : QUEUED];
+    return addAudit(page.id, page.url, steps).id;
+  });
+  addCheck(preset.id, preset.audits[0].url, preset.pages, ids, null, {
+    foundIn: preset.foundIn,
+    stoppedBy: preset.stoppedBy,
+  });
+}
+
 function current(audit) {
   return audit.steps[Math.min(audit.step, audit.steps.length - 1)];
 }
@@ -222,12 +326,28 @@ async function submit(request, response) {
   }
   const checked = checkUrl(body?.url);
   if (checked.refused !== undefined) return error(response, 400, ...checked.refused);
-  // The cache: the same address within the window gets the earlier audit, unless it failed.
-  // It comes before the limits and the bot check, as in the service: it starts nothing.
-  for (const audit of audits.values()) {
-    const fresh = Date.now() - Date.parse(audit.createdAt) < CACHE_WINDOW_MS;
-    if (audit.url === checked.url && fresh && current(audit).status !== "failed") {
-      return send(response, 200, { id: audit.id, status: current(audit).status });
+  const pages = body?.pages ?? 1;
+  if (!Number.isInteger(pages) || pages < 1 || pages > 5) {
+    return error(response, 400, "invalid-pages", "Ask for a whole number of pages from 1 to 5.");
+  }
+  // The cache: the same address within the window gets the earlier audit (or, for several pages,
+  // the earlier check of as many), unless it failed. It comes before the limits and the bot
+  // check, as in the service: it starts nothing.
+  const fresh = (createdAt) => Date.now() - Date.parse(createdAt) < CACHE_WINDOW_MS;
+  if (pages > 1) {
+    for (const check of checks.values()) {
+      const first = audits.get(check.ids[0]);
+      if (check.url === checked.url && check.pages === pages && fresh(check.createdAt)) {
+        if (current(first).status !== "failed") {
+          return send(response, 200, { id: first.id, status: current(first).status, check: check.id });
+        }
+      }
+    }
+  } else {
+    for (const audit of audits.values()) {
+      if (audit.url === checked.url && fresh(audit.createdAt) && current(audit).status !== "failed") {
+        return send(response, 200, { id: audit.id, status: current(audit).status, check: null });
+      }
     }
   }
   const limited = {
@@ -254,7 +374,9 @@ async function submit(request, response) {
     if (!good || checked.host === "bot-check.test") return error(response, 403, "bot-check-failed", BOT_CHECK_FAILED);
   }
   const audit = addAudit(randomUUID(), checked.url, stepsFor(checked.host));
-  send(response, 202, { id: audit.id, status: "queued" });
+  if (pages === 1) return send(response, 202, { id: audit.id, status: "queued", check: null });
+  const check = addCheck(randomUUID(), checked.url, pages, [audit.id], checkPlan(checked.url, checked.host, pages));
+  send(response, 202, { id: audit.id, status: "queued", check: check.id });
 }
 
 /** CORS as CorsConfig sets it up: the allowed origins only; anything else gets 403. */
@@ -314,6 +436,14 @@ createServer(async (request, response) => {
     if (shots === undefined || now.status !== "done") return notFound(response);
     response.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=86400, immutable" });
     return response.end(shots[now.fixture]);
+  }
+  // /v1/checks/{id}
+  if (parts.length === 3 && parts[0] === "v1" && parts[1] === "checks" && request.method === "GET") {
+    const check = UUID.test(parts[2]) ? checks.get(parts[2].toLowerCase()) : undefined;
+    if (check === undefined) return error(response, 404, "not-found", "There's no check with that id.");
+    const body = checkView(check);
+    advanceCheck(check);
+    return send(response, 200, body);
   }
   error(response, 404, "not-found", "No such address in the API.");
 }).listen(port, "127.0.0.1", () => {

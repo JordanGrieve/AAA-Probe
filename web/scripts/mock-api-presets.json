@@ -1,5 +1,5 @@
 {
-  "$comment": "Audits the mock API (mock-api.mjs) knows from the start, so a permalink can be opened without scanning first: the e2e tests and CI's Probe run use them. Ids are UUIDs, as the real service's are.",
+  "$comment": "Audits and checks of several pages the mock API (mock-api.mjs) knows from the start, so a permalink can be opened without scanning first: the e2e tests and CI's Probe run use them. Ids are UUIDs, as the real service's are.",
   "done": {
     "fix-groups": "00000000-0000-4000-8000-000000000001",
     "audit": "00000000-0000-4000-8000-000000000002",
@@ -17,5 +17,61 @@
     "timeout": "00000000-0000-4000-8000-000000000023",
     "internal": "00000000-0000-4000-8000-000000000024"
   },
-  "missing": "00000000-0000-4000-8000-000000000404"
+  "missing": "00000000-0000-4000-8000-000000000404",
+  "checks": {
+    "done": {
+      "id": "00000000-0000-4000-8000-000000000c01",
+      "pages": 5,
+      "foundIn": "sitemap",
+      "stoppedBy": null,
+      "audits": [
+        { "id": "00000000-0000-4000-8000-000000000101", "url": "https://shop.test/", "fixture": "fix-groups" },
+        { "id": "00000000-0000-4000-8000-000000000102", "url": "https://shop.test/products/", "fixture": "axe" },
+        { "id": "00000000-0000-4000-8000-000000000103", "url": "https://shop.test/about/", "fixture": "reflow" },
+        { "id": "00000000-0000-4000-8000-000000000104", "url": "https://shop.test/blog/", "failure": "timeout" },
+        { "id": "00000000-0000-4000-8000-000000000105", "url": "https://shop.test/contact/", "fixture": "alt" }
+      ]
+    },
+    "running": {
+      "id": "00000000-0000-4000-8000-000000000c02",
+      "pages": 5,
+      "foundIn": "sitemap",
+      "stoppedBy": null,
+      "audits": [
+        { "id": "00000000-0000-4000-8000-000000000111", "url": "https://busy.test/", "fixture": "axe" },
+        { "id": "00000000-0000-4000-8000-000000000112", "url": "https://busy.test/news/", "fixture": "reveal" },
+        { "id": "00000000-0000-4000-8000-000000000113", "url": "https://busy.test/help/", "stays": "measuring" },
+        { "id": "00000000-0000-4000-8000-000000000114", "url": "https://busy.test/team/", "stays": "queued" },
+        { "id": "00000000-0000-4000-8000-000000000115", "url": "https://busy.test/jobs/", "stays": "queued" }
+      ]
+    },
+    "menu": {
+      "id": "00000000-0000-4000-8000-000000000c03",
+      "pages": 5,
+      "foundIn": "menu",
+      "stoppedBy": null,
+      "audits": [
+        { "id": "00000000-0000-4000-8000-000000000121", "url": "https://menu.test/", "fixture": "reflow" },
+        { "id": "00000000-0000-4000-8000-000000000122", "url": "https://menu.test/work/", "fixture": "alt" },
+        { "id": "00000000-0000-4000-8000-000000000123", "url": "https://menu.test/contact/", "fixture": "structure" }
+      ]
+    },
+    "site-limited": {
+      "id": "00000000-0000-4000-8000-000000000c04",
+      "pages": 5,
+      "foundIn": "sitemap",
+      "stoppedBy": "site",
+      "audits": [
+        { "id": "00000000-0000-4000-8000-000000000131", "url": "https://popular.test/", "fixture": "audit" },
+        { "id": "00000000-0000-4000-8000-000000000132", "url": "https://popular.test/menu/", "fixture": "reveal" }
+      ]
+    },
+    "unread": {
+      "id": "00000000-0000-4000-8000-000000000c05",
+      "pages": 5,
+      "foundIn": "unread",
+      "stoppedBy": null,
+      "audits": [{ "id": "00000000-0000-4000-8000-000000000141", "url": "https://slow.test/", "fixture": "structure" }]
+    }
+  }
 }

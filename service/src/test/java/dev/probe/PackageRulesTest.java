@@ -55,6 +55,7 @@ class PackageRulesTest {
                     "api never imports Playwright or the engine; it reaches the worker only through jobs"),
             new Rule("jobs", engineExcept("jobs"), "jobs imports nothing else from dev.probe"),
             new Rule("guard", engineExcept("guard"), "guard imports nothing else from dev.probe"),
+            new Rule("pages", engineExcept("pages"), "pages imports nothing else from dev.probe"),
             new Rule("colour", engineExcept("colour"), "colour is the bottom layer"),
             new Rule("browser", engineExcept("browser"), "browser imports nothing else from dev.probe"),
             new Rule("probes", engineExcept("probes", "colour"), "probes.<name> may import only probes and colour"),
@@ -70,7 +71,7 @@ class PackageRulesTest {
     /** Every dev.probe package except the ones named. */
     private static List<String> engineExcept(String... allowed) {
         List<String> all = new ArrayList<>(List.of("api", "audit", "browser", "cli", "colour", "fixes", "guard", "jobs",
-                "probes", "summary", "worker"));
+                "pages", "probes", "summary", "worker"));
         all.removeAll(List.of(allowed));
         return all.stream().map(p -> "dev.probe." + p).toList();
     }

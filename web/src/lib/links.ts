@@ -1,4 +1,5 @@
 // Addresses the site links to, kept in one place.
+import type { ReportTab } from "./url-state";
 
 /** The pages of this site. trailingSlash is on (next.config.ts), so each ends in a slash. */
 export const EXAMPLE_PATH = "/example/";
@@ -9,13 +10,21 @@ export const EXAMPLE_PATH = "/example/";
  */
 const SCAN_PATH = "/scan/";
 const PERMALINK_PATH = "/r/";
+/** A check of several pages of one site: its progress, then its overview, at one address. */
+const CHECK_PATH = "/check/";
 
 export function scanHref(id: string): string {
   return `${SCAN_PATH}?id=${encodeURIComponent(id)}`;
 }
 
-export function permalinkHref(id: string): string {
-  return `${PERMALINK_PATH}?id=${encodeURIComponent(id)}`;
+/** A report's permalink, opened on one of its tabs when `tab` is given (lib/url-state.ts reads ?tab=). */
+export function permalinkHref(id: string, tab?: ReportTab): string {
+  const base = `${PERMALINK_PATH}?id=${encodeURIComponent(id)}`;
+  return tab === undefined ? base : `${base}&tab=${tab}`;
+}
+
+export function checkHref(id: string): string {
+  return `${CHECK_PATH}?id=${encodeURIComponent(id)}`;
 }
 
 /**

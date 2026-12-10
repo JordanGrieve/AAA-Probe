@@ -4,19 +4,23 @@ import {
   auditViewPage,
   failureCode,
   getAudit,
+  getCheck,
   parseAudit,
+  parseCheck,
   progressStep,
   retryAfterSeconds,
   scanApiBase,
   screenshotAddress,
   submitScan,
   type Audit,
+  type Check,
   type Fetch,
 } from "@/lib/scan-api";
 import { fixtureJson } from "../fixtures";
 
 const API = "https://api.example.com";
 const ID = "00000000-0000-4000-8000-000000000001";
+const CHECK_ID = "00000000-0000-4000-8000-0000000000c1";
 
 /** A fetch that answers once with this status, body and headers, and records what was asked. */
 function answering(status: number, body: unknown, headers: Record<string, string> = {}) {
@@ -109,12 +113,37 @@ describe("submitScan", () => {
       {
         kind: "started",
         id: ID,
+        check: null,
       },
     );
     expect(await submitScan(API, "https://example.com/", answering(200, { id: ID, status: "done" }).fetchFn)).toEqual({
       kind: "started",
       id: ID,
+      check: null,
     });
+  });
+
+  it("sends no pages for one page, and asks for a check of several when given more", async () => {
+    const one = answering(202, { id: ID, status: "queued", check: null });
+    await submitScan(API, "https://example.com/", one.fetchFn, null, 1);
+    expect(one.calls[0]?.init?.body).toBe(JSON.stringify({ url: "https://example.com/" }));
+    const five = answering(202, { id: ID, status: "queued", check: CHECK_ID });
+    const result = await submitScan(API, "https://example.com/", five.fetchFn, "token-1", 5);
+    expect(five.calls[0]?.init?.body).toBe(
+      JSON.stringify({ url: "https://example.com/", turnstileToken: "token-1", pages: 5 }),
+    );
+    expect(result).toEqual({ kind: "started", id: ID, check: CHECK_ID });
+  });
+
+  it("starts the first page's scan alone when the answer names no check (a service from before checks)", async () => {
+    for (const check of [undefined, null, "", 7]) {
+      const answer = answering(202, { id: ID, status: "queued", check });
+      expect(await submitScan(API, "https://example.com/", answer.fetchFn, null, 5)).toEqual({
+        kind: "started",
+        id: ID,
+        check: null,
+      });
+    }
   });
 
   it("is unexpected when a 202 carries no id", async () => {
@@ -137,6 +166,17 @@ describe("submitScan", () => {
       code: "blocked-address",
       message: "10.0.0.1 points to a private address.",
     });
+  });
+
+  it("is invalid-pages, not a problem with the address, when the number of pages is refused", async () => {
+    const refused = answering(400, { error: "invalid-pages", message: "Ask for 1 to 5 pages." });
+    expect(await submitScan(API, "https://example.com/", refused.fetchFn, null, 5)).toEqual({
+      kind: "invalid-pages",
+      message: "Ask for 1 to 5 pages.",
+    });
+    expect(
+      await submitScan(API, "https://example.com/", answering(400, { error: "invalid-pages" }).fetchFn, null, 5),
+    ).toEqual({ kind: "invalid-pages", message: null });
   });
 
   it("is refused as invalid-url with no message when a 400's body can't be read", async () => {
@@ -261,6 +301,117 @@ describe("parseAudit", () => {
       code: "internal",
       message: "",
     });
+  });
+});
+
+/** A check as the service sends it (FRONTEND-PLAN §5, GET /v1/checks/{id}), with these fields changed. */
+function checkBody(changes: Partial<Record<keyof Check, unknown>> = {}) {
+  return {
+    id: CHECK_ID,
+    url: "https://example.com/",
+    pages: 5,
+    status: "running",
+    createdAt: "2026-12-09T10:00:00Z",
+    foundIn: null,
+    stoppedBy: null,
+    audits: [{ id: ID, url: "https://example.com/", status: "running", stage: "measuring", failure: null }],
+    ...changes,
+  };
+}
+
+describe("getCheck", () => {
+  it("GETs /v1/checks/{id}, with the id escaped", async () => {
+    const { fetchFn, calls } = answering(404, { error: "not-found", message: "No such check." });
+    await getCheck(API, "a/b?c", fetchFn);
+    expect(calls[0]?.url).toBe(`${API}/v1/checks/a%2Fb%3Fc`);
+    expect(calls[0]?.init?.headers).toEqual({ Accept: "application/json" });
+  });
+
+  it("is the check on 200", async () => {
+    expect(await getCheck(API, CHECK_ID, answering(200, checkBody()).fetchFn)).toEqual({
+      kind: "check",
+      check: checkBody(),
+    });
+  });
+
+  it("is not-found on 404, unreachable when the request fails, unexpected otherwise", async () => {
+    expect(await getCheck(API, CHECK_ID, answering(404, { error: "not-found" }).fetchFn)).toEqual({
+      kind: "not-found",
+    });
+    expect(await getCheck(API, CHECK_ID, failing)).toEqual({ kind: "unreachable" });
+    expect(await getCheck(API, CHECK_ID, answering(500, "").fetchFn)).toEqual({ kind: "unexpected", status: 500 });
+    expect(await getCheck(API, CHECK_ID, answering(200, "<html>").fetchFn)).toEqual({
+      kind: "unexpected",
+      status: 200,
+    });
+  });
+});
+
+describe("parseCheck", () => {
+  it("reads every field of the contract", () => {
+    const done = checkBody({
+      status: "done",
+      foundIn: "sitemap",
+      stoppedBy: "site",
+      audits: [
+        { id: ID, url: "https://example.com/", status: "done", stage: null, failure: null },
+        {
+          id: "00000000-0000-4000-8000-000000000002",
+          url: "https://example.com/about/",
+          status: "failed",
+          stage: null,
+          failure: { code: "timeout", message: "Stopped after 120s." },
+        },
+      ],
+    });
+    expect(parseCheck(done)).toEqual(done);
+  });
+
+  it("refuses a body that isn't the contract's shape", () => {
+    expect(parseCheck(null)).toBeNull();
+    expect(parseCheck("check")).toBeNull();
+    expect(parseCheck(checkBody({ id: 7 }))).toBeNull();
+    expect(parseCheck(checkBody({ url: undefined }))).toBeNull();
+    expect(parseCheck(checkBody({ createdAt: null }))).toBeNull();
+    expect(parseCheck(checkBody({ status: "failed" }))).toBeNull();
+    expect(parseCheck(checkBody({ pages: "5" }))).toBeNull();
+    expect(parseCheck(checkBody({ pages: 2.5 }))).toBeNull();
+    expect(parseCheck(checkBody({ pages: 0 }))).toBeNull();
+    expect(parseCheck(checkBody({ audits: null }))).toBeNull();
+    expect(parseCheck(checkBody({ audits: {} }))).toBeNull();
+  });
+
+  it("refuses the whole check when one of its pages can't be read, so no page goes missing unsaid", () => {
+    const good = { id: ID, url: "https://example.com/", status: "done", stage: null, failure: null };
+    expect(parseCheck(checkBody({ audits: [good, { ...good, status: "paused" }] }))).toBeNull();
+    expect(parseCheck(checkBody({ audits: [good, { ...good, id: null }] }))).toBeNull();
+    expect(parseCheck(checkBody({ audits: [good, "page"] }))).toBeNull();
+  });
+
+  it("reads each page as an audit is read: an unknown stage as the last, a failure without a body as internal", () => {
+    const check = parseCheck(
+      checkBody({
+        audits: [
+          { id: ID, url: "https://example.com/", status: "running", stage: "warming-up", failure: null },
+          { id: "x", url: "https://example.com/a/", status: "failed", stage: null },
+        ],
+      }),
+    );
+    expect(check?.audits.map((a) => a.stage)).toEqual(["measuring", null]);
+    expect(check?.audits[1]?.failure).toEqual({ code: "internal", message: "" });
+  });
+
+  it("reads a source it doesn't know as other, not unread, and still says a limit it doesn't know kept pages out", () => {
+    expect(parseCheck(checkBody({ foundIn: "unread" }))?.foundIn).toBe("unread");
+    expect(parseCheck(checkBody({ foundIn: "robots" }))?.foundIn).toBe("other");
+    expect(parseCheck(checkBody({ foundIn: 7 }))?.foundIn).toBe("other");
+    expect(parseCheck(checkBody({ foundIn: undefined }))?.foundIn).toBeNull();
+    expect(parseCheck(checkBody({ foundIn: null }))?.foundIn).toBeNull();
+    expect(parseCheck(checkBody({ foundIn: "menu" }))?.foundIn).toBe("menu");
+    expect(parseCheck(checkBody({ foundIn: "none" }))?.foundIn).toBe("none");
+    expect(parseCheck(checkBody({ stoppedBy: "hourly" }))?.stoppedBy).toBe("other");
+    expect(parseCheck(checkBody({ stoppedBy: "daily" }))?.stoppedBy).toBe("daily");
+    expect(parseCheck(checkBody({ stoppedBy: undefined }))?.stoppedBy).toBeNull();
   });
 });
 

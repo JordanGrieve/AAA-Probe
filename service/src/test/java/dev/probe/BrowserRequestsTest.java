@@ -9,6 +9,7 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
 import dev.probe.browser.PageLoader;
 import dev.probe.browser.RequestGate;
+import dev.probe.probes.ProbeWorld;
 import dev.probe.worker.AuditWorker;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
@@ -99,6 +100,27 @@ class BrowserRequestsTest {
 
         assertThat(trap.hits()).isEmpty();
         assertThat(gate.refused()).anySatisfy(url -> assertThat(url).startsWith(trap.origin() + "/fetch-redirect"));
+    }
+
+    /**
+     * The pages probe (probes/pages.js) fetches a site's sitemap from Probe's own world, not the
+     * page's, and relies on those fetches being checked like the page's own: a same-site
+     * address that redirects to a private one is refused at the hop.
+     */
+    @Test
+    void aFetchFromProbesOwnWorldIsCheckedLikeThePagesOwn() {
+        String sitemap = PageServer.url("/redirect?to=" + encode(trap.origin() + "/sitemap.xml"));
+        String result = loader.withPage(URI.create(PageServer.url("/pages/titled.html")), LIMIT, gate, stage -> { },
+                page -> {
+                    try (ProbeWorld world = ProbeWorld.open(page)) {
+                        return String.valueOf(world.evaluate(
+                                "(url) => fetch(url).then((r) => r.text()).catch((e) => 'failed: ' + e)", sitemap));
+                    }
+                });
+
+        assertThat(trap.hits()).isEmpty();
+        assertThat(result).doesNotContain("secret");
+        assertThat(gate.refused()).anySatisfy(url -> assertThat(url).startsWith(trap.origin() + "/sitemap.xml"));
     }
 
     /**

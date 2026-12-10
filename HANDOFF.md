@@ -170,6 +170,11 @@ earlier scan. Cloudflare Turnstile on the scan form (managed: most people see no
 one checkbox), checked by the API, failing closed. Turnstile's site key is public by design,
 unlike a shared secret; its secret key stays on the API.
 
+**Decided 9 December 2026: checks of up to 5 pages, and higher limits.** A visitor may tick a box
+to check up to 4 more pages of the site, picked from its sitemap (or its menu), one per section.
+Each page counts as one scan: per site 10 a day, everyone together 150 a day and 2,000 a month.
+The address's own limits count the submission once.
+
 From the research:
 
 - A DNS check before connecting does not stop DNS rebinding. Validate at connect time.

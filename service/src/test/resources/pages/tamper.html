@@ -44,6 +44,7 @@
           'probe.axe': { finish: async () => clean },
           'probe.alt': { read: () => ({ images: [] }) },
           'probe.structure': { read: () => ({ headings: [], landmarks: [], outside: [], outsideLimited: false }) },
+          'probe.pages': { read: async () => ({ sitemap: [], sitemapAddress: null, menu: [] }) },
           'probe.reflow': {
             measure: () => ({ width: 320, pageWidth: 320, cutOff: false, limited: false, elements: [] }),
           },

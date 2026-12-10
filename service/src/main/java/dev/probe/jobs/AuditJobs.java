@@ -64,12 +64,16 @@ public class AuditJobs {
 
     // ---- The API's side -------------------------------------------------------------------
 
-    /** An audit's id and status: the body of a POST's answer. */
-    public record Submitted(UUID id, String status) {}
+    /**
+     * The body of a POST's answer: the audit's id and status, and the check it starts when more
+     * than one page was asked for ({@link Checks}), or null.
+     */
+    public record Submitted(UUID id, String status, UUID check) {}
 
     /**
      * The newest audit of this URL created within the cache window that has not failed, if any.
      * Queued and running ones count too, so pressing Scan twice never starts a second browser.
+     * A page scanned as part of a check counts too: it is the same page's scan.
      */
     public Optional<Submitted> recent(String url) {
         return db.sql("""
@@ -82,7 +86,7 @@ public class AuditJobs {
                 """)
                 .param("url", url)
                 .param("windowMillis", cacheWindow.toMillis())
-                .query((rs, row) -> new Submitted(rs.getObject("id", UUID.class), rs.getString("status")))
+                .query((rs, row) -> new Submitted(rs.getObject("id", UUID.class), rs.getString("status"), null))
                 .optional();
     }
 
@@ -170,9 +174,17 @@ public class AuditJobs {
 
     /**
      * An audit a worker has claimed. {@code token} proves the claim: every later update names
-     * it, and does nothing if another worker has since taken the audit over.
+     * it, and does nothing if another worker has since taken the audit over. {@code checkId} is
+     * the check it is a page of, or null; then {@code checkPosition} is its place there (0 for
+     * the address given) and {@code checkPages} how many pages the check asked for.
      */
-    public record Claim(UUID id, String url, int attempt, UUID token) {}
+    public record Claim(UUID id, String url, int attempt, UUID token, UUID checkId, int checkPosition, int checkPages) {
+
+        /** The first page of a check: its worker finds and queues the others ({@link Checks#finishFirstPage}). */
+        public boolean firstOfCheck() {
+            return checkId != null && checkPosition == 0;
+        }
+    }
 
     /**
      * Takes the oldest audit that is waiting, or whose worker's lease has run out (that worker
@@ -219,18 +231,21 @@ public class AuditJobs {
                         FROM picked
                         WHERE a.id = picked.id
                           AND (SELECT count(*) FROM audits WHERE status = 'running' AND lease_until >= now()) < :maxRunning
-                        RETURNING a.id, a.url, a.attempt_count, picked.was_status, picked.was_started AS started_at
+                        RETURNING a.id, a.url, a.attempt_count, a.check_id, a.check_position, picked.was_status,
+                                  picked.was_started AS started_at
                     ), spent AS (
                         %s FROM claimed WHERE was_status = 'running' %s
                     )
-                    SELECT id, url, attempt_count FROM claimed
+                    SELECT claimed.id, claimed.url, attempt_count, check_id, check_position, checks.pages
+                    FROM claimed LEFT JOIN checks ON checks.id = claimed.check_id
                     """.formatted(ADD_WORKER_TIME, ADD_WORKER_TIME_ON_CONFLICT))
                     .param("token", token)
                     .param("leaseMillis", lease.toMillis())
                     .param("maxRunning", maxRunning)
                     .param("workerSeconds", RateLimits.MONTH_WORKER_SECONDS)
                     .query((rs, row) -> new Claim(rs.getObject("id", UUID.class), rs.getString("url"),
-                            rs.getInt("attempt_count"), token))
+                            rs.getInt("attempt_count"), token, rs.getObject("check_id", UUID.class),
+                            rs.getInt("check_position"), rs.getInt("pages")))
                     .optional();
         });
     }

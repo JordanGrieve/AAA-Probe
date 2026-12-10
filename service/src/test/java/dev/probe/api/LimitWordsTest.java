@@ -2,6 +2,7 @@ package dev.probe.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.probe.jobs.RateLimits;
 import java.net.URI;
 import org.junit.jupiter.api.Test;
 
@@ -10,11 +11,11 @@ class LimitWordsTest {
 
     @Test
     void aSiteIsItsHostWithoutWwwCaseOrAFinalDot() {
-        assertThat(RateLimiter.site(URI.create("https://example.com/a?b=c"))).isEqualTo("example.com");
-        assertThat(RateLimiter.site(URI.create("https://WWW.Example.COM./"))).isEqualTo("example.com");
-        assertThat(RateLimiter.site(URI.create("http://www.example.com:80/"))).isEqualTo("example.com");
-        assertThat(RateLimiter.site(URI.create("https://blog.example.com/"))).isEqualTo("blog.example.com");
-        assertThat(RateLimiter.site(URI.create("https://wwwexample.com/"))).isEqualTo("wwwexample.com");
+        assertThat(RateLimits.site(URI.create("https://example.com/a?b=c"))).isEqualTo("example.com");
+        assertThat(RateLimits.site(URI.create("https://WWW.Example.COM./"))).isEqualTo("example.com");
+        assertThat(RateLimits.site(URI.create("http://www.example.com:80/"))).isEqualTo("example.com");
+        assertThat(RateLimits.site(URI.create("https://blog.example.com/"))).isEqualTo("blog.example.com");
+        assertThat(RateLimits.site(URI.create("https://wwwexample.com/"))).isEqualTo("wwwexample.com");
     }
 
     @Test
