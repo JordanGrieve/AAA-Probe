@@ -23,6 +23,7 @@ import {
   checkRunningNote,
   checkUnexpectedText,
   foundInText,
+  pagesSourceText,
   scanHintText,
   stoppedByText,
 } from "@/lib/words";
@@ -157,8 +158,10 @@ describe("foundInText and stoppedByText", () => {
     expect(sentences[0]).toMatch(/sitemap/);
     // A source from a newer service: neutral, since it may or may not have found pages.
     expect(sentences[5]).toBe("The other pages were found on the site itself.");
-    expect(sentences[1]).toMatch(/links in its menu/);
-    expect(sentences[2]).toMatch(/^No other pages were found .* so only this page was checked\.$/);
+    expect(sentences[1]).toMatch(/links in the site’s menu/);
+    expect(sentences[2]).toMatch(
+      /^WCAG Checker found no other pages it could check .* so only this page was checked\.$/,
+    );
     expect(sentences[3]).toBe(
       "WCAG Checker couldn’t look for more pages on this site this time, so only this page was checked.",
     );
@@ -172,6 +175,31 @@ describe("foundInText and stoppedByText", () => {
     // A source given says where the pages came from, whatever the first page did.
     expect(foundInText("sitemap", true)).toBe(sentences[0]);
     expect(new Set(sentences).size).toBe(sentences.length);
+  });
+
+  it("never says what a site has or hasn't: the scanner may only have failed to read it", () => {
+    for (const source of ["sitemap", "menu", "none"] as const) {
+      expect(foundInText(source)).not.toMatch(/has no sitemap|No other pages were found|each part/);
+    }
+  });
+
+  it("says nothing of where the other pages came from when a limit kept them all out", () => {
+    const found = (foundIn: Check["foundIn"], pages: number) => ({
+      ...check(
+        "done",
+        Array.from({ length: pages }, () => page("done")),
+      ),
+      foundIn,
+      stoppedBy: "site" as const,
+    });
+    for (const source of ["sitemap", "menu", "other"] as const) {
+      expect(pagesSourceText(found(source, 1))).toBeNull();
+      expect(pagesSourceText(found(source, 2))).toBe(foundInText(source));
+    }
+    for (const source of ["none", "unread"] as const) {
+      expect(pagesSourceText(found(source, 1))).toBe(foundInText(source));
+    }
+    expect(pagesSourceText(found(null, 1))).toBe(foundInText(null, true));
   });
 
   it("says nothing when no limit kept pages out, and which limit did when one did", () => {

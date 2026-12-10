@@ -502,11 +502,11 @@ export function foundInText(foundIn: Check["foundIn"], firstPageScanned = false)
     case "other":
       return "The other pages were found on the site itself.";
     case "sitemap":
-      return "The other pages came from the site’s sitemap, one from each part of the site.";
+      return "The other pages came from the site’s sitemap, picked from across the site.";
     case "menu":
-      return "The site has no sitemap, so the other pages came from the links in its menu.";
+      return "WCAG Checker found no other pages in a sitemap, so these came from the links in the site’s menu.";
     case "none":
-      return "No other pages were found on this site, so only this page was checked.";
+      return "WCAG Checker found no other pages it could check on this site, so only this page was checked.";
     case "unread":
       return "WCAG Checker couldn’t look for more pages on this site this time, so only this page was checked.";
     case null:
@@ -516,6 +516,13 @@ export function foundInText(foundIn: Check["foundIn"], firstPageScanned = false)
         ? "WCAG Checker didn’t look for more pages on this site this time, so only this page was checked."
         : "The first page couldn’t be scanned, so WCAG Checker didn’t look for more pages.";
   }
+}
+
+/** foundInText for a finished check, or null when pages were found but a limit kept them all out (stoppedByText says so). */
+export function pagesSourceText(check: Check): string | null {
+  const found = check.foundIn === "sitemap" || check.foundIn === "menu" || check.foundIn === "other";
+  if (found && check.audits.length === 1) return null;
+  return foundInText(check.foundIn, check.audits[0]?.status === "done");
 }
 
 /** Why fewer pages were checked than asked for, when a limit kept some out. */

@@ -36,7 +36,7 @@ import {
   checkProgressText,
   checkRunningNote,
   checkUnexpectedText,
-  foundInText,
+  pagesSourceText,
   plural,
   stoppedByText,
 } from "@/lib/words";
@@ -328,6 +328,7 @@ function Overview({
 }) {
   const totals = checkTotals(pages);
   const fixes = mergeFixes(pages);
+  const source = pagesSourceText(check);
   const stopped = stoppedByText(check.stoppedBy);
   return (
     <article className="check-overview page" aria-labelledby="check-heading">
@@ -346,7 +347,7 @@ function Overview({
         <h2 id="check-totals-heading">Across the pages</h2>
         <p>{checkCountedText(totals.pages, pages.length)}</p>
         {totals.pages > 0 && <p className="check-sentence">{overviewSentence(totals)}</p>}
-        <p>{foundInText(check.foundIn, check.audits[0]?.status === "done")}</p>
+        {source !== null && <p>{source}</p>}
         {stopped !== null && <p>{stopped}</p>}
         {/* What every report says it is not (HANDOFF §10): the pages' reports each carry it, and so does their overview. */}
         <p className="check-notice">{SCAN_NOTICE}</p>
