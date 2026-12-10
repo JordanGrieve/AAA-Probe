@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { FAILURE_CODES } from "../../src/lib/scan-api";
-import { SCAN_FAILURES, SCAN_FAILURE_OPTIONS } from "../../src/lib/words";
+import { SCAN_FAILURES, SCAN_FAILURE_OPTIONS, SCAN_STOPS } from "../../src/lib/words";
 import { bannedWordsIn } from "../wording";
 
 const API = "http://127.0.0.1:3199";
@@ -165,11 +165,18 @@ test.describe("scan flow", () => {
       const heading = page.getByRole("heading", { level: 1 });
       await expect(heading).toHaveText("The scan didn’t finish");
       await expect(page.getByTestId("failure-sentence")).toHaveText(SCAN_FAILURES[code]);
-      await expect(page.getByText("Scan stopped", { exact: true })).toBeVisible();
+      // How far it got: each step's state in words, and the reason inside the one it stopped at.
+      const { done, stopped, notReached } = SCAN_STOPS[code];
+      const steps = page.getByRole("list", { name: "How far the scan got" }).getByRole("listitem");
+      await expect(steps).toHaveText([
+        ...done.map((label) => `${label} (done)`),
+        `${stopped} (stopped here) ${SCAN_FAILURES[code]}`,
+        ...notReached.map((label) => `${label} (not reached)`),
+      ]);
       await expect(page.getByText(`Page: https://fail-${code}.test/`, { exact: true })).toBeVisible();
       // What to do about it: a heading under the page's, then each way on with its reason.
       await expect(page.getByRole("heading", { level: 2, name: "What you can do" })).toBeVisible();
-      const options = page.getByRole("main").getByRole("listitem");
+      const options = page.locator(".scan-options").getByRole("listitem");
       // A space between each title and its reason, so without the page's styles (reader views,
       // copying) they don't run together.
       await expect(options).toHaveText(SCAN_FAILURE_OPTIONS[code].map(({ title, detail }) => `${title} ${detail}`));
@@ -471,7 +478,7 @@ test.describe("scan flow", () => {
       await route.fulfill({ response, body: css });
     });
     await page.goto(`/r/?id=${presets.failed["load-failed"]}`);
-    const options = page.getByRole("main").getByRole("listitem");
+    const options = page.locator(".scan-options").getByRole("listitem");
     await expect(options).toHaveCount(2);
     expect(removed).toBeGreaterThan(0);
     for (const option of await options.all()) {
@@ -479,6 +486,16 @@ test.describe("scan flow", () => {
       const detail = await option.locator("span").last().boundingBox();
       expect(title?.x).toBe(detail?.x);
     }
+  });
+
+  test("opening what the scanner said keeps a failed scan's buttons on the right", async ({ page }) => {
+    await page.goto(`/r/?id=${presets.failed["site-blocked"]}`);
+    const button = page.getByRole("button", { name: "Scan again" });
+    const before = await button.boundingBox();
+    await page.getByText("What the scanner said").click();
+    await expect(page.locator("details p")).toBeVisible();
+    expect(before).not.toBeNull();
+    expect((await button.boundingBox())?.x).toBe(before?.x);
   });
 
   test("a failed scan's page fits a 320px-wide window", async ({ page }) => {

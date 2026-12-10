@@ -19,6 +19,7 @@ import {
   refusedText,
   SCAN_FAILURES,
   SCAN_FAILURE_OPTIONS,
+  SCAN_STOPS,
 } from "@/lib/words";
 import { FAILURE_CODES, RATE_LIMITS } from "@/lib/scan-api";
 import { fixtureJson } from "../fixtures";
@@ -46,6 +47,21 @@ describe("the hosted scan's wording", () => {
         expect(bannedWordsIn(`${title}\n${detail}`, true), code).toEqual([]);
       }
     }
+  });
+
+  it("shows a failed scan stopping at one step, and claims no step its reason doesn't make certain", () => {
+    for (const code of FAILURE_CODES) {
+      const { done, stopped, notReached } = SCAN_STOPS[code];
+      const labels = [...done, stopped, ...notReached];
+      // The labels are the list's keys on the page.
+      expect(new Set(labels).size, code).toBe(labels.length);
+      expect(labels[0], code).toBe("Queued");
+      expect(bannedWordsIn(labels.join(" "), true), code).toEqual([]);
+    }
+    // The service doesn't say which step these reached.
+    expect(SCAN_STOPS.timeout.stopped).toBe("Loading and measuring page");
+    expect(SCAN_STOPS.internal).toEqual({ done: ["Queued"], stopped: "Scanning page", notReached: [] });
+    expect(SCAN_STOPS["blocked-address"].done).not.toContain("Starting browser");
   });
 
   it("says how long to wait after too many scans", () => {

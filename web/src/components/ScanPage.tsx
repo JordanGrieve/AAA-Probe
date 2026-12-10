@@ -19,13 +19,12 @@ import { EXAMPLE_PATH, permalinkHref, scanHref } from "@/lib/links";
 import { auditViewPage, failureCode, getAudit, progressStep, type Audit } from "@/lib/scan-api";
 import { pollAudit } from "@/lib/scan-poll";
 import type { ViewPage } from "@/lib/view-page";
-import { SCAN_FAILURES, SCAN_FAILURE_OPTIONS, SCAN_STEPS, SCAN_UNREACHABLE } from "@/lib/words";
+import { SCAN_FAILURES, SCAN_FAILURE_OPTIONS, SCAN_STEPS, SCAN_STOPS, SCAN_UNREACHABLE } from "@/lib/words";
 import { ReportView } from "./ReportView";
 import { useViewState } from "./useAddress";
 import { useBotCheck } from "./useBotCheck";
 import { Button, ButtonLink } from "./ui/Button";
 import { Card } from "./ui/Card";
-import { Tag } from "./ui/Tag";
 import { Unavailable } from "./ui/Unavailable";
 import { ScanProblemAlert, useScanSubmit } from "./useScanSubmit";
 
@@ -174,8 +173,7 @@ function AuditView({ api, id, mode, onTryAgain }: { api: string; id: string; mod
           {/* Drawn afresh when the scan ends (failed, not found and the rest), where the live
               line above leaves the page: new, rather than moved up into its place. */}
           <div key={state.kind === "waiting" || state.kind === "progress" ? "running" : "ended"}>
-            {/* A failed scan names its page itself, under what happened (Failed). */}
-            {state.kind === "progress" && (
+            {(state.kind === "progress" || state.kind === "failed") && (
               <p className="scan-url">
                 Page: <span className="url">{state.audit.url}</span>
               </p>
@@ -282,41 +280,71 @@ function Steps({ current }: { current: number }) {
       {SCAN_STEPS.map((label, index) => {
         const status = index < current ? "done" : index === current ? "now" : "waiting";
         return (
-          <li
-            key={label}
-            className={`scan-step scan-step-${status}`}
-            aria-current={status === "now" ? "step" : undefined}
-          >
-            {/* A shape for each status (a tick, a ring, an empty circle); the words say it too. */}
-            <span className="scan-step-marker" aria-hidden="true" />
-            <span className="scan-step-label">{label}</span>{" "}
-            <span className="scan-step-status">({status === "done" ? "done" : status === "now" ? "now" : "next"})</span>
-          </li>
+          <Step key={label} status={status} label={label}>
+            {status === "done" ? "done" : status === "now" ? "now" : "next"}
+          </Step>
         );
       })}
     </ol>
   );
 }
 
+/** One step: a shape for its status (a tick, a ring, a cross, an empty circle), and words that say it too. */
+function Step({
+  status,
+  label,
+  children,
+  reason,
+}: {
+  status: "done" | "now" | "waiting" | "stopped" | "skipped";
+  label: string;
+  children: string;
+  reason?: string;
+}) {
+  return (
+    <li className={`scan-step scan-step-${status}`} aria-current={status === "now" ? "step" : undefined}>
+      <span className="scan-step-marker" aria-hidden="true" />
+      <span className="scan-step-text">
+        <span>{label}</span> <span className="scan-step-status">({children})</span>
+        {reason !== undefined && (
+          <>
+            {" "}
+            <span className="scan-step-reason" data-testid="failure-sentence">
+              {reason}
+            </span>
+          </>
+        )}
+      </span>
+    </li>
+  );
+}
+
 /**
- * A failed scan: that it stopped (a tag with a shape, not colour alone), why in one sentence, the
- * page, what the person can do, and the two ways to scan. The scanner's own message repeats the
- * sentence in its words, so it waits in a disclosure.
+ * A failed scan: the progress list as far as it got, with why it stopped inside the step it stopped
+ * at, then what the person can do and the two ways to scan. The scanner's own message repeats the
+ * reason in its words, so it waits in a disclosure.
  */
 function Failed({ audit, api }: { audit: Audit; api: string }) {
   const code = failureCode(audit);
+  const stops = SCAN_STOPS[code];
   const message = audit.failure?.message.trim() ?? "";
   return (
     <>
-      <Tag tone="problem" size="large" as="p">
-        Scan stopped
-      </Tag>
-      <p className="failure-sentence" data-testid="failure-sentence">
-        {SCAN_FAILURES[code]}
-      </p>
-      <p className="scan-url">
-        Page: <span className="url">{audit.url}</span>
-      </p>
+      <ol className="scan-steps" aria-label="How far the scan got">
+        {stops.done.map((label) => (
+          <Step key={label} status="done" label={label}>
+            done
+          </Step>
+        ))}
+        <Step status="stopped" label={stops.stopped} reason={SCAN_FAILURES[code]}>
+          stopped here
+        </Step>
+        {stops.notReached.map((label) => (
+          <Step key={label} status="skipped" label={label}>
+            not reached
+          </Step>
+        ))}
+      </ol>
       <h2 className="scan-options-heading">What you can do</h2>
       <ol className="scan-options">
         {SCAN_FAILURE_OPTIONS[code].map(({ title, detail }) => (
@@ -325,15 +353,17 @@ function Failed({ audit, api }: { audit: Audit; api: string }) {
           </li>
         ))}
       </ol>
-      {message !== "" && (
-        <details className="scan-said">
-          <summary>What the scanner said</summary>
-          <p className="url">{message}</p>
-        </details>
-      )}
-      <ScanAgain api={api} url={audit.url}>
-        <ButtonLink href="/">Scan a different address</ButtonLink>
-      </ScanAgain>
+      <div className="scan-foot">
+        {message !== "" && (
+          <details className="scan-said">
+            <summary>What the scanner said</summary>
+            <p className="url">{message}</p>
+          </details>
+        )}
+        <ScanAgain api={api} url={audit.url}>
+          <ButtonLink href="/">Scan a different address</ButtonLink>
+        </ScanAgain>
+      </div>
     </>
   );
 }
@@ -345,6 +375,7 @@ function ScanAgain({ api, url, children }: { api: string; url: string; children?
   return (
     <div className="scan-again">
       <p className="scan-actions">
+        {children}
         <Button
           variant="primary"
           aria-disabled={busy ? true : undefined}
@@ -353,7 +384,6 @@ function ScanAgain({ api, url, children }: { api: string; url: string; children?
         >
           {busy ? "Starting the scan…" : "Scan again"}
         </Button>
-        {children}
       </p>
       <ScanProblemAlert id="scan-again-problem" problem={problem} answers={answers} botSlot={botSlot} />
     </div>

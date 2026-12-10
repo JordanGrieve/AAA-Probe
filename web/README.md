@@ -75,10 +75,11 @@ With it set (FRONTEND-PLAN §5, "The scan flow in the frontend"):
   screenshot fetched from the API. The address becomes `/r/?id=<id>` (a history replace), so
   the address bar holds the link to share, a reload shows the report rather than progress, and
   Back goes where the person came from. Focus moves to the report's heading.
-- **Failed:** a "Scan stopped" tag, a plain sentence per failure code (`lib/words.ts`,
-  `SCAN_FAILURES`), the page, what the person can do about it (`SCAN_FAILURE_OPTIONS`), what the
-  scanner said in a disclosure, **Scan again** (sends the same address again) and a link to scan
-  another.
+- **Failed:** the page, then the steps as far as the scan got (`lib/words.ts`, `SCAN_STOPS`), with
+  a plain sentence per failure code (`SCAN_FAILURES`) inside the step it stopped at, what the
+  person can do about it (`SCAN_FAILURE_OPTIONS`), what the scanner said in a disclosure, a link
+  to scan another address and **Scan again** (sends the same address again). The service keeps
+  why a scan failed but not the step, so the list shows only what each reason makes certain.
 - **Down:** says the scanner can't be reached, with **Try again**, and points to the example report (HANDOFF §13, "degrades gracefully").
 - **Several pages:** each scan box has "Also check up to 4 more pages from this site", unticked
   at first (unticked, everything above is unchanged and no `pages` is sent). Ticked, the box

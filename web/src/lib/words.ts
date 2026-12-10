@@ -378,6 +378,24 @@ export const SCAN_FAILURES: Record<FailureCode, string> = {
 };
 
 /**
+ * How far a scan that failed got, as the progress list shows it: the steps it had done, the one it
+ * stopped at, and those it never reached. The service keeps the reason, not the step, so each says
+ * only what its reason makes certain, the same on every visit: a time-out may have come while
+ * loading or measuring, and a fault in the scanner at any point after the queue.
+ */
+export const SCAN_STOPS: Record<
+  FailureCode,
+  { done: readonly string[]; stopped: string; notReached: readonly string[] }
+> = {
+  // An address can be refused before the browser starts, or when a page redirects to it.
+  "blocked-address": { done: ["Queued"], stopped: "Loading page", notReached: ["Measuring"] },
+  "load-failed": { done: ["Queued", "Starting browser"], stopped: "Loading page", notReached: ["Measuring"] },
+  "site-blocked": { done: ["Queued", "Starting browser"], stopped: "Loading page", notReached: ["Measuring"] },
+  timeout: { done: ["Queued", "Starting browser"], stopped: "Loading and measuring page", notReached: [] },
+  internal: { done: ["Queued"], stopped: "Scanning page", notReached: [] },
+};
+
+/**
  * What the person can do about each failure, under the sentence above: each a few words to act
  * on and one sentence saying why. Ways on, the likeliest first; the page numbers them.
  */
