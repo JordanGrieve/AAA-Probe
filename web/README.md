@@ -75,10 +75,11 @@ With it set (FRONTEND-PLAN §5, "The scan flow in the frontend"):
   screenshot fetched from the API. The address becomes `/r/?id=<id>` (a history replace), so
   the address bar holds the link to share, a reload shows the report rather than progress, and
   Back goes where the person came from. Focus moves to the report's heading.
-- **Failed:** a "Scan stopped" tag, a plain sentence per failure code (`lib/words.ts`,
-  `SCAN_FAILURES`), the page, what the person can do about it (`SCAN_FAILURE_OPTIONS`), what the
-  scanner said in a disclosure, **Scan again** (sends the same address again) and a link to scan
-  another.
+- **Failed:** the page, then the steps as far as the scan got (`lib/words.ts`, `SCAN_STOPS`), with
+  a plain sentence per failure code (`SCAN_FAILURES`) inside the step it stopped at, what the
+  person can do about it (`SCAN_FAILURE_OPTIONS`), what the scanner said in a disclosure, a link
+  to scan another address and **Scan again** (sends the same address again). The service keeps
+  why a scan failed but not the step, so the list shows only what each reason makes certain.
 - **Down:** says the scanner can't be reached, with **Try again**, and points to the example report (HANDOFF §13, "degrades gracefully").
 - **Several pages:** each scan box has "Also check up to 4 more pages from this site", unticked
   at first (unticked, everything above is unchanged and no `pages` is sent). Ticked, the box
@@ -254,18 +255,22 @@ For the chosen page:
   screenshot has no frame and the text takes the width. The band is the same on every tab and
   with a finding open, so changing tab never moves the page under it.
 - **Tabs** (`components/ReportTabs.tsx`): Overview, What to fix first, Failed, Needs a human,
-  Not tested, Page structure, Keyboard, Narrow screen and Coverage, with counts as small pills. Links in a navigation landmark ("In this
-  report"), the one showing marked `aria-current="page"` (bolder, in the accent, with a bar
-  under it); each is a tab stop, works as any link (a new tab too), and a plain click shows the
-  view in place, keeping focus on the link. The tab is in the address (`?tab=`). Old links still
+  Not tested, Page structure, Keyboard, Narrow screen and Coverage, with counts as plain numbers,
+  on a black bar across the window. Links in a navigation landmark ("In this report"), the one
+  showing marked `aria-current="page"` (bolder, and cut out of the bar in the page's own colour);
+  each works as any link (a new tab too), and a plain click shows the view in place. CSS alone
+  lays out the one set of links: from 80rem all nine in a row; from 48rem the first five and a
+  "More" button, which opens the rest; narrower, one button naming the section showing, which
+  opens all nine. An open list lies over the report, and closes on Escape, a click outside, focus
+  leaving the bar or a change of layout; choosing from it moves focus to its button. Without
+  JavaScript all nine show. The tab is in the address (`?tab=`). Old links still
   open what they showed: `?tab=failed` and the rest, findings filters with no tab (the Failed
   list), coverage filters with no tab (Coverage), the old navigation's fragments
   (`#coverage-heading`, `#fix-first-heading`, `#findings-heading`), and `#finding-…` (opens the
-  finding under its list's tab; exempt text under Failed). From 48rem wide and 25rem tall the
+  finding under its list's tab; exempt text under Failed). From 25rem tall the
   bar sticks under the site header (and to the top while the header is slid away); its height
   is kept in `--tabs-now`, which the page's scroll padding adds to the header's, so focus and
-  linked headings are never left under it (2.4.11). Narrower, its links wrap in two columns and
-  it scrolls with the page, so nothing scrolls sideways at 320px. Not printed.
+  linked headings are never left under it (2.4.11). Not printed.
 - **Overview:** one plain sentence built from the counts ("Nothing Probe measured failed. 1
   finding needs a person to judge, and 31 pieces of text weren't tested, each with a reason.",
   or "Probe found 7 failures in what it measured. …"), a muted line of how many criteria only a

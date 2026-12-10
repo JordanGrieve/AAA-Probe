@@ -78,6 +78,6 @@ Any failure in `page.json` is a bug in the change. To scan every page CI scans, 
 - When the change adds or reworks a control, a dialog, a form or a live update: on Windows, run
   `web/scripts/nvda-pass.mjs` (ENGINEERING.md §6; add a step for the new control first) and put
   what NVDA said in the PR. Warn the person first: a Chromium window takes the foreground for
-  about two minutes. Before a release, ask a person to run the VoiceOver steps and NVDA's own
+  about three minutes. Before a release, ask a person to run the VoiceOver steps and NVDA's own
   browse-mode keys, which the script can't press. An automated scan can't show a page is
   accessible; it shows what was measured.

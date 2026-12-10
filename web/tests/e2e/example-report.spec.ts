@@ -316,16 +316,21 @@ test.describe("example report", () => {
     const lead = await page.getByTestId("overview-sentence").boundingBox();
     expect(nav!.width).toBeLessThanOrEqual(320);
     expect(nav!.y + nav!.height).toBeLessThanOrEqual(lead!.y);
-    // The links wrap as tiles in two even columns, every one inside the window and 44px tall.
-    const links = page.getByRole("navigation", { name: "In this report" }).getByRole("link");
-    const boxes = await links.evaluateAll((all) => all.map((a) => a.getBoundingClientRect().toJSON() as DOMRect));
+    // One button across the bar opens the links, one per row, every one inside the window and tall
+    // enough to tap (report-layout.spec.ts has the rest of the bar's layouts).
+    const bar = page.getByRole("navigation", { name: "In this report" });
+    await expect(bar.getByRole("link")).toHaveCount(0);
+    await bar.getByRole("button", { name: /Sections$/ }).click();
+    const boxes = await bar
+      .getByRole("link")
+      .evaluateAll((all) => all.map((a) => a.getBoundingClientRect().toJSON() as DOMRect));
     expect(boxes).toHaveLength(9);
     for (const [i, box] of boxes.entries()) {
-      expect(box.height, `link ${i}`).toBeGreaterThanOrEqual(44);
+      expect(box.height, `link ${i}`).toBeGreaterThanOrEqual(52);
       expect(box.left, `link ${i}`).toBeGreaterThanOrEqual(0);
       expect(box.right, `link ${i}`).toBeLessThanOrEqual(320);
     }
-    expect(new Set(boxes.map((b) => Math.round(b.left))).size).toBe(2);
+    expect(new Set(boxes.map((b) => Math.round(b.left))).size).toBe(1);
     for (const target of [audit.failed[6]!, audit.needsHuman[0]!]) {
       await page.goto(`/example/audit/#${findingAnchor(target)}`);
       await expect(page.locator("section.detail")).toBeVisible();
