@@ -38,6 +38,8 @@
   const FETCH_TIMEOUT_MS = 10000;
   /** How long one read may spend fetching, all its fetches together. */
   const READ_TIMEOUT_MS = 20000;
+  /** The least time worth starting a fetch with: a timer may fire a moment early, leaving a sliver of it. */
+  const MIN_FETCH_MS = 100;
   /** How many of a sitemap index's sitemaps are read: WordPress's lists posts, pages and more. */
   const MAX_CHILD_SITEMAPS = 5;
   /** The most addresses one read returns, from the sitemap and from the menus each. */
@@ -50,7 +52,7 @@
   /** The answer's text, or null if it failed, wasn't 200, was over MAX_BYTES, or the read's time is up. */
   async function fetchText(address) {
     const allowed = Math.min(FETCH_TIMEOUT_MS, readEnds - performance.now());
-    if (allowed <= 0) {
+    if (allowed < MIN_FETCH_MS) {
       return null;
     }
     const controller = new AbortController();
