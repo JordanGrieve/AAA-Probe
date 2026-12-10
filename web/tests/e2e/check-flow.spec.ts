@@ -4,7 +4,7 @@
 // host name picks what the mock's check finds; the preset checks exist from the start.
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { SCAN_FAILURES, foundInText, stoppedByText } from "../../src/lib/words";
+import { SCAN_FAILURES, SCAN_NOTICE, checkFixesLead, foundInText, stoppedByText } from "../../src/lib/words";
 import { bannedWordsIn } from "../wording";
 
 const API = "http://127.0.0.1:3199";
@@ -154,6 +154,10 @@ test.describe("check of several pages", () => {
     await expect(page.getByText(/^WCAG Checker found \d+ failures in what it measured\./)).toBeVisible();
     await expect(page.getByText(foundInText("sitemap"))).toBeVisible();
     await expect(page.getByText(/^Fewer pages were checked/)).toHaveCount(0);
+    // What every report says it is not (HANDOFF §10), with the totals.
+    await expect(
+      page.getByRole("region", { name: "Across the pages" }).getByText(SCAN_NOTICE, { exact: true }),
+    ).toBeVisible();
 
     const table = page.getByRole("table", { name: "Each page checked, with its counts and a link to its own report" });
     const rows = table.locator("tbody").getByRole("row");
@@ -235,7 +239,15 @@ test.describe("check of several pages", () => {
     await expect(page.getByRole("heading", { level: 1, name: /Pages checked on/ })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText(foundInText(null))).toBeVisible();
     await expect(page.getByText("None of the pages could be scanned, so there is nothing to count.")).toBeVisible();
-    await expect(page.getByText(/Nothing failed on the pages that could be scanned/)).toBeVisible();
+    // Nothing could be read, so nothing is said to have failed or not: there is nothing to rank,
+    // no total row, and no WCAG Checker sentence about failures.
+    await expect(page.getByText(checkFixesLead(0, 0))).toBeVisible();
+    await expect(page.getByText(/Nothing failed/)).toHaveCount(0);
+    await expect(page.getByText(/^WCAG Checker found|^Nothing WCAG Checker measured failed/)).toHaveCount(0);
+    await expect(page.getByRole("table").locator("tfoot")).toHaveCount(0);
+    await expect(
+      page.getByRole("region", { name: "Across the pages" }).getByText(SCAN_NOTICE, { exact: true }),
+    ).toBeVisible();
   });
 
   test("a running check lists each page with where it has got to, in words", async ({ page }) => {

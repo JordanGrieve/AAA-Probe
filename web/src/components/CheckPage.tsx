@@ -20,13 +20,22 @@ import { frameLabel, overviewSentence } from "@/lib/overview";
 import { failureCode, getCheck, type Check, type CheckAudit } from "@/lib/scan-api";
 import { pollCheck } from "@/lib/scan-poll";
 import {
+  CHECK_GAVE_UP,
+  CHECK_HEADINGS,
+  CHECK_LIVE,
+  CHECK_ROW_STATES,
+  CHECK_SENTENCES,
   SCAN_FAILURES,
-  SCAN_UNREACHABLE,
+  SCAN_NOTICE,
   checkCountedText,
-  checkFixPagesText,
+  checkEndedText,
+  checkFixMeta,
+  checkFixesLead,
+  checkOverviewTitle,
   checkPageState,
   checkProgressText,
-  criterionLabel,
+  checkRunningNote,
+  checkUnexpectedText,
   foundInText,
   plural,
   stoppedByText,
@@ -49,17 +58,14 @@ type State =
   | { kind: "gave-up" }
   | { kind: "unexpected"; status: number };
 
-const CHECKING = "Checking pages";
-
 export function CheckPage({ api }: { api: string | null }) {
   if (api === null) {
     return (
       <div className="page page-narrow">
         <Card as="div" className="scan-card scan-card-unavailable" data-lift>
-          <h1>{CHECKING}</h1>
+          <h1>{CHECK_HEADINGS.running}</h1>
           <Unavailable>
-            The hosted scan isn&rsquo;t available on this site yet, so there is no check to show.{" "}
-            <SiteLink href={EXAMPLE_PATH}>See an example report</SiteLink>.
+            <LinkedSentence words={CHECK_SENTENCES.unavailable} href={EXAMPLE_PATH} />
           </Unavailable>
         </Card>
       </div>
@@ -72,7 +78,7 @@ export function CheckPage({ api }: { api: string | null }) {
         <div className="scan-page">
           <div className="page page-narrow">
             <Card as="div" className="scan-card" data-lift>
-              <h1>{CHECKING}</h1>
+              <h1>{CHECK_HEADINGS.running}</h1>
             </Card>
           </div>
         </div>
@@ -91,10 +97,9 @@ function CheckById({ api }: { api: string }) {
     return (
       <div className="page page-narrow">
         <Card as="div" className="scan-card scan-card-unavailable" data-lift>
-          <h1>No check named</h1>
+          <h1>{CHECK_HEADINGS["no-id"]}</h1>
           <Unavailable>
-            This address doesn&rsquo;t say which check to show: it should end in <code>?id=</code> and the check&rsquo;s
-            id. <SiteLink href="/">Start a scan on the home page</SiteLink>.
+            <LinkedSentence words={CHECK_SENTENCES.noId} href="/" />
           </Unavailable>
         </Card>
       </div>
@@ -182,31 +187,39 @@ function headingText(state: State): string {
     case "progress":
     case "fetching":
     case "done":
-      return CHECKING;
-    case "not-found":
-      return "No check with this id";
-    case "unreachable":
-      return "The scanner can’t be reached";
-    case "gave-up":
-      return "The check is taking longer than it should";
-    case "unexpected":
-      return "The scanner’s answer couldn’t be read";
+      return CHECK_HEADINGS.running;
+    default:
+      return CHECK_HEADINGS[state.kind];
   }
 }
 
 function liveText(state: State): string {
   switch (state.kind) {
     case "waiting":
-      return "Asking the scanner how the check is going.";
+    case "fetching":
+    case "done":
+      return CHECK_LIVE[state.kind];
     case "progress":
       return checkProgressText(state.check);
-    case "fetching":
-      return "Every page is finished. Fetching their reports.";
-    case "done":
-      return "The check is done. The overview is below.";
     default:
-      return headingText(state) + ".";
+      return checkEndedText(state.kind);
   }
+}
+
+/** A sentence from words.ts with its link: the words before, the link, and after. */
+function LinkedSentence({
+  words,
+  href,
+}: {
+  words: { readonly before: string; readonly link: string; readonly after: string };
+  href: string;
+}) {
+  return (
+    <>
+      {words.before} <SiteLink href={href}>{words.link}</SiteLink>
+      {words.after}
+    </>
+  );
 }
 
 function Body({ state, id, onTryAgain }: { state: State; id: string; onTryAgain: () => void }) {
@@ -221,13 +234,9 @@ function Body({ state, id, onTryAgain }: { state: State; id: string; onTryAgain:
           <p className="scan-url">
             Starting from: <span className="url">{state.check.url}</span>
           </p>
-          <p className="scan-note">
-            A check of several pages takes a few minutes: the address you gave is scanned first, then WCAG Checker finds
-            up to {state.check.pages - 1} more pages of the site and scans them, and lists them here.
-          </p>
+          <p className="scan-note">{checkRunningNote(state.check.pages - 1)}</p>
           <p>
-            Keep this page open: the overview opens here when the check is done. To come back to it later, keep{" "}
-            <SiteLink href={checkHref(id)}>the link to this check</SiteLink>.
+            <LinkedSentence words={CHECK_SENTENCES.keepOpen} href={checkHref(id)} />
           </p>
           <PageList pages={state.check.audits} />
         </>
@@ -235,28 +244,21 @@ function Body({ state, id, onTryAgain }: { state: State; id: string; onTryAgain:
     case "not-found":
       return (
         <Unavailable>
-          The scanner has no check with this id. The link may be mistyped or cut short, or the check may be more than 30
-          days old: the scanner keeps each scan for 30 days. <SiteLink href="/">Start a new scan</SiteLink>.
+          <LinkedSentence words={CHECK_SENTENCES.notFound} href="/" />
         </Unavailable>
       );
     case "unreachable":
       return (
         <Unavailable action={<Button onClick={onTryAgain}>Try again</Button>}>
-          {SCAN_UNREACHABLE} It may be down for a moment, so try again in a few minutes. Meanwhile you can{" "}
-          <SiteLink href={EXAMPLE_PATH}>see an example report</SiteLink>.
+          <LinkedSentence words={CHECK_SENTENCES.unreachable} href={EXAMPLE_PATH} />
         </Unavailable>
       );
     case "gave-up":
-      return (
-        <Unavailable action={<Button onClick={onTryAgain}>Check again</Button>}>
-          The check hasn&rsquo;t finished after twenty minutes, so this page has stopped asking. The scanner stops any
-          page that runs much longer than two minutes, so something has gone wrong.
-        </Unavailable>
-      );
+      return <Unavailable action={<Button onClick={onTryAgain}>Check again</Button>}>{CHECK_GAVE_UP}</Unavailable>;
     case "unexpected":
       return (
         <Unavailable action={<Button onClick={onTryAgain}>Try again</Button>}>
-          The scanner answered with something WCAG Checker couldn&rsquo;t read (HTTP {state.status}).
+          {checkUnexpectedText(state.status)}
         </Unavailable>
       );
   }
@@ -313,7 +315,7 @@ function Overview({
         level={1}
         headingId="check-heading"
         headingRef={headingRef}
-        title={`Pages checked on ${frameLabel(check.url)}`}
+        title={checkOverviewTitle(frameLabel(check.url))}
         meta={
           <p>
             {plural(pages.length, "page", "pages")}, starting from <span className="url">{check.url}</span>
@@ -326,6 +328,8 @@ function Overview({
         {totals.pages > 0 && <p className="check-sentence">{overviewSentence(totals)}</p>}
         <p>{foundInText(check.foundIn)}</p>
         {stopped !== null && <p>{stopped}</p>}
+        {/* What every report says it is not (HANDOFF §10): the pages' reports each carry it, and so does their overview. */}
+        <p className="check-notice">{SCAN_NOTICE}</p>
       </section>
       <section aria-labelledby="check-pages-heading">
         <h2 id="check-pages-heading">Each page</h2>
@@ -377,11 +381,11 @@ function PageTable({ pages, totals }: { pages: CheckPageResult[]; totals: Return
                 <td colSpan={3}>
                   {page.kind === "failed" ? (
                     <>
-                      <span className="check-page-state">Couldn&rsquo;t be scanned.</span> {SCAN_FAILURES[page.code]}
+                      <span className="check-page-state">{CHECK_ROW_STATES.failed}</span> {SCAN_FAILURES[page.code]}
                     </>
                   ) : (
                     <>
-                      <span className="check-page-state">Can&rsquo;t be shown.</span> {page.problem}
+                      <span className="check-page-state">{CHECK_ROW_STATES.unreadable}</span> {page.problem}
                     </>
                   )}
                 </td>
@@ -395,7 +399,8 @@ function PageTable({ pages, totals }: { pages: CheckPageResult[]; totals: Return
             </tr>
           ))}
         </tbody>
-        {pages.length > 1 && (
+        {/* A total only of what was counted: none when no page's report could be read. */}
+        {pages.length > 1 && totals.pages > 0 && (
           <tfoot>
             <tr>
               <th scope="row">All {plural(totals.pages, "page", "pages")} counted</th>
@@ -413,20 +418,11 @@ function PageTable({ pages, totals }: { pages: CheckPageResult[]; totals: Return
 
 /** The fixes merged across the pages, in the engine's order, each linking to the pages it is on. */
 function SiteFixes({ fixes, pagesRead }: { fixes: SiteFix[]; pagesRead: number }) {
-  if (fixes.length === 0) {
-    return (
-      <p>
-        Nothing failed on the pages that could be scanned, so there is nothing to fix first. Each page&rsquo;s report
-        still lists what needs a person to look at.
-      </p>
-    );
-  }
+  const lead = checkFixesLead(fixes.length, pagesRead);
+  if (fixes.length === 0) return <p>{lead}</p>;
   return (
     <>
-      <p className="section-lead">
-        {plural(fixes.length, "fix", "fixes")}, level A first, then the most failures each clears. Each page&rsquo;s
-        report shows the fix in full, with its colours and the elements it touches.
-      </p>
+      <p className="section-lead">{lead}</p>
       <ol className="fix-groups check-fixes">
         {fixes.map((fix) => (
           <Card as="li" key={fix.key} className="check-fix" data-fix-key={fix.key}>
@@ -434,8 +430,13 @@ function SiteFixes({ fixes, pagesRead }: { fixes: SiteFix[]; pagesRead: number }
               <span className="fix-headline">{fix.headline}</span> <LevelTag level={fix.level ?? "not given"} />
             </h3>
             <p className="fix-meta">
-              {checkFixPagesText(fix.pages.length, pagesRead)} · {fix.clears ? "clears" : "holds"}{" "}
-              {plural(fix.failures, "failure", "failures")} · WCAG {fix.criteria.map(criterionLabel).join(" and ")}
+              {checkFixMeta({
+                onPages: fix.pages.length,
+                pagesRead,
+                clears: fix.clears,
+                failures: fix.failures,
+                criteria: fix.criteria,
+              })}
             </p>
             <ul className="check-fix-pages" aria-label={`Pages with this fix: ${fix.headline}`}>
               {fix.pages.map((page) => (

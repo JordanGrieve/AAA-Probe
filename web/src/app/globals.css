@@ -4158,6 +4158,11 @@ a.finding-row:visited {
 
 /* Positioned, so the links' visually hidden words (absolutely placed) stay inside the scrolling
    box: without it they sat past a 320px window's edge and the whole page scrolled sideways. */
+/* What a scan can't show, as the footer says it: in the totals, where the numbers are read. */
+.check-notice {
+  font-weight: var(--weight-bold);
+}
+
 .check-table-scroll {
   position: relative;
   background: var(--color-surface);

@@ -3,18 +3,92 @@
 import { describe, expect, it } from "vitest";
 import { parseCheck, type Check, type CheckAudit } from "@/lib/scan-api";
 import {
+  CHECK_GAVE_UP,
+  CHECK_HEADINGS,
+  CHECK_LIVE,
   CHECK_PAGES_LABEL,
   CHECK_PAGE_UNREADABLE,
+  CHECK_ROW_STATES,
+  CHECK_SENTENCES,
   INVALID_PAGES,
+  SCAN_NOTICE,
   checkCountedText,
+  checkEndedText,
+  checkFixMeta,
   checkFixPagesText,
+  checkFixesLead,
+  checkOverviewTitle,
   checkPageState,
   checkProgressText,
+  checkRunningNote,
+  checkUnexpectedText,
   foundInText,
   scanHintText,
   stoppedByText,
 } from "@/lib/words";
 import { bannedWordsIn } from "../wording";
+
+describe("the check page's headings, live region and sentences", () => {
+  it("has a heading for running and for each way it can end, each different, and says each end as a sentence", () => {
+    expect(CHECK_HEADINGS.running).toBe("Checking pages");
+    expect(new Set(Object.values(CHECK_HEADINGS)).size).toBe(Object.keys(CHECK_HEADINGS).length);
+    for (const end of ["not-found", "unreachable", "gave-up", "unexpected"] as const) {
+      expect(checkEndedText(end)).toBe(`${CHECK_HEADINGS[end]}.`);
+    }
+    expect(checkOverviewTitle("shop.test")).toBe("Pages checked on shop.test");
+  });
+
+  it("says in the live region what is happening before, while the reports come, and when done", () => {
+    expect(CHECK_LIVE.waiting).toBe("Asking the scanner how the check is going.");
+    expect(CHECK_LIVE.fetching).toBe("Every page is finished. Fetching their reports.");
+    expect(CHECK_LIVE.done).toBe("The check is done. The overview is below.");
+  });
+
+  it("says how many more pages a running check looks for, and the scanner's unreadable answer with its status", () => {
+    expect(checkRunningNote(4)).toContain("finds up to 4 more pages of the site");
+    expect(checkRunningNote(1)).toContain("finds up to 1 more page of the site");
+    expect(checkUnexpectedText(502)).toBe("The scanner answered with something WCAG Checker couldn’t read (HTTP 502).");
+    expect(CHECK_GAVE_UP).toMatch(/^The check hasn’t finished after twenty minutes/);
+  });
+
+  it("splits each linked sentence into the words, the link's words, and the end", () => {
+    for (const sentence of Object.values(CHECK_SENTENCES)) {
+      expect(sentence.before).toMatch(/[a-z.=]$/);
+      expect(sentence.link).not.toBe("");
+      expect(sentence.after).toBe(".");
+    }
+    expect(CHECK_SENTENCES.keepOpen.link).toBe("the link to this check");
+    expect(CHECK_SENTENCES.notFound.link).toBe("Start a new scan");
+  });
+
+  it("carries the reports' notice word for word, as the footer says it", () => {
+    expect(SCAN_NOTICE).toBe("An automated scan can't show a page is accessible. It shows what was measured.");
+    expect(bannedWordsIn(SCAN_NOTICE, true)).toEqual([]);
+  });
+});
+
+describe("checkFixesLead and checkFixMeta", () => {
+  it("never says nothing failed when no page's report could be read", () => {
+    expect(checkFixesLead(0, 0)).toBe("No page’s report could be read, so there is nothing to rank.");
+    expect(checkFixesLead(0, 0)).not.toMatch(/Nothing failed/);
+    expect(checkFixesLead(0, 2)).toMatch(/^Nothing failed on the pages that could be scanned/);
+    expect(checkFixesLead(3, 2)).toMatch(/^3 fixes, level A first, then the most failures each clears\./);
+    expect(checkFixesLead(1, 1)).toMatch(/^1 fix, /);
+  });
+
+  it("says on how many pages, clears or holds, how many failures, and the criteria", () => {
+    expect(checkFixMeta({ onPages: 2, pagesRead: 4, clears: true, failures: 3, criteria: ["1.4.10"] })).toBe(
+      "On 2 of 4 pages · clears 3 failures · WCAG 1.4.10",
+    );
+    expect(checkFixMeta({ onPages: 1, pagesRead: 1, clears: false, failures: 1, criteria: ["1.4.3", "1.4.6"] })).toBe(
+      "On the one page · holds 1 failure · WCAG 1.4.3 (AA) and 1.4.6 (AAA)",
+    );
+  });
+
+  it("says why a row has no counts", () => {
+    expect(CHECK_ROW_STATES).toEqual({ failed: "Couldn’t be scanned.", unreadable: "Can’t be shown." });
+  });
+});
 
 function page(status: CheckAudit["status"], stage: CheckAudit["stage"] = null): CheckAudit {
   return { id: "p", url: "https://example.com/", status, stage, failure: null };

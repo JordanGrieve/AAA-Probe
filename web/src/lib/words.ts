@@ -546,3 +546,121 @@ export const CHECK_PAGE_UNREADABLE = {
   fetch: "Its report couldn’t be fetched from the scanner.",
   unfinished: "Its scan didn’t finish.",
 } as const;
+
+/**
+ * What every report says it is not (HANDOFF §10), word for word as each report's notice, the
+ * footer and the landing page say it. The check's overview carries it, as a report does.
+ */
+export const SCAN_NOTICE = "An automated scan can't show a page is accessible. It shows what was measured.";
+
+/** How a check's page ended when it didn't end in an overview, as its heading says it. */
+export type CheckEnd = "not-found" | "unreachable" | "gave-up" | "unexpected";
+
+/** The check's page's headings (components/CheckPage.tsx): while it runs, and each way it can end without an overview. */
+export const CHECK_HEADINGS: Record<"running" | "no-id" | CheckEnd, string> = {
+  running: "Checking pages",
+  "no-id": "No check named",
+  "not-found": "No check with this id",
+  unreachable: "The scanner can’t be reached",
+  "gave-up": "The check is taking longer than it should",
+  unexpected: "The scanner’s answer couldn’t be read",
+};
+
+/** The overview's heading: the site the pages are on. */
+export function checkOverviewTitle(host: string): string {
+  return `Pages checked on ${host}`;
+}
+
+/** What the check's live region says before the first answer, while the reports come, and when done. */
+export const CHECK_LIVE = {
+  waiting: "Asking the scanner how the check is going.",
+  fetching: "Every page is finished. Fetching their reports.",
+  done: "The check is done. The overview is below.",
+} as const;
+
+/** What the live region says when the check ended without an overview: its heading, as a sentence. */
+export function checkEndedText(end: CheckEnd): string {
+  return `${CHECK_HEADINGS[end]}.`;
+}
+
+/** Under the running check's address: how long it takes, and what happens. */
+export function checkRunningNote(others: number): string {
+  return `A check of several pages takes a few minutes: the address you gave is scanned first, then WCAG Checker finds up to ${plural(others, "more page", "more pages")} of the site and scans them, and lists them here.`;
+}
+
+/**
+ * Sentences with a link in them: the words before the link, the link's words, and after. The
+ * component puts the link in; the words are here.
+ */
+export const CHECK_SENTENCES = {
+  keepOpen: {
+    before: "Keep this page open: the overview opens here when the check is done. To come back to it later, keep",
+    link: "the link to this check",
+    after: ".",
+  },
+  notFound: {
+    before:
+      "The scanner has no check with this id. The link may be mistyped or cut short, or the check may be more than 30 days old: the scanner keeps each scan for 30 days.",
+    link: "Start a new scan",
+    after: ".",
+  },
+  unreachable: {
+    before: `${SCAN_UNREACHABLE} It may be down for a moment, so try again in a few minutes. Meanwhile you can`,
+    link: "see an example report",
+    after: ".",
+  },
+  noId: {
+    before: "This address doesn’t say which check to show: it should end in ?id= and the check’s id.",
+    link: "Start a scan on the home page",
+    after: ".",
+  },
+  unavailable: {
+    before: "The hosted scan isn’t available on this site yet, so there is no check to show.",
+    link: "See an example report",
+    after: ".",
+  },
+} as const;
+
+/** In the overview's table, where a page's counts would be: why there are none. */
+export const CHECK_ROW_STATES = {
+  failed: "Couldn’t be scanned.",
+  unreadable: "Can’t be shown.",
+} as const;
+
+/** Why the page stopped asking about a check that never finished. */
+export const CHECK_GAVE_UP =
+  "The check hasn’t finished after twenty minutes, so this page has stopped asking. The scanner stops any page that runs much longer than two minutes, so something has gone wrong.";
+
+/** The scanner's answer about a check couldn't be read. */
+export function checkUnexpectedText(status: number): string {
+  return `The scanner answered with something WCAG Checker couldn’t read (HTTP ${status}).`;
+}
+
+/**
+ * The lead of "What to fix first, across the pages", or why there is nothing in it: nothing failed
+ * on the pages that were read, or no page's report could be read at all (which says nothing about
+ * whether anything failed, so it must not sound like "nothing failed").
+ */
+export function checkFixesLead(fixes: number, pagesRead: number): string {
+  if (pagesRead === 0) return "No page’s report could be read, so there is nothing to rank.";
+  if (fixes === 0) {
+    return "Nothing failed on the pages that could be scanned, so there is nothing to fix first. Each page’s report still lists what needs a person to look at.";
+  }
+  return `${plural(fixes, "fix", "fixes")}, level A first, then the most failures each clears. Each page’s report shows the fix in full, with its colours and the elements it touches.`;
+}
+
+/**
+ * A merged fix's line under its heading: on how many pages, whether one change clears its
+ * failures or only holds them together (a contrast group with no shared colour), and its criteria.
+ */
+export function checkFixMeta(fix: {
+  onPages: number;
+  pagesRead: number;
+  clears: boolean;
+  failures: number;
+  criteria: readonly string[];
+}): string {
+  const verb = fix.clears ? "clears" : "holds";
+  const criteria = fix.criteria.map(criterionLabel).join(" and ");
+  return `${checkFixPagesText(fix.onPages, fix.pagesRead)} · ${verb} ${plural(fix.failures, "failure", "failures")} · WCAG ${criteria}`;
+}
