@@ -257,7 +257,8 @@ GET /v1/checks/{id}
        "foundIn": null | "sitemap" | "menu" | "none" | "unread"  (null until the url's scan has
                     looked, and for good if it failed; "none": looked, found nothing to add;
                     "unread": couldn't look, as the page left no time or the read failed),
-       "stoppedBy": null | "site" | "daily"  (the limit that kept pages out, if one did),
+       "stoppedBy": null | "site" | "daily"  (the limit that kept pages out, if one did; "daily"
+                    also covers the month's scanning time running out),
        "audits": [{"id", "url", "status", "stage", "failure"}]}  (the url first, then in scan
                                                        order; each report is at /v1/audits/{id})
   404 {"error": "not-found", "message": "..."}
