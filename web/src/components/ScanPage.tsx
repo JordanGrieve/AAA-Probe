@@ -30,6 +30,8 @@ import { ScanProblemAlert, useScanSubmit } from "./useScanSubmit";
 
 type Mode = "scan" | "permalink";
 
+const FAILURE_REASON_ID = "scan-failure-reason";
+
 type State =
   | { kind: "waiting" }
   | { kind: "progress"; audit: Audit }
@@ -158,7 +160,9 @@ function AuditView({ api, id, mode, onTryAgain }: { api: string; id: string; mod
       <div className={done ? "visually-hidden" : "page page-narrow"}>
         <Card as="div" className={done ? "scan-card visually-hidden" : `scan-card scan-card-${state.kind}`} data-lift>
           {!done && (
-            <h1 ref={heading} tabIndex={-1}>
+            // A failed scan's reason describes the heading: focus comes here as the scan fails, and
+            // the next Tab would go past the reason, which is in the list below (NVDA, 2026-12-10).
+            <h1 ref={heading} tabIndex={-1} aria-describedby={state.kind === "failed" ? FAILURE_REASON_ID : undefined}>
               {headingText(state, mode)}
             </h1>
           )}
@@ -309,7 +313,7 @@ function Step({
         {reason !== undefined && (
           <>
             {" "}
-            <span className="scan-step-reason" data-testid="failure-sentence">
+            <span id={FAILURE_REASON_ID} className="scan-step-reason" data-testid="failure-sentence">
               {reason}
             </span>
           </>

@@ -183,6 +183,8 @@ test.describe("scan flow", () => {
       // The person was watching, so focus goes to what happened, and that says it: the live
       // region, which spoke the progress, empties rather than saying the heading's words too.
       await expect(heading).toBeFocused();
+      // And why: the reason describes the heading, so a screen reader says it with it.
+      await expect(heading).toHaveAccessibleDescription(SCAN_FAILURES[code]);
       const spoken = await liveSaid(page);
       expect(spoken.at(-1)).toBe("");
       expect(spoken).not.toContain("The scan didn’t finish.");

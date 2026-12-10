@@ -11,15 +11,15 @@ with one screen reader: this is what was heard, not a verdict on the site.
 
 | Step | What NVDA said (shortened) | Against what a person should hear |
 |---|---|---|
-| 11. A scan that fails, then Tab | "Now: Queued.", "Now: Starting browser.", "Now: Loading page.", "Now: Measuring.", each once. Then "main landmark, The scan didn't finish, heading, level 1". Tab: "What the scanner said, button, collapsed"; Enter: "expanded". Tab: "Scan a different address, link". Tab: "Scan again, button" | As expected, but why it failed isn't said (below) |
+| 11. A scan that fails, then Tab | "Now: Queued.", "Now: Starting browser.", "Now: Loading page.", "Now: Measuring.", each once. Then "main landmark, The scan didn't finish, heading", why ("The site showed a bot check instead of its page, so there was nothing to scan."), "level 1". Tab: "What the scanner said, button, collapsed"; Enter: "expanded". Tab: "Scan a different address, link". Tab: "Scan again, button" | As expected |
 | 12. A failed scan's page opens from its link | "Scan report", the header's links, "main landmark, heading, level 1, Scan report", then the footer | The failure was not heard (below) |
 
 Steps 1 to 10 sounded as they did in the passes below.
 
 **What sounded wrong:**
-- **A person watching a scan fail hears only that it failed.** Focus goes to the heading; the
-  reason is in the list under it, so reading on finds it, but Tab goes past it. The page
-  before this change did the same.
+- **On the first run, a person watching a scan fail heard only that it failed.** Focus goes to
+  the heading, and Tab goes past the reason in the list under it. Fixed and run again: the reason
+  now describes the heading (`aria-describedby`), as in step 11.
 - **Opening a failed scan's link, NVDA read the page from before the scan's answer arrived** (the
   heading "Scan report") and went on to the footer. The live region's "The scan didn't finish."
   was not heard. Neither the live region nor how the page loads is new in this change.
