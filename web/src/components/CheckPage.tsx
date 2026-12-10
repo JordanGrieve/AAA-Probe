@@ -105,14 +105,34 @@ function CheckById({ api }: { api: string }) {
       </div>
     );
   }
-  return <CheckView key={`${id}/${attempt}`} api={api} id={id} onTryAgain={() => setAttempt((n) => n + 1)} />;
+  return (
+    <CheckView
+      key={`${id}/${attempt}`}
+      api={api}
+      id={id}
+      retried={attempt > 0}
+      onTryAgain={() => setAttempt((n) => n + 1)}
+    />
+  );
 }
 
-function CheckView({ api, id, onTryAgain }: { api: string; id: string; onTryAgain: () => void }) {
+function CheckView({
+  api,
+  id,
+  retried,
+  onTryAgain,
+}: {
+  api: string;
+  id: string;
+  /** Opened by "Try again": the button that had focus is gone with the view before. */
+  retried: boolean;
+  onTryAgain: () => void;
+}) {
   const [state, setState] = useState<State>({ kind: "waiting" });
-  // Whether this page showed progress: only then does the end take focus, as the person is
-  // waiting on this page. Opening a finished check's link is an ordinary page load.
-  const [watched, setWatched] = useState(false);
+  // Whether the person is waiting on this page: it showed progress, or they pressed "Try again"
+  // (whose button is gone, so focus must go somewhere). Only then does the end take focus.
+  // Opening a finished check's link is an ordinary page load, and focus is left alone.
+  const [watched, setWatched] = useState(retried);
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {

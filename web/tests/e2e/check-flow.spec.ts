@@ -274,6 +274,22 @@ test.describe("check of several pages", () => {
     );
   });
 
+  test("after Try again, what the check comes to takes focus, as the button it was on is gone", async ({ page }) => {
+    test.setTimeout(60_000);
+    let down = true;
+    await page.route(`${API}/v1/checks/**`, (route) => (down ? route.abort("connectionrefused") : route.continue()));
+    await page.goto(`/check/?id=${checks.done.id}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("The scanner can’t be reached", {
+      timeout: 30_000,
+    });
+    // The scanner is back, and the check was already done: the overview opens at once.
+    down = false;
+    await page.getByRole("button", { name: "Try again" }).click();
+    const heading = page.getByRole("heading", { level: 1, name: "Pages checked on shop.test" });
+    await expect(heading).toBeVisible();
+    await expect(heading).toBeFocused();
+  });
+
   test("says there is no such check for an unknown id, and when none is named", async ({ page }) => {
     for (const id of ["00000000-0000-4000-8000-000000000404", "not-a-uuid"]) {
       await page.goto(`/check/?id=${id}`);
