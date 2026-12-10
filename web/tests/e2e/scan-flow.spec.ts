@@ -14,6 +14,7 @@ const presets = JSON.parse(readFileSync(new URL("../../scripts/mock-api-presets.
   running: string;
   failed: Record<"blocked-address" | "load-failed" | "site-blocked" | "timeout" | "internal", string>;
   missing: string;
+  checks: Record<"done" | "running", { id: string }>;
 };
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 
@@ -428,6 +429,8 @@ test.describe("scan flow", () => {
       `/scan/?id=${presets.done["fix-groups"]}`,
       `/r/?id=${presets.done.axe}`,
       `/r/?id=${presets.failed["load-failed"]}`,
+      `/check/?id=${presets.checks.done.id}`,
+      `/check/?id=${presets.checks.running.id}`,
     ]);
     const expected = [
       "Check a web page against WCAG 2.2, and see how to fix what fails.",
@@ -435,12 +438,21 @@ test.describe("scan flow", () => {
       "Fix groups fixture",
       "axe fixture",
       "The scan didn’t finish",
+      "Pages checked on shop.test",
+      "Checking pages",
     ];
     for (const [index, path] of paths.entries()) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 }), path).toHaveText(expected[index] as string);
+      if (path === `/r/?id=${presets.failed["load-failed"]}`) {
+        await expect(page.getByTestId("failure-sentence")).toBeVisible();
+      }
     }
-    await expect(page.getByTestId("failure-sentence")).toBeVisible();
+    // The finished check shows a page that couldn't be scanned; the running one, its pages so far.
+    await page.goto(`/check/?id=${presets.checks.done.id}`);
+    await expect(page.getByRole("table").getByText("Couldn’t be scanned.")).toBeVisible();
+    await page.goto(`/check/?id=${presets.checks.running.id}`);
+    await expect(page.getByRole("list", { name: "Pages" }).getByRole("listitem")).toHaveCount(5);
   });
 
   test("a failed scan's options keep their layout where the browser drops content's alternative text", async ({

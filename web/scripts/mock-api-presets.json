@@ -27,9 +27,9 @@
       "audits": [
         { "id": "00000000-0000-4000-8000-000000000101", "url": "https://shop.test/", "fixture": "fix-groups" },
         { "id": "00000000-0000-4000-8000-000000000102", "url": "https://shop.test/products/", "fixture": "axe" },
-        { "id": "00000000-0000-4000-8000-000000000103", "url": "https://shop.test/about/", "fixture": "audit" },
+        { "id": "00000000-0000-4000-8000-000000000103", "url": "https://shop.test/about/", "fixture": "reflow" },
         { "id": "00000000-0000-4000-8000-000000000104", "url": "https://shop.test/blog/", "failure": "timeout" },
-        { "id": "00000000-0000-4000-8000-000000000105", "url": "https://shop.test/contact/", "fixture": "reveal" }
+        { "id": "00000000-0000-4000-8000-000000000105", "url": "https://shop.test/contact/", "fixture": "alt" }
       ]
     },
     "running": {

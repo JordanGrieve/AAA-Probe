@@ -1,6 +1,7 @@
 // Target sizes (tests/targets.ts) on the hosted scan's pages, on the build with the scanner
 // switched on against the mock API (playwright.config.ts, project scan-flow): the scan box, a
-// scan in progress, a report from its permalink, a failed scan and an unknown one.
+// scan in progress, a report from its permalink, a failed scan and an unknown one, and a check of
+// several pages, finished and running.
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { SIZES, expectControlsAtLeast } from "../targets";
@@ -10,6 +11,7 @@ const presets = JSON.parse(readFileSync(new URL("../../scripts/mock-api-presets.
   running: string;
   failed: Record<"load-failed", string>;
   missing: string;
+  checks: Record<"done" | "running", { id: string }>;
 };
 
 /** Each page and its heading, shown once the page has what it came for (a scan's state comes from the API). */
@@ -20,6 +22,9 @@ const PAGES: [string, string][] = [
   [`/r/?id=${presets.done.axe}&tab=failed`, "axe fixture"],
   [`/r/?id=${presets.failed["load-failed"]}`, "The scan didn’t finish"],
   [`/r/?id=${presets.missing}`, "No scan with this id"],
+  // The overview's heading shows only once every page's report has come.
+  [`/check/?id=${presets.checks.done.id}`, "Pages checked on shop.test"],
+  [`/check/?id=${presets.checks.running.id}`, "Checking pages"],
 ];
 
 for (const { device, viewport, hasTouch, min } of SIZES) {

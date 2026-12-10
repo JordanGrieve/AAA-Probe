@@ -46,9 +46,12 @@ http://127.0.0.1:8000/example/axe/#finding-identical-links-same-purpose%7Ca%5Bda
 
 # The scan build (port 8001) against the mock API, with audits it knows from the start
 # (web/scripts/mock-api-presets.json): the landing page with the scan box on, a scan in progress,
-# a finished scan opened from /scan/ (which becomes /r/), a permalink, and a failed scan.
+# a finished scan opened from /scan/ (which becomes /r/), a permalink, a failed scan, and a check
+# of several pages, finished (its overview, with a page that failed) and still running.
 http://127.0.0.1:8001/
 http://127.0.0.1:8001/scan/?id=00000000-0000-4000-8000-000000000010
 http://127.0.0.1:8001/scan/?id=00000000-0000-4000-8000-000000000001
 http://127.0.0.1:8001/r/?id=00000000-0000-4000-8000-000000000003
 http://127.0.0.1:8001/r/?id=00000000-0000-4000-8000-000000000022
+http://127.0.0.1:8001/check/?id=00000000-0000-4000-8000-000000000c01
+http://127.0.0.1:8001/check/?id=00000000-0000-4000-8000-000000000c02
