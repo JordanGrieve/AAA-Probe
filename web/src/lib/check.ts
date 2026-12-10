@@ -38,20 +38,21 @@ export function checkPage(entry: CheckAudit, answer: AuditResult | null): CheckP
   if (audit.status !== "done") return { kind: "unreadable", id, url, problem: CHECK_PAGE_UNREADABLE.unfinished };
   const parsed = checkReport(audit.report, "The page's report");
   if (!parsed.ok) return { kind: "unreadable", id, url, problem: parsed.message };
-  let groups: GroupView[];
+  // A report the checks let through can still be one the counts or fix groups can't be worked out
+  // from (an axe section with no lists): that page can't be shown, and the rest still can.
   try {
-    groups = groupViews(parsed.report);
+    const groups: GroupView[] = groupViews(parsed.report);
+    const counts = countsFor(parsed.report);
+    return {
+      kind: "report",
+      id,
+      url,
+      counts: { failed: counts.failed.total, needsHuman: counts.needsHuman.total, notTested: counts.notTested.total },
+      groups,
+    };
   } catch (error) {
     return { kind: "unreadable", id, url, problem: error instanceof Error ? error.message : String(error) };
   }
-  const counts = countsFor(parsed.report);
-  return {
-    kind: "report",
-    id,
-    url,
-    counts: { failed: counts.failed.total, needsHuman: counts.needsHuman.total, notTested: counts.notTested.total },
-    groups,
-  };
 }
 
 /** How long the finished check's reports may take to arrive before the pages still waiting are said to be unreadable. */

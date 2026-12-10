@@ -83,6 +83,15 @@ describe("checkPage", () => {
     expect(notAReport.kind === "unreadable" && notAReport.problem).not.toBe("");
   });
 
+  it("is unreadable, not a thrown error, when a report passes the checks but its counts can't be worked out", () => {
+    // An axe section with no lists: checkReport and groupViews let it through (no fix groups),
+    // but counting its findings fails. Thrown, it rejected the whole overview's fetch.
+    const odd = { ...fixtureJson("axe"), axe: {}, fixGroups: [] };
+    const result = checkPage(entry("x", "done"), answer("x", odd));
+    expect(result.kind).toBe("unreadable");
+    expect(result.kind === "unreadable" && result.problem).not.toBe("");
+  });
+
   it("says so when a fix group points at a finding the report doesn't have", () => {
     const report = fixtureJson("axe");
     const broken = { ...report, fixGroups: report.fixGroups.map((g) => ({ ...g, findings: [99] })) };
