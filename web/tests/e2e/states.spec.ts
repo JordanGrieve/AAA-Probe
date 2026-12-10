@@ -131,19 +131,23 @@ test("the font named first is one the site has: no Inter, which nothing loads", 
 test.describe("forced colours (Windows high contrast)", () => {
   test.use({ colorScheme: "light" });
 
-  test("only the current tab has a line under it, and the stat cards keep their keys", async ({ page }) => {
+  test("the tab bar keeps its edges, only the current tab is filled, and the stat cards keep their keys", async ({
+    page,
+  }) => {
     await page.emulateMedia({ forcedColors: "active" });
     await page.goto("/example/audit/");
     const ground = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
     const nav = page.getByRole("navigation", { name: "In this report" });
-    const current = await nav
-      .getByRole("link", { name: "Overview" })
-      .evaluate((el) => getComputedStyle(el).borderBottomColor);
-    const other = await nav
-      .getByRole("link", { name: /^Coverage/ })
-      .evaluate((el) => getComputedStyle(el).borderBottomColor);
-    expect(other).toBe(ground);
-    expect(current).not.toBe(ground);
+    const look = (el: Element) => getComputedStyle(el).backgroundColor;
+    expect(await nav.getByRole("link", { name: "Overview" }).evaluate(look)).not.toBe(ground);
+    expect(await nav.getByRole("link", { name: /^Coverage/ }).evaluate(look)).toMatch(/, 0\)$/);
+    const edges = await nav.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return [style.borderTopStyle, style.borderTopColor, style.borderBottomStyle, style.borderBottomColor];
+    });
+    expect([edges[0], edges[2]]).toEqual(["solid", "solid"]);
+    expect(edges[1]).not.toBe(ground);
+    expect(edges[3]).not.toBe(ground);
 
     for (const key of await page.locator(".stat-card .key-sample").all()) {
       const look = await key.evaluate((el) => {
@@ -238,6 +242,27 @@ for (const scheme of ["light", "dark"] as const) {
       await menu.click();
       await expect(menu).toHaveAttribute("aria-expanded", "true");
       expect(await around()).toBeGreaterThan(0.15);
+    });
+
+    test("the tab bar's triangles show, on a phone's button and a tablet's More, marked or not", async ({ page }) => {
+      await page.goto("/example/audit/");
+      const ground = await groundOf(page);
+      for (const [width, path] of [
+        [390, "/example/audit/"],
+        [768, "/example/audit/"],
+        [768, "/example/audit/?tab=keyboard"],
+      ] as const) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(path);
+        const button = page.getByRole("navigation", { name: "In this report" }).locator("button:visible");
+        // Against what it is drawn on: the window's ground, or the highlight of a marked More.
+        const behind = await button.evaluate((el) => getComputedStyle(el).backgroundColor);
+        const under = behind === "rgba(0, 0, 0, 0)" ? ground : behind;
+        expect(await inkOf(button.locator("svg"), under), `${width} ${path}`).toBeGreaterThan(0.15);
+        await button.click();
+        await expect(button).toHaveAttribute("aria-expanded", "true");
+        expect(await inkOf(button.locator("svg"), under), `${width} ${path} open`).toBeGreaterThan(0.15);
+      }
     });
 
     test("the report's notice keeps its “i”", async ({ page }) => {

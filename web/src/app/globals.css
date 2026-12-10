@@ -2313,60 +2313,84 @@ a.footer-link:visited {
   }
 }
 
-/* The tab bar: links, the one showing in the accent, bolder, with a bar under it (not colour
-   alone). Two columns on narrow windows, so nothing scrolls sideways at 320px. */
+/* The tab bar (components/ReportTabs.tsx): black, across the window, square, the section showing
+   cut out of it in the page's own colour and bolder (not colour alone). One set of nine links,
+   which CSS alone lays out, so the built page is right first time: all nine in a row here, and
+   below, the five results and More on a tablet, one button on a phone. A row that doesn't fit
+   wraps: nothing scrolls sideways. The edges are the bar's own colour, for forced colours to draw. */
 .report-tabs {
-  background: var(--color-surface);
-  border-bottom: var(--border-thin) solid var(--color-line);
+  position: relative;
+  background: var(--color-text);
+  color: var(--color-surface);
+  border-block: var(--border-thin) solid var(--color-text);
+}
+
+.report-tabs-panel {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: var(--page-max);
+  margin: 0 auto;
 }
 
 .report-tabs-list {
   list-style: none;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 var(--space-2);
-  padding-top: var(--space-1);
-  padding-bottom: var(--space-1);
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
 }
 
+/* A section's link, and the two buttons. */
 .report-tab {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: max(3rem, var(--target));
+  min-height: max(3.75rem, var(--target));
   padding: var(--space-2) var(--space-3);
-  border-bottom: var(--border-thick) solid transparent;
-  color: var(--color-text);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
   font-weight: var(--weight-medium);
+  text-align: left;
   text-decoration: none;
+  cursor: pointer;
 }
 
 a.report-tab:visited {
-  color: var(--color-text);
+  color: inherit;
 }
 
-.report-tab:hover {
-  background: var(--color-sunken);
+/* The words only: an underline on the whole link would run under the count's gap too. */
+.report-tab:hover :is(.report-tab-label, .report-tab-count, .report-tabs-action) {
   text-decoration: underline;
+  text-decoration-thickness: 2px;
 }
 
-a.report-tab[aria-current="page"] {
-  color: var(--color-accent);
+.report-tab[aria-current="page"],
+.report-tab[data-current] {
+  background: var(--color-bg);
+  color: var(--color-text);
   font-weight: var(--weight-heavy);
-  border-bottom-color: var(--color-accent);
 }
 
-/* Forced colours draw a transparent border in the theme's text colour, which would put a line
-   under every tab: the others take the ground's colour, and the current tab the highlight's. */
-@media (forced-colors: active) {
-  .report-tab {
-    border-bottom-color: Canvas;
-  }
+/* Inside the edge, so neither the bar's end nor a scrolling list clips it: white on the black,
+   the accent where the bar is cut out. */
+.report-tab:focus-visible {
+  outline-color: var(--color-surface);
+  outline-offset: calc(-1 * (var(--border-thick) + var(--focus-gap)));
+  box-shadow: none;
+}
 
-  a.report-tab[aria-current="page"] {
-    border-bottom-color: Highlight;
-  }
+.report-tab[aria-current="page"]:focus-visible,
+.report-tab[data-current]:focus-visible {
+  outline-color: var(--color-focus);
+}
+
+.report-tab-count {
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
 }
 
 /* The current tab's label is heavier, so wider. Each label reserves its heavy width up front with
@@ -2386,31 +2410,161 @@ a.report-tab[aria-current="page"] {
   pointer-events: none;
 }
 
-@media (width >= 48rem) {
-  .report-tabs-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 var(--space-1);
-    padding-top: 0;
-    padding-bottom: 0;
+/* The buttons: drawn only where their layout needs them, and only with JavaScript to work them. */
+.report-tabs-sections,
+.report-tabs-more {
+  display: none;
+}
+
+.report-tabs-action {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+/* A drawing in the button's own text colour, which forced colours keep. */
+.report-tabs-triangle {
+  flex: none;
+  width: 0.75em;
+  fill: currentColor;
+}
+
+.report-tabs[data-open] .report-tabs-triangle {
+  transform: rotate(180deg);
+}
+
+/* Forced colours paint the bar in the window's own colour: its edges show (a border is drawn in
+   the theme's text colour), and the section showing is filled with the theme's highlight. */
+@media (forced-colors: active) {
+  .report-tab[aria-current="page"],
+  .report-tab[data-current] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
   }
 
-  .report-tab {
-    padding: var(--space-2) var(--space-4);
-    margin-bottom: -1px;
+  .report-tab[aria-current="page"]:focus-visible,
+  .report-tab[data-current]:focus-visible {
+    outline-color: HighlightText;
   }
 }
 
-/* Where the window is wide and tall enough, the bar sticks under the site header while the report
-   scrolls, and up to the top while the header is slid away. The page's scroll padding then keeps
-   both clear of whatever a link or focus scrolls to (2.4.11): --tabs-now is the bar's measured
-   height (components/ReportTabs.tsx). */
-@media (width >= 48rem) and (height >= 25rem) {
+/* Dividers between the sections in a row, the first starting in line with the page's words. */
+@media (width >= 48rem) {
+  .report-tabs-list:first-child > li:first-child > .report-tab {
+    padding-left: var(--space-5);
+  }
+
+  .report-tabs-list > li {
+    border-right: var(--border-thin) solid var(--color-control);
+  }
+}
+
+/* An open list lies over the report, under the bar. It takes what is left of the window below the
+   bar (--tabs-end, measured as it opens), and scrolls inside when that isn't enough. */
+@media (width < 48rem) {
+  .report-tabs-list,
+  .report-tabs-list > li {
+    display: block;
+  }
+
+  .report-tabs-checks {
+    border-top: var(--border-thin) solid var(--color-control);
+  }
+
+  .report-tab {
+    padding-inline: var(--space-5);
+  }
+
+  .report-tabs-list .report-tab-count {
+    margin-left: auto;
+  }
+
+  :root[data-js] .report-tabs-sections {
+    display: flex;
+    width: 100%;
+    font-weight: var(--weight-heavy);
+  }
+
+  :root[data-js] .report-tabs-panel {
+    display: none;
+    position: absolute;
+    inset: calc(100% + var(--border-thin)) 0 auto;
+    max-height: max(var(--target), calc(100dvh - var(--tabs-end, 0px)));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-text);
+    border-block: var(--border-thin) solid var(--color-control);
+  }
+
+  :root[data-js] .report-tabs[data-open] .report-tabs-panel {
+    display: block;
+  }
+}
+
+@media (width < 30rem) {
+  .report-tab {
+    padding-inline: var(--space-3);
+  }
+}
+
+/* A small tablet: closer together, so the five and More fit one row in a wider font too. */
+@media (width >= 48rem) and (width < 64rem) {
+  .report-tab {
+    padding-inline: var(--space-2);
+  }
+}
+
+@media (width >= 48rem) and (width < 80rem) {
+  /* The whole window wide, so More and its list reach the bar's right edge. */
+  :root[data-js] .report-tabs-panel {
+    flex-wrap: nowrap;
+    max-width: none;
+  }
+
+  :root[data-js] .report-tabs-more {
+    display: flex;
+    flex: none;
+    margin-left: auto;
+    border-left: var(--border-thin) solid var(--color-control);
+  }
+
+  :root[data-js] .report-tabs-checks {
+    display: none;
+    position: absolute;
+    top: calc(100% + var(--border-thin));
+    right: 0;
+    width: 250px;
+    max-height: max(var(--target), calc(100dvh - var(--tabs-end, 0px)));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-text);
+    border: var(--border-thin) solid var(--color-control);
+  }
+
+  :root[data-js] .report-tabs-checks > li {
+    border-right: 0;
+  }
+
+  :root[data-js] .report-tabs-checks .report-tab {
+    padding-inline: var(--space-4);
+  }
+
+  :root[data-js] .report-tabs[data-open] .report-tabs-checks {
+    display: block;
+  }
+}
+
+/* Where the window is tall enough, the bar sticks under the site header while the report scrolls,
+   and up to the top while the header is slid away. The page's scroll padding then keeps both
+   clear of whatever a link or focus scrolls to (2.4.11): --tabs-now is the bar's measured height
+   (components/ReportTabs.tsx). */
+@media (height >= 25rem) {
   .report-tabs {
     position: sticky;
     top: var(--header-now, var(--header-full));
     z-index: var(--layer-tabs);
-    box-shadow: var(--shadow-sm);
     transition: top var(--slide-duration) ease;
   }
 
@@ -2418,16 +2572,31 @@ a.report-tab[aria-current="page"] {
     top: 0;
   }
 
-  /* The home page's sections the footer links to: a little more room above, so a jump lands
-     with space over the heading rather than tight under the header. */
+  html:has(.report-tabs) {
+    scroll-padding-top: calc(var(--header-now, var(--header-full)) + var(--tabs-now, 3.75rem) + var(--space-4));
+  }
+
+  /* The bar's own links and buttons are never under it: without this, the padding above would
+     scroll the page each time one took focus. */
+  .report-tab {
+    scroll-margin-top: calc(-1 * (var(--header-now, var(--header-full)) + var(--tabs-now, 3.75rem) + var(--space-4)));
+  }
+}
+
+/* On a short window an open list still lies over the report. */
+@media (height < 25rem) {
+  .report-tabs {
+    z-index: var(--layer-tabs);
+  }
+}
+
+/* The home page's sections the footer links to: a little more room above, so a jump lands with
+   space over the heading rather than tight under the header. */
+@media (width >= 48rem) and (height >= 25rem) {
   #how-it-works,
   #limits-heading,
   #faq-heading {
     scroll-margin-top: 20px;
-  }
-
-  html:has(.report-tabs) {
-    scroll-padding-top: calc(var(--header-now, var(--header-full)) + var(--tabs-now, 3.25rem) + var(--space-4));
   }
 }
 
