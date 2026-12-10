@@ -9,6 +9,7 @@ import {
   MAX_DELAY_MS,
   MAX_NETWORK_FAILURES,
   NETWORK_RETRY_MS,
+  REQUEST_DEADLINE_MS,
   checkKey,
   isCheckFinal,
   isFinal,
@@ -269,6 +270,45 @@ describe("pollCheck", () => {
     expect(updates.some((u) => u.kind === "gave-up")).toBe(false);
     await vi.advanceTimersByTimeAsync(CHECK_GIVE_UP_MS - GIVE_UP_MS);
     expect(updates.at(-1)).toEqual({ kind: "gave-up" });
+  });
+});
+
+describe("a status request that never answers", () => {
+  it("is cut off after the deadline, counts as the network failing, and three of them say the scanner is down", async () => {
+    const asked: number[] = [];
+    const signals: AbortSignal[] = [];
+    const updates: CheckPollUpdate[] = [];
+    const t0 = Date.now();
+    pollCheck({
+      // A connection that never answers, even when aborted (the deadline must not rely on it).
+      load: (signal) => {
+        asked.push(Date.now() - t0);
+        signals.push(signal);
+        return new Promise<CheckResult>(() => {});
+      },
+      onUpdate: (update) => updates.push(update),
+    });
+    await vi.advanceTimersByTimeAsync(REQUEST_DEADLINE_MS - 1);
+    expect(signals[0]?.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(signals[0]?.aborted).toBe(true);
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    // Each request waits out the deadline, then the usual growing retry.
+    expect(asked).toEqual([0, REQUEST_DEADLINE_MS + NETWORK_RETRY_MS, 2 * REQUEST_DEADLINE_MS + NETWORK_RETRY_MS * 3]);
+    expect(updates).toEqual([{ kind: "unreachable" }]);
+  });
+
+  it("is cut off the same way for an audit, which otherwise polls as before", async () => {
+    const updates: PollUpdate[] = [];
+    pollAudit({ load: () => new Promise<AuditResult>(() => {}), onUpdate: (update) => updates.push(update) });
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(updates).toEqual([{ kind: "unreachable" }]);
+  });
+
+  it("leaves an answer that comes in time alone, and keeps going", async () => {
+    const { updates } = startCheck([check("running", [["queued", null]]), check("done", [["done", null]])]);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(updates.map((u) => u.kind)).toEqual(["check", "check"]);
   });
 });
 

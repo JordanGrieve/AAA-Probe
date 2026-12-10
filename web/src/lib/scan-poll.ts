@@ -7,7 +7,8 @@
 //   MAX_DELAY_MS. A scan takes 5 to 40 seconds, so this answers quickly without hammering.
 // - It stops for good on finished, not found or an answer it can't read, and when stopped.
 // - The network failing is retried with a growing wait. After MAX_NETWORK_FAILURES in a row the
-//   service is taken to be down ("unreachable").
+//   service is taken to be down ("unreachable"). A request with no answer after
+//   REQUEST_DEADLINE_MS counts as one of those failures, so a stalled connection ends too.
 // - After GIVE_UP_MS it stops and says so: the service fails an audit after 120 seconds, so an
 //   audit still running long after that will not finish while the page waits. A check scans up to
 //   five pages one after another, each with its own 120 seconds and its own wait in the queue, so
@@ -21,6 +22,8 @@ export const NETWORK_RETRY_MS = 2000;
 export const MAX_NETWORK_FAILURES = 3;
 export const GIVE_UP_MS = 10 * 60 * 1000;
 export const CHECK_GIVE_UP_MS = 20 * 60 * 1000;
+/** How long one status request may take before it counts as the network failing. */
+export const REQUEST_DEADLINE_MS = 30 * 1000;
 
 export type PollUpdate = AuditResult | { kind: "gave-up" };
 export type CheckPollUpdate = CheckResult | { kind: "gave-up" };
@@ -78,12 +81,18 @@ export function pollAudit(options: PollOptions<AuditResult>): () => void {
     final: isFinal,
     key: (result) => (result.kind === "audit" ? `${result.audit.status}/${result.audit.stage}` : result.kind),
     giveUpMs: GIVE_UP_MS,
+    unreachable: { kind: "unreachable" },
   });
 }
 
 /** Starts polling a check and returns the function that stops it. */
 export function pollCheck(options: PollOptions<CheckResult>): () => void {
-  return poll(options, { final: isCheckFinal, key: checkKey, giveUpMs: CHECK_GIVE_UP_MS });
+  return poll(options, {
+    final: isCheckFinal,
+    key: checkKey,
+    giveUpMs: CHECK_GIVE_UP_MS,
+    unreachable: { kind: "unreachable" },
+  });
 }
 
 /** What tells one kind of answer from another: when to stop, what counts as a change, and how long to wait. */
@@ -91,6 +100,8 @@ interface Rules<R> {
   final: (result: R) => boolean;
   key: (result: R) => string;
   giveUpMs: number;
+  /** The answer a request that went past REQUEST_DEADLINE_MS counts as: the network failing. */
+  unreachable: R;
 }
 
 function poll<R extends { kind: string }>({ load, onUpdate, clock = realClock }: PollOptions<R>, rules: Rules<R>) {
@@ -117,8 +128,35 @@ function poll<R extends { kind: string }>({ load, onUpdate, clock = realClock }:
     }, ms);
   }
 
+  /**
+   * One request, with its own deadline: a request that stalls (a connection that never answers)
+   * is aborted after REQUEST_DEADLINE_MS and counts as the network failing, so the failures add up
+   * to "unreachable" and the poll never waits for ever short of its give-up check. Stopping the
+   * poll aborts it too.
+   */
+  async function ask(): Promise<R> {
+    const request = new AbortController();
+    const abort = () => request.abort();
+    controller.signal.addEventListener("abort", abort, { once: true });
+    let deadline: unknown = null;
+    const late = new Promise<R>((resolve) => {
+      deadline = clock.setTimeout(() => {
+        request.abort();
+        resolve(rules.unreachable);
+      }, REQUEST_DEADLINE_MS);
+    });
+    try {
+      return await Promise.race([load(request.signal), late]);
+    } finally {
+      clock.clearTimeout(deadline);
+      controller.signal.removeEventListener("abort", abort);
+      // The request is over, whichever way: nothing more may arrive on it.
+      request.abort();
+    }
+  }
+
   async function tick() {
-    const result = await load(controller.signal);
+    const result = await ask();
     // An answer that arrives after stop (the page was left) is dropped.
     if (stopped) return;
     if (result.kind === "unreachable") {
