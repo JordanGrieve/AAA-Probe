@@ -2,8 +2,15 @@ package dev.probe;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.microsoft.playwright.Page;
+import dev.probe.audit.PageAudit;
+import dev.probe.browser.PageLoader;
+import dev.probe.guard.UrlGuard;
 import dev.probe.jobs.AuditJobs;
 import dev.probe.jobs.Checks;
+import dev.probe.probes.pages.SitePagesProbe;
+import dev.probe.worker.AuditWorker;
+import dev.probe.worker.CheckPages;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -58,6 +65,18 @@ class MultiPageCheckTest {
     @Autowired
     Checks checks;
 
+    @Autowired
+    AuditJobs jobs;
+
+    @Autowired
+    UrlGuard guard;
+
+    @Autowired
+    PageLoader pageLoader;
+
+    @Autowired
+    PageAudit pageAudit;
+
     private final HttpClient http = HttpClient.newHttpClient();
 
     @BeforeEach
@@ -83,15 +102,25 @@ class MultiPageCheckTest {
     @Test
     void aCheckScansTheAddressGivenThenFourPagesFromTheSitemap() throws Exception {
         String start = PageServer.url("/pages/titled.html");
-        HttpResponse<String> submitted = post("{\"url\": \"" + start + "\", \"pages\": 5}");
+        JsonNode check;
+        String first;
+        String checkId;
+        // The sitemap also lists an internal service on 127.0.0.1: nothing may ever reach it.
+        try (PrivateServer trap = new PrivateServer()) {
+            PageServer.SITEMAP_EXTRA.add(trap.origin() + "/admin/");
+            HttpResponse<String> submitted = post("{\"url\": \"" + start + "\", \"pages\": 5}");
 
-        assertThat(submitted.statusCode()).isEqualTo(202);
-        JsonNode body = JSON.readTree(submitted.body());
-        String first = body.get("id").asString();
-        String checkId = body.get("check").asString();
-        assertThat(UUID.fromString(checkId)).isNotNull();
+            assertThat(submitted.statusCode()).isEqualTo(202);
+            JsonNode body = JSON.readTree(submitted.body());
+            first = body.get("id").asString();
+            checkId = body.get("check").asString();
+            assertThat(UUID.fromString(checkId)).isNotNull();
 
-        JsonNode check = waitUntilDone(checkId);
+            check = waitUntilDone(checkId);
+            assertThat(trap.hits()).isEmpty();
+        } finally {
+            PageServer.SITEMAP_EXTRA.clear();
+        }
         assertThat(check.get("id").asString()).isEqualTo(checkId);
         assertThat(check.get("url").asString()).isEqualTo(start);
         assertThat(check.get("pages").asInt()).isEqualTo(5);
@@ -103,7 +132,7 @@ class MultiPageCheckTest {
             assertThat(page.get("status").asString()).as("page %s", page).isEqualTo("done");
         }
         // The address given first, then the sitemap's pages in its order: never the given one
-        // again, and never the metadata server, which isn't on the site.
+        // again, and never the metadata server or the internal service, which aren't on the site.
         assertThat(urls).containsExactly(start, start + "?page=2", start + "?page=3", start + "?page=4", start + "?page=5");
         assertThat(check.get("audits").get(0).get("id").asString()).isEqualTo(first);
 
@@ -200,6 +229,36 @@ class MultiPageCheckTest {
         assertThat(db.sql("SELECT stopped_by FROM checks").query(String.class).single()).isEqualTo("daily");
     }
 
+    /**
+     * The deadline runs out while the first page is reading the site's other pages (here a read
+     * that never ends, as a sitemap's slow redirect chain could be): the page's report, already
+     * made, is kept, and the site counts as unread rather than the page as timed out.
+     */
+    @Test
+    void runningOutOfTimeReadingTheSiteKeepsTheFirstPagesReport() {
+        SitePagesProbe hangs = new SitePagesProbe(JSON) {
+            @Override
+            public SitePagesProbe.Found read(Page page) {
+                page.waitForTimeout(600_000);
+                return null;
+            }
+        };
+        CheckPages checkPages = new CheckPages(hangs, checks, guard, SITE_LIMIT, EVERYONE_LIMIT, 1000, Duration.ofHours(20));
+        // Long enough for the page and the 30 seconds the read needs to start; then the deadline.
+        Duration timeout = Duration.ofSeconds(45);
+        AuditWorker worker = new AuditWorker(jobs, guard, pageLoader, pageAudit, JSON, timeout, 1, false, checkPages);
+        AuditJobs.Submitted submitted = checks.insert(PageServer.url("/pages/titled.html"), 5);
+
+        assertThat(worker.runNext()).isTrue();
+
+        JsonNode audit = JSON.readTree(db.sql("SELECT json_build_object('status', status, 'title', report->'target'->>'title')::text"
+                + " FROM audits WHERE id = :id").param("id", submitted.id()).query(String.class).single());
+        assertThat(audit.get("status").asString()).isEqualTo("done");
+        assertThat(audit.get("title").asString()).isEqualTo("Probe test page");
+        assertThat(db.sql("SELECT found_in FROM checks WHERE id = :id").param("id", submitted.check())
+                .query(String.class).single()).isEqualTo("unread");
+    }
+
     @Test
     void whileTheFirstPageIsWaitingTheCheckIsRunning() throws Exception {
         AuditJobs.Submitted submitted = checks.insert(PageServer.url("/pages/titled.html"), 5);
@@ -252,6 +311,15 @@ class MultiPageCheckTest {
                 HttpResponse.BodyHandlers.ofString());
         assertThat(response.statusCode()).isEqualTo(404);
         assertThat(JSON.readTree(response.body()).get("message").asString()).isEqualTo("There's no check with that id.");
+
+        // Not an id at all, and a check whose pages retention has already deleted: the same answer.
+        UUID emptied = UUID.randomUUID();
+        db.sql("INSERT INTO checks (id, url, pages) VALUES (:id, 'https://example.com/', 5)").param("id", emptied).update();
+        for (String id : List.of("not-a-uuid", emptied.toString())) {
+            HttpResponse<String> other = http.send(request("/v1/checks/" + id).build(), HttpResponse.BodyHandlers.ofString());
+            assertThat(other.statusCode()).as(id).isEqualTo(404);
+            assertThat(JSON.readTree(other.body()).get("message").asString()).as(id).isEqualTo("There's no check with that id.");
+        }
     }
 
     private long siteCount() {

@@ -176,6 +176,9 @@ public class AuditWorker {
         // The site's other pages, read from a check's first page while it is open: null until
         // read, and when there was no time left to read them or the read failed.
         SitePagesProbe.Found[] found = {null};
+        // The page's own report, once made: a check's first page keeps it if the deadline then
+        // runs out while the site's other pages are being read.
+        AuditReport[] made = {null};
         long started = System.nanoTime();
         Path folder = null;
         try {
@@ -191,18 +194,13 @@ public class AuditWorker {
                         if (check.isPresent()) {
                             throw new BotCheckPage.Shown(check.get());
                         }
-                        AuditReport made = audit.run(page, url, screenshot);
+                        made[0] = audit.run(page, url, screenshot);
                         if (claim.firstOfCheck() && timeLeft(started).compareTo(TIME_TO_FIND_PAGES) >= 0) {
                             found[0] = checkPages.read(page);
                         }
-                        return made;
+                        return made[0];
                     });
-            byte[] jpeg = Files.exists(screenshot) ? Files.readAllBytes(screenshot) : null;
-            Path reflow = PageAudit.reflowScreenshot(screenshot);
-            byte[] reflowJpeg = Files.exists(reflow) ? Files.readAllBytes(reflow) : null;
-            String reportJson = json.writeValueAsString(report);
-            BooleanSupplier store = () -> jobs.finish(claim, reportJson, jpeg, reflowJpeg);
-            finished(claim, claim.firstOfCheck() ? checkPages.finish(claim, url, found[0], store) : store.getAsBoolean());
+            store(claim, url, report, screenshot, found[0]);
         } catch (PageLoader.BlockedException e) {
             // The page, or an address it redirected to, is one the guard refuses.
             FailureCode code = e.refusal().blockedAddress() ? FailureCode.BLOCKED_ADDRESS : FailureCode.LOAD_FAILED;
@@ -212,6 +210,20 @@ public class AuditWorker {
             finished(claim, jobs.fail(claim, FailureCode.SITE_BLOCKED, url.getHost() + " showed " + e.service()
                     + "'s bot check instead of its page, so there was nothing of the site's to scan."));
         } catch (PageLoader.TimeoutException e) {
+            if (made[0] != null) {
+                // The deadline ran out while a check's first page was reading the site's other
+                // pages (a sitemap's redirects are fetched hop by hop, each with its own wait):
+                // the page's report is whole, so it is kept, and the site counts as unread.
+                log.warn("Audit {}: out of time reading the site's other pages; the page's report is kept", claim.id());
+                try {
+                    store(claim, url, made[0], folder.resolve(SCREENSHOT_NAME), null);
+                } catch (IOException | RuntimeException notStored) {
+                    // As the catch-all below: logged, and the audit tried again.
+                    log.error("Audit {} failed", claim.id(), notStored);
+                    finished(claim, jobs.retryOrFail(claim));
+                }
+                return;
+            }
             finished(claim, jobs.fail(claim, FailureCode.TIMEOUT, "The page didn't finish loading and measuring within "
                     + timeout.toSeconds() + " seconds, so the scan was stopped."));
         } catch (PlaywrightException e) {
@@ -290,6 +302,20 @@ public class AuditWorker {
 
     private static RequestGate.Refusal refusal(UrlGuard.Rejected e) {
         return new RequestGate.Refusal(e.reason() == UrlGuard.Reason.BLOCKED_ADDRESS, e.getMessage());
+    }
+
+    /**
+     * Stores the page's report and screenshots; for a check's first page, with the other pages
+     * picked from {@code found} (null: the site was never read).
+     */
+    private void store(AuditJobs.Claim claim, URI url, AuditReport report, Path screenshot, SitePagesProbe.Found found)
+            throws IOException {
+        byte[] jpeg = Files.exists(screenshot) ? Files.readAllBytes(screenshot) : null;
+        Path reflow = PageAudit.reflowScreenshot(screenshot);
+        byte[] reflowJpeg = Files.exists(reflow) ? Files.readAllBytes(reflow) : null;
+        String reportJson = json.writeValueAsString(report);
+        BooleanSupplier store = () -> jobs.finish(claim, reportJson, jpeg, reflowJpeg);
+        finished(claim, claim.firstOfCheck() ? checkPages.finish(claim, url, found, store) : store.getAsBoolean());
     }
 
     /** How much of {@code probe.timeout} is left of a scan that started at {@code started} (System.nanoTime). */

@@ -8,6 +8,7 @@ import dev.probe.probes.pages.SitePagesProbe;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.UnknownHostException;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -88,6 +89,31 @@ class CheckPagesTest {
                 List.of("https://example.com/", "https://example.com/en/", "https://example.com/en/about/"), List.of()), 4);
 
         assertThat(chosen(choice)).containsExactly("https://example.com/en/about/");
+    }
+
+    @Test
+    void theFirstPageWrittenWithoutItsSlashIsStillTheFirstPage() {
+        // /foo/ was given and redirected to /en/; the sitemap spells both its own way.
+        CheckPages.Choice choice = CheckPages.choose(GUARD, URI.create("https://example.com/foo/"), found("https://example.com/en/",
+                List.of("https://example.com/foo", "https://www.example.com/en", "https://example.com/bar/"), List.of()), 4);
+
+        assertThat(chosen(choice)).containsExactly("https://example.com/bar/");
+    }
+
+    @Test
+    void stopsTryingAfterTenRefusals() {
+        List<String> sitemap = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            sitemap.add("https://www.example.com/private-" + i + "/");
+        }
+        sitemap.add("https://example.com/public/");
+        CheckPages.Choice tooMany = CheckPages.choose(GUARD, SCANNED, found("https://example.com/", sitemap, List.of()), 4);
+        // Ten refusals, so the public page after them is never tried.
+        assertThat(tooMany.pages()).isEmpty();
+
+        sitemap.removeFirst();
+        CheckPages.Choice nine = CheckPages.choose(GUARD, SCANNED, found("https://example.com/", sitemap, List.of()), 4);
+        assertThat(chosen(nine)).containsExactly("https://example.com/public/");
     }
 
     @Test

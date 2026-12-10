@@ -168,18 +168,21 @@
 
   /** The links in the page's navigation landmarks and banner, as Chromium's accessibility tree names them. */
   function menuLinks() {
-    const links = [];
+    // A Set keeps the order links were added in, and stops a menu of thousands of links costing
+    // a comparison with every one before it; reading stops at the cap.
+    const links = new Set();
     for (const region of document.querySelectorAll('nav, header, [role="navigation"], [role="banner"]')) {
       if (region.computedRole !== 'navigation' && region.computedRole !== 'banner') {
         continue;
       }
       for (const link of region.querySelectorAll('a[href]')) {
-        if (!links.includes(link.href)) {
-          links.push(link.href);
+        links.add(link.href);
+        if (links.size === MAX_ADDRESSES) {
+          return [...links];
         }
       }
     }
-    return links.slice(0, MAX_ADDRESSES);
+    return [...links];
   }
 
   async function read() {

@@ -12,8 +12,10 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -92,8 +94,8 @@ public class CheckPages {
             return new Choice(List.of(), Checks.FoundIn.UNREAD);
         }
         URI start = startOf(found.page(), scanned);
-        // Neither the address scanned nor where it ended up is queued again.
-        List<URI> already = List.of(UrlGuard.normalise(scanned), UrlGuard.normalise(start));
+        // Neither the address scanned nor where it ended up is queued again, however written.
+        List<String> already = List.of(pageKey(scanned), pageKey(start));
         List<URI> pages = allowed(guard, PagePicker.pick(start, found.sitemap(), found.sitemap().size()), wanted, already);
         if (!pages.isEmpty()) {
             return new Choice(pages, Checks.FoundIn.SITEMAP);
@@ -120,24 +122,52 @@ public class CheckPages {
         }
     }
 
-    /** The first {@code wanted} of {@code picked} the URL guard allows, in its normal form, leaving out {@code already}. */
-    private static List<URI> allowed(UrlGuard guard, List<URI> picked, int wanted, List<URI> already) {
+    /**
+     * How many picked pages the URL guard may refuse before no more are tried. Each try can be a
+     * DNS lookup, made before the first page's report is stored, and a site writes its own
+     * sitemap: it could list thousands of paths on a name that resolves to a private address.
+     */
+    static final int MAX_REFUSED = 10;
+
+    /**
+     * The first {@code wanted} of {@code picked} the URL guard allows, in its normal form, leaving
+     * out the pages in {@code already} (by {@link #pageKey}) and stopping after {@link #MAX_REFUSED}
+     * refusals.
+     */
+    private static List<URI> allowed(UrlGuard guard, List<URI> picked, int wanted, List<String> already) {
         List<URI> allowed = new ArrayList<>();
+        Set<String> seen = new HashSet<>(already);
+        int refused = 0;
         for (URI page : picked) {
-            if (allowed.size() == wanted) {
+            if (allowed.size() == wanted || refused == MAX_REFUSED) {
                 break;
             }
+            if (!seen.add(pageKey(page))) {
+                continue;
+            }
             try {
-                URI normal = guard.check(page.toString());
-                if (!allowed.contains(normal) && !already.contains(normal)) {
-                    allowed.add(normal);
-                }
+                allowed.add(guard.check(page.toString()));
             } catch (UrlGuard.Rejected e) {
                 // Not scannable (a private address, a port other than 80 or 443): the next one is
                 // tried. Only the reason is logged: the address's path can carry personal data.
+                refused++;
                 log.info("Skipped a page of the check: {}", e.reason().code());
             }
         }
         return allowed;
+    }
+
+    /**
+     * What makes two addresses the same page, as {@code PagePicker} counts them: the host in lower
+     * case without {@code www.}, the port, the path without a closing slash, and the query.
+     */
+    static String pageKey(URI uri) {
+        URI normal = UrlGuard.normalise(uri);
+        String host = normal.getHost().startsWith("www.") ? normal.getHost().substring(4) : normal.getHost();
+        String path = normal.getRawPath();
+        if (path.length() > 1 && path.endsWith("/")) {
+            path = path.substring(0, path.length() - 1);
+        }
+        return host + ":" + normal.getPort() + path + (normal.getRawQuery() == null ? "" : "?" + normal.getRawQuery());
     }
 }

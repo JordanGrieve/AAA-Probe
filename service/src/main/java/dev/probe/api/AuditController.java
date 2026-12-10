@@ -217,7 +217,10 @@ class AuditController {
 
     @GetMapping("/v1/checks/{id}")
     CheckView check(@PathVariable String id) {
-        Checks.Check check = checks.find(parseId(id)).orElseThrow(() -> new ApiErrors.NotFound("check"));
+        Checks.Check check = checks.find(parseId(id, "check"))
+                // A check with no pages is one retention is deleting: its pages went first.
+                .filter(found -> !found.audits().isEmpty())
+                .orElseThrow(() -> new ApiErrors.NotFound("check"));
         Instant stillQueued = Instant.now().minus(STILL_QUEUED);
         if (check.audits().stream().anyMatch(page -> page.status().equals("queued") && page.createdAt().isBefore(stillQueued))) {
             launcher.launch();
@@ -282,10 +285,15 @@ class AuditController {
 
     /** Anything that is not a UUID cannot be an audit, so it is not found rather than a 400. */
     private static UUID parseId(String id) {
+        return parseId(id, "audit");
+    }
+
+    /** @param what what the id is of, for the not-found message: "audit" or "check" */
+    private static UUID parseId(String id, String what) {
         try {
             return UUID.fromString(id);
         } catch (IllegalArgumentException e) {
-            throw new ApiErrors.NotFound();
+            throw new ApiErrors.NotFound(what);
         }
     }
 }
