@@ -10,9 +10,12 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -28,6 +31,8 @@ final class PageServer {
     private static final Set<Integer> LOOPS = ConcurrentHashMap.newKeySet();
     /** How many /hit requests were served, by their tag. */
     private static final Map<String, AtomicInteger> HITS = new ConcurrentHashMap<>();
+    /** Addresses a test adds to the end of /sitemap.xml, such as a {@link PrivateServer}'s, which has a port of its own. */
+    static final List<String> SITEMAP_EXTRA = new CopyOnWriteArrayList<>();
     private static final HttpServer SERVER = start();
 
     /** How many /hit?tag=<tag> requests reached the server. */
@@ -122,6 +127,21 @@ final class PageServer {
                 } catch (InterruptedException | IOException e) {
                     // The client went away, or the test run is ending.
                 }
+            });
+            // /sitemap.xml lists five pages of this server (titled.html, by query) and the cloud
+            // metadata server's address, for a multi-page check (MultiPageCheckTest). Written
+            // here, as the addresses carry the port.
+            server.createContext("/sitemap.xml", exchange -> {
+                StringBuilder xml = new StringBuilder(
+                        "<?xml version=\"1.0\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">");
+                List<String> locs = new ArrayList<>(List.of(origin() + "/pages/titled.html", "http://169.254.169.254/latest/meta-data/",
+                        origin() + "/pages/titled.html?page=2", origin() + "/pages/titled.html?page=3",
+                        origin() + "/pages/titled.html?page=4", origin() + "/pages/titled.html?page=5"));
+                locs.addAll(SITEMAP_EXTRA);
+                for (String loc : locs) {
+                    xml.append("<url><loc>").append(loc).append("</loc></url>");
+                }
+                send(exchange, 200, "application/xml", xml.append("</urlset>").toString().getBytes(StandardCharsets.UTF_8));
             });
             server.createContext("/", exchange -> {
                 String path = exchange.getRequestURI().getPath();

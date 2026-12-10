@@ -1,6 +1,7 @@
 package dev.probe.worker;
 
 import dev.probe.jobs.AuditJobs;
+import dev.probe.jobs.Checks;
 import dev.probe.jobs.WorkerLaunches;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -32,20 +33,22 @@ class WorkerRunner implements CommandLineRunner {
     private final AuditWorker worker;
     private final WorkerLaunches launches;
     private final AuditJobs jobs;
+    private final Checks checks;
     private final Duration retention;
 
-    WorkerRunner(AuditWorker worker, WorkerLaunches launches, AuditJobs jobs,
+    WorkerRunner(AuditWorker worker, WorkerLaunches launches, AuditJobs jobs, Checks checks,
             @Value("${probe.retention}") Duration retention) {
         this.worker = worker;
         this.launches = launches;
         this.jobs = jobs;
+        this.checks = checks;
         this.retention = retention;
     }
 
     /**
      * Drains with as many threads as the process may run browsers ({@code probe.worker.max-browsers}),
      * and returns when every one of them has found nothing more to claim. Then deletes audits
-     * that finished more than {@code probe.retention} ago: a worker only runs when someone has
+     * that finished more than {@code probe.retention} ago, then the checks left with no page: a worker only runs when someone has
      * scanned, so old audits are cleared about as often as new ones arrive.
      */
     @Override
@@ -66,7 +69,9 @@ class WorkerRunner implements CommandLineRunner {
             }
         }
         int removed = jobs.deleteFinishedBefore(retention);
-        log.info("Deleted {} audit(s) that finished more than {} ago", removed, retention);
+        int emptied = checks.deleteEmptyBefore(retention);
+        log.info("Deleted {} audit(s) that finished more than {} ago, and {} check(s) left empty", removed, retention,
+                emptied);
         // The last line, word for word: deploy/local/prove.sh checks for it.
         log.info("Queue empty after {} audit(s); exiting", count);
     }

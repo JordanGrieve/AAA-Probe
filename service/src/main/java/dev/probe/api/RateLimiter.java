@@ -3,7 +3,6 @@ package dev.probe.api;
 import dev.probe.jobs.RateLimits;
 import java.net.URI;
 import java.time.Duration;
-import java.util.Locale;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
@@ -122,14 +121,14 @@ class RateLimiter {
         return limits.take("network:" + network, perNetwork, networkWindow).map(w -> new Refusal(Limit.ADDRESS, w));
     }
 
-    /** Counts one scan of this site (see {@link #site}). */
+    /** Counts one scan of this site (see {@link RateLimits#site}). */
     Optional<Refusal> forSite(URI url) {
-        return limits.take("site:" + site(url), perSitePerDay, DAY).map(w -> new Refusal(Limit.SITE, w));
+        return limits.take(RateLimits.siteKey(url), perSitePerDay, DAY).map(w -> new Refusal(Limit.SITE, w));
     }
 
     /** Counts one scan against everyone's daily total. */
     Optional<Refusal> forEveryone() {
-        return limits.take("everyone", everyonePerDay, DAY).map(w -> new Refusal(Limit.DAILY, w));
+        return limits.take(RateLimits.EVERYONE, everyonePerDay, DAY).map(w -> new Refusal(Limit.DAILY, w));
     }
 
     /** Counts one scan against everyone's total for this calendar month. */
@@ -147,18 +146,5 @@ class RateLimiter {
     Optional<Refusal> forScreenshot(long bytes) {
         long kib = Math.max(1, (bytes + 1023) / 1024);
         return limits.spend(SCREENSHOT_KIB, kib, screenshotKibPerHour, HOUR).map(w -> new Refusal(Limit.BUSY, w));
-    }
-
-    /**
-     * The site a URL belongs to, as the per-site limit counts it: its host in lower case, without
-     * a final dot or a leading "www.", so example.com, WWW.Example.com. and www.example.com are
-     * one site. Other subdomains are sites of their own.
-     */
-    static String site(URI url) {
-        String host = url.getHost().toLowerCase(Locale.ROOT);
-        if (host.endsWith(".")) {
-            host = host.substring(0, host.length() - 1);
-        }
-        return host.startsWith("www.") ? host.substring(4) : host;
     }
 }

@@ -1273,6 +1273,30 @@ a.footer-link:visited {
   color: var(--color-muted);
 }
 
+/* "Also check up to 4 more pages": the browser's own checkbox, drawn at the size of a target
+   (2.5.5; a checkbox ignores padding, so its box is the target), in the accent's colour when
+   ticked. Forced colours draw it in system colours as any checkbox. */
+.scan-pages {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+  font-weight: var(--weight-medium);
+}
+
+.scan-pages input {
+  flex: none;
+  width: var(--target);
+  height: var(--target);
+  margin: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.scan-pages label {
+  cursor: pointer;
+}
+
 /* A refused address, too many scans, the scanner down: a .problem under the box. */
 .scan-problem {
   margin-top: var(--space-3);
@@ -4089,6 +4113,121 @@ a.finding-row:visited {
 
 .scan-card-unavailable {
   border-top: var(--border-edge) solid var(--color-control);
+}
+
+/* ---------- 11a. A check of several pages (components/CheckPage.tsx) ---------- */
+/* The pages so far, drawn as the scan's steps: a shape and words for each. A page's address can be
+   long, so the marker keeps to the first line and the words wrap beside it. */
+.check-page {
+  align-items: flex-start;
+}
+
+.check-page-text {
+  min-width: 0;
+}
+
+.check-page-state {
+  font-weight: var(--weight-bold);
+}
+
+.check-page-why {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-muted);
+}
+
+/* A page that couldn't be scanned: a dashed ring in the problem's colour, a shape of its own
+   beside the tick, the ring with a dot and the empty circle; its words say it too. */
+.scan-step-failed .scan-step-marker {
+  border-style: dashed;
+  border-color: var(--color-problem-edge);
+}
+
+.check-overview {
+  padding-bottom: var(--space-8);
+}
+
+.check-overview section {
+  margin-top: var(--space-7);
+}
+
+.check-sentence {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+}
+
+/* Positioned, so the links' visually hidden words (absolutely placed) stay inside the scrolling
+   box: without it they sat past a 320px window's edge and the whole page scrolled sideways. */
+/* What a scan can't show, as the footer says it: in the totals, where the numbers are read. */
+.check-notice {
+  font-weight: var(--weight-bold);
+}
+
+.check-table-scroll {
+  position: relative;
+  background: var(--color-surface);
+  border: var(--border-thin) solid var(--color-line);
+  border-radius: var(--radius-lg);
+}
+
+.check-table {
+  border-collapse: collapse;
+  width: 100%;
+  /* Wide enough that the address column keeps about 11rem; narrower windows scroll the box. */
+  min-width: 40rem;
+}
+
+.check-table caption {
+  text-align: left;
+  font-weight: var(--weight-bold);
+  padding: var(--space-3) var(--space-4);
+}
+
+.check-table th,
+.check-table td {
+  border-top: var(--border-thin) solid var(--color-line);
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.check-table thead th {
+  background: var(--color-sunken);
+}
+
+.check-table tbody th {
+  font-weight: var(--weight-normal);
+}
+
+.check-table .col-count {
+  width: 6rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.check-table .col-report {
+  width: 11rem;
+}
+
+.check-table tfoot th,
+.check-table tfoot td {
+  font-weight: var(--weight-bold);
+  border-top-width: var(--border-medium);
+}
+
+.check-fix h3 {
+  font-size: var(--text-md);
+  margin: 0 0 var(--space-1);
+}
+
+.check-fix-pages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.check-fix-count {
+  color: var(--color-muted);
 }
 
 /* ---------- Narrow windows (320px is 400% zoom of 1280px: 1.4.10) ---------- */

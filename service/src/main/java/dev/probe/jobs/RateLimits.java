@@ -1,6 +1,8 @@
 package dev.probe.jobs;
 
+import java.net.URI;
 import java.time.Duration;
+import java.util.Locale;
 import java.util.Optional;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -9,7 +11,8 @@ import org.springframework.stereotype.Repository;
 /**
  * The SQL behind the API's limits: counters in the {@code rate_limits} table, shared by every API
  * instance. The "client" is any key: a visitor's address, a network, a site, or one key for
- * everyone (api.RateLimiter), each with its own window.
+ * everyone (api.RateLimiter), each with its own window. The worker counts a check's other pages
+ * against the site's and everyone's keys as it queues them ({@link Checks}).
  *
  * <p>Fixed window: time is cut into windows of equal length (10:00 to 11:00, 11:00 to 12:00 and
  * so on; a day's window runs from midnight to midnight UTC) and each key may make {@code limit}
@@ -24,7 +27,7 @@ import org.springframework.stereotype.Repository;
  * ({@link AuditJobs}).
  */
 @Repository
-@Profile("api")
+@Profile({"api", "worker"})
 public class RateLimits {
 
     /**
@@ -37,6 +40,26 @@ public class RateLimits {
     public static final String MONTHLY = "month:";
     /** Scans started this month by everyone together (api.RateLimiter). */
     public static final String MONTH_SCANS = MONTHLY + "scans";
+    /** Scans started today by everyone together (api.RateLimiter, and Checks for a check's other pages). */
+    public static final String EVERYONE = "everyone";
+
+    /** The key that counts a site's scans for the day: {@code site:} and {@link #site}. */
+    public static String siteKey(URI url) {
+        return "site:" + site(url);
+    }
+
+    /**
+     * The site a URL belongs to, as the per-site limit counts it: its host in lower case, without
+     * a final dot or a leading "www.", so example.com, WWW.Example.com. and www.example.com are
+     * one site. Other subdomains are sites of their own.
+     */
+    public static String site(URI url) {
+        String host = url.getHost().toLowerCase(Locale.ROOT);
+        if (host.endsWith(".")) {
+            host = host.substring(0, host.length() - 1);
+        }
+        return host.startsWith("www.") ? host.substring(4) : host;
+    }
     /** Seconds of scanning this month, across every worker: each attempt adds its time when it ends (AuditJobs). */
     public static final String MONTH_WORKER_SECONDS = MONTHLY + "worker-seconds";
 

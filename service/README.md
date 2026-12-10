@@ -40,9 +40,17 @@ project-structure skill), and Docker.
 
    ```bash
    curl -s -X POST localhost:8080/v1/audits -H 'Content-Type: application/json' -d '{"url": "https://example.com/"}'
-   # {"id":"…","status":"queued"}
+   # {"id":"…","status":"queued","check":null}
    curl -s localhost:8080/v1/audits/<id>              # poll until "status" is "done" or "failed"
    curl -s localhost:8080/v1/audits/<id>/screenshot -o shot.jpg
+   ```
+
+   Or up to 5 pages of the site: the address, then others from its sitemap (or menu).
+
+   ```bash
+   curl -s -X POST localhost:8080/v1/audits -H 'Content-Type: application/json' -d '{"url": "https://example.com/", "pages": 5}'
+   # {"id":"…","status":"queued","check":"<check>"}
+   curl -s localhost:8080/v1/checks/<check>           # poll until "status" is "done"; each page's report is at /v1/audits/<id>
    ```
 
    The viewer at `http://localhost:3000` may call the API from the browser (CORS,

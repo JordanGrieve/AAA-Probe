@@ -57,9 +57,56 @@ export interface Audit {
 export const RATE_LIMITS = ["address", "site", "daily", "busy"] as const;
 export type RateLimit = (typeof RATE_LIMITS)[number];
 
+/**
+ * GET /v1/checks/{id}: several pages of one site, the address given first. The other pages are
+ * found and queued when the first page's scan finishes, so `audits` grows from one entry.
+ */
+export interface Check {
+  id: string;
+  url: string;
+  /** How many pages were asked for, the address given included (2 to 5). */
+  pages: number;
+  /** "done" when every page queued has finished and no more will be added. */
+  status: "running" | "done";
+  createdAt: string;
+  /**
+   * Where the other pages came from: null until the first page's scan has looked (for good if it
+   * failed). "none": it looked and found none; "unread": it couldn't look (the first page took too
+   * long, or reading its sitemap or menu failed), so only that page was checked. "other" is a
+   * source this viewer doesn't know yet, from a newer service: said neutrally, as it may have found
+   * pages or not.
+   */
+  foundIn: CheckSource | "other" | null;
+  /**
+   * The limit that kept pages out, if one did: the site's, or everyone's for the day ("daily" also
+   * covers the month's scanning time running out). "other" is a limit this viewer doesn't know
+   * yet, from a newer service, so that pages left out are still said.
+   */
+  stoppedBy: "site" | "daily" | "other" | null;
+  audits: CheckAudit[];
+}
+
+const CHECK_SOURCES = ["sitemap", "menu", "none", "unread"] as const;
+export type CheckSource = (typeof CHECK_SOURCES)[number];
+
+/** One page of a check: the audit's progress without its report, which is at GET /v1/audits/{id}. */
+export type CheckAudit = Pick<Audit, "id" | "url" | "status" | "stage" | "failure">;
+
+export type CheckResult =
+  | { kind: "check"; check: Check }
+  | { kind: "not-found" }
+  | { kind: "unreachable" }
+  | { kind: "unexpected"; status: number };
+
+/** The most pages one check may ask for, the address given included (the API refuses more with invalid-pages). */
+export const MAX_CHECK_PAGES = 5;
+
 export type SubmitResult =
-  | { kind: "started"; id: string }
+  /** `check` is the check's id when several pages were asked for and the service started one. */
+  | { kind: "started"; id: string; check: string | null }
   | { kind: "refused"; code: "invalid-url" | "blocked-address"; message: string | null }
+  /** The service refused the number of pages asked for (400 invalid-pages). */
+  | { kind: "invalid-pages"; message: string | null }
   | { kind: "rate-limited"; limit: RateLimit; retryAfterSeconds: number | null }
   | { kind: "bot-check"; message: string | null }
   | { kind: "unreachable" }
@@ -82,51 +129,63 @@ export function addressToScan(typed: string): string | null {
 }
 
 /**
- * POST /v1/audits, with the bot check's token when there is one (lib/turnstile.ts). Never
- * throws: a network failure (or a CORS refusal, which looks the same) is "unreachable".
+ * POST /v1/audits, with the bot check's token when there is one (lib/turnstile.ts). `pages` above
+ * 1 asks for a check of that many pages of the site; 1 sends no "pages" at all, so a single scan
+ * is the same request it always was. Never throws: a network failure (or a CORS refusal, which
+ * looks the same) is "unreachable".
  */
 export async function submitScan(
   api: string,
   url: string,
   fetchFn: Fetch = fetch,
   turnstileToken: string | null = null,
+  pages = 1,
 ): Promise<SubmitResult> {
+  const body: Record<string, unknown> = { url };
+  if (turnstileToken !== null) body.turnstileToken = turnstileToken;
+  if (pages > 1) body.pages = pages;
   let response: Response;
   try {
     response = await fetchFn(`${api}/v1/audits`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(turnstileToken === null ? { url } : { url, turnstileToken }),
+      body: JSON.stringify(body),
     });
   } catch {
     return { kind: "unreachable" };
   }
-  const body = await jsonOrNull(response);
-  // 202 queued a new audit; 200 is the same address scanned in the last hour.
+  const answer = await jsonOrNull(response);
+  // 202 queued a new audit; 200 is the same address scanned (or checked) in the last hour.
   if (response.status === 202 || response.status === 200) {
-    const id = field(body, "id");
+    const id = field(answer, "id");
+    const check = field(answer, "check");
     return typeof id === "string" && id !== ""
-      ? { kind: "started", id }
+      ? { kind: "started", id, check: typeof check === "string" && check !== "" ? check : null }
       : { kind: "unexpected", status: response.status };
   }
   if (response.status === 400) {
-    const message = field(body, "message");
+    const message = field(answer, "message");
+    // The number of pages, not the address: the box sends 1 or MAX_CHECK_PAGES, so only a service
+    // whose limit has changed refuses it. Its own problem, so the address isn't marked wrong.
+    if (field(answer, "error") === "invalid-pages") {
+      return { kind: "invalid-pages", message: typeof message === "string" && message.trim() !== "" ? message : null };
+    }
     return {
       kind: "refused",
-      code: field(body, "error") === "blocked-address" ? "blocked-address" : "invalid-url",
+      code: field(answer, "error") === "blocked-address" ? "blocked-address" : "invalid-url",
       message: typeof message === "string" && message.trim() !== "" ? message : null,
     };
   }
   if (response.status === 429) {
-    const limit = field(body, "limit");
+    const limit = field(answer, "limit");
     return {
       kind: "rate-limited",
       limit: isOneOf(limit, RATE_LIMITS) ? limit : "address",
       retryAfterSeconds: retryAfterSeconds(response.headers.get("Retry-After"), Date.now()),
     };
   }
-  if (response.status === 403 && field(body, "error") === "bot-check-failed") {
-    const message = field(body, "message");
+  if (response.status === 403 && field(answer, "error") === "bot-check-failed") {
+    const message = field(answer, "message");
     return { kind: "bot-check", message: typeof message === "string" && message.trim() !== "" ? message : null };
   }
   return { kind: "unexpected", status: response.status };
@@ -139,33 +198,68 @@ export async function getAudit(
   fetchFn: Fetch = fetch,
   signal?: AbortSignal,
 ): Promise<AuditResult> {
+  const answer = await getJson(`${api}/v1/audits/${encodeURIComponent(id)}`, fetchFn, signal);
+  if (answer.kind !== "body") return answer;
+  const audit = parseAudit(answer.body);
+  return audit === null ? { kind: "unexpected", status: 200 } : { kind: "audit", audit };
+}
+
+/** GET /v1/checks/{id}. Never throws. */
+export async function getCheck(
+  api: string,
+  id: string,
+  fetchFn: Fetch = fetch,
+  signal?: AbortSignal,
+): Promise<CheckResult> {
+  const answer = await getJson(`${api}/v1/checks/${encodeURIComponent(id)}`, fetchFn, signal);
+  if (answer.kind !== "body") return answer;
+  const check = parseCheck(answer.body);
+  return check === null ? { kind: "unexpected", status: 200 } : { kind: "check", check };
+}
+
+/** A GET of JSON: the body of a 200, or what else came back. */
+async function getJson(
+  address: string,
+  fetchFn: Fetch,
+  signal: AbortSignal | undefined,
+): Promise<{ kind: "body"; body: unknown } | Exclude<AuditResult, { kind: "audit" }>> {
   let response: Response;
   try {
-    response = await fetchFn(`${api}/v1/audits/${encodeURIComponent(id)}`, {
-      signal,
-      headers: { Accept: "application/json" },
-    });
+    response = await fetchFn(address, { signal, headers: { Accept: "application/json" } });
   } catch {
     return { kind: "unreachable" };
   }
   if (response.status === 404) return { kind: "not-found" };
   if (response.status !== 200) return { kind: "unexpected", status: response.status };
-  const audit = parseAudit(await jsonOrNull(response));
-  return audit === null ? { kind: "unexpected", status: response.status } : { kind: "audit", audit };
+  return { kind: "body", body: await jsonOrNull(response) };
 }
 
 /** The GET body, checked field by field; null when it isn't the contract's shape. */
 export function parseAudit(value: unknown): Audit | null {
+  const progress = parseProgress(value);
+  const createdAt = field(value, "createdAt");
+  const finishedAt = field(value, "finishedAt");
+  const screenshot = field(value, "screenshot");
+  const reflowScreenshot = field(value, "reflowScreenshot");
+  if (progress === null || typeof createdAt !== "string") return null;
+  return {
+    ...progress,
+    createdAt,
+    finishedAt: typeof finishedAt === "string" ? finishedAt : null,
+    report: field(value, "report") ?? null,
+    screenshot: typeof screenshot === "string" ? screenshot : null,
+    reflowScreenshot: typeof reflowScreenshot === "string" ? reflowScreenshot : null,
+  };
+}
+
+/** An audit's id, address, status, stage and failure: what an audit and a check's page share. */
+function parseProgress(value: unknown): CheckAudit | null {
   const id = field(value, "id");
   const url = field(value, "url");
   const status = field(value, "status");
   const stage = field(value, "stage");
-  const createdAt = field(value, "createdAt");
-  const finishedAt = field(value, "finishedAt");
   const failure = field(value, "failure");
-  const screenshot = field(value, "screenshot");
-  const reflowScreenshot = field(value, "reflowScreenshot");
-  if (typeof id !== "string" || typeof url !== "string" || typeof createdAt !== "string") return null;
+  if (typeof id !== "string" || typeof url !== "string") return null;
   if (status !== "queued" && status !== "running" && status !== "done" && status !== "failed") return null;
   // A stage this viewer doesn't know is shown as the last one it does rather than refused.
   const knownStage = stage === null || stage === undefined ? null : isOneOf(stage, STAGES) ? stage : "measuring";
@@ -179,22 +273,51 @@ export function parseAudit(value: unknown): Audit | null {
     };
   }
   if (status === "failed" && parsedFailure === null) parsedFailure = { code: "internal", message: "" };
+  return { id, url, status, stage: knownStage, failure: parsedFailure };
+}
+
+/**
+ * The check's GET body, checked field by field; null when it isn't the contract's shape. A page
+ * that can't be read makes the whole body unreadable rather than being dropped, so no page goes
+ * missing without a word.
+ */
+export function parseCheck(value: unknown): Check | null {
+  const id = field(value, "id");
+  const url = field(value, "url");
+  const pages = field(value, "pages");
+  const status = field(value, "status");
+  const createdAt = field(value, "createdAt");
+  const foundIn = field(value, "foundIn");
+  const stoppedBy = field(value, "stoppedBy");
+  const audits = field(value, "audits");
+  if (typeof id !== "string" || typeof url !== "string" || typeof createdAt !== "string") return null;
+  if (typeof pages !== "number" || !Number.isInteger(pages) || pages < 1) return null;
+  if (status !== "running" && status !== "done") return null;
+  if (!Array.isArray(audits)) return null;
+  const parsed = audits.map(parseProgress);
+  if (parsed.some((audit) => audit === null)) return null;
   return {
     id,
     url,
+    pages,
     status,
-    stage: knownStage,
     createdAt,
-    finishedAt: typeof finishedAt === "string" ? finishedAt : null,
-    failure: parsedFailure,
-    report: field(value, "report") ?? null,
-    screenshot: typeof screenshot === "string" ? screenshot : null,
-    reflowScreenshot: typeof reflowScreenshot === "string" ? reflowScreenshot : null,
+    // A source or a limit this viewer doesn't know is still said, as plainly as it can be: a source
+    // as "other" (not "unread", which would be false when it found pages), a limit as one that
+    // kept some out.
+    foundIn: foundIn === null || foundIn === undefined ? null : isOneOf(foundIn, CHECK_SOURCES) ? foundIn : "other",
+    stoppedBy:
+      stoppedBy === null || stoppedBy === undefined
+        ? null
+        : stoppedBy === "site" || stoppedBy === "daily"
+          ? stoppedBy
+          : "other",
+    audits: parsed.filter((audit): audit is CheckAudit => audit !== null),
   };
 }
 
 /** The failure code, or "internal" for one this viewer doesn't know. */
-export function failureCode(audit: Audit): FailureCode {
+export function failureCode(audit: Pick<Audit, "failure">): FailureCode {
   const code = audit.failure?.code;
   return isOneOf(code, FAILURE_CODES) ? code : "internal";
 }
