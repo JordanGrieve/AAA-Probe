@@ -12,7 +12,7 @@
 // out-scan/ on 127.0.0.1:8001 and the mock API on 3199 itself (the scan build's API, whose CORS
 // list includes 8001), so those ports must be free. It won't start while any NVDA runs (a second
 // one replaces the first), quits only its own at the end, and fails, writing nothing, when NVDA
-// recorded nothing (another NVDA replaced it during the run). For about two minutes a Chromium
+// recorded nothing (another NVDA replaced it during the run). For about three minutes a Chromium
 // window takes the foreground: NVDA only follows the foreground window. Don't type meanwhile.
 //
 // Setting up NVDA once: download it from https://download.nvaccess.org/, check its signature
@@ -41,6 +41,8 @@ const outArg = process.argv.indexOf("--out");
 const OUT = outArg > 0 ? process.argv[outArg + 1] : join(tmpdir(), "nvda-pass.json");
 const LOG = join(tmpdir(), `nvda-pass-${Date.now()}.log`);
 const BASE = "http://127.0.0.1:8001";
+// The mock API's scan that failed because the site showed a bot check.
+const FAILED_SCAN = JSON.parse(readFileSync("scripts/mock-api-presets.json", "utf8")).failed["site-blocked"];
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const clock = (d = new Date()) =>
   [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, "0")).join(":") +
@@ -190,6 +192,37 @@ const STEPS = [
       await page.keyboard.type("https://example.com/");
       await page.keyboard.press("Enter");
       await sleep(16000);
+    },
+  },
+  {
+    name: "A scan that fails, then Tab through what it offers",
+    expect:
+      "Each stage once, then the h1 (The scan didn’t finish); Tab: What the scanner said (opened with Enter: expanded), Scan a different address, Scan again.",
+    run: async (page) => {
+      await page.goto(`${BASE}/`);
+      await sleep(4000);
+      await page.locator('input[type="url"]').first().focus();
+      await page.keyboard.type("https://fail-site-blocked.test/");
+      await page.keyboard.press("Enter");
+      await page.getByRole("heading", { name: "The scan didn’t finish" }).waitFor();
+      await sleep(3000);
+      await page.keyboard.press("Tab");
+      await sleep(1500);
+      await page.keyboard.press("Enter");
+      await sleep(1500);
+      await page.keyboard.press("Tab");
+      await sleep(1500);
+      await page.keyboard.press("Tab");
+      await sleep(1500);
+    },
+  },
+  {
+    name: "A failed scan's page opens from its link",
+    expect:
+      "The h1, the page's address, then the steps as a list: each with its state, and why it stopped inside the one it stopped at; then what to do.",
+    run: async (page) => {
+      await page.goto(`${BASE}/r/?id=${FAILED_SCAN}`);
+      await sleep(14000);
     },
   },
 ];
