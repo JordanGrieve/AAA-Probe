@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { checkHref, scanHref } from "@/lib/links";
 import { addressToScan, submitScan } from "@/lib/scan-api";
-import { BOT_CHECK_FAILED, SCAN_UNREACHABLE, rateLimitedText, refusedText } from "@/lib/words";
+import { BOT_CHECK_FAILED, INVALID_PAGES, SCAN_UNREACHABLE, rateLimitedText, refusedText } from "@/lib/words";
 import type { BotCheck, BotCheckSlot } from "./useBotCheck";
 
 export type ScanProblem =
@@ -16,6 +16,8 @@ export type ScanProblem =
   | { kind: "refused"; text: string }
   | { kind: "rate-limited"; text: string }
   | { kind: "bot-check"; text: string }
+  /** The number of pages asked for was refused: not the address's fault, so the box isn't marked. */
+  | { kind: "invalid-pages"; text: string }
   | { kind: "unreachable" }
   | { kind: "unexpected"; status: number };
 
@@ -58,6 +60,7 @@ export function useScanSubmit(api: string, botCheck: BotCheck) {
       else if (result.kind === "rate-limited") {
         next = { kind: "rate-limited", text: rateLimitedText(result.retryAfterSeconds, result.limit) };
       } else if (result.kind === "bot-check") next = { kind: "bot-check", text: result.message ?? BOT_CHECK_FAILED };
+      else if (result.kind === "invalid-pages") next = { kind: "invalid-pages", text: result.message ?? INVALID_PAGES };
       else next = result;
     }
     setProblem(next);
@@ -108,6 +111,7 @@ export function ScanProblemText({ problem }: { problem: ScanProblem }) {
     case "refused":
     case "rate-limited":
     case "bot-check":
+    case "invalid-pages":
       return <>{problem.text}</>;
     case "unreachable":
       return <>{SCAN_UNREACHABLE} The scan didn&rsquo;t start. Try again in a few minutes.</>;

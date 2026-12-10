@@ -5,6 +5,7 @@ import { parseCheck, type Check, type CheckAudit } from "@/lib/scan-api";
 import {
   CHECK_PAGES_LABEL,
   CHECK_PAGE_UNREADABLE,
+  INVALID_PAGES,
   checkCountedText,
   checkFixPagesText,
   checkPageState,
@@ -40,6 +41,14 @@ describe("the scan box's opt-in", () => {
     expect(scanHintText(false)).toMatch(/About 30 seconds\./);
     expect(scanHintText(true)).not.toMatch(/30 seconds/);
     expect(scanHintText(true)).toMatch(/a few minutes/);
+  });
+});
+
+describe("the scan box's answer when the number of pages is refused", () => {
+  it("says what to do, naming the opt-in as the box labels it, with no verdict words", () => {
+    expect(INVALID_PAGES).toContain("Also check up to 4 more pages");
+    expect(CHECK_PAGES_LABEL.startsWith("Also check up to 4 more pages")).toBe(true);
+    expect(bannedWordsIn(INVALID_PAGES, true)).toEqual([]);
   });
 });
 

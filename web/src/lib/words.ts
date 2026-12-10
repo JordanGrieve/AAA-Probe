@@ -435,6 +435,10 @@ export function rateLimitedText(seconds: number | null, limit: RateLimit = "addr
 export const BOT_CHECK_FAILED =
   "WCAG Checker couldn't confirm that a person started this scan. Reload the page and try again.";
 
+/** The scan box's answer to a 400 invalid-pages without a message: the box asked for more pages than the scanner allows. */
+export const INVALID_PAGES =
+  "The scanner didn't accept the number of pages to check. Untick “Also check up to 4 more pages” to scan this page alone.";
+
 /** The scan box's answer to a 400 that came without a message of its own. */
 export function refusedText(code: "invalid-url" | "blocked-address"): string {
   return code === "blocked-address"

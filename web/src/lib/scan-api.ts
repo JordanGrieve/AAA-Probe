@@ -103,6 +103,8 @@ export type SubmitResult =
   /** `check` is the check's id when several pages were asked for and the service started one. */
   | { kind: "started"; id: string; check: string | null }
   | { kind: "refused"; code: "invalid-url" | "blocked-address"; message: string | null }
+  /** The service refused the number of pages asked for (400 invalid-pages). */
+  | { kind: "invalid-pages"; message: string | null }
   | { kind: "rate-limited"; limit: RateLimit; retryAfterSeconds: number | null }
   | { kind: "bot-check"; message: string | null }
   | { kind: "unreachable" }
@@ -161,6 +163,11 @@ export async function submitScan(
   }
   if (response.status === 400) {
     const message = field(answer, "message");
+    // The number of pages, not the address: the box sends 1 or MAX_CHECK_PAGES, so only a service
+    // whose limit has changed refuses it. Its own problem, so the address isn't marked wrong.
+    if (field(answer, "error") === "invalid-pages") {
+      return { kind: "invalid-pages", message: typeof message === "string" && message.trim() !== "" ? message : null };
+    }
     return {
       kind: "refused",
       code: field(answer, "error") === "blocked-address" ? "blocked-address" : "invalid-url",

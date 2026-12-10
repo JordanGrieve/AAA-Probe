@@ -168,6 +168,17 @@ describe("submitScan", () => {
     });
   });
 
+  it("is invalid-pages, not a problem with the address, when the number of pages is refused", async () => {
+    const refused = answering(400, { error: "invalid-pages", message: "Ask for 1 to 5 pages." });
+    expect(await submitScan(API, "https://example.com/", refused.fetchFn, null, 5)).toEqual({
+      kind: "invalid-pages",
+      message: "Ask for 1 to 5 pages.",
+    });
+    expect(
+      await submitScan(API, "https://example.com/", answering(400, { error: "invalid-pages" }).fetchFn, null, 5),
+    ).toEqual({ kind: "invalid-pages", message: null });
+  });
+
   it("is refused as invalid-url with no message when a 400's body can't be read", async () => {
     expect(await submitScan(API, "x", answering(400, "<html>Bad Request</html>").fetchFn)).toEqual({
       kind: "refused",
