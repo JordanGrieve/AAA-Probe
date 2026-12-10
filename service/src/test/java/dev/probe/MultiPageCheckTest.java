@@ -19,6 +19,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -236,9 +237,11 @@ class MultiPageCheckTest {
      */
     @Test
     void runningOutOfTimeReadingTheSiteKeepsTheFirstPagesReport() {
+        AtomicBoolean started = new AtomicBoolean();
         SitePagesProbe hangs = new SitePagesProbe(JSON) {
             @Override
             public SitePagesProbe.Found read(Page page) {
+                started.set(true);
                 page.waitForTimeout(600_000);
                 return null;
             }
@@ -250,6 +253,8 @@ class MultiPageCheckTest {
         AuditJobs.Submitted submitted = checks.insert(PageServer.url("/pages/titled.html"), 5);
 
         assertThat(worker.runNext()).isTrue();
+        // Otherwise the read was skipped for lack of time, which keeps the report for free.
+        assertThat(started).isTrue();
 
         JsonNode audit = JSON.readTree(db.sql("SELECT json_build_object('status', status, 'title', report->'target'->>'title')::text"
                 + " FROM audits WHERE id = :id").param("id", submitted.id()).query(String.class).single());

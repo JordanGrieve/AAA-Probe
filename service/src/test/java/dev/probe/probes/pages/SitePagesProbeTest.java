@@ -195,6 +195,21 @@ class SitePagesProbeTest {
     }
 
     @Test
+    void listsAtMostTwoThousandMenuLinks() {
+        StringBuilder menu = new StringBuilder("<!doctype html><title>Menu</title><nav>");
+        for (int i = 0; i < 2500; i++) {
+            menu.append("<a href=\"/m/").append(i).append("/\">").append(i).append("</a>");
+        }
+        String html = menu.append("</nav>").toString();
+        SitePagesProbe.Found found = new PageLoader().withPage(URI.create("about:blank"), page -> {
+            page.context().route(url -> true, route -> answer(route, Map.of(PAGE, html), ConcurrentHashMap.newKeySet()));
+            page.navigate(PAGE);
+            return PROBE.read(page);
+        });
+        assertThat(found.menu()).hasSize(2000).startsWith(SITE + "/m/0/").endsWith(SITE + "/m/1999/");
+    }
+
+    @Test
     void withNoSitemapFindsNothingThere() {
         Run run = read(Map.of());
         assertThat(run.found().sitemap()).isEmpty();
