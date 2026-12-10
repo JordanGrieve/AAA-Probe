@@ -30,6 +30,26 @@ export function coverageSummary(coverage: Report["coverage"]): CoverageSummary {
   };
 }
 
+/**
+ * The criteria in their three groups, by how far a scan reached them, for the landing page: what
+ * each group is called and what that leaves to a person. The obsolete ones are left out.
+ */
+export function coverageByStatus(
+  coverage: Report["coverage"],
+): { status: CoverageStatus; title: string; note: string; criteria: CriterionCoverage[] }[] {
+  const groups = [
+    ["checked", "Checked", "By the scan, with a person checking what the note says."],
+    ["partly-checked", "Partly checked", "The scan finds some problems. A person still tests them."],
+    ["not-checked", "Only a person", "Each report says what to look at."],
+  ] as const;
+  return groups.map(([status, title, note]) => ({
+    status,
+    title,
+    note,
+    criteria: coverage.criteria.filter((c) => c.status === status),
+  }));
+}
+
 /** The one-line summary that leads the coverage view. */
 export function coverageSummaryText(summary: CoverageSummary): string {
   const criteria = pluralWord(summary.total, "criterion", "criteria");

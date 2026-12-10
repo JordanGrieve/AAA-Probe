@@ -1,6 +1,14 @@
 import type { Metadata } from "next";
-import { SiteLink } from "@/components/ui/SiteLink";
-import { LIMIT_COUNTS_KEPT_DAYS, PRIVACY_CONTACT, PRIVACY_UPDATED_TEXT, REPORT_KEPT_DAYS, RUN_BY } from "@/lib/privacy";
+import type { ReactNode } from "react";
+import { ButtonLink } from "@/components/ui/Button";
+import {
+  LIMIT_COUNTS_KEPT_DAYS,
+  LOGS_KEPT_DAYS,
+  PRIVACY_CONTACT,
+  PRIVACY_UPDATED_TEXT,
+  REPORT_KEPT_DAYS,
+  RUN_BY,
+} from "@/lib/privacy";
 import { PRIVACY_PATH, SITE_NAME, pageMetadata } from "@/lib/site";
 
 export const metadata: Metadata = pageMetadata({
@@ -10,39 +18,124 @@ export const metadata: Metadata = pageMetadata({
   description: `Who runs ${SITE_NAME}, what a scan keeps and for how long, who else handles it, and how to ask for your information or have it deleted.`,
 });
 
-interface Processor {
-  name: string;
-  does: string;
-  notice: string;
-  /** The link's words, naming whose notice it is. */
-  noticeName: string;
+/** One thing kept, and for how many days (0: never asked for, so never kept). */
+interface Kept {
+  what: string;
+  note: string;
+  days: number;
 }
 
+const KEPT: Kept[] = [
+  {
+    what: "Your name and email",
+    note: "Never asked for. There’s no account, no sign-in and no newsletter.",
+    days: 0,
+  },
+  {
+    what: "Your IP address, for the scan limits",
+    note: "Counted so one person can’t use up everyone’s scans. Not stored with the report.",
+    days: LIMIT_COUNTS_KEPT_DAYS,
+  },
+  {
+    what: "The report and its screenshots",
+    note: "Deleted after that. Anyone with the link can open it until then.",
+    days: REPORT_KEPT_DAYS,
+  },
+  {
+    what: "The scanner’s logs",
+    note: "Each page scanned and, if a request fails with an error, the IP address it came from.",
+    days: LOGS_KEPT_DAYS,
+  },
+];
+
+const LONGEST = Math.max(...KEPT.map(({ days }) => days));
+
+interface Row {
+  title: string;
+  detail: ReactNode;
+  link?: { href: string; words: string };
+}
+
+const SCANNING: Row[] = [
+  {
+    title: "The address you type",
+    detail:
+      "It goes to the scanner, which opens the page as a browser would, without signing in, then measures it and takes screenshots. Anything the page shows to anyone is in them, so scan only public pages.",
+  },
+  {
+    title: "The report",
+    detail: (
+      <>
+        It holds the page&rsquo;s address, what was found and the screenshots. It doesn&rsquo;t say who asked for it. To
+        have one deleted sooner, email its link to <Email />.
+      </>
+    ),
+  },
+  {
+    title: "Your IP address",
+    detail:
+      "Or, for IPv6, the network it is part of. It’s counted against the limits on scans an hour and a day, from each address and each network.",
+  },
+  {
+    title: "What we don’t do",
+    detail: `${SITE_NAME} runs no analytics and no advertising, and sets no cookies of its own. Nothing is sold, or used for marketing, profiling or training anything.`,
+  },
+];
+
 /** Everyone else who handles information for the site, and their own privacy notices. */
-const PROCESSORS: Processor[] = [
+const PROCESSORS: Row[] = [
   {
-    name: "Vercel",
-    does: "hosts this website. It sees each visitor's IP address and browser to serve the pages and to keep out automated traffic, and may show a short check to a browser it isn't sure of.",
-    notice: "https://vercel.com/legal/privacy-notice",
-    noticeName: "Vercel’s privacy notice",
+    title: "Vercel",
+    detail:
+      "Hosts this website. It sees your IP address and browser to serve the pages and keep out automated traffic, and may show a short check to a browser it isn’t sure of.",
+    link: { href: "https://vercel.com/legal/privacy-notice", words: "Vercel’s privacy notice" },
   },
   {
-    name: "Google Cloud",
-    does: "runs the scanner, in London. It keeps the scanner's logs for 30 days.",
-    notice: "https://cloud.google.com/terms/cloud-privacy-notice",
-    noticeName: "Google Cloud’s privacy notice",
+    title: "Google Cloud",
+    detail: "Runs the scanner, in London, and keeps its logs.",
+    link: { href: "https://cloud.google.com/terms/cloud-privacy-notice", words: "Google Cloud’s privacy notice" },
   },
   {
-    name: "Neon (part of Databricks)",
-    does: "hosts the scanner's database, in London, where reports and the limits' counts are kept.",
-    notice: "https://www.databricks.com/legal/privacynotice",
-    noticeName: "Databricks’ privacy notice, which covers Neon",
+    title: "Neon, part of Databricks",
+    detail: "Hosts the scanner’s database, in London, with the reports and the limits’ counts.",
+    link: {
+      href: "https://www.databricks.com/legal/privacynotice",
+      words: "Databricks’ privacy notice, which covers Neon",
+    },
   },
   {
-    name: "Cloudflare Turnstile",
-    does: "checks that a person, not a script, is starting a scan. It sees your IP address and some details of your browser.",
-    notice: "https://www.cloudflare.com/turnstile-privacy-policy/",
-    noticeName: "Cloudflare’s privacy notice for Turnstile",
+    title: "Cloudflare Turnstile",
+    detail:
+      "Checks that a person, not a script, is starting a scan. It sees your IP address and some details of your browser.",
+    link: {
+      href: "https://www.cloudflare.com/turnstile-privacy-policy/",
+      words: "Cloudflare’s privacy notice for Turnstile",
+    },
+  },
+];
+
+const RIGHTS: Row[] = [
+  {
+    title: "What you can ask for",
+    detail:
+      "A copy of the information held about you, to have it corrected or deleted, or to object to its use. You’ll get an answer within a month.",
+  },
+  {
+    title: "Who is responsible",
+    detail: `${SITE_NAME} is run by ${RUN_BY}, in the United Kingdom, who is responsible for the personal information this page describes (its “controller”, in data protection law).`,
+  },
+  {
+    title: "Why it’s used",
+    detail:
+      "To show you the report you ask for, and to keep the scanner working for everyone: the limits and the bot check stop it being flooded or running up a bill. The law calls this a legitimate interest.",
+  },
+  {
+    title: "If you’re unhappy with the answer",
+    detail: "You can complain to the UK’s data protection regulator.",
+    link: {
+      href: "https://ico.org.uk/make-a-complaint/",
+      words: "Complain to the Information Commissioner’s Office",
+    },
   },
 ];
 
@@ -54,117 +147,112 @@ function Email() {
 // its numbers are checked against the scanner's settings (tests/unit/privacy.test.ts).
 export default function Privacy() {
   return (
-    <article className="container page-narrow article" aria-labelledby="privacy-heading">
-      <p className="eyebrow" data-lift>
-        Privacy
-      </p>
-      <h1 id="privacy-heading" className="display-heading" data-lift>
-        Privacy
-      </h1>
-      <p className="lead" data-lift>
-        What {SITE_NAME} keeps when you use it, for how long, who else handles it, and how to ask for it or have it
-        deleted.
-      </p>
-      <p className="article-meta" data-lift>
-        Last updated {PRIVACY_UPDATED_TEXT}.
-      </p>
+    <article aria-labelledby="privacy-heading">
+      <header className="hero">
+        <div className="container">
+          <h1 id="privacy-heading" className="hero-heading" data-lift>
+            Privacy: your scan is kept for {REPORT_KEPT_DAYS} days, then deleted
+          </h1>
+          <p className="band-lead" data-lift>
+            What {SITE_NAME} keeps when you use it, for how long, who else handles it, and how to ask for it or have it
+            deleted.
+          </p>
+          <p className="article-meta" data-lift>
+            Last updated {PRIVACY_UPDATED_TEXT}.
+          </p>
+        </div>
+      </header>
 
-      <section aria-labelledby="who-heading" data-lift>
-        <h2 id="who-heading">Who runs {SITE_NAME}</h2>
-        <p>
-          {SITE_NAME} is run by {RUN_BY}, in the United Kingdom, who is responsible for the personal information this
-          page describes (its &ldquo;controller&rdquo;, in data protection law). For anything about your information,
-          email <Email />.
-        </p>
+      <section className="band band-deep" aria-labelledby="kept-heading">
+        <div className="container">
+          <h2 id="kept-heading" className="demo-heading">
+            How long each thing is kept
+          </h2>
+          <ul className="kept">
+            {KEPT.map(({ what, note, days }) => (
+              <li key={what} className="kept-row">
+                <div>
+                  <h3>{what}</h3>
+                  <p>{note}</p>
+                </div>
+                {/* A picture of the number beside it. */}
+                <span className="kept-track" aria-hidden="true">
+                  {days > 0 && <span className="kept-fill" style={{ width: `${(days / LONGEST) * 100}%` }} />}
+                </span>
+                <p className="kept-days">{days === 0 ? "Never" : `${days} days`}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
 
-      <section aria-labelledby="short-heading" data-lift>
-        <h2 id="short-heading">In short</h2>
-        <ul>
-          <li>No account, no sign-in, and no newsletter: {SITE_NAME} never asks for your name or email.</li>
-          <li>{SITE_NAME} runs no analytics and no advertising, and sets no cookies of its own.</li>
-          <li>
-            A scan keeps the address you scan and what was found there for {REPORT_KEPT_DAYS} days. Your IP address is
-            kept for no more than {LIMIT_COUNTS_KEPT_DAYS} days, only to stop one person using up everyone&rsquo;s
-            scans.
-          </li>
-        </ul>
+      <section className="band" aria-labelledby="scan-heading">
+        <div className="container split">
+          <h2 id="scan-heading" data-lift>
+            When you scan a page
+          </h2>
+          <Rows rows={SCANNING} />
+        </div>
       </section>
 
-      <section aria-labelledby="scan-heading" data-lift>
-        <h2 id="scan-heading">Scanning a page</h2>
-        <p>When you start a scan:</p>
-        <ul>
-          <li>
-            <strong>The address you type</strong> is sent to the scanner. The scanner opens that page as a browser
-            would, without signing in, measures it and takes screenshots of it. Anything the page shows to anyone is in
-            the screenshots, so scan pages that are public.
-          </li>
-          <li>
-            <strong>The report</strong>, with the page&rsquo;s address, what was found and the screenshots, is kept so
-            its link works, and deleted after {REPORT_KEPT_DAYS} days. Anyone with the link can open it until then. It
-            doesn&rsquo;t say who asked for it: your IP address is not stored with the report.
-          </li>
-          <li>
-            <strong>Your IP address</strong> (or, for IPv6, the network it is part of) is counted against the scan
-            limits: so many scans an hour and a day from each address and from each network. The counts are deleted once
-            they are {LIMIT_COUNTS_KEPT_DAYS} days old.
-          </li>
-          <li>
-            <strong>The scanner&rsquo;s logs</strong> record each page scanned and, if a request to it fails with an
-            error, the IP address it came from. Google Cloud keeps them for 30 days.
-          </li>
-        </ul>
-        <p>
-          To have a report deleted sooner, email its link to <Email />.
-        </p>
+      <section className="band band-soft" aria-labelledby="others-heading">
+        <div className="container split">
+          <div data-lift>
+            <h2 id="others-heading">Who else handles it</h2>
+            <p className="band-lead">
+              These companies only provide their service, under their own data protection terms. Vercel and Cloudflare
+              serve visitors from all over the world, so your request may be handled outside the UK, under the
+              safeguards in those terms. Nothing is shared with anyone else.
+            </p>
+          </div>
+          <Rows rows={PROCESSORS} />
+        </div>
       </section>
 
-      <section aria-labelledby="others-heading" data-lift>
-        <h2 id="others-heading">Who else handles it</h2>
-        <p>
-          These companies handle information for {SITE_NAME}, only to provide their service, under their own data
-          protection terms. Vercel and Cloudflare serve visitors from all over the world, so your request may be handled
-          outside the UK, under the safeguards their terms set out.
-        </p>
-        <ul>
-          {PROCESSORS.map((p) => (
-            <li key={p.name}>
-              <strong>{p.name}</strong> {p.does} <a href={p.notice}>{p.noticeName}</a>.
-            </li>
-          ))}
-        </ul>
-        <p>Nothing is sold, and nothing is shared with anyone else.</p>
+      <section className="band" aria-labelledby="rights-heading">
+        <div className="container split">
+          <h2 id="rights-heading" data-lift>
+            Your rights
+          </h2>
+          <div>
+            <Rows rows={RIGHTS} />
+            <p className="article-meta">If this page changes, the date at the top changes with it.</p>
+          </div>
+        </div>
       </section>
 
-      <section aria-labelledby="why-heading" data-lift>
-        <h2 id="why-heading">Why it is used</h2>
-        <p>
-          To scan the page you ask for and show you the report, and to keep the scanner working for everyone: the limits
-          and the bot check stop it being flooded or running up a bill. The law calls this a legitimate interest.
-          Nothing is used for marketing, profiling or training anything.
-        </p>
-      </section>
-
-      <section aria-labelledby="rights-heading" data-lift>
-        <h2 id="rights-heading">Your rights</h2>
-        <p>
-          You can ask for a copy of the information {SITE_NAME} holds about you, ask for it to be corrected or deleted,
-          or object to its use. Email <Email /> and you&rsquo;ll get an answer within a month. Because {SITE_NAME}{" "}
-          doesn&rsquo;t know who you are, it helps to include the report&rsquo;s link, or the page you scanned and when.
-        </p>
-        <p>
-          If you&rsquo;re unhappy with the answer, you can complain to the{" "}
-          <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner&rsquo;s Office</a>, the UK&rsquo;s
-          data protection regulator.
-        </p>
-        <p>If this page changes, the date at the top changes with it.</p>
-        <p>
-          <SiteLink href="/" className="target-link">
-            Back to {SITE_NAME}
-          </SiteLink>
-        </p>
+      <section className="band band-deep band-call" aria-labelledby="ask-heading">
+        <div className="container">
+          <div>
+            <h2 id="ask-heading">Ask for your information, or have it deleted</h2>
+            <p className="band-lead">
+              {SITE_NAME} doesn&rsquo;t know who you are, so include the report&rsquo;s link, or the page you scanned
+              and when.
+            </p>
+          </div>
+          <ButtonLink size="large" className="wide-on-phone" href={`mailto:${PRIVACY_CONTACT}`}>
+            Email {PRIVACY_CONTACT}
+          </ButtonLink>
+        </div>
       </section>
     </article>
+  );
+}
+
+function Rows({ rows }: { rows: readonly Row[] }) {
+  return (
+    <ul className="ruled">
+      {rows.map(({ title, detail, link }) => (
+        <li key={title}>
+          <h3>{title}</h3>
+          <p>{detail}</p>
+          {link !== undefined && (
+            <a href={link.href} className="target-link">
+              {link.words}
+            </a>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }

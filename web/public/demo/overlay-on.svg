@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 220" width="560" height="220" font-family="'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif">
+<rect x="28" y="50" width="120" height="120" rx="8" fill="#d6d9e3"/>
+<path d="M28 152l42-46 30 28 18-16 30 32v12a8 8 0 0 1-8 8H36a8 8 0 0 1-8-8z" fill="#6b7280"/>
+<text x="172" y="88" font-size="42" font-weight="700" fill="#111827">Summer menu</text>
+<text x="172" y="122" font-size="22" fill="#111827">Served from noon, every day</text>
+<rect x="172" y="140" width="56" height="38" rx="6" fill="#111827"/>
+<path d="M190 159h20M203 152l7 7-7 7" fill="none" stroke="#ffffff" stroke-width="3"/>
+<circle cx="516" cy="176" r="28" fill="#3730a3"/><circle cx="516" cy="162" r="4.5" fill="#ffffff"/><path d="M502 171h28M516 171v10M516 181l-8 12M516 181l8 12" stroke="#ffffff" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+</svg>

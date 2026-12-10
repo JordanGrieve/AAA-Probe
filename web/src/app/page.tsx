@@ -1,24 +1,18 @@
 import type { Metadata } from "next";
-import { SiteLink } from "@/components/ui/SiteLink";
-import { BarList, Donut } from "@/components/Dashboard";
+import { ContrastDemo } from "@/components/ContrastDemo";
 import {
+  AgentSection,
   FaqSection,
   FinalBand,
   LimitsSection,
-  MeasuresSection,
-  WaysSection,
+  ResultsSection,
   type Example,
 } from "@/components/LandingSections";
 import { ScanBox } from "@/components/ScanBox";
-import { FixSamples } from "@/components/FixCard";
-import { Card } from "@/components/ui/Card";
-import { failuresByLevel, measuredBars, topFixes } from "@/lib/charts";
 import { examplePage } from "@/lib/example";
 import { EXAMPLE_PATH } from "@/lib/links";
-import type { Report } from "@/lib/report";
 import { scanApiBase } from "@/lib/scan-api";
 import { SITE_NAME, SITE_URL, pageMetadata } from "@/lib/site";
-import { formatScanDate, pluralWord } from "@/lib/words";
 
 export const metadata: Metadata = pageMetadata({
   path: "/",
@@ -62,8 +56,8 @@ const STRUCTURED_DATA = {
 
 // The example report /example/ shows (DEFAULT_EXAMPLE, the one with every kind of result): its
 // coverage numbers are WCAG Checker's own reach (every report carries the same list of WCAG 2.2
-// criteria, the engine's content/wcag.json), and the dashboard beside the scan box is drawn from
-// it, so no number on this page is made up. Its links go to /example/, where the same report is.
+// criteria, the engine's content/wcag.json), and the results shown are its own, so no number on
+// this page is made up. Its links go to /example/, where the same report is.
 function exampleToShow(): Example {
   const page = examplePage();
   if (page.report === null) {
@@ -77,8 +71,7 @@ function exampleToShow(): Example {
 // can put its value in.
 export default function Home() {
   const api = scanApiBase(process.env.NEXT_PUBLIC_PROBE_API);
-  const shown = exampleToShow();
-  const { report: example, href: exampleHref } = shown;
+  const example = exampleToShow();
   return (
     <div className="landing">
       <script
@@ -87,92 +80,26 @@ export default function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA).replaceAll("<", "\\u003c") }}
       />
       <section className="hero" aria-labelledby="hero-heading">
-        <div className="container hero-inner">
-          <div className="hero-text" data-lift>
-            <p className="eyebrow">Free WCAG 2.2 accessibility checker</p>
-            <h1 id="hero-heading" className="display-heading">
-              Check a web page against WCAG 2.2, and see how to fix what fails.
-            </h1>
-            <p className="lead">
-              WCAG Checker measures colour contrast from real pixels, even text on images, checks every fix in the page
-              before suggesting it, and is plain about what still needs a person.
-            </p>
+        <div className="container">
+          <h1 id="hero-heading" className="hero-heading" data-lift>
+            Find what fails WCAG 2.2 on your page, and the change that fixes it.
+          </h1>
+          <div className="hero-columns" data-lift>
             <ScanBox api={api} />
-            <ul className="ticks">
-              <li>Fixes verified in the page</li>
-              <li>Needs a human, listed in full</li>
-              <li>Counts, not a grade</li>
-            </ul>
+            <p className="hero-lead">
+              A free WCAG 2.2 checker. Colour contrast is measured from the pixels on screen, even where text sits on a
+              picture. Every fix is tried in your page and measured again before you see it.
+            </p>
           </div>
-          <Preview report={example} href={exampleHref} />
         </div>
       </section>
 
-      <MeasuresSection example={shown} />
-      <LimitsSection report={example} />
-      <WaysSection api={api} exampleHref={exampleHref} />
-      <FaqSection report={example} />
-      <FinalBand api={api} />
+      <ContrastDemo />
+      <ResultsSection example={example} />
+      <LimitsSection report={example.report} />
+      <AgentSection example={example} />
+      <FaqSection report={example.report} />
+      <FinalBand api={api} exampleHref={example.href} />
     </div>
-  );
-}
-
-/**
- * A small dashboard of an example report beside the scan box, as a report opens: what was
- * measured (the donut), failures by level, and the fix that clears the most. Real numbers only.
- */
-function Preview({ report, href }: { report: Report; href: string }) {
-  const fix = topFixes(report).bars[0];
-  const group = fix?.group;
-  return (
-    <Card as="aside" className="preview" aria-labelledby="preview-heading" data-lift>
-      <div className="preview-head">
-        <p className="eyebrow eyebrow-muted eyebrow-small">Example report</p>
-        <p className="preview-title" id="preview-heading">
-          {report.target.title}
-        </p>
-        <p className="preview-meta">
-          Scanned {formatScanDate(report.target.scannedAt)} · {report.conditions.viewportWidth}×
-          {report.conditions.viewportHeight}
-        </p>
-      </div>
-      <div className="preview-board">
-        <div role="group" className="preview-panel" aria-labelledby="preview-measured">
-          <p className="preview-panel-title" id="preview-measured">
-            What was measured
-          </p>
-          <Donut bars={measuredBars(report)} />
-        </div>
-        <div role="group" className="preview-panel" aria-labelledby="preview-levels">
-          <p className="preview-panel-title" id="preview-levels">
-            Failures by WCAG level
-          </p>
-          <BarList bars={failuresByLevel(report)} />
-        </div>
-        {fix !== undefined && group !== undefined && (
-          <div role="group" className="preview-panel preview-panel-wide" aria-labelledby="preview-fix">
-            <p className="preview-panel-title" id="preview-fix">
-              Fix that clears the most
-            </p>
-            <div className="preview-fix">
-              <FixSamples group={group} />
-              <span className="preview-fix-text">
-                <span className="preview-fix-title">{fix.label}</span>
-                <span className="preview-fix-why">{group.affected}</span>
-              </span>
-              <span className="preview-fix-count">
-                <span className="bar-value">{fix.value}</span>{" "}
-                {pluralWord(fix.value, "failure it clears", "failures it clears")}
-              </span>
-            </div>
-          </div>
-        )}
-      </div>
-      <p className="preview-link">
-        <SiteLink className="target-link" href={href}>
-          Open the example report
-        </SiteLink>
-      </p>
-    </Card>
   );
 }

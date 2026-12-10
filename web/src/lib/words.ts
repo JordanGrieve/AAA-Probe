@@ -703,3 +703,14 @@ export function checkFixMeta(fix: {
   const criteria = fix.criteria.map(criterionLabel).join(" and ");
   return `${checkFixPagesText(fix.onPages, fix.pagesRead)} · ${verb} ${plural(fix.failures, "failure", "failures")} · WCAG ${criteria}`;
 }
+
+/** The small print the landing page's contrast slider fades (components/ContrastDemo.tsx). */
+export const DEMO_TEXT =
+  "We’re open Monday to Friday, 9am to 5:30pm. Returns need a receipt and must reach us within 28 days. Closed on bank holidays.";
+
+/** Which contrast level text of ordinary size reaches at a ratio, for the landing page's slider. */
+export function demoVerdict(ratio: number): string {
+  if (ratio >= 7) return "Reaches the AAA contrast level.";
+  if (ratio >= 4.5) return "Reaches AA, but not AAA.";
+  return "Too faint for AA. People with low vision lose this first.";
+}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { SiteLink } from "@/components/ui/SiteLink";
 import { ScanBox } from "@/components/ScanBox";
 import { ButtonLink } from "@/components/ui/Button";
+import { SiteLink } from "@/components/ui/SiteLink";
 import { EXAMPLE_PATH } from "@/lib/links";
 import { scanApiBase } from "@/lib/scan-api";
 import { OVERLAYS_PATH } from "@/lib/site";
@@ -11,13 +11,19 @@ export const metadata: Metadata = {
   title: "Page not found",
 };
 
-/** The logo's lens, drawn as the 0 of 404: a picture, so the heading below says what it means. */
+const WAYS_ON = [
+  { href: "/", label: "Home", note: "What WCAG Checker does" },
+  { href: EXAMPLE_PATH, label: "Example report", note: "See what a scan shows" },
+  { href: OVERLAYS_PATH, label: "Why not an overlay", note: "What they can’t fix, with the evidence" },
+];
+
+/** The logo's lens, drawn as the 0 of 404: a picture, so the heading beside it says what it means. */
 function Lens() {
   return (
-    <svg className="not-found-lens" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <circle cx="14" cy="14" r="9" fill="none" stroke="currentColor" strokeWidth="3.4" />
-      <path d="M20.5 20.5l6.5 6.5" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" />
-      <circle cx="14" cy="14" r="2.4" fill="currentColor" />
+    <svg className="not-found-lens" viewBox="0 0 32 32" focusable="false">
+      <circle cx="14" cy="14" r="9.4" fill="none" stroke="currentColor" strokeWidth="4.6" />
+      <path d="M21 21l6 6.4" stroke="currentColor" strokeWidth="4.8" strokeLinecap="round" />
+      <circle cx="14" cy="14" r="2.6" fill="currentColor" />
     </svg>
   );
 }
@@ -29,48 +35,47 @@ function Lens() {
 export default function NotFound() {
   const api = scanApiBase(process.env.NEXT_PUBLIC_PROBE_API);
   return (
-    <section className="container not-found" aria-labelledby="not-found-heading">
-      <p className="not-found-code" aria-hidden="true" data-lift>
-        4<Lens />4
-      </p>
-      <p className="eyebrow" data-lift>
-        Page not found
-      </p>
-      <h1 id="not-found-heading" className="display-heading" data-lift>
-        We looked, but this page isn&rsquo;t here
-      </h1>
-      <p className="lead" data-lift>
-        The address may be mistyped, or the page may have moved.{" "}
-        {api === null ? "Carry on from one of these." : "Scan a page instead, or carry on from one of these."}
-      </p>
-      {api === null ? (
-        <p>
-          <ButtonLink href="/" variant="primary">
-            Go to the home page
-          </ButtonLink>
-        </p>
-      ) : (
-        <ScanBox api={api} id="lost" name="Scan a page" />
-      )}
-      <nav aria-label="Other pages">
-        <ul className="not-found-links">
-          <li>
-            <SiteLink className="target-link" href="/">
-              Home
-            </SiteLink>
-          </li>
-          <li>
-            <SiteLink className="target-link" href={EXAMPLE_PATH}>
-              Example report
-            </SiteLink>
-          </li>
-          <li>
-            <SiteLink className="target-link" href={OVERLAYS_PATH}>
-              Why not an overlay
-            </SiteLink>
-          </li>
-        </ul>
-      </nav>
-    </section>
+    <>
+      <section className="band band-deep" aria-labelledby="not-found-heading">
+        <div className="container not-found">
+          <p className="not-found-code" aria-hidden="true">
+            4<Lens />4
+          </p>
+          <div>
+            <h1 id="not-found-heading">We looked, but this page isn&rsquo;t here</h1>
+            <p className="band-lead">The address may be mistyped, or the page may have moved.</p>
+          </div>
+        </div>
+      </section>
+      <section className="band" aria-labelledby="ways-heading">
+        <div className="container not-found-ways">
+          <div>
+            <h2 id="ways-heading">{api === null ? "Carry on from here" : "Scan a page instead"}</h2>
+            {api === null ? (
+              <p className="not-found-home">
+                <ButtonLink href="/" variant="primary" size="large" className="wide-on-phone">
+                  Go to the home page
+                </ButtonLink>
+              </p>
+            ) : (
+              <ScanBox api={api} id="lost" name="Scan a page" />
+            )}
+          </div>
+          <nav aria-label="Other pages">
+            <ul className="ruled not-found-links">
+              {WAYS_ON.map(({ href, label, note }) => (
+                <li key={href}>
+                  <SiteLink className="way-on" href={href}>
+                    <span>
+                      <span className="way-on-label">{label}</span> <span className="way-on-note">{note}</span>
+                    </span>
+                  </SiteLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      </section>
+    </>
   );
 }

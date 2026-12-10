@@ -69,9 +69,15 @@ h5 {
   letter-spacing: var(--tracking-tight);
 }
 
+/* Page and section headings are in the wordmark's face; the smaller ones in the site's sans. */
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: var(--weight-heavy);
+}
+
 h1 {
   font-size: var(--text-2xl);
-  font-weight: var(--weight-heavy);
 }
 
 h2 {
@@ -1062,6 +1068,7 @@ a.site-nav-link:visited {
 }
 
 .footer-group-title {
+  font-family: var(--font-sans);
   margin: 0 0 var(--space-2);
 }
 
@@ -1139,22 +1146,146 @@ a.footer-link:visited {
   max-width: calc(var(--page-narrow) + 2 * var(--space-5));
 }
 
-/* ---------- 5. Landing page ---------- */
-.hero {
-  background: var(--color-surface);
-  border-bottom: var(--border-thin) solid var(--color-line);
-  padding: var(--space-9) 0;
+/* ---------- 5. Landing page, and the pieces every page is laid out with ---------- */
+
+/* A page is bands across the window: white, pale indigo (soft) or deep indigo (deep). Their
+   headings are in the wordmark's face. */
+.band {
+  padding: var(--space-section) 0;
 }
 
-.hero-inner {
+.band-soft {
+  background: var(--color-accent-soft);
+}
+
+/* Everything on it is white, the focus ring too: the accent's ring couldn't be seen. */
+.band-deep {
+  --color-focus: var(--color-surface);
+  --color-link: var(--color-surface);
+
+  padding: var(--space-band) 0;
+  background: var(--color-deep);
+  color: var(--color-surface);
+}
+
+.band-deep :focus-visible {
+  box-shadow: 0 0 0 var(--focus-gap) var(--color-deep);
+}
+
+/* A control that is white itself: its ring stands off it by a deep gap, then white. */
+.band-deep .button:not(.on-deep) {
+  color: var(--color-deep);
+  border-color: var(--color-surface);
+}
+
+.button.on-deep {
+  color: var(--color-surface);
+  background: transparent;
+  border: var(--border-medium) solid var(--color-surface);
+}
+
+.button.on-deep:hover,
+.button.on-deep:active:not(:disabled, [aria-disabled="true"]) {
+  background: var(--color-accent);
+}
+
+.band h2 {
+  margin: 0;
+  max-width: 26ch;
+  font-size: var(--text-section);
+  line-height: var(--leading-display);
+  text-wrap: balance;
+}
+
+.band-lead {
+  max-width: 40rem;
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-lg);
+}
+
+.band p:last-child {
+  margin-bottom: 0;
+}
+
+/* The last white band before another white one ends: no doubled space between the two. */
+.band-last {
+  padding-top: 0;
+}
+
+/* Words on the left, what they are about on the right; one above the other on a narrow window. */
+.split {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-  gap: var(--space-8);
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+  gap: var(--space-5) var(--space-8);
+  align-items: start;
 }
 
-.hero .display-heading {
-  margin-top: var(--space-4);
+/* A list told apart by lines: a heavier one at each end. */
+.ruled {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: var(--border-thin) solid var(--color-text);
+  border-bottom: var(--border-medium) solid var(--color-text);
+}
+
+.ruled > li {
+  padding: var(--space-5) 0;
+}
+
+.ruled > li + li {
+  border-top: var(--border-thin) solid var(--color-control);
+}
+
+.ruled h3 {
+  margin: 0;
+  font-size: var(--text-lg);
+  letter-spacing: normal;
+}
+
+.ruled p {
+  max-width: 42rem;
+  margin: var(--space-1) 0 0;
+}
+
+/* The closing band: one line and one button. Nothing comes between it and the footer. */
+body:has(.band-call) .site-footer {
+  margin-top: 0;
+  border-top: 0;
+}
+
+.band-call .container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5) var(--space-8);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hero {
+  padding: var(--space-8) 0;
+}
+
+.hero-heading {
+  margin: 0;
+  max-width: 20em;
+  font-size: var(--text-hero);
+  line-height: var(--leading-hero);
+  letter-spacing: var(--tracking-display);
+  text-wrap: balance;
+}
+
+.hero-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--space-6) var(--space-9);
+  margin-top: var(--space-7);
+}
+
+.hero-lead {
+  max-width: 34rem;
+  margin: var(--space-6) 0 0;
+  font-size: var(--text-lg);
 }
 
 .lead {
@@ -1164,10 +1295,9 @@ a.footer-link:visited {
   margin-bottom: var(--space-6);
 }
 
-/* The URL box: a large field and its button inside one bordered frame. */
+/* The URL box: a large field and its button. */
 .scan-box {
-  max-width: 38rem;
-  margin: 0 0 var(--space-4);
+  margin: 0;
   container-type: inline-size;
 }
 
@@ -1181,45 +1311,33 @@ a.footer-link:visited {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  padding: var(--space-2);
-  background: var(--color-surface);
-  border: var(--border-medium) solid var(--color-control);
-  border-radius: var(--radius-lg);
-}
-
-.scan-row:focus-within {
-  border-color: var(--color-accent);
 }
 
 .scan-row input {
   flex: 1 1 14rem;
   min-width: 0;
-  min-height: var(--target);
+  min-height: 4rem;
   font: inherit;
   font-size: var(--text-lg);
   color: var(--color-text);
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-sm);
-  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: var(--border-medium) solid var(--color-text);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-4);
 }
 
 .scan-row input::placeholder {
   color: var(--color-muted);
 }
 
-/* The field sits inside the frame: the frame shows focus, so the field's own ring is inset. */
-.scan-row input:focus-visible {
-  outline-offset: calc(var(--focus-gap) * -1);
-  box-shadow: none;
-}
-
 .scan-row .button {
   flex: 0 0 auto;
+  min-height: 4rem;
+  padding-inline: var(--space-7);
 }
 
-/* A narrow box (a phone, the closing band's card): the field and the button each take the full
-   width, one above the other, rather than the button wrapping under the field at its own width. */
+/* A narrow box (a phone): the field and the button each take the full width, one above the
+   other, rather than the button wrapping under the field at its own width. */
 @container (max-width: 24rem) {
   .scan-row {
     flex-direction: column;
@@ -1232,14 +1350,14 @@ a.footer-link:visited {
   }
 }
 
-/* An address to change: the frame's edge a pixel thicker, drawn inside its border so nothing
+/* An address to change: the field's edge a pixel thicker, drawn inside its border so nothing
    moves, in the problem's colour, with the words under the box. */
-.scan-row-invalid {
+.scan-row-invalid input {
   border-color: var(--color-problem-edge);
   box-shadow: inset 0 0 0 calc(var(--border-thick) - var(--border-medium)) var(--color-problem-edge);
 }
 
-.scan-box-off .scan-row {
+.scan-box-off .scan-row input {
   border-style: dashed;
   background: var(--color-sunken);
 }
@@ -1251,28 +1369,71 @@ a.footer-link:visited {
 
 .scan-coming,
 .scan-hint {
+  max-width: 38rem;
   margin: var(--space-3) 0 0;
   color: var(--color-muted);
 }
 
-/* "Also check up to 4 more pages": the browser's own checkbox, drawn at the size of a target
-   (2.5.5; a checkbox ignores padding, so its box is the target), in the accent's colour when
-   ticked. Forced colours draw it in system colours as any checkbox. */
+/* "Also check up to 4 more pages": the browser's own checkbox, the size of a target (2.5.5; a
+   checkbox ignores padding, so its box is the target), with the box and its tick drawn smaller in
+   the middle of it. */
 .scan-pages {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  margin: var(--space-3) 0 0;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0 calc((var(--check-size) - var(--target)) / 2);
   font-weight: var(--weight-medium);
 }
 
 .scan-pages input {
+  appearance: none;
   flex: none;
+  display: grid;
+  place-items: center;
   width: var(--target);
   height: var(--target);
   margin: 0;
-  accent-color: var(--color-accent);
+  border-radius: var(--radius-md);
   cursor: pointer;
+}
+
+.scan-pages input::before {
+  content: "";
+  width: var(--check-size);
+  height: var(--check-size);
+  border: var(--border-medium) solid var(--color-text);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+}
+
+.scan-pages input::after {
+  content: "";
+  grid-area: 1 / 1;
+  width: 0.45rem;
+  height: 0.85rem;
+  border: solid transparent;
+  border-width: 0 var(--border-thick) var(--border-thick) 0;
+  transform: translateY(-0.1rem) rotate(45deg);
+}
+
+.scan-pages input::before {
+  grid-area: 1 / 1;
+}
+
+.scan-pages input:checked::before {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.scan-pages input:checked::after {
+  border-color: var(--color-accent-ink);
+}
+
+/* Forced colours paint the fill in the ground's colour, so the tick is drawn in the text's. */
+@media (forced-colors: active) {
+  .scan-pages input:checked::after {
+    border-color: CanvasText;
+  }
 }
 
 .scan-pages label {
@@ -1295,409 +1456,478 @@ a.footer-link:visited {
   max-width: 100%;
 }
 
-.ticks {
-  list-style: none;
-  padding: 0;
-  margin: var(--space-5) 0 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-5);
+/* The contrast slider (components/ContrastDemo.tsx). It works only with JavaScript, so without
+   it (no data-js on the page, app/layout.tsx) there is nothing to show. */
+:root:not([data-js]) .contrast-demo {
+  display: none;
+}
+
+.demo-heading.demo-heading {
+  max-width: none;
+  font-size: var(--text-2xl);
+}
+
+.demo-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: var(--space-6) var(--space-9);
+  align-items: center;
+  margin-top: var(--space-6);
+}
+
+.demo-text {
+  position: relative;
+}
+
+.demo-text .demo-words {
+  max-width: none;
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: var(--leading);
+  visibility: hidden;
+}
+
+.demo-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.demo-readout .demo-ratio {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-readout);
+  font-weight: var(--weight-heavy);
+  line-height: var(--leading-none);
+  letter-spacing: var(--tracking-tighter);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Two lines' room, so the readout doesn't move as the words change. */
+.demo-readout .demo-verdict {
+  min-height: calc(2em * var(--leading));
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-lg);
   font-weight: var(--weight-medium);
 }
 
-.ticks li {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-/* A tick drawn with borders: decoration, the words carry the meaning. */
-.ticks li::before {
-  content: "";
-  width: 0.4em;
-  height: 0.75em;
-  border-right: var(--border-thick) solid var(--color-accent);
-  border-bottom: var(--border-thick) solid var(--color-accent);
-  transform: rotate(45deg) translateY(-0.1em);
-  flex: none;
-}
-
-.preview {
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-lg);
-  padding: var(--space-6);
-}
-
-.preview p {
-  margin: 0;
-}
-
-.preview .preview-title {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-heavy);
-  margin-top: var(--space-1);
-}
-
-.preview-meta {
-  font-size: var(--text-sm);
-  color: var(--color-muted);
-}
-
-/* The dashboard in miniature: white panels on the page's grey, as a report's overview. */
-.preview-head {
-  padding-bottom: var(--space-4);
-  border-bottom: var(--border-thin) solid var(--color-line);
-}
-
-.preview-board {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-  margin: var(--space-4) calc(-1 * var(--space-2)) 0;
-  padding: var(--space-3);
-  background: var(--color-bg);
-  border-radius: var(--radius-lg);
-}
-
-.preview-panel {
-  min-width: 0;
-  padding: var(--space-4);
-  background: var(--color-surface);
-  border: var(--border-thin) solid var(--color-line);
-  border-radius: var(--radius-md);
-}
-
-.preview-panel-wide {
-  grid-column: 1 / -1;
-}
-
-.preview .preview-panel-title {
-  margin-bottom: var(--space-3);
-  font-size: var(--text-sm);
+.demo-label {
+  display: block;
+  margin-top: var(--space-5);
   font-weight: var(--weight-bold);
 }
 
-.preview .donut-wrap {
-  gap: var(--space-3);
+.demo-colours {
+  font-weight: var(--weight-normal);
+}
+
+.demo-slider {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: var(--target);
   margin: 0;
+  background: transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
 }
 
-.preview .donut {
-  width: 7rem;
-  height: 7rem;
+.demo-slider::-webkit-slider-runnable-track {
+  height: 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-deep-line);
 }
 
-.preview .donut-total {
-  font-size: var(--text-xl);
+.demo-slider::-moz-range-track {
+  height: 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-deep-line);
 }
 
-.preview .donut-key {
-  flex-basis: 7rem;
-  font-size: var(--text-sm);
+.demo-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb-size);
+  height: var(--thumb-size);
+  margin-top: calc((0.5rem - var(--thumb-size)) / 2);
+  border: var(--border-edge) solid var(--color-surface);
+  border-radius: var(--radius-round);
+  background: var(--color-accent);
 }
 
-.preview .chart-key li {
-  margin-bottom: var(--space-1);
+.demo-slider::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb-size);
+  height: var(--thumb-size);
+  border: var(--border-edge) solid var(--color-surface);
+  border-radius: var(--radius-round);
+  background: var(--color-accent);
 }
 
-.preview .bar-list {
-  margin: 0;
-  font-size: var(--text-sm);
+@media (forced-colors: active) {
+  .demo-slider::-webkit-slider-runnable-track {
+    border: var(--border-thin) solid CanvasText;
+  }
+
+  .demo-slider::-webkit-slider-thumb {
+    border-color: ButtonText;
+  }
 }
 
-.preview .bar-row {
-  margin-bottom: var(--space-2);
+/* The marks line up with the middle of the thumb at each value: it travels the slider's width
+   less its own. */
+.demo-marks {
+  position: relative;
+  height: 3.5rem;
 }
 
-.preview .bar-track {
+.demo-mark {
+  position: absolute;
+  top: 0;
+  left: calc(var(--thumb-size) / 2 + (100% - var(--thumb-size)) * var(--demo-at));
+  border-left: var(--border-medium) solid currentColor;
   height: 0.75rem;
 }
 
-.preview-fix {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: var(--space-3);
-  align-items: center;
+.demo-mark-words {
+  position: absolute;
+  top: 1rem;
+  left: 0;
+  white-space: nowrap;
 }
 
-.preview-fix-text {
-  display: grid;
-  gap: var(--space-1);
+.demo-mark-aa .demo-mark-words {
+  right: 0;
+  left: auto;
 }
 
-.preview-fix-title {
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-snug);
+.demo-note {
+  max-width: 42rem;
+  margin: var(--space-5) 0 0;
 }
 
-.preview-fix-why {
-  font-size: var(--text-sm);
-  color: var(--color-muted);
+/* What a report tells you: three rows, each with its count drawn large. */
+.result-rows {
+  list-style: none;
+  margin: var(--space-7) 0 var(--space-6);
+  padding: 0;
+  border-top: var(--border-medium) solid var(--color-text);
+  border-bottom: var(--border-medium) solid var(--color-text);
 }
 
-.preview-fix-count {
-  text-align: right;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--color-muted);
-  max-width: 6rem;
-  line-height: var(--leading-tight);
+.result-row {
+  padding: var(--space-7) 0;
 }
 
-.preview-fix-count .bar-value {
-  display: block;
+.result-row + .result-row {
+  border-top: var(--border-thin) solid var(--color-control);
+}
+
+.result-name {
+  margin: 0;
+  font-family: var(--font-display);
   font-size: var(--text-xl);
-  color: var(--color-text);
 }
 
-.preview .preview-link {
-  margin-top: var(--space-4);
+.result-count {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-count);
+  line-height: var(--leading-none);
+  letter-spacing: var(--tracking-tighter);
 }
 
-.preview-link a {
-  font-weight: var(--weight-bold);
-}
-
-.band {
-  padding: var(--space-9) 0;
-}
-
-/* A white band across the window, a line above and below: the landing page's light sections, and
-   a report's header (ReportHeader.tsx). */
-.band-white {
-  background: var(--color-surface);
-  border-top: var(--border-thin) solid var(--color-line);
-  border-bottom: var(--border-thin) solid var(--color-line);
-}
-
-.band h2 {
-  font-size: var(--text-section);
-  line-height: var(--leading-display);
-  letter-spacing: var(--tracking-tight);
-  margin: 0 0 var(--space-3);
-}
-
-.band .section-lead {
-  max-width: 44rem;
+.result-lead {
+  max-width: 42rem;
   margin: 0;
   font-size: var(--text-lg);
-  color: var(--color-muted);
 }
 
-.section-head {
-  margin-bottom: var(--space-8);
-}
-
-/* What Probe measures: one row per point, its words beside a real picture from the example
-   report, the pictures alternating sides. */
-.measure-rows {
+.result-swatches {
   list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-9);
-}
-
-.measure-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-8);
-  align-items: center;
-}
-
-.measure-row:nth-child(even) .measure-visual {
-  order: -1;
-}
-
-.measure-text h3 {
-  font-size: var(--text-xl);
-  margin: 0 0 var(--space-2);
-}
-
-.measure-text p {
-  max-width: 34rem;
-  color: var(--color-muted);
-  margin: 0 0 var(--space-3);
-}
-
-.measure-num {
-  display: inline-grid;
-  place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  margin-bottom: var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
-  font-weight: var(--weight-heavy);
-}
-
-.more-link {
-  font-weight: var(--weight-bold);
-}
-
-/* An arrow after it, drawn by CSS and left out of its name. */
-.more-link::after {
-  content: "\2192" / "";
-  margin-left: var(--space-1);
-}
-
-.measure-visual {
-  margin: 0;
-  min-width: 0;
-  background: var(--color-surface);
-  border: var(--border-thin) solid var(--color-line);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-lg);
-  padding: var(--space-6);
-}
-
-.measure-visual .crop {
-  margin: 0;
-}
-
-.measure-facts {
-  display: grid;
-  gap: var(--space-1);
-  margin: var(--space-4) 0 0;
-  font-size: var(--text-sm);
-}
-
-.measure-facts > div {
-  display: grid;
-  grid-template-columns: 6.5rem minmax(0, 1fr);
-  gap: var(--space-3);
-}
-
-.measure-facts dt {
-  font-weight: var(--weight-bold);
-}
-
-.measure-facts dd {
-  margin: 0;
-  color: var(--color-muted);
-}
-
-.measure-facts strong {
-  color: var(--color-text);
-}
-
-/* Now, then each fix: tiles in a row, with an arrow between them. */
-.measure-swatches {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-4) var(--space-7);
+  gap: var(--space-4);
+  margin: var(--space-5) 0 0;
+  padding: 0;
 }
 
-.measure-swatches li {
-  position: relative;
-  width: 8.5rem;
+.result-link {
+  margin: var(--space-3) 0 0;
+  font-weight: var(--weight-medium);
 }
 
-.measure-swatches li + li::before {
-  content: "\2192" / "";
-  position: absolute;
-  left: calc(-1 * var(--space-7));
-  width: var(--space-7);
-  top: 2.75rem;
-  text-align: center;
-  color: var(--color-muted);
+.result-row .crop {
+  margin: var(--space-5) 0 0;
 }
 
-.swatch-tile .swatch-canvas {
-  width: 88px;
-  height: 88px;
+/* Every WCAG criterion as a tile: solid checked, striped partly, empty only a person. */
+.coverage-group {
+  margin-top: var(--space-7);
 }
 
-.measure-verified {
-  display: flex;
-  align-items: center;
+.coverage-group-name {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.coverage-group p {
+  margin: var(--space-1) 0 0;
+}
+
+.coverage-tiles {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3.75rem, 1fr));
   gap: var(--space-2);
-  margin: var(--space-4) 0 0;
-  font-weight: var(--weight-bold);
+  margin: 0;
+  padding: 0;
 }
 
-.measure-verified::before {
-  content: "\2713" / "";
-  display: inline-grid;
+.coverage-tile {
+  display: grid;
   place-items: center;
-  flex: none;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: var(--radius-round);
+  min-height: 2.75rem;
+  border: var(--border-medium) solid var(--color-accent);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.coverage-tile-checked {
   background: var(--color-accent);
   color: var(--color-accent-ink);
-  font-size: var(--text-sm);
 }
 
-.measure-visual .donut-wrap {
-  margin-bottom: var(--space-2);
+/* Stripes pale enough for the number on them: 7:1 on both. */
+.coverage-tile-partly-checked {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-deep-soft) 0 var(--space-2),
+    var(--color-accent-soft) var(--space-2) var(--space-4)
+  );
 }
 
-.also-axe {
-  margin: var(--space-8) 0 0;
-  padding: var(--space-4) var(--space-5);
-  background: var(--color-surface);
-  border: var(--border-thin) solid var(--color-line);
-  border-radius: var(--radius-lg);
-  color: var(--color-muted);
+@media (forced-colors: active) {
+  .coverage-tile-checked {
+    forced-color-adjust: none;
+    background: CanvasText;
+    border-color: CanvasText;
+    color: Canvas;
+  }
+
+  .coverage-tile-partly-checked {
+    border-style: dashed;
+  }
 }
 
-.also-axe strong {
-  color: var(--color-text);
+.coverage-obsolete {
+  margin: var(--space-6) 0 0;
 }
 
-/* What it can't tell you: the words beside one bar of every criterion and the counts. */
-.limits {
+/* The prompt for a coding agent, as the file it is. */
+.agent-section {
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: var(--space-8);
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-7) var(--space-9);
+  align-items: center;
 }
 
-/* The section's one statement, set like a pull quote: large words under a short rule, no box. */
-.limits-statement {
-  margin: var(--space-5) 0;
-  padding-top: var(--space-4);
-  max-width: 26ch;
-  font-size: var(--text-2xl);
+.agent-section .target-link {
+  margin-top: var(--space-3);
+  font-weight: var(--weight-medium);
+}
+
+.prompt-file {
+  margin: 0;
+  border: var(--border-medium) solid var(--color-text);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.prompt-file-name {
+  padding: var(--space-3) var(--space-5);
+  border-bottom: var(--border-medium) solid var(--color-text);
   font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
-  letter-spacing: var(--tracking-tight);
+}
+
+.prompt-file-text {
+  margin: 0;
+  padding: var(--space-5);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A button that fills the line on a phone, where it stands alone. */
+@media (width < 48rem) {
+  .wide-on-phone,
+  .demo-buttons .button {
+    width: 100%;
+  }
+}
+
+/* ---------- Accordion (components/Accordion.tsx) ---------- */
+
+.accordion {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: var(--border-medium) solid var(--color-text);
+  border-bottom: var(--border-medium) solid var(--color-text);
+  interpolate-size: allow-keywords;
+}
+
+.accordion-item + .accordion-item {
+  border-top: var(--border-thin) solid var(--color-control);
+}
+
+/* The title is a heading and the whole of it is the button, which takes the heading's type
+   rather than a button's look. */
+.accordion-heading {
+  margin: 0;
+  font-size: var(--text-lg);
+  letter-spacing: normal;
+}
+
+.accordion-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: 4.5rem;
+  margin: 0;
+  padding: var(--space-3) 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
   color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
 }
 
-.limits-statement::before {
+.accordion-button:hover {
+  text-decoration: underline;
+}
+
+/* Plus when shut, minus when open: two bars drawn by CSS (so not part of the button's name).
+   Opening turns it half a turn as the upright bar shrinks away. */
+.accordion-button::after {
   content: "";
-  display: block;
-  width: 3rem;
-  height: 4px;
-  margin-bottom: var(--space-4);
-  border-radius: var(--radius-pill);
-  background: var(--color-accent);
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  background:
+    linear-gradient(var(--color-accent), var(--color-accent)) center / 100% 2px no-repeat,
+    linear-gradient(var(--color-accent), var(--color-accent)) center / 2px 100% no-repeat;
 }
 
-.limits-visual {
-  background: var(--color-bg);
-  border-radius: var(--radius-xl);
-  padding: var(--space-7);
+/* Forced colours leave a background image alone, and the accent can vanish on a dark ground. */
+@media (forced-colors: active) {
+  .accordion-button::after {
+    background-image: linear-gradient(CanvasText, CanvasText), linear-gradient(CanvasText, CanvasText);
+  }
 }
 
-.limits-visual p {
+.accordion-button[aria-expanded="true"]::after {
+  transform: rotate(180deg);
+  background-size:
+    100% 2px,
+    2px 0;
+}
+
+/* The panel opens and shuts by sliding its height, and fades in, once an item has been used
+   (.accordion-moving), so nothing moves as the page loads. interpolate-size (sliding to "auto"),
+   @starting-style and a transition on display are newer CSS: a browser without them opens the
+   panel at once. The site-wide reduced-motion rule stops the slide (2.3.3).
+   The space under the words is the body's padding, not a margin, so it is inside the height
+   that slides: a margin would stand outside it and jump in or out at once. The words drift up a
+   little into place as they fade in, so they settle rather than appear. */
+.accordion-panel {
+  overflow: clip;
+  overflow-clip-margin: calc(var(--border-thick) + var(--focus-gap));
+}
+
+.accordion-panel[hidden] {
+  display: none;
+  block-size: 0;
+  opacity: 0;
+}
+
+/* Before React starts, a panel that starts shut is shut already when the page has JavaScript
+   (components/Accordion.tsx), plus sign and all, so nothing moves when React takes over. */
+:root[data-js] .accordion-item[data-starts-shut] .accordion-panel {
+  display: none;
+}
+
+:root[data-js] .accordion-item[data-starts-shut] .accordion-button::after {
+  transform: none;
+  background-size:
+    100% 2px,
+    2px 100%;
+}
+
+.accordion-moving .accordion-panel {
+  transition:
+    block-size var(--fold-duration) var(--ease-fold),
+    opacity var(--fold-duration) var(--ease-fold),
+    display var(--fold-duration) allow-discrete;
+}
+
+.accordion-moving .accordion-body {
+  transition: translate var(--fold-duration) var(--ease-fold);
+}
+
+.accordion-panel[hidden] .accordion-body {
+  translate: 0 calc(-1 * var(--space-2));
+}
+
+.accordion-moving .accordion-button::after {
+  transition:
+    transform var(--fold-duration) var(--ease-fold),
+    background-size var(--fold-duration) var(--ease-fold);
+}
+
+@starting-style {
+  .accordion-moving .accordion-panel {
+    block-size: 0;
+    opacity: 0;
+  }
+
+  .accordion-moving .accordion-body {
+    translate: 0 calc(-1 * var(--space-2));
+  }
+}
+
+.accordion-body {
+  padding: 0 var(--space-7) var(--space-6) 0;
+}
+
+.accordion-body > p {
+  max-width: 44rem;
   margin: 0;
 }
 
-.limits-title {
-  font-weight: var(--weight-bold);
+@media (width < 56rem) {
+  .hero {
+    padding: var(--space-7) 0;
+  }
+
+  .hero-columns,
+  .demo-stage,
+  .split,
+  .agent-section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero-lead {
+    margin-top: 0;
+  }
 }
 
-.limits-sub {
-  color: var(--color-muted);
-  font-size: var(--text-sm);
-}
+/* ---------- Coverage's own fills, on the report's Coverage tab ---------- */
 
 .coverage-bar {
   display: flex;
@@ -1733,335 +1963,12 @@ a.footer-link:visited {
   border-left: var(--border-medium) solid var(--color-surface);
 }
 
-.limits-visual .coverage-scale {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-top: var(--space-1);
-  font-size: var(--text-sm);
-  color: var(--color-muted);
-}
-
-.coverage-numbers {
-  list-style: none;
-  padding: 0;
-  margin: var(--space-6) 0 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-  gap: var(--space-3);
-}
-
-.coverage-stat {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-4);
-  background: var(--color-surface);
-  border: var(--border-thin) solid var(--color-line);
-  border-radius: var(--radius-lg);
-}
-
-.coverage-stat .bar-value {
-  text-align: left;
-  font-size: var(--text-figure-lg);
-  line-height: var(--leading-none);
-  letter-spacing: var(--tracking-tight);
-}
-
-/* The criteria only a person can test: the point of the section, so the biggest. */
-.coverage-stat-main {
-  border: var(--border-medium) solid var(--color-text);
-}
-
-.coverage-stat-main .bar-value {
-  font-size: var(--text-figure-xl);
-}
-
-.coverage-stat-name {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-  font-weight: var(--weight-bold);
-}
-
 .coverage-key {
   flex: none;
   width: 0.9rem;
   height: 0.9rem;
   border: var(--border-thin) solid var(--color-control);
   border-radius: var(--radius-xs);
-}
-
-.coverage-stat-note {
-  font-size: var(--text-sm);
-  line-height: var(--leading-snug);
-  color: var(--color-muted);
-}
-
-/* Ways to use it: a card per way, each ending with its button. */
-.ways {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  gap: var(--space-5);
-}
-
-.way {
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-6);
-  border-radius: var(--radius-xl);
-}
-
-.way h3 {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-lg);
-}
-
-.way p {
-  margin: 0 0 var(--space-4);
-  color: var(--color-muted);
-}
-
-.way-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  margin-bottom: var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
-}
-
-.way-icon svg {
-  width: 1.5rem;
-  height: 1.5rem;
-}
-
-.way .way-useful {
-  margin-top: auto;
-  padding-top: var(--space-4);
-  border-top: var(--border-thin) solid var(--color-line);
-  font-size: var(--text-sm);
-}
-
-.way-useful strong {
-  color: var(--color-text);
-}
-
-.way-button {
-  align-self: flex-start;
-}
-
-/* Questions: each opens in place. */
-.faq {
-  display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-  gap: var(--space-8);
-  align-items: start;
-}
-
-.faq-list {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.faq-item {
-  background: var(--color-surface);
-  border: var(--border-thin) solid var(--color-line);
-  border-radius: var(--radius-lg);
-  padding: 0 var(--space-5);
-}
-
-/* The question is a heading (components/FaqList.tsx) and the whole of it is the button, which
-   takes the heading's type rather than a button's look. */
-.faq-question {
-  margin: 0;
-  font-size: var(--text-md);
-}
-
-.faq-question button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  width: 100%;
-  min-height: 3.5rem;
-  margin: 0;
-  padding: var(--space-2) 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  letter-spacing: inherit;
-  color: var(--color-text);
-  text-align: left;
-  cursor: pointer;
-}
-
-.faq-question button:hover {
-  text-decoration: underline;
-}
-
-/* Plus when shut, minus when open: two bars drawn by CSS (so not part of the question's name).
-   Opening turns it half a turn as the upright bar shrinks away. */
-.faq-question button::after {
-  content: "";
-  flex: none;
-  width: 1rem;
-  height: 1rem;
-  background:
-    linear-gradient(var(--color-accent), var(--color-accent)) center / 100% 2px no-repeat,
-    linear-gradient(var(--color-accent), var(--color-accent)) center / 2px 100% no-repeat;
-}
-
-.faq-question button[aria-expanded="true"]::after {
-  transform: rotate(180deg);
-  background-size:
-    100% 2px,
-    2px 0;
-}
-
-/* The answer opens and shuts by sliding its height, and fades in, once a question has been used
-   (.faq-moving), so nothing moves as the page loads. interpolate-size (sliding to "auto"),
-   @starting-style and a transition on display are newer CSS: a browser without them opens the
-   answer at once. The site-wide reduced-motion rule stops the slide (2.3.3).
-   The space under the answer is the text's padding, not a margin, so it is inside the height
-   that slides: a margin would stand outside it and jump in or out at once. The text drifts up a
-   little into place as it fades in, so it settles rather than appears. */
-.faq-list {
-  interpolate-size: allow-keywords;
-}
-
-.faq-answer {
-  overflow: clip;
-}
-
-.faq-answer[hidden] {
-  display: none;
-  block-size: 0;
-  opacity: 0;
-}
-
-/* Before React starts, an answer that starts shut is shut already when the page has JavaScript
-   (components/FaqList.tsx), plus sign and all, so nothing moves when React takes over. */
-:root[data-js] .faq-item[data-starts-shut] .faq-answer {
-  display: none;
-}
-
-:root[data-js] .faq-item[data-starts-shut] .faq-question button::after {
-  transform: none;
-  background-size:
-    100% 2px,
-    2px 100%;
-}
-
-.faq-moving .faq-answer {
-  transition:
-    block-size var(--fold-duration) var(--ease-fold),
-    opacity var(--fold-duration) var(--ease-fold),
-    display var(--fold-duration) allow-discrete;
-}
-
-.faq-moving .faq-answer p {
-  transition: translate var(--fold-duration) var(--ease-fold);
-}
-
-.faq-answer[hidden] p {
-  translate: 0 calc(-1 * var(--space-2));
-}
-
-.faq-moving .faq-question button::after {
-  transition:
-    transform var(--fold-duration) var(--ease-fold),
-    background-size var(--fold-duration) var(--ease-fold);
-}
-
-@starting-style {
-  .faq-moving .faq-answer {
-    block-size: 0;
-    opacity: 0;
-  }
-
-  .faq-moving .faq-answer p {
-    translate: 0 calc(-1 * var(--space-2));
-  }
-}
-
-.faq-answer p {
-  margin: 0;
-  padding-bottom: var(--space-5);
-  color: var(--color-muted);
-}
-
-/* The closing band: the scan box again, on the accent, in a white panel of its own. */
-.final-band {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  gap: var(--space-7);
-  align-items: center;
-  padding: var(--space-8);
-  background: var(--color-accent);
-  color: var(--color-accent-ink);
-  border-radius: var(--radius-xl);
-}
-
-.final-band h2 {
-  color: var(--color-accent-ink);
-}
-
-.final-band > div > p {
-  margin: 0;
-  font-size: var(--text-lg);
-}
-
-.final-band .scan-box {
-  padding: var(--space-5);
-  background: var(--color-surface);
-  color: var(--color-text);
-  border-radius: var(--radius-lg);
-}
-
-@media (width < 56rem) {
-  .measure-row,
-  .limits,
-  .faq,
-  .final-band {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-6);
-  }
-
-  .measure-row:nth-child(even) .measure-visual {
-    order: 0;
-  }
-
-  .measure-rows {
-    gap: var(--space-8);
-  }
-
-  .limits-visual,
-  .final-band {
-    padding: var(--space-5);
-  }
-}
-
-@media (width < 30rem) {
-  /* The tiles wrap here, so an arrow could start a line: their labels say the order. */
-  .measure-swatches li + li::before {
-    content: none;
-  }
-
-  .measure-visual {
-    padding: var(--space-4);
-  }
-
-  .measure-facts > div {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-  }
 }
 
 /* ---------- 6. The report ---------- */
@@ -4442,17 +4349,6 @@ a.finding-row:visited {
 }
 
 /* ---------- Narrow windows (320px is 400% zoom of 1280px: 1.4.10) ---------- */
-@media (width < 56rem) {
-  .hero {
-    padding: var(--space-7) 0;
-  }
-
-  .hero-inner {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-7);
-  }
-}
-
 @media (width < 30rem) {
   .site-header-inner,
   .site-footer-inner,
@@ -4472,21 +4368,6 @@ a.finding-row:visited {
 
   .scan-card {
     padding: var(--space-4);
-  }
-
-  .preview-fix {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .preview-board {
-    grid-template-columns: minmax(0, 1fr);
-    margin-left: 0;
-    margin-right: 0;
-    padding: var(--space-2);
-  }
-
-  .preview-fix .fix-card-samples {
-    grid-column: 1 / -1;
   }
 
   .swatch-arrow {
@@ -4777,33 +4658,187 @@ a.finding-row:visited {
   }
 }
 
-/* ---------- Articles (the overlays page): one narrow column of prose ---------- */
-.article {
-  padding-top: var(--space-8);
-  padding-bottom: var(--space-9);
-}
-
-.article h2 {
-  margin-top: var(--space-8);
-}
-
-.article li + li {
-  margin-top: var(--space-3);
-}
+/* ---------- The overlays and privacy pages ---------- */
 
 .article-meta {
+  margin: var(--space-4) 0 0;
   color: var(--color-muted);
-  font-size: var(--text-sm);
 }
 
-.article-sources {
-  padding-left: var(--space-5);
+/* Numbers drawn large, the list's own. */
+.numbered > li {
+  position: relative;
+  padding-left: var(--space-8);
 }
 
-.article-source-by {
+.numbered > li::before {
+  content: counter(list-item);
+  position: absolute;
+  left: 0;
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-heavy);
+  line-height: var(--leading-none);
+}
+
+.overlay-switch {
+  margin: var(--space-5) 0 0;
+}
+
+/* Without JavaScript the button can't turn anything on. */
+:root:not([data-js]) .overlay-switch {
+  display: none;
+}
+
+.overlay-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+}
+
+.overlay-column {
+  display: flex;
+  flex-direction: column;
+}
+
+.overlay-column h3 {
+  margin: 0 0 var(--space-3);
+  letter-spacing: normal;
+}
+
+.overlay-page,
+.overlay-code {
+  flex: 1;
+  margin: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.overlay-page {
+  display: grid;
+  align-items: center;
+}
+
+.overlay-page img {
   display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+}
+
+.overlay-page img[hidden] {
+  display: none;
+}
+
+.overlay-code {
+  padding: var(--space-5);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.overlay-said {
+  margin: var(--space-5) 0 0;
+  font-size: var(--text-lg);
+}
+
+.evidence-checked {
+  margin: var(--space-3) 0 var(--space-6);
   color: var(--color-muted);
-  font-size: var(--text-sm);
+}
+
+.evidence-figure.evidence-figure {
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  font-weight: var(--weight-heavy);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+}
+
+.ruled .evidence-says {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.evidence-source,
+.ruled > li > .target-link {
+  font-weight: var(--weight-medium);
+}
+
+/* How long each thing is kept: its name, a bar against the longest, and the number. */
+.kept {
+  list-style: none;
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  border-bottom: var(--border-thin) solid var(--color-deep-line);
+}
+
+.kept-row {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) 9rem;
+  gap: var(--space-3) var(--space-8);
+  align-items: center;
+  padding: var(--space-5) 0;
+  border-top: var(--border-thin) solid var(--color-deep-line);
+}
+
+.kept-row h3 {
+  margin: 0;
+  letter-spacing: normal;
+}
+
+.kept-row p {
+  margin: var(--space-1) 0 0;
+}
+
+.kept-track {
+  height: 1.5rem;
+  border-radius: var(--radius-xs);
+  background: var(--color-accent);
+}
+
+.kept-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+}
+
+/* Forced colours paint both in the ground's colour: an outlined track, filled in the text's. */
+@media (forced-colors: active) {
+  .kept-track {
+    border: var(--border-thin) solid CanvasText;
+  }
+
+  .kept-fill {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
+.kept-row .kept-days {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-heavy);
+  white-space: nowrap;
+}
+
+@media (width < 56rem) {
+  .overlay-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kept-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-3) var(--space-5);
+  }
+
+  .kept-track {
+    grid-area: 2 / 1 / 3 / 3;
+  }
 }
 
 /* ---------- A page that couldn't be drawn (app/error.tsx): its heading, why, and the ways on ---------- */
@@ -4816,52 +4851,110 @@ a.finding-row:visited {
   max-width: var(--page-narrow);
 }
 
-/* ---------- The 404 page: a big 404 with the logo's lens as the 0, centred ---------- */
+/* ---------- The 404 page: a big 404 with the logo's lens as the 0 ---------- */
 .not-found {
-  padding-top: var(--space-9);
-  padding-bottom: var(--space-9);
-  text-align: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--space-6) var(--space-9);
+  align-items: center;
+}
+
+.not-found h1 {
+  margin: 0;
+  font-size: var(--text-hero);
+  line-height: var(--leading-hero);
+  letter-spacing: var(--tracking-display);
+  text-wrap: balance;
+}
+
+/* It comes up from faint to white as the page opens, as a step of a scan does. */
+@keyframes not-found-in {
+  from {
+    color: var(--color-accent);
+  }
 }
 
 .not-found-code {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.05em;
-  margin: 0 0 var(--space-5);
-  color: var(--color-accent);
-  font-family: var(--font-brand), var(--font-sans);
+  margin: 0;
+  font-family: var(--font-display);
   font-size: var(--text-giant);
   font-weight: var(--weight-heavy);
   line-height: var(--leading-none);
   letter-spacing: var(--tracking-tighter);
+  animation: not-found-in var(--fade-duration) ease-out;
 }
 
 .not-found-lens {
-  width: 0.9em;
-  height: 0.9em;
+  flex: none;
+  width: 0.86em;
+  height: 0.86em;
+  margin-right: -0.1em;
 }
 
-.not-found .lead {
-  margin-left: auto;
-  margin-right: auto;
+.not-found-ways {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--space-8) var(--space-9);
+  align-items: start;
 }
 
-.not-found .scan-box {
-  max-width: 34rem;
-  margin: 0 auto;
-  text-align: left;
-}
-
-/* One row of links under the box, each a 44px-tall target. */
-.not-found-links {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0 var(--space-6);
+.not-found-ways .scan-box,
+.not-found-home {
   margin: var(--space-6) 0 0;
+}
+
+.ruled.not-found-links > li {
   padding: 0;
+}
+
+/* A way on: the whole row is the link, with an arrow drawn at its end. */
+.way-on {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  min-height: 5.5rem;
+  padding: var(--space-3) 0;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+a.way-on:visited {
+  color: var(--color-text);
+}
+
+.way-on:hover .way-on-label {
+  text-decoration: underline;
+}
+
+.way-on::after {
+  content: "";
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: var(--space-1);
+  border: solid var(--color-accent);
+  border-width: var(--border-thick) var(--border-thick) 0 0;
+  transform: rotate(45deg);
+}
+
+.way-on-label {
+  display: block;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+}
+
+.way-on-note {
+  color: var(--color-muted);
+}
+
+@media (width < 56rem) {
+  .not-found,
+  .not-found-ways {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ---------- An example report's introduction (components/ExampleIntro.tsx, design B) ---------- */
