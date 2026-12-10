@@ -151,7 +151,9 @@ describe("checkProgressText", () => {
 
 describe("foundInText and stoppedByText", () => {
   it("says where the other pages came from, or why there were none, each differently", () => {
-    const sentences = (["sitemap", "menu", "none", "unread", null, "other"] as const).map(foundInText);
+    const sentences = (["sitemap", "menu", "none", "unread", null, "other"] as const).map((source) =>
+      foundInText(source),
+    );
     expect(sentences[0]).toMatch(/sitemap/);
     // A source from a newer service: neutral, since it may or may not have found pages.
     expect(sentences[5]).toBe("The other pages were found on the site itself.");
@@ -161,6 +163,14 @@ describe("foundInText and stoppedByText", () => {
       "WCAG Checker couldn’t look for more pages on this site this time, so only this page was checked.",
     );
     expect(sentences[4]).toMatch(/first page couldn’t be scanned/);
+    // No source, but the first page was scanned (an older worker during a release finishes it
+    // without looking): not "couldn't be scanned", which would be false.
+    expect(foundInText(null, true)).toBe(
+      "WCAG Checker didn’t look for more pages on this site this time, so only this page was checked.",
+    );
+    expect(foundInText(null, false)).toBe(sentences[4]);
+    // A source given says where the pages came from, whatever the first page did.
+    expect(foundInText("sitemap", true)).toBe(sentences[0]);
     expect(new Set(sentences).size).toBe(sentences.length);
   });
 
@@ -174,7 +184,9 @@ describe("foundInText and stoppedByText", () => {
   });
 
   it("says which pages the totals count, and how many pages a fix is on", () => {
-    expect(checkCountedText(0, 3)).toBe("None of the pages could be scanned, so there is nothing to count.");
+    // True whether the pages failed or their reports couldn't be fetched: no "couldn't be scanned".
+    expect(checkCountedText(0, 3)).toBe("No page’s report could be read, so there are no totals.");
+    expect(checkCountedText(0, 1)).toBe("No page’s report could be read, so there are no totals.");
     expect(checkCountedText(1, 1)).toBe("Counted on the one page checked.");
     expect(checkCountedText(5, 5)).toBe("Counted across all 5 pages checked.");
     expect(checkCountedText(4, 5)).toBe("Counted across the 4 pages whose reports could be read, of 5 checked.");
@@ -188,7 +200,7 @@ describe("foundInText and stoppedByText", () => {
       CHECK_PAGES_LABEL,
       scanHintText(true),
       ...Object.values(CHECK_PAGE_UNREADABLE),
-      ...(["sitemap", "menu", "none", "unread", null, "other"] as const).map(foundInText),
+      ...(["sitemap", "menu", "none", "unread", null, "other"] as const).map((source) => foundInText(source)),
       ...(["site", "daily", "other"] as const).map((s) => stoppedByText(s) ?? ""),
     ];
     for (const text of all) expect(bannedWordsIn(text, true)).toEqual([]);

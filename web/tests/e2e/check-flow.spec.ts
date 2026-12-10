@@ -4,7 +4,14 @@
 // host name picks what the mock's check finds; the preset checks exist from the start.
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { SCAN_FAILURES, SCAN_NOTICE, checkFixesLead, foundInText, stoppedByText } from "../../src/lib/words";
+import {
+  SCAN_FAILURES,
+  SCAN_NOTICE,
+  checkCountedText,
+  checkFixesLead,
+  foundInText,
+  stoppedByText,
+} from "../../src/lib/words";
 import { bannedWordsIn } from "../wording";
 
 const API = "http://127.0.0.1:3199";
@@ -237,8 +244,8 @@ test.describe("check of several pages", () => {
     await heroBox(page).getByRole("checkbox", { name: OPT_IN }).check();
     await heroBox(page).getByRole("button", { name: "Scan" }).click();
     await expect(page.getByRole("heading", { level: 1, name: /Pages checked on/ })).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText(foundInText(null))).toBeVisible();
-    await expect(page.getByText("None of the pages could be scanned, so there is nothing to count.")).toBeVisible();
+    await expect(page.getByText(foundInText(null, false))).toBeVisible();
+    await expect(page.getByText(checkCountedText(0, 1))).toBeVisible();
     // Nothing could be read, so nothing is said to have failed or not: there is nothing to rank,
     // no total row, and no WCAG Checker sentence about failures.
     await expect(page.getByText(checkFixesLead(0, 0))).toBeVisible();

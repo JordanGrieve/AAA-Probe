@@ -497,7 +497,7 @@ export function checkProgressText(check: Check): string {
 }
 
 /** Where a finished check's other pages came from, or why there were none. */
-export function foundInText(foundIn: Check["foundIn"]): string {
+export function foundInText(foundIn: Check["foundIn"], firstPageScanned = false): string {
   switch (foundIn) {
     case "other":
       return "The other pages were found on the site itself.";
@@ -510,7 +510,11 @@ export function foundInText(foundIn: Check["foundIn"]): string {
     case "unread":
       return "WCAG Checker couldn’t look for more pages on this site this time, so only this page was checked.";
     case null:
-      return "The first page couldn’t be scanned, so WCAG Checker didn’t look for more pages.";
+      // No source is said either way: the first page failed, so nothing looked, or (while a
+      // release is going out) an older worker scanned it without looking for more pages.
+      return firstPageScanned
+        ? "WCAG Checker didn’t look for more pages on this site this time, so only this page was checked."
+        : "The first page couldn’t be scanned, so WCAG Checker didn’t look for more pages.";
   }
 }
 
@@ -530,7 +534,8 @@ export function stoppedByText(stoppedBy: Check["stoppedBy"]): string | null {
 
 /** Which pages the overview's totals count: the ones whose reports could be read. */
 export function checkCountedText(read: number, checked: number): string {
-  if (read === 0) return "None of the pages could be scanned, so there is nothing to count.";
+  // True whether the pages failed or their reports couldn't be fetched after they were scanned.
+  if (read === 0) return "No page’s report could be read, so there are no totals.";
   if (checked === 1) return "Counted on the one page checked.";
   if (read === checked) return `Counted across all ${checked} pages checked.`;
   return `Counted across the ${plural(read, "page", "pages")} whose ${pluralWord(read, "report", "reports")} could be read, of ${checked} checked.`;
