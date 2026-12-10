@@ -18,7 +18,7 @@ export function ExampleIntro() {
             person must judge, and what wasn&rsquo;t tested.
           </p>
           <div className="button-row">
-            <ButtonLink href="/#scan-url" variant="primary">
+            <ButtonLink href="/#scan-url" variant="primary" className="wide-on-phone">
               Scan your own page
             </ButtonLink>
           </div>

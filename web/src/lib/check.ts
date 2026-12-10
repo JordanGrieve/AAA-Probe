@@ -110,6 +110,8 @@ export interface SiteFix {
   headline: string;
   level: GroupView["level"];
   criteria: string[];
+  /** The first page's group, for its samples. */
+  group: GroupView;
   /** Failures across every page it appears on. */
   failures: number;
   /** Whether one change clears them all (lib/derive.ts groupClears) on every page it appears on. */
@@ -140,6 +142,7 @@ export function mergeFixes(pages: readonly CheckPage[]): SiteFix[] {
         headline: group.headline,
         level: group.level,
         criteria: group.criteria,
+        group,
         failures: 0,
         clears: true,
         pages: [],

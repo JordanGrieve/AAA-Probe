@@ -31,6 +31,7 @@
   --color-notice-ink: #1f1a00;
   --color-problem-bg: #fdf0ef; /* --color-text on it 15.9:1 */
   --color-problem-edge: #9b1c1c; /* 8.1:1 on white: the edge of a problem, with its words */
+  --color-check-bg: #fff1df; /* behind what a person must check: --color-text on it 15.9:1 */
   --color-mark: #a1006b; /* the outline on screenshot crops, with a white ring: 7.6:1 on white */
   --color-focus: var(--color-accent);
   --color-ring: #ffffff; /* the white ring that keeps a mark visible on any screenshot */
@@ -46,11 +47,6 @@
   --chart-1: #b91c1c; /* Failed, red: 6.4:1 on white */
   --chart-2: #a3540a; /* Needs a human, orange: 5.4:1 on white */
   --chart-3: #4b5563; /* Not tested, grey: 7.5:1 on white */
-  --chart-good: #15803d; /* Checked, green: 5.0:1 on white */
-  /* Coverage, how far automation reached each criterion, in the results' own colours: green
-     checked, orange partly checked, red only a person (the same red and orange as the donut). */
-  --chart-partly: var(--chart-2);
-  --chart-person: var(--chart-1);
 
   /* Type */
   --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -70,10 +66,9 @@
   --text-hero: clamp(2.125rem, 1.2rem + 3.6vw, 4.5rem); /* a page's heading, across the window */
   --text-readout: clamp(4rem, 2rem + 5.5vw, 7rem); /* the one number a band is about */
   --text-count: 4.5rem; /* a result's count */
-  --text-figure: 2.125rem; /* a headline number on a stat card */
+  --text-figure-xl: 3.25rem; /* a count in a row */
   --text-giant: clamp(6rem, 2rem + 31vw, 17rem); /* the 404 page's number */
   --text-print: 10.5pt;
-  --text-print-sm: 8.5pt; /* the coverage table, so it fits a printed page */
   --leading: 1.55; /* body text */
   --leading-snug: 1.35; /* short text in boxes: labels, buttons, table cells */
   --leading-tight: 1.2; /* headings */
@@ -132,6 +127,7 @@
      page uses it until the header has measured itself, so a page opened at a #place (or a link
      to one from another page) lands where it will be once it has, not a pixel out. */
   --header-full: calc(var(--header-h) + var(--border-thin));
+  --outline-indent: clamp(0.75rem, 2vw, 2rem); /* a heading's indent for each level in the page's outline */
   --check-size: 1.5rem; /* a checkbox, drawn in the middle of its target */
   --thumb-size: 2rem; /* the slider's thumb */
   --swatch-height: 72px; /* a colour sample's height: Swatch.tsx SWATCH_HEIGHT draws at it */
@@ -150,6 +146,7 @@
 
   /* Motion: something faint coming up to full contrast (the 404, a scan's steps) */
   --fade-duration: 1.8s;
+  --turn-duration: 1.2s; /* a step's ring, once round, while it runs */
 
   /* Motion: the site header and the report's tab bar sliding away and back (HeaderScroll.tsx) */
   --slide-duration: 0.25s;

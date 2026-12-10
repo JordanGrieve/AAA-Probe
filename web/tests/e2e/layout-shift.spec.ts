@@ -46,7 +46,7 @@ test.describe("what keeps it at 0 never hides a page for good", () => {
     await expect(
       page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Example report" }),
     ).toBeVisible();
-    for (const answer of await page.locator(".faq-answer").all()) await expect(answer).toBeVisible();
+    for (const answer of await page.locator(".accordion-panel").all()) await expect(answer).toBeVisible();
     await context.close();
   });
 

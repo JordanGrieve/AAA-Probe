@@ -31,3 +31,27 @@ const LANDMARK_WORDS: Record<Landmark["role"], string> = {
 export function landmarkWords(role: Landmark["role"]): string {
   return LANDMARK_WORDS[role];
 }
+
+/** A landmark with the landmarks inside it. */
+export interface LandmarkNode {
+  landmark: Landmark;
+  inside: LandmarkNode[];
+}
+
+/**
+ * The landmarks as the page nests them: the report lists them in page order, each by its
+ * selector, and one is inside another when its selector goes on from that one's.
+ */
+export function landmarkTree(landmarks: readonly Landmark[]): LandmarkNode[] {
+  const roots: LandmarkNode[] = [];
+  const open: LandmarkNode[] = [];
+  for (const landmark of landmarks) {
+    const node: LandmarkNode = { landmark, inside: [] };
+    while (open.length > 0 && !landmark.selector.startsWith(`${open[open.length - 1]!.landmark.selector} > `)) {
+      open.pop();
+    }
+    (open[open.length - 1]?.inside ?? roots).push(node);
+    open.push(node);
+  }
+  return roots;
+}

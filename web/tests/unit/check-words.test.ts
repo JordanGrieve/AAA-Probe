@@ -17,7 +17,7 @@ import {
   checkFixMeta,
   checkFixPagesText,
   checkFixesLead,
-  checkOverviewTitle,
+  checkHeadline,
   checkPageState,
   checkProgressText,
   checkRunningNote,
@@ -36,7 +36,6 @@ describe("the check page's headings, live region and sentences", () => {
     for (const end of ["not-found", "unreachable", "gave-up", "unexpected"] as const) {
       expect(checkEndedText(end)).toBe(`${CHECK_HEADINGS[end]}.`);
     }
-    expect(checkOverviewTitle("shop.test")).toBe("Pages checked on shop.test");
   });
 
   it("says in the live region what is happening before, while the reports come, and when done", () => {
@@ -232,5 +231,35 @@ describe("foundInText and stoppedByText", () => {
       ...(["site", "daily", "other"] as const).map((s) => stoppedByText(s) ?? ""),
     ];
     for (const text of all) expect(bannedWordsIn(text, true)).toEqual([]);
+  });
+});
+
+describe("checkHeadline", () => {
+  const fix = (failures: number, clears = true) => ({ failures, clears });
+
+  it("leads with how few fixes would clear everything, when they would", () => {
+    expect(checkHeadline("example.com", { failed: 23, pages: 4 }, [fix(12), fix(8), fix(3)])).toBe(
+      "3 fixes would clear all 23 failures on example.com",
+    );
+    expect(checkHeadline("example.com", { failed: 5, pages: 2 }, [fix(5)])).toBe(
+      "1 fix would clear all 5 failures on example.com",
+    );
+  });
+
+  it("only counts the failures when some have no one fix, or each needs its own", () => {
+    expect(checkHeadline("example.com", { failed: 23, pages: 4 }, [fix(20), fix(3, false)])).toBe(
+      "23 failures across 4 pages on example.com",
+    );
+    expect(checkHeadline("example.com", { failed: 1, pages: 1 }, [fix(1)])).toBe(
+      "1 failure across 1 page on example.com",
+    );
+  });
+
+  it("says nothing that was measured failed, or that nothing could be read, and never a verdict", () => {
+    const none = checkHeadline("example.com", { failed: 0, pages: 3 }, []);
+    const unread = checkHeadline("example.com", { failed: 0, pages: 0 }, []);
+    expect(none).toBe("Nothing that was measured failed on example.com");
+    expect(unread).toBe("No page could be read on example.com");
+    expect(bannedWordsIn(`${none} ${unread}`, true)).toEqual([]);
   });
 });

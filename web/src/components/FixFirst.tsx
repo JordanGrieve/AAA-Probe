@@ -1,5 +1,5 @@
-// The "What to fix first" tab: one card per fix group, in the engine's order (level A first,
-// then the change that clears most). Each card: the text as it is now and with the fix, as small
+// The "What to fix first" tab: a numbered list of the fix groups, in the engine's order (level A
+// first, then the change that clears most). Each has: the text as it is now and with the fix, as small
 // samples (canvas pictures, since the "now" colours fail on purpose); the change in words with
 // its level; the texts it touches and how many failures it clears; the CSS to copy; and links to
 // the findings it holds. The full samples, with their colours and ratios written out, open
@@ -7,16 +7,16 @@
 import { groupClears, groupViews, type GroupView } from "@/lib/derive";
 import { criterionLabel, plural, ruleHelpLinkText } from "@/lib/words";
 import { CopyButton } from "./CopyButton";
-import { Swatch, SwatchPair } from "./Swatch";
-import { Tag, LevelTag } from "./ui/Tag";
+import { FixSamples } from "./FixSamples";
+import { Swatch } from "./Swatch";
+import { LevelTag } from "./ui/Tag";
 import { ButtonLink } from "./ui/Button";
-import { Card } from "./ui/Card";
 import { Unavailable } from "./ui/Unavailable";
 
 export function FixFirstView({ groups, problem }: { groups: GroupView[]; problem: string | null }) {
   return (
     <>
-      <h2 id="fix-first-heading" tabIndex={-1}>
+      <h2 id="fix-first-heading" className="view-heading" tabIndex={-1}>
         What to fix first
       </h2>
       {problem !== null ? (
@@ -28,15 +28,15 @@ export function FixFirstView({ groups, problem }: { groups: GroupView[]; problem
         </p>
       ) : (
         <>
-          <p className="section-lead">
+          <p className="band-lead">
             {plural(groups.length, "fix", "fixes")}, level A first, then the most failures each clears. Every colour was
             measured again in the page before it&rsquo;s shown.
           </p>
-          <ol className="fix-groups">
+          <ol className="ruled fix-groups">
             {groups.map((group) => (
-              <Card as="li" key={group.id} className="fix-group" data-group-id={group.id}>
-                <GroupCard group={group} />
-              </Card>
+              <li key={group.id} className="split fix-group" data-group-id={group.id}>
+                <Group group={group} />
+              </li>
             ))}
           </ol>
         </>
@@ -54,26 +54,21 @@ export function fixGroupsOf(report: Parameters<typeof groupViews>[0]): { groups:
   }
 }
 
-function GroupCard({ group }: { group: GroupView }) {
+function Group({ group }: { group: GroupView }) {
   return (
     <>
-      <div className="fix-group-samples">
-        {group.kind === "contrast" ? (
-          group.now[0] !== undefined && <SwatchPair now={group.now[0]} fixed={group.fixes[0]?.swatches[0]} />
-        ) : (
-          <Tag tone="accent" size="tile" aria-hidden="true">
-            {group.level ?? "?"}
-          </Tag>
-        )}
-      </div>
+      <p className="fix-clears">
+        <strong>
+          {groupClears(group) ? "Clears" : "Holds"} {plural(group.count, "failure", "failures")}
+        </strong>{" "}
+        <LevelTag level={group.level ?? "not given"} />
+      </p>
       <div className="fix-group-body">
-        <h3>
-          <span className="fix-headline">{group.headline}</span> <LevelTag level={group.level ?? "not given"} />
-        </h3>
+        <h3 className="fix-headline">{group.headline}</h3>
         <p className="fix-meta">
-          {group.affected} · {groupClears(group) ? "clears" : "holds"} {plural(group.count, "failure", "failures")} ·
-          WCAG {group.criteria.map(criterionLabel).join(" and ")}
+          {group.affected}. WCAG {group.criteria.map(criterionLabel).join(" and ")}.
         </p>
+        <FixSamples group={group} />
         {group.kind === "contrast" ? <ContrastGroup group={group} /> : <RuleGroup group={group} />}
         <Members group={group} />
       </div>

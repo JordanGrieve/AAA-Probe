@@ -1,16 +1,15 @@
-// What a check found on the page, element by element, as a list in a card: the Keyboard tab's
+// What a check found on the page, element by element, as a list: the Keyboard tab's
 // tab stops, the Narrow screen tab's elements past the edge, the Page structure tab's landmarks.
 // Each item names the element and gives its selector, with links to the findings about it.
 import type { ReactNode } from "react";
 import type { Entry } from "@/lib/findings";
 import { plural } from "@/lib/words";
 import { StateTag } from "./ui/Tag";
-import { Card } from "./ui/Card";
 import { ViewLink, type ViewTarget } from "./ViewLink";
 
 /** The list, named by its heading. "ol" when the order means something (the tab order). */
 export function EvidenceList({
-  as = "ul",
+  as: List = "ul",
   labelledBy,
   children,
 }: {
@@ -19,9 +18,9 @@ export function EvidenceList({
   children: ReactNode;
 }) {
   return (
-    <Card as={as} className="evidence-list" aria-labelledby={labelledBy}>
+    <List className="ruled evidence-list" aria-labelledby={labelledBy}>
       {children}
-    </Card>
+    </List>
   );
 }
 
@@ -33,17 +32,23 @@ export function EvidenceItem({
   number,
   name,
   selector,
+  state,
+  hidden = false,
   children,
 }: {
   number?: number;
+  /** Colours the number: red for a failure, orange for something to check, otherwise the accent. */
+  state?: "failed" | "check" | undefined;
+  /** Left out on screen (it is still printed). */
+  hidden?: boolean;
   name: ReactNode;
   selector: string;
   children?: ReactNode;
 }) {
   return (
-    <li className="evidence-item" data-index={number}>
+    <li className={hidden ? "evidence-item screen-hidden" : "evidence-item"} data-index={number}>
       {number !== undefined && (
-        <span className="evidence-number" aria-hidden="true">
+        <span className="evidence-number" data-state={state} aria-hidden="true">
           {number}
         </span>
       )}

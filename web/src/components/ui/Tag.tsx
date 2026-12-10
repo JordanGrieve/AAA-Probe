@@ -19,9 +19,8 @@ export type TagTone = "accent" | "neutral" | "quiet" | "outline";
  * - "medium": a count in a pill ("12"), the tabs' counts.
  * - "large": a few words in a pill ("Needs a human").
  * - "tile": a 40px square with a short sign in it, beside a row ("</>", "A").
- * - "tile-large": the same square with its sign at the text's own size, in a fix card.
  */
-export type TagSize = "small" | "medium" | "large" | "tile" | "tile-large";
+export type TagSize = "small" | "medium" | "large" | "tile";
 
 export function Tag({
   tone,

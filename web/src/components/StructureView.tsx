@@ -4,10 +4,9 @@
 // and landmarks, so this is the page as they would skim it.
 import { entriesFor, type Entry } from "@/lib/findings";
 import type { Report } from "@/lib/report";
-import { landmarkWords, structureSentence } from "@/lib/structure";
+import { landmarkTree, landmarkWords, structureSentence, type LandmarkNode } from "@/lib/structure";
 import { plural } from "@/lib/words";
-import { EvidenceItem, EvidenceList, EvidenceNote, FindingLinks } from "./EvidenceList";
-import { Card } from "./ui/Card";
+import { FindingLinks } from "./EvidenceList";
 import { ViewLink, type ViewTarget } from "./ViewLink";
 
 interface Props {
@@ -21,13 +20,14 @@ export function StructureView({ report, humanTo }: Props) {
   const entries = entriesFor(report).filter((e) => e.probe === "structure");
   const about = (selector: string) => entries.filter((e) => e.item.finding.selector === selector);
   const wholePage = about("html");
+  const outside = entries.filter((e) => e.rule === "content-outside-landmarks");
 
   return (
     <>
-      <h2 id="structure-heading" tabIndex={-1}>
-        Page structure: headings and landmarks
+      <h2 id="structure-heading" className="view-heading" tabIndex={-1}>
+        How the page is laid out for a screen reader
       </h2>
-      <p className="keyboard-lead" data-testid="structure-lead">
+      <p className="band-lead" data-testid="structure-lead">
         {structureSentence(structure)}
       </p>
       {structure !== null && (
@@ -46,59 +46,77 @@ export function StructureView({ report, humanTo }: Props) {
           </p>
           {wholePage.length > 0 && <Flags entries={wholePage} />}
 
-          <h3 id="outline-heading">Headings</h3>
-          {structure.headings.length === 0 ? (
-            <p>No headings were found on the page.</p>
-          ) : (
-            <Card as="ol" className="structure-outline" aria-labelledby="outline-heading">
-              {structure.headings.map((heading) => (
-                <li
-                  key={heading.selector}
-                  className="structure-heading"
-                  style={{
-                    marginInlineStart: `${(heading.level - 1) * 1.25}rem`,
-                  }}
-                >
-                  <span className="structure-level">
-                    <span className="visually-hidden">Level </span>H{heading.level}
-                  </span>{" "}
-                  {heading.text === "" ? <em>(no text)</em> : heading.text}
-                  <Flags entries={about(heading.selector)} />
-                </li>
-              ))}
-            </Card>
-          )}
-
-          <h3 id="landmarks-heading">Landmarks</h3>
-          {structure.landmarks.length === 0 ? (
-            <p>No landmarks were found on the page.</p>
-          ) : (
-            <EvidenceList labelledBy="landmarks-heading">
-              {structure.landmarks.map((landmark) => (
-                <EvidenceItem
-                  key={landmark.selector}
-                  selector={landmark.selector}
-                  name={
-                    <>
-                      {landmarkWords(landmark.role)}
-                      {landmark.name !== "" && <EvidenceNote> · &ldquo;{landmark.name}&rdquo;</EvidenceNote>}
-                    </>
-                  }
-                />
-              ))}
-            </EvidenceList>
-          )}
-
-          {entries.some((e) => e.rule === "content-outside-landmarks") && (
-            <>
-              <h3 id="outside-heading">Outside every landmark</h3>
-              <Flags entries={entries.filter((e) => e.rule === "content-outside-landmarks")} />
-              {structure.outsideLimited && <p className="chart-note">Only the first 10 are listed.</p>}
-            </>
-          )}
+          <div className="structure-columns">
+            <div>
+              <h3 id="outline-heading" className="section-heading">
+                Headings
+              </h3>
+              {structure.headings.length === 0 ? (
+                <p>No headings were found on the page.</p>
+              ) : (
+                <ol className="structure-outline" aria-labelledby="outline-heading">
+                  {structure.headings.map((heading) => {
+                    const flags = about(heading.selector);
+                    return (
+                      <li
+                        key={heading.selector}
+                        className={flags.length > 0 ? "structure-heading structure-flagged" : "structure-heading"}
+                        style={{ "--outline-depth": heading.level - 1 } as React.CSSProperties}
+                      >
+                        <span className="structure-level">
+                          <span className="visually-hidden">Level </span>H{heading.level}
+                        </span>{" "}
+                        <div>
+                          {heading.text === "" ? <em>(no text)</em> : heading.text}
+                          <Flags entries={flags} />
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </div>
+            <div>
+              <h3 id="landmarks-heading" className="section-heading">
+                Landmarks
+              </h3>
+              {structure.landmarks.length === 0 ? (
+                <p>No landmarks were found on the page.</p>
+              ) : (
+                <Landmarks nodes={landmarkTree(structure.landmarks)} labelledBy="landmarks-heading" />
+              )}
+              {outside.length > 0 && (
+                <div className="landmark structure-flagged">
+                  <h4 id="outside-heading">Outside every landmark</h4>
+                  <Flags entries={outside} />
+                  {structure.outsideLimited && <p className="chart-note">Only the first 10 are listed.</p>}
+                </div>
+              )}
+            </div>
+          </div>
         </>
       )}
     </>
+  );
+}
+
+/** The landmarks as boxes, one inside another as they are on the page. */
+function Landmarks({ nodes, labelledBy }: { nodes: readonly LandmarkNode[]; labelledBy?: string }) {
+  return (
+    <ul className="landmarks" aria-labelledby={labelledBy}>
+      {nodes.map(({ landmark, inside }) => (
+        <li key={landmark.selector} className="landmark">
+          <p>
+            <strong>{landmarkWords(landmark.role)}</strong>
+            {landmark.name !== "" && <> &ldquo;{landmark.name}&rdquo;</>}
+          </p>
+          <p>
+            <code className="selector">{landmark.selector}</code>
+          </p>
+          {inside.length > 0 && <Landmarks nodes={inside} />}
+        </li>
+      ))}
+    </ul>
   );
 }
 

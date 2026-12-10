@@ -1,9 +1,8 @@
-// The numbers behind the overview's five charts. Pure functions of the report, so the charts
+// The numbers behind the overview's pictures. Pure functions of the report, so the charts
 // work the same for a dropped-in report and the bundled examples; tested in
 // tests/unit/charts.test.ts. Counts only: never a percentage, a verdict or a grade (HANDOFF §10).
-import { coverageStatusLabel, type CriterionCoverage } from "./coverage";
 import { countsFor, groupClears, groupViews, type GroupView } from "./derive";
-import { entriesFor, type Entry, type Level } from "./findings";
+import { entriesFor, type Level } from "./findings";
 import type { Report } from "./report";
 import { PRINCIPLE_NAMES } from "./words";
 
@@ -14,7 +13,7 @@ export interface Bar {
   value: number;
 }
 
-/** Failed, Needs a human and Not tested: the three counts, as one stacked bar. */
+/** Failed, Needs a human and Not tested: the three counts, as the overview's rows. */
 export function measuredBars(report: Report): Bar[] {
   const counts = countsFor(report);
   return [
@@ -24,25 +23,7 @@ export function measuredBars(report: Report): Bar[] {
   ];
 }
 
-/** Every failure (contrast, axe-core, keyboard and voice), in report order. Exempt text isn't a failure. */
-function failures(report: Report): Entry[] {
-  return entriesFor(report).filter((e) => e.state === "failed");
-}
-
 const LEVELS: readonly Level[] = ["A", "AA", "AAA"];
-
-/**
- * Failures by WCAG level, A, AA and AAA, every level shown even at 0. Each failure counts once,
- * at the lowest level it is about (findingLevel in findings.ts, the same as the level filter).
- */
-export function failuresByLevel(report: Report): Bar[] {
-  const list = failures(report);
-  return LEVELS.map((level) => ({
-    key: level,
-    label: `Level ${level}`,
-    value: list.filter((e) => e.level === level).length,
-  }));
-}
 
 /** "1" for "1.4.3": the WCAG principle a criterion sits under, or null if it isn't one of the four. */
 export function principleOf(criterion: string): "1" | "2" | "3" | "4" | null {
@@ -50,28 +31,54 @@ export function principleOf(criterion: string): "1" | "2" | "3" | "4" | null {
   return digit === "1" || digit === "2" || digit === "3" || digit === "4" ? digit : null;
 }
 
+/** A WCAG principle's row in the grid of where the problems are: what was found at each level. */
+export interface ProblemRow {
+  key: string;
+  name: string;
+  /** The principle as a plain question. */
+  question: string;
+  cells: { level: Level; failed: number; toCheck: number }[];
+}
+
+const PRINCIPLE_QUESTIONS = {
+  "1": "Can people see or hear it?",
+  "2": "Can people use it?",
+  "3": "Is it clear?",
+  "4": "Does it work with assistive tech?",
+} as const;
+
 /**
- * Failures by WCAG principle: Perceivable, Operable, Understandable and Robust, every one shown
- * even at 0. A failure listed against several criteria counts once, under the principle of its
- * first criterion (`about.criteria[0]`, the one the rule is mainly about), so the bars add up to
- * the number of failures. A failure whose first criterion isn't a WCAG number (or, against the
- * schema, has none) gets a fifth bar, shown only when there is one.
+ * Where the problems are: what failed, and what a person must check, by WCAG principle and level,
+ * every one shown even at 0. Each counts once: under the principle of its first criterion
+ * (`about.criteria[0]`, the one its rule is mainly about), at the lowest level it is about
+ * (findingLevel in findings.ts, as the level filter has it), so the grid adds up to the counts.
+ * One whose first criterion isn't a WCAG number (or, against the schema, has none) gets a fifth
+ * row, shown only when there is one.
  */
-export function failuresByPrinciple(report: Report): Bar[] {
-  const principles = failures(report).map((e) => {
+export function problemGrid(report: Report): ProblemRow[] {
+  const entries = entriesFor(report).filter((e) => e.state !== "exempt");
+  const placed = entries.map((e) => {
     const first = e.item.finding.about.criteria[0];
-    return first === undefined ? null : principleOf(first);
+    return { state: e.state, level: e.level, principle: first === undefined ? null : principleOf(first) };
   });
-  const bars: Bar[] = (["1", "2", "3", "4"] as const).map((p) => ({
-    key: p,
-    label: `${p}. ${PRINCIPLE_NAMES[p]}`,
-    value: principles.filter((x) => x === p).length,
-  }));
-  const none = principles.filter((x) => x === null).length;
-  if (none > 0) {
-    bars.push({ key: "none", label: "No WCAG criterion given", value: none });
+  const row = (principle: ReturnType<typeof principleOf>, name: string, question: string): ProblemRow => ({
+    key: principle ?? "none",
+    name,
+    question,
+    cells: LEVELS.map((level) => {
+      const here = placed.filter((e) => e.principle === principle && e.level === level);
+      return {
+        level,
+        failed: here.filter((e) => e.state === "failed").length,
+        toCheck: here.filter((e) => e.state === "needs-human").length,
+      };
+    }),
+  });
+  const rows = (["1", "2", "3", "4"] as const).map((p) => row(p, PRINCIPLE_NAMES[p], PRINCIPLE_QUESTIONS[p]));
+  if (placed.some((e) => e.principle === null)) {
+    rows.push(row(null, "No WCAG criterion given", "The rule doesn’t name one."));
   }
-  return bars;
+  return rows;
 }
 
 export interface TopFixes {
@@ -101,82 +108,6 @@ export function topFixes(report: Report, limit = 5): TopFixes {
     more: Math.max(0, sorted.length - limit),
     noSingleFix: views.length - clearing.length,
   };
-}
-
-export interface CoverageBars {
-  /** Checked, partly checked and not checked, at the levels audited. */
-  bars: Bar[];
-  /** Obsolete criteria (4.1.1), left out: there is nothing to check. */
-  obsolete: number;
-  /** The levels audited, as the report gives them. */
-  levels: string[];
-}
-
-/** How many of the criteria at the audited levels automation checked, partly checked or didn't check. */
-export function coverageBars(coverage: Report["coverage"]): CoverageBars {
-  const count = (status: CriterionCoverage["status"]) => coverage.criteria.filter((c) => c.status === status).length;
-  return {
-    bars: (["checked", "partly-checked", "not-checked"] as const).map((status) => ({
-      key: status,
-      label: coverageStatusLabel(status),
-      value: count(status),
-    })),
-    obsolete: count("obsolete"),
-    levels: [...coverage.levels],
-  };
-}
-
-/** The sum of the bars: what a stacked bar is out of. */
-export function barTotal(bars: readonly Bar[]): number {
-  return bars.reduce((sum, b) => sum + b.value, 0);
-}
-
-/** One part of the donut: an arc of a circle drawn as a dashed stroke (SVG stroke-dasharray). */
-export interface DonutArc {
-  key: string;
-  /** The bar's place in the list: its pattern is pattern-<index + 1>. */
-  index: number;
-  /** stroke-dasharray: the arc's length, then the rest of the circle. */
-  dashArray: string;
-  /** stroke-dashoffset: where the arc starts, measured so the first starts at 12 o'clock. */
-  dashOffset: string;
-}
-
-/** The donut's circle: its circumference is 100 (r = 100 / 2π), so arc lengths are easy to read in tests. */
-export const DONUT_CIRCUMFERENCE = 100;
-/** A white gap between parts, in the same units, so neighbouring parts never touch. */
-export const DONUT_GAP = 1.2;
-
-/**
- * The arcs of a donut of the bars: each as long as its share of the total, clockwise from the
- * top, with a gap after each. Bars at 0 draw nothing; a lone bar draws the whole ring with no
- * gap. Lengths only: the donut shows counts, written beside it, never a share as a number.
- */
-export function donutArcs(bars: readonly Bar[]): DonutArc[] {
-  const total = barTotal(bars);
-  if (total <= 0) return [];
-  const shown = bars.filter((b) => b.value > 0).length;
-  const gap = shown > 1 ? DONUT_GAP : 0;
-  const arcs: DonutArc[] = [];
-  let start = 0;
-  bars.forEach((bar, index) => {
-    if (bar.value <= 0) return;
-    const length = barLength(bar.value, total) * DONUT_CIRCUMFERENCE;
-    const drawn = Math.max(0.5, length - gap);
-    arcs.push({
-      key: bar.key,
-      index,
-      dashArray: `${round(drawn)} ${round(DONUT_CIRCUMFERENCE - drawn)}`,
-      // SVG starts a circle's stroke at 3 o'clock; a quarter turn back starts it at 12.
-      dashOffset: `${round(DONUT_CIRCUMFERENCE / 4 - start)}`,
-    });
-    start += length;
-  });
-  return arcs;
-}
-
-function round(value: number): number {
-  return Math.round(value * 1000) / 1000;
 }
 
 /**

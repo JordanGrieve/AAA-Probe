@@ -1,15 +1,16 @@
 // The landing page at /, on the built site. The build has no NEXT_PUBLIC_PROBE_API, so the
 // scan box says the hosted scan is coming.
 import { expect, test } from "@playwright/test";
-import { coverageBars, failuresByLevel, measuredBars, topFixes } from "../../src/lib/charts";
-import { coverageSummary } from "../../src/lib/coverage";
+import { agentPrompt } from "../../src/lib/agent-prompt";
+import { coverageByStatus } from "../../src/lib/coverage";
+import { countsFor } from "../../src/lib/derive";
 import { findingAnchor } from "../../src/lib/finding-key";
 import { formatRatio } from "../../src/lib/words";
 import { fixtureJson } from "../fixtures";
 import { contrast } from "../contrast";
 import { bannedWordsIn } from "../wording";
 
-const LANDING_HEADING = "Check a web page against WCAG 2.2, and see how to fix what fails.";
+const LANDING_HEADING = "Find what fails WCAG 2.2 on your page, and the change that fixes it.";
 
 test.describe("landing page", () => {
   test("leads with the scan box, switched off until the hosted scan is live", async ({ page }) => {
@@ -45,135 +46,96 @@ test.describe("landing page", () => {
     });
   }
 
-  test("says what WCAG Checker measures, what it can't tell you, the ways to use it, and answers questions", async ({
-    page,
-  }) => {
+  test("has its sections in order, each under a heading", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("main").getByRole("heading", { level: 2 })).toHaveText([
-      "What WCAG Checker measures",
-      "What it can’t tell you",
-      "Ways to use it",
+      "Where does this stop being easy to read?",
+      "What a report tells you, and what it leaves to you",
+      "A person still has to check 52 of the 86 criteria",
+      "Hand the fixes to your coding agent",
       "Before you scan",
       "See what a scan measures on your page",
     ]);
-    const measures = page.getByRole("region", { name: "What WCAG Checker measures" });
-    await expect(measures.getByRole("heading", { level: 3 })).toHaveText([
-      "Colours measured from pixels",
-      "Every fix checked in the page",
-      "Three results of equal weight",
-    ]);
-    const limits = page.getByRole("region", { name: "What it can’t tell you" });
-    // A statement, not a warning: large words with no box behind them.
-    const statement = limits.locator(".limits-statement");
-    await expect(statement).toHaveText(
-      "An automated scan can't show a page is accessible. It shows what was measured.",
-    );
-    expect(await statement.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
-    await expect(limits.locator(".notice")).toHaveCount(0);
   });
 
-  test("shows each measure beside the example report's own finding, fixes and counts", async ({ page }) => {
+  test("shows the three results with the example report's own counts and findings", async ({ page }) => {
     const report = fixtureJson("audit");
-    const contrast = report.failed.filter((f) => f.probe === "contrast");
-    // Row 1: the contrast failure with the narrowest box, so its crop is large enough to read.
-    const narrowest = [...contrast].sort((a, b) => a.box!.width - b.box!.width)[0]!;
-    expect(narrowest.text).toBe("Subtle gradient");
+    const counts = countsFor(report);
+    // The failure with both fixes whose background isn't plain white.
+    const fixed = report.failed.find((f) => f.fixes.length === 2 && f.ground !== "#ffffff")!;
+    expect(fixed.text).toBe("Subtle gradient");
     await page.goto("/");
-    const measured = page.getByTestId("measured-visual");
-    await expect(measured.locator(".crop-image")).toHaveJSProperty("complete", true);
-    await expect(measured.getByTestId("crop-outline")).toBeVisible();
-    await expect(measured.locator(".measure-facts")).toContainText(
-      `${formatRatio(narrowest.ratio)}, below 4.5:1 for AA and 7:1 for AAA`,
-    );
-    await expect(measured.getByRole("img")).toHaveAccessibleName(
-      `Screenshot of the page around the text “${narrowest.text}”, with the element outlined.`,
-    );
-
-    // Row 2: the first contrast failure with an AA and an AAA fix: as it is, then each fix.
-    const fixed = contrast.find((f) => f.fixes.length === 2)!;
-    const visual = page.getByTestId("fix-visual");
-    const tiles = visual.locator(".swatch-tile canvas");
-    await expect(tiles).toHaveCount(3);
-    await expect(tiles.nth(0)).toHaveAttribute("data-ink", fixed.ink);
-    await expect(tiles.nth(1)).toHaveAttribute("data-ink", fixed.fixes[0]!.colour);
-    await expect(tiles.nth(2)).toHaveAttribute("data-ink", fixed.fixes[1]!.colour);
-    await expect(visual.locator(".swatch-title")).toHaveText([
+    const results = page.getByRole("region", { name: /^What a report tells you/ });
+    await expect(results.getByRole("heading", { level: 3 })).toHaveText([
+      `${counts.failed.total} Failed`,
+      `${counts.needsHuman.total} Needs a human`,
+      `${counts.notTested.total} Not tested`,
+    ]);
+    await expect(results).toContainText(`“${fixed.text}” is ${formatRatio(fixed.ratio)}.`);
+    const samples = results.getByTestId("fix-visual");
+    const inks = await samples.locator("canvas").evaluateAll((all) => all.map((el) => el.getAttribute("data-ink")));
+    expect(inks).toEqual([fixed.ink, ...fixed.fixes.map((f) => f.colour)]);
+    await expect(samples.locator(".swatch-title")).toHaveText([
       `Now: ${formatRatio(fixed.ratio)}`,
       `AA fix: ${formatRatio(fixed.fixes[0]!.measuredRatio)}`,
       `AAA fix: ${formatRatio(fixed.fixes[1]!.measuredRatio)}`,
     ]);
-
-    // Row 3: the donut of the three results.
-    await expect(page.getByTestId("results-visual").locator(".chart-key li")).toHaveText(
-      measuredBars(report).map((b) => `${b.label} ${b.value}`),
-    );
+    // What needs a person: the text on a gradient, in its own place on the screenshot.
+    await expect(results.locator(".crop-image")).toHaveJSProperty("complete", true);
+    await expect(results.getByTestId("crop-outline")).toBeVisible();
 
     // A row's link opens that finding in the example report.
     await page.getByRole("link", { name: "See this finding in the example report" }).click();
-    await expect(page).toHaveURL((url) => url.pathname === "/example/" && url.hash === `#${findingAnchor(narrowest)}`);
+    await expect(page).toHaveURL((url) => url.pathname === "/example/" && url.hash === `#${findingAnchor(fixed)}`);
     await expect(page.locator("section.detail")).toBeVisible();
   });
 
-  test("gives the coverage numbers every report carries, as a bar and as counts", async ({ page }) => {
-    const coverage = fixtureJson("audit").coverage;
-    const summary = coverageSummary(coverage);
-    const [checked, partly, notChecked] = coverageBars(coverage).bars.map((b) => b.value) as [number, number, number];
+  test("draws every criterion, in three groups told apart by shape as well as colour", async ({ page }) => {
+    const groups = coverageByStatus(fixtureJson("audit").coverage);
     await page.goto("/");
-    const limits = page.getByRole("region", { name: "What it can’t tell you" });
-    await expect(limits.locator(".limits-title")).toHaveText(
-      `WCAG 2.2 at levels A, AA and AAA: ${summary.total} criteria`,
+    const limits = page.getByRole("region", { name: /^A person still has to check/ });
+    await expect(limits).toContainText(
+      "An automated scan can't show a page is accessible. It shows what was measured.",
     );
-    await expect(limits.locator(".limits-sub")).toHaveText("4.1.1 is obsolete, so it is left out.");
-    await expect(limits.locator(".coverage-stat .bar-value")).toHaveText([
-      String(checked),
-      String(partly),
-      String(notChecked),
+    await expect(limits.getByRole("heading", { level: 3 })).toHaveText(
+      groups.map((group) => `${group.title}: ${group.criteria.length}`),
+    );
+    for (const group of groups) {
+      const tiles = limits.getByRole("list", { name: group.title, exact: true }).getByRole("listitem");
+      await expect(tiles).toHaveText(group.criteria.map((c) => `${c.criterion} ${c.name}`));
+    }
+    // Solid, striped and empty.
+    const looks = await limits.getByRole("list").evaluateAll((lists) =>
+      lists.map((list) => {
+        const style = getComputedStyle(list.querySelector("li")!);
+        return [style.backgroundImage === "none" ? "plain" : "striped", style.backgroundColor];
+      }),
+    );
+    expect(looks).toEqual([
+      ["plain", "rgb(55, 48, 163)"],
+      ["striped", "rgba(0, 0, 0, 0)"],
+      ["plain", "rgb(255, 255, 255)"],
     ]);
-    await expect(limits.locator(".coverage-stat-name")).toHaveText(["Checked", "Partly checked", "Not checked"]);
-    // The bar's parts are as long as their counts, out of every criterion.
-    const bar = await limits.getByTestId("coverage-bar").evaluate((el) => el.clientWidth);
-    const parts = await limits
-      .locator(".coverage-bar .coverage-seg")
-      .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().width));
-    [checked, partly, notChecked].forEach((n, i) => {
-      expect(parts[i], `part ${i}`).toBeCloseTo((bar * n) / summary.total, 0);
-    });
-    // The results' own colours: checked green, partly checked orange, only a person red (the
-    // donut's red and orange). Each at least 3:1 on white; the counts below name them in words.
-    const solid = ["rgb(21, 128, 61)", "rgb(163, 84, 10)", "rgb(185, 28, 28)"];
-    for (const selector of [".coverage-bar .coverage-seg", ".coverage-key"]) {
-      const inks = await limits.locator(selector).evaluateAll((all) =>
-        all.map((el) => ({
-          colour: getComputedStyle(el).backgroundColor,
-          image: getComputedStyle(el).backgroundImage,
-        })),
-      );
-      expect(inks, selector).toEqual(solid.map((colour) => ({ colour, image: "none" })));
-    }
-    for (const ink of solid) {
-      expect(contrast(ink, "rgb(255, 255, 255)"), ink).toBeGreaterThanOrEqual(3);
-    }
-    // A white line between neighbouring parts, so they never rely on telling two colours apart.
-    const edges = await limits
-      .locator(".coverage-bar .coverage-seg")
-      .evaluateAll((all) =>
-        all.slice(1).map((el) => `${getComputedStyle(el).borderLeftWidth} ${getComputedStyle(el).borderLeftColor}`),
-      );
-    expect(edges).toEqual(["2px rgb(255, 255, 255)", "2px rgb(255, 255, 255)"]);
+    await expect(limits).toContainText("4.1.1 is obsolete, so it is left out.");
   });
 
-  test("links to each way of using WCAG Checker, and they open", async ({ page }) => {
+  test("shows the start of the example's own prompt for an agent", async ({ page }) => {
     await page.goto("/");
-    const ways = page.getByRole("region", { name: "Ways to use it" });
-    await expect(ways.getByRole("heading", { level: 3 })).toHaveText(["Scan a page here", "Give it to your agent"]);
-    await ways.getByRole("link", { name: "See it in the example report" }).click();
+    const agent = page.getByRole("region", { name: "Hand the fixes to your coding agent" });
+    const shown = await agent.locator("pre").innerText();
+    const whole = agentPrompt(fixtureJson("audit"));
+    expect(shown).toContain("# Fix the accessibility problems found on Demo page");
+    for (const line of shown.split("\n").slice(1)) expect(whole).toContain(line);
+    await agent.getByRole("link", { name: "See the whole prompt in the example report" }).click();
     await expect(page).toHaveURL(/\/example\/$/);
     await expect(page.getByRole("heading", { name: "Give this to your agent" })).toBeVisible();
+  });
 
+  test("closes with the way on: an example report, until the hosted scan is live", async ({ page }) => {
     await page.goto("/");
-    await ways.getByRole("link", { name: "See an example report" }).click();
+    const closing = page.getByRole("region", { name: "See what a scan measures on your page" });
+    await closing.getByRole("link", { name: "See an example report" }).click();
     await expect(page).toHaveURL(/\/example\/$/);
-    await expect(page.locator("#report-heading")).toHaveText("Demo page");
   });
 
   test("answers questions in place, the first open, each question a heading", async ({ page }) => {
@@ -223,16 +185,16 @@ test.describe("landing page", () => {
       "Example report",
       "Why not an overlay",
       "see an example report",
-      // The preview card beside the box: its one link.
-      "Open the example report",
+      // The contrast slider, which has no words of its own inside it.
+      "",
     ]);
   });
 
-  test("on a phone, each scan box's field and button take its full width, one above the other", async ({ page }) => {
+  test("on a phone, the scan box's field and button take its full width, one above the other", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
     const rows = page.locator(".scan-row");
-    await expect(rows).toHaveCount(2);
+    await expect(rows).toHaveCount(1);
     for (const row of await rows.all()) {
       const field = (await row.locator("input").boundingBox())!;
       const button = (await row.locator("button").boundingBox())!;
@@ -240,36 +202,6 @@ test.describe("landing page", () => {
       expect(button.x).toBeCloseTo(field.x, 0);
       expect(button.y).toBeGreaterThanOrEqual(field.y + field.height);
     }
-  });
-
-  test("previews an example report as a small dashboard, with its real numbers", async ({ page }) => {
-    // The example /example/ shows, with every kind of result, so each part of the ring shows.
-    const report = fixtureJson("audit");
-    const title = "Demo page";
-    const top = topFixes(report).bars[0]!;
-    await page.goto("/");
-    const hero = page.getByRole("region", {
-      name: "Check a web page against WCAG 2.2, and see how to fix what fails.",
-    });
-    await expect(hero.getByText("Free WCAG 2.2 accessibility checker", { exact: true })).toBeVisible();
-    const preview = page.getByRole("complementary", { name: title });
-    await expect(preview.getByText("Example report", { exact: true })).toBeVisible();
-    await expect(preview.getByTestId("donut")).toBeVisible();
-    await expect(preview.locator(".donut-total")).toHaveText(
-      String(measuredBars(report).reduce((n, b) => n + b.value, 0)),
-    );
-    await expect(preview.locator(".chart-key li")).toHaveText(measuredBars(report).map((b) => `${b.label} ${b.value}`));
-    const levels = preview.getByRole("group", { name: "Failures by WCAG level" });
-    await expect(levels.locator(".bar-row")).toHaveText(failuresByLevel(report).map((b) => `${b.label}${b.value}`));
-    const fix = preview.getByRole("group", { name: "Fix that clears the most" });
-    await expect(fix.locator(".preview-fix-title")).toHaveText(top.label);
-    await expect(fix.locator(".preview-fix-why")).toHaveText(top.group.affected);
-    await expect(fix.locator(".preview-fix-count")).toHaveText(
-      `${top.value} ${top.value === 1 ? "failure it clears" : "failures it clears"}`,
-    );
-    await preview.getByRole("link", { name: "Open the example report" }).click();
-    await expect(page).toHaveURL(/\/example\/$/);
-    await expect(page.locator("#report-heading")).toHaveText(title);
   });
 
   test("marks the header link for the page you are on", async ({ page }) => {

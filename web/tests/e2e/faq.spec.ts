@@ -14,7 +14,7 @@ const height = (locator: Locator) => locator.evaluate((el) => el.getBoundingClie
 
 /** The answer's question, with everything under it, as tall as it is drawn. */
 const itemHeight = (button: Locator) =>
-  button.evaluate((el) => el.closest(".faq-item")!.getBoundingClientRect().height);
+  button.evaluate((el) => el.closest(".accordion-item")!.getBoundingClientRect().height);
 
 test.describe("with motion", () => {
   test.use({ reducedMotion: "no-preference" });
