@@ -36,6 +36,7 @@ Below 48rem the links fold behind a "Menu" button (a disclosure with `aria-expan
 | `/example/`, `/example/<name>/` | The bundled example reports, one per page. |
 | `/scan/?id=<id>` | A hosted scan's progress, then its report (milestone H2). |
 | `/r/?id=<id>` | A hosted scan's permalink: the finished report. One still running is sent to `/scan/`. |
+| `/check/?id=<id>` | A check of several pages of one site: its progress, then its overview, each page linking to its own `/r/` report. |
 
 The ids are in the query, not the path (`/r/<id>`), because the site is a static export: there
 is no server to answer a path it hasn't built.
@@ -79,6 +80,17 @@ With it set (FRONTEND-PLAN §5, "The scan flow in the frontend"):
   scanner said in a disclosure, **Scan again** (sends the same address again) and a link to scan
   another.
 - **Down:** says the scanner can't be reached, with **Try again**, and points to the example report (HANDOFF §13, "degrades gracefully").
+- **Several pages:** each scan box has "Also check up to 4 more pages from this site", unticked
+  at first (unticked, everything above is unchanged and no `pages` is sent). Ticked, the box
+  sends `"pages": 5` and goes to `/check/?id=<check>` (`components/CheckPage.tsx`), which polls
+  `GET /v1/checks/{id}` (`pollCheck`, giving up after twenty minutes) and lists the pages so
+  far, each with its state in words and a shape, said once per change in a polite live region.
+  When the check is done it fetches each page's report and shows the overview (`lib/check.ts`):
+  the totals across the pages, a table with one row per page linking to its `/r/` report (a
+  failed page with its reason), "What to fix first" merged across the pages (the same rule, or
+  the same colour change, on several pages is one fix, ranked level A first and then by
+  failures), where the pages came from (sitemap, menu, none found, or couldn't look) and any
+  limit that kept pages out. Each page's full report stays its own page.
 
 ### The mock API
 
@@ -110,6 +122,20 @@ what happens:
 | `daily-limited.test` | 429 `rate-limited`, limit `daily`, `Retry-After: 36000` |
 | `bot-check.test` | 403 `bot-check-failed` |
 
+With `"pages"` from 2 to 5 (anything but a whole number from 1 to 5 is 400 `invalid-pages`) the
+mock starts a check: the address as above, and once it finishes, up to four more pages
+(`/products/`, `/about/`, `/blog/`, `/contact/`, with the axe, audit, reveal and reflow reports).
+Each GET of the check moves its pages on a step. By host name:
+
+| Host | What the check finds |
+|---|---|
+| anything else | the other pages, from the sitemap |
+| `menu.test` | the other pages, from the menu |
+| `none.test` | no other pages (`foundIn` `none`) |
+| `unread.test` | couldn't look (`foundIn` `unread`) |
+| `one-fails.test` | the second of the other pages times out |
+| `limited-check.test` | one other page, then the site's limit (`stoppedBy` `site`) |
+
 The same address again within an hour gets the earlier audit (200), unless it failed, as the
 service does. The mock also stands in for Turnstile: it serves a fake of Cloudflare's script at
 `/turnstile/v0/api.js` (the scan build loads it instead of Cloudflare's), whose widget hands out
@@ -117,7 +143,8 @@ tokens, and any scan that starts something needs one it hasn't seen before (403 
 `PROBE_MOCK_BOT_CHECK=off` drops that, for a dev server without the site key. A GET of an unknown or non-UUID id is 404. The service being down is the mock not
 running (the e2e tests abort its requests instead). Audits it knows from the start, for
 permalinks: `scripts/mock-api-presets.json` (one done per fixture, one running, one failed per
-code, one missing).
+code, one missing, and checks: done with a failed page, running, from the menu, stopped by the
+site's limit, and unread).
 
 To try the flow by hand: `PROBE_MOCK_BOT_CHECK=off npm run mock-api` in one terminal, and
 `NEXT_PUBLIC_PROBE_API=http://127.0.0.1:3199 npm run dev` in another, then scan
@@ -362,9 +389,10 @@ No score, no badge, no percentage, never "compliant" or "passes" (HANDOFF §10).
 ## Layout
 
 ```
-src/app/            pages: / (landing), /example/, /example/<name>/, /scan/, /r/
+src/app/            pages: / (landing), /example/, /example/<name>/, /scan/, /r/, /check/
 src/components/     ScanBox (the landing page's URL box), ScanPage (/scan/ and /r/: progress,
-                    report, failure), useScanSubmit (starting a scan, and its problems),
+                    report, failure), CheckPage (/check/: several pages' progress and overview),
+                    useScanSubmit (starting a scan, and its problems),
                     ReportView (a report: band, tabs, views), ReportHeader (the band, and the
                     one-line CompactReportHeader),
                     ReportTabs (the tab bar), Overview (sentence, counts, conditions),
