@@ -51,8 +51,8 @@ describe("the hosted scan's wording", () => {
 
   it("shows a failed scan stopping at one step, and claims no step its reason doesn't make certain", () => {
     for (const code of FAILURE_CODES) {
-      const { done, stopped, notReached } = SCAN_STOPS[code];
-      const labels = [...done, stopped, ...notReached];
+      const { done, stopped, notDone } = SCAN_STOPS[code];
+      const labels = [...done, stopped, ...notDone];
       // The labels are the list's keys on the page.
       expect(new Set(labels).size, code).toBe(labels.length);
       expect(labels[0], code).toBe("Queued");
@@ -60,8 +60,17 @@ describe("the hosted scan's wording", () => {
     }
     // The service doesn't say which step these reached.
     expect(SCAN_STOPS.timeout.stopped).toBe("Loading and measuring page");
-    expect(SCAN_STOPS.internal).toEqual({ done: ["Queued"], stopped: "Scanning page", notReached: [] });
-    expect(SCAN_STOPS["blocked-address"].done).not.toContain("Starting browser");
+    expect(SCAN_STOPS.internal).toEqual({ done: ["Queued"], stopped: "Scanning page", notDone: [] });
+    // These can end before the browser starts: an address checked again when the scan begins, or the
+    // two minutes running out while it starts. A bot check is only seen in a browser.
+    for (const code of ["blocked-address", "load-failed", "timeout", "internal"] as const) {
+      expect(SCAN_STOPS[code].done, code).not.toContain("Starting browser");
+    }
+    expect(SCAN_STOPS["site-blocked"]).toEqual({
+      done: ["Queued", "Starting browser"],
+      stopped: "Loading page",
+      notDone: ["Measuring"],
+    });
   });
 
   it("says how long to wait after too many scans", () => {

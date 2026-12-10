@@ -4013,7 +4013,7 @@ a.finding-row:visited {
   font-weight: var(--weight-normal);
 }
 
-/* A step the scan never reached. */
+/* A step the scan stopped before doing. */
 .scan-step-skipped {
   border-style: dashed;
   color: var(--color-muted);

@@ -166,12 +166,12 @@ test.describe("scan flow", () => {
       await expect(heading).toHaveText("The scan didn’t finish");
       await expect(page.getByTestId("failure-sentence")).toHaveText(SCAN_FAILURES[code]);
       // How far it got: each step's state in words, and the reason inside the one it stopped at.
-      const { done, stopped, notReached } = SCAN_STOPS[code];
+      const { done, stopped, notDone } = SCAN_STOPS[code];
       const steps = page.getByRole("list", { name: "How far the scan got" }).getByRole("listitem");
       await expect(steps).toHaveText([
         ...done.map((label) => `${label} (done)`),
         `${stopped} (stopped here) ${SCAN_FAILURES[code]}`,
-        ...notReached.map((label) => `${label} (not reached)`),
+        ...notDone.map((label) => `${label} (not done)`),
       ]);
       await expect(page.getByText(`Page: https://fail-${code}.test/`, { exact: true })).toBeVisible();
       // What to do about it: a heading under the page's, then each way on with its reason.

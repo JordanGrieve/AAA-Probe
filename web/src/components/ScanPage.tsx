@@ -339,9 +339,9 @@ function Failed({ audit, api }: { audit: Audit; api: string }) {
         <Step status="stopped" label={stops.stopped} reason={SCAN_FAILURES[code]}>
           stopped here
         </Step>
-        {stops.notReached.map((label) => (
+        {stops.notDone.map((label) => (
           <Step key={label} status="skipped" label={label}>
-            not reached
+            not done
           </Step>
         ))}
       </ol>

@@ -379,21 +379,21 @@ export const SCAN_FAILURES: Record<FailureCode, string> = {
 
 /**
  * How far a scan that failed got, as the progress list shows it: the steps it had done, the one it
- * stopped at, and those it never reached. The service keeps the reason, not the step, so each says
- * only what its reason makes certain, the same on every visit: a time-out may have come while
- * loading or measuring, and a fault in the scanner at any point after the queue.
+ * stopped at, and those it didn't do. The service keeps the reason, not the step, so each says
+ * only what its reason makes certain, the same on every visit. Only a bot check is sure to have
+ * been seen in a browser: an address is checked again before the browser starts, and the two
+ * minutes can run out while it does. A time-out may have come while loading or measuring, and a
+ * fault in the scanner at any point after the queue.
  */
-export const SCAN_STOPS: Record<
-  FailureCode,
-  { done: readonly string[]; stopped: string; notReached: readonly string[] }
-> = {
-  // An address can be refused before the browser starts, or when a page redirects to it.
-  "blocked-address": { done: ["Queued"], stopped: "Loading page", notReached: ["Measuring"] },
-  "load-failed": { done: ["Queued", "Starting browser"], stopped: "Loading page", notReached: ["Measuring"] },
-  "site-blocked": { done: ["Queued", "Starting browser"], stopped: "Loading page", notReached: ["Measuring"] },
-  timeout: { done: ["Queued", "Starting browser"], stopped: "Loading and measuring page", notReached: [] },
-  internal: { done: ["Queued"], stopped: "Scanning page", notReached: [] },
-};
+export const SCAN_STOPS: Record<FailureCode, { done: readonly string[]; stopped: string; notDone: readonly string[] }> =
+  {
+    "blocked-address": { done: ["Queued"], stopped: "Loading page", notDone: ["Measuring"] },
+    "load-failed": { done: ["Queued"], stopped: "Loading page", notDone: ["Measuring"] },
+    // The scanner's stage is already "measuring" as it looks for a bot check, but it measures nothing.
+    "site-blocked": { done: ["Queued", "Starting browser"], stopped: "Loading page", notDone: ["Measuring"] },
+    timeout: { done: ["Queued"], stopped: "Loading and measuring page", notDone: [] },
+    internal: { done: ["Queued"], stopped: "Scanning page", notDone: [] },
+  };
 
 /**
  * What the person can do about each failure, under the sentence above: each a few words to act
