@@ -46,6 +46,7 @@
      (not tested, only a person). Every chart names each colour beside it with its count. */
   --chart-1: #b91c1c; /* Failed, red: 6.4:1 on white */
   --chart-2: #a3540a; /* Needs a human, orange: 5.4:1 on white */
+  --color-check-fill: #874606; /* a small white number's orange circle: 7.2:1 on white */
   --chart-3: #4b5563; /* Not tested, grey: 7.5:1 on white */
 
   /* Type */

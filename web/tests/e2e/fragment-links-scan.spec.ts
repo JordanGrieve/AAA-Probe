@@ -44,9 +44,15 @@ for (const from of ["/", "/example/"]) {
   });
 }
 
-test("the ways section's “Scan a page”, back up the same page", async ({ page }) => {
+test("the landing page's last “Scan a page”, back up the same page", async ({ page }) => {
   await page.goto("/");
-  const ways = page.getByRole("region", { name: "Ways to use it" });
-  await follow(ways.getByRole("link", { name: "Scan a page" }));
+  const end = page.getByRole("region", { name: "See what a scan measures on your page" });
+  await follow(end.getByRole("link", { name: "Scan a page" }));
+  await expectTabGoesOnFrom(scanBox(page));
+});
+
+test("the overlays page's “Scan a page”, from another page", async ({ page }) => {
+  await page.goto("/accessibility-overlays/");
+  await follow(page.getByRole("main").getByRole("link", { name: "Scan a page" }));
   await expectTabGoesOnFrom(scanBox(page));
 });

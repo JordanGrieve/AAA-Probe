@@ -68,19 +68,15 @@ test.describe("example report", () => {
     const report = fixtureJson("audit");
     await expect(page.locator(".report-notice")).toHaveText(report.notice);
     await expect(page.getByTestId("report-band")).not.toContainText("file:");
-    await expect(page.getByTestId("chart-measured").locator(".measured-detail li")).toHaveText([
-      /^Failed: /,
-      /^Needs a human: /,
-      /^Not tested: /,
-    ]);
-    // The counts live in the "What was measured" chart, once; no second set of count cards.
-    await expect(page.locator(".count-card")).toHaveCount(0);
+    await expect(page.locator(".measured-detail li")).toHaveText([/^Failed: /, /^Needs a human: /, /^Not tested: /]);
+    // The counts are given once.
+    await expect(page.getByRole("list", { name: "Counts" })).toHaveCount(1);
   });
 
   test("every control of the report can be reached and used from the keyboard", async ({ page }) => {
     await page.goto("/example/fix-groups/");
     await page.locator("#report-heading").focus();
-    // The header's buttons, the report's tabs (with their counts), each chart's controls in card
+    // The header's buttons, the report's tabs (with their counts), the overview's controls in
     // order, and the prompt for an agent; then the fix groups, once their tab is chosen.
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Copy link" })).toBeFocused();
@@ -101,12 +97,11 @@ test.describe("example report", () => {
       await page.keyboard.press("Tab");
       await expect(nav.getByRole("link", { name, exact: true })).toBeFocused();
     }
-    const charts = page.locator("#at-a-glance");
+    const overview = page.locator("#overview");
     const agent = page.locator(".agent-prompt");
     const steps: [string, Locator][] = [
-      ["what each count", charts.locator("summary", { hasText: "What each count is made of" })],
-      ["coverage link", charts.getByRole("link", { name: "The coverage table" })],
-      ["fix-first link", charts.getByRole("link", { name: "What to fix first" })],
+      ["what each count", overview.locator("summary", { hasText: "What each count is made of" })],
+      ["fix-first link", overview.getByRole("link", { name: "What to fix first" })],
       ["download", agent.getByRole("button", { name: "Download accessibility-fixes.md" })],
       ["copy", agent.getByRole("button", { name: "Copy prompt, for your agent" })],
       ["show", agent.getByRole("button", { name: "Show the prompt" })],
@@ -149,8 +144,8 @@ test.describe("example report", () => {
     for (const [i, group] of report.fixGroups.entries()) {
       const item = items.nth(i);
       await expect(item).toHaveAttribute("data-group-id", group.id);
-      await expect(item.locator(".fix-meta")).toContainText(`${group.count} failures`);
-      await expect(item.getByRole("heading").getByText(`Level ${group.level}`, { exact: true })).toBeVisible();
+      await expect(item.locator(".fix-clears")).toContainText(`${group.count} failures`);
+      await expect(item.locator(".fix-clears").getByText(`Level ${group.level}`, { exact: true })).toBeVisible();
       for (const fix of group.contrast?.fixes ?? []) {
         await expect(item.locator(".fix-headline")).toContainText(fix.colour);
         await expect(item.locator("code").first()).toHaveText(`color: ${fix.colour};`);
@@ -170,7 +165,7 @@ test.describe("example report", () => {
   test("draws each swatch in the report's colours, with the colours written beside it", async ({ page }) => {
     await page.goto("/example/fix-groups/?tab=fix-first");
     const group = page.locator('[data-group-id="contrast-9397ab-aaa"]');
-    // The small tiles, named for screen readers with their colours, then the full samples.
+    // The text before and after, named for screen readers with their colours, then the full samples.
     await expect(group.locator('[data-role="now-tile"] canvas')).toHaveAttribute("data-ink", "#9397ab");
     await expect(group.locator('[data-role="fix-tile"] canvas')).toHaveAttribute("data-ink", "#abb0c4");
     await group.getByText("Colours and ratios").click();
@@ -220,7 +215,7 @@ test.describe("example report", () => {
 
   test("outlines a finding's box on the screenshot crop", async ({ page }) => {
     await showExample(page, "audit");
-    // The rows' crops are in the printout (on screen, each is in its finding's detail).
+    // The list's crops are in the printout (on screen, each is in its finding's detail).
     await page.emulateMedia({ media: "print" });
     const report = fixtureJson("audit");
     const evidence = report.evidence;
@@ -313,7 +308,7 @@ test.describe("example report", () => {
     const audit = fixtureJson("audit");
     await page.goto("/example/audit/");
     const nav = await page.getByRole("navigation", { name: "In this report" }).boundingBox();
-    const lead = await page.getByTestId("overview-sentence").boundingBox();
+    const lead = await page.locator("#overview-heading").boundingBox();
     expect(nav!.width).toBeLessThanOrEqual(320);
     expect(nav!.y + nav!.height).toBeLessThanOrEqual(lead!.y);
     // One button across the bar opens the links, one per row, every one inside the window and tall
@@ -358,7 +353,7 @@ test.describe("the prompt for an agent", () => {
   test("downloads the report's problems as a Markdown file, named for it", async ({ page }) => {
     await page.goto("/example/fix-groups/");
     const agent = page.locator(".agent-prompt");
-    await expect(agent.getByRole("heading", { level: 3 })).toHaveText("Give this to your agent");
+    await expect(agent.getByRole("heading", { level: 2 })).toHaveText("Give this to your agent");
     const [download] = await Promise.all([
       page.waitForEvent("download"),
       agent.getByRole("button", { name: "Download accessibility-fixes.md" }).click(),
@@ -423,42 +418,19 @@ test.describe("the prompt for an agent", () => {
         }),
       );
 
-  // In the site's font, and in a wider one: a tablet's own font (or CI's Linux one) sets the
-  // words wider than Segoe UI does, and the line has to hold all the same.
-  for (const [width, font] of [
-    [1280, ""],
-    [820, ""],
-    [768, ""],
-    [768, 'Verdana, "DejaVu Sans", sans-serif'],
-  ] as const) {
-    test(`at ${width}px wide (a desktop or tablet)${font ? ", in a wide font" : ""}, its three buttons are on one line`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height: 1000 });
+  for (const width of [1280, 768, 390, 320]) {
+    test(`at ${width}px wide, its three buttons are one under another, all one width`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
       await page.goto("/example/fix-groups/");
-      if (font) await page.locator(".agent-prompt").evaluate((card, f) => (card.style.fontFamily = f), font);
-      const [download, copy, show] = await promptButtons(page);
-      expect(show).toBeDefined();
-      for (const box of [copy!, show!]) expect(box.top).toBe(download!.top);
-      expect(download!.left).toBeLessThan(copy!.left);
-      expect(copy!.left).toBeLessThan(show!.left);
+      const buttons = await promptButtons(page);
+      expect(buttons).toHaveLength(3);
+      for (const [index, button] of buttons.entries()) {
+        expect(Math.round(button.left)).toBe(Math.round(buttons[0]!.left));
+        expect(Math.round(button.width)).toBe(Math.round(buttons[0]!.width));
+        if (index > 0) expect(button.top).toBeGreaterThan(buttons[index - 1]!.top + buttons[index - 1]!.height);
+      }
     });
   }
-
-  test("on a phone, Download and Copy prompt share a line of one size, and Show the prompt is the width of both below", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/example/fix-groups/");
-    const [download, copy, show] = await promptButtons(page);
-    expect(show).toBeDefined();
-    expect(copy!.top).toBe(download!.top);
-    expect(copy!.height).toBe(download!.height);
-    expect(Math.round(copy!.width)).toBe(Math.round(download!.width));
-    expect(show!.top).toBeGreaterThan(download!.top + download!.height);
-    expect(show!.left).toBe(download!.left);
-    expect(Math.round(show!.left + show!.width)).toBe(Math.round(copy!.left + copy!.width));
-  });
 
   test("isn't printed: the printout has the findings themselves", async ({ page }) => {
     await page.goto("/example/fix-groups/");

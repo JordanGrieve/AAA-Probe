@@ -16,14 +16,14 @@ const presets = JSON.parse(readFileSync(new URL("../../scripts/mock-api-presets.
 
 /** Each page and its heading, shown once the page has what it came for (a scan's state comes from the API). */
 const PAGES: [string, string][] = [
-  ["/", "Check a web page against WCAG 2.2, and see how to fix what fails."],
+  ["/", "Find what fails WCAG 2.2 on your page, and the change that fixes it."],
   [`/scan/?id=${presets.running}`, "Scanning a page"],
   [`/r/?id=${presets.done.axe}`, "axe fixture"],
   [`/r/?id=${presets.done.axe}&tab=failed`, "axe fixture"],
   [`/r/?id=${presets.failed["load-failed"]}`, "The scan didn’t finish"],
   [`/r/?id=${presets.missing}`, "No scan with this id"],
   // The overview's heading shows only once every page's report has come.
-  [`/check/?id=${presets.checks.done.id}`, "Pages checked on shop.test"],
+  [`/check/?id=${presets.checks.done.id}`, "23 failures across 4 pages on shop.test"],
   [`/check/?id=${presets.checks.running.id}`, "Checking pages"],
 ];
 

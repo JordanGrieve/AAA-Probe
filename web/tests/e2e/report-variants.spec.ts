@@ -101,7 +101,7 @@ test.describe("header band", () => {
   });
 });
 
-test("with nothing failed, says so plainly and draws no result: a 0 in a ring, no tick", async ({ page }) => {
+test("with nothing failed, says so plainly and draws no result: a 0, no tick", async ({ page }) => {
   const zeroFailures: Report = {
     ...audit,
     target: { ...audit.target, title: "Nothing failed" },
@@ -110,18 +110,14 @@ test("with nothing failed, says so plainly and draws no result: a 0 in a ring, n
   };
   await showReport(page, zeroFailures, true);
   await expect(page.locator("#report-heading")).toHaveText("Nothing failed");
-  await expect(page.getByTestId("overview-sentence")).toHaveText(
-    "Nothing WCAG Checker measured failed. 4 findings need a person to judge, and 1 piece of text wasn't tested, with its reason.",
-  );
-  await expect(page.getByTestId("chart-levels").getByTestId("chart-empty")).toHaveText("0No failures at any level");
-  await expect(page.getByTestId("chart-principles").getByTestId("chart-empty")).toHaveText(
-    "0No failures under any principle",
-  );
-  await expect(page.getByTestId("chart-fixes").getByTestId("chart-empty")).toHaveText("0Nothing failed, so no fixes");
-  // No bars and no tables of zeros in those three; nothing drawn that reads as a pass.
-  for (const id of ["chart-levels", "chart-principles", "chart-fixes"]) {
-    await expect(page.getByTestId(id).locator(".bar-row, table, svg")).toHaveCount(0);
-  }
+  await expect(page.locator("#overview-heading")).toHaveText(/^Nothing that was measured failed/);
+  // A plain 0, with no square for it, and no fixes: nothing drawn that reads as a pass.
+  const failed = page.getByRole("list", { name: "Counts" }).getByRole("listitem").first();
+  await expect(failed.locator(".count-value")).toHaveText("0");
+  await expect(failed.locator(".count-square")).toHaveCount(0);
+  await expect(page.getByTestId("top-fixes")).toContainText("Nothing failed, so there are no fixes.");
+  await expect(page.getByTestId("top-fixes").getByRole("listitem")).toHaveCount(0);
+  await expect(page.locator("#overview svg")).toHaveCount(0);
   expect(bannedWordsIn(await page.locator(".report").innerText(), true)).toEqual([]);
   await nav(page)
     .getByRole("link", { name: /^What to fix first/ })

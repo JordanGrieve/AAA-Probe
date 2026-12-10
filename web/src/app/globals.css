@@ -6,7 +6,7 @@
  * 2. Base elements.
  * 3. Components: buttons, cards, pills, page header, notice, forms.
  * 4. Site frame: header, footer, page widths.
- * 5. Landing page.  6. The report.  7. Charts.  8. Findings and detail.
+ * 5. Landing page.  6. The report.  7. The overview.  8. Findings and detail.
  * 9. Coverage.  10. The prompt for an agent.  11. Hosted scan.  12. Print.
  *
  * Contrast (the viewer runs Probe on itself in CI at fail-on AAA): every text colour is at
@@ -1332,6 +1332,11 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   padding-inline: var(--space-7);
 }
 
+/* Switched off, its border is a pixel thicker: its padding gives that pixel back. */
+.scan-row .button:disabled {
+  padding-inline: calc(var(--space-7) - var(--edge-extra));
+}
+
 /* A narrow box (a phone): the field and the button each take the full width, one above the
    other, rather than the button wrapping under the field at its own width. */
 @container (max-width: 24rem) {
@@ -1820,9 +1825,10 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
     linear-gradient(var(--color-accent), var(--color-accent)) center / 2px 100% no-repeat;
 }
 
-/* Forced colours leave a background image alone, and the accent can vanish on a dark ground. */
+/* Forced colours drop a button's background images: kept, in the theme's own colour. */
 @media (forced-colors: active) {
   .accordion-button::after {
+    forced-color-adjust: none;
     background-image: linear-gradient(CanvasText, CanvasText), linear-gradient(CanvasText, CanvasText);
   }
 }
@@ -2938,10 +2944,10 @@ a.report-tab:visited {
 
 /* ---------- 9. Coverage ---------- */
 
-/* Forced colours paint every background in the ground's colour, so the coverage bar's parts and
-   every key (here and in section 5) became the same empty box. They are told apart by fill in the
+/* Forced colours paint every background in the ground's colour, so every coverage
+   key became the same empty box. They are told apart by fill in the
    theme's text colour instead: checked solid, partly checked striped, not checked empty, obsolete
-   empty with a dashed edge. The lines between the bar's parts are in the text colour too. After
+   empty with a dashed edge. After
    the rules above, which it overrides. */
 @media (forced-colors: active) {
   .coverage-key {
@@ -2960,11 +2966,26 @@ a.report-tab:visited {
 /* ---------- 9a. Keyboard: the order Tab takes ---------- */
 
 .keyboard-counts {
+  margin: var(--space-4) 0;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-6);
   padding: 0;
   list-style: none;
+}
+
+.band-lead + p:not([class]) {
+  max-width: 44rem;
+  margin-top: var(--space-4);
+}
+
+.tab-map > figcaption,
+.reflow-columns figcaption {
+  margin-top: var(--space-3);
+}
+
+.filters + .evidence-list {
+  margin-top: var(--space-5);
 }
 
 /* The page's screenshot with each stop outlined and numbered. The picture is drawn at the
@@ -3038,6 +3059,13 @@ a.report-tab:visited {
   font-weight: var(--weight-bold);
   line-height: var(--marker-size);
   text-align: center;
+}
+
+/* The number beside what it numbers. */
+.ruled > .evidence-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
 }
 
 .evidence-number {
@@ -3537,7 +3565,6 @@ a.report-tab:visited {
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
   align-items: flex-end;
-  justify-content: space-between;
 }
 
 .filter-line + .filter-line {
@@ -3831,13 +3858,13 @@ a.report-tab:visited {
 /* A number in a circle: red for a failure, orange to check, the accent for neither. */
 .evidence-number[data-state="failed"],
 .screenshot-marker-number[data-state="failed"] {
-  background: var(--chart-1);
+  background: var(--color-problem-edge);
   color: var(--color-surface);
 }
 
 .evidence-number[data-state="check"],
 .screenshot-marker-number[data-state="check"] {
-  background: var(--chart-2);
+  background: var(--color-check-fill);
   color: var(--color-surface);
 }
 
@@ -4488,7 +4515,7 @@ a.check-fix-page:visited {
   .site-header,
   .site-footer,
   .report-tabs,
-  button,
+  button:not(.accordion-button),
   select,
   .copy {
     display: none !important;
@@ -4532,7 +4559,7 @@ a.check-fix-page:visited {
     border-color: var(--color-control);
   }
 
-  /* Backgrounds that carry meaning (the notice, colour chips, the charts) print as shown. */
+  /* Backgrounds that carry meaning (the notice, colour chips, the counts) print as shown. */
   .coverage-key,
   .band-pills li,
   .notice,
@@ -4541,10 +4568,44 @@ a.check-fix-page:visited {
   .swatch-canvas,
   .bar-track,
   .bar-fill,
+  .count-square,
+  .problem-part,
+  .problem-swatch,
   .tag-medium,
   .scan-step-marker {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+  }
+
+  /* An accordion prints open, its buttons as the headings they are in. A finding prints whole
+     (.finding-print) instead of the short version that opens on screen. */
+  .accordion-button {
+    min-height: 0;
+  }
+
+  .accordion-button::after {
+    display: none;
+  }
+
+  .accordion-panel,
+  .accordion-panel .accordion-body {
+    display: block !important;
+    block-size: auto !important;
+    opacity: 1 !important;
+    translate: none !important;
+  }
+
+  .finding > .accordion-panel {
+    display: none !important;
+  }
+
+  /* A sheet is narrower than the width that swaps the overview's grid for its phone layout. */
+  .wide-only {
+    display: revert !important;
+  }
+
+  .narrow-only {
+    display: none !important;
   }
 
   /* Links to other sites print where they go. */
@@ -4559,14 +4620,27 @@ a.check-fix-page:visited {
     display: block;
   }
 
-  summary::before {
+  summary::before,
+  .fix-links {
     display: none;
+  }
+
+  /* Nothing to press on paper: a summary is the small heading of what it opened. */
+  summary {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .coverage-list,
+  .view-heading {
+    margin-top: var(--space-5);
   }
 
   /* Keep each finding, group, card and table row on one sheet where it fits. */
   .finding,
   .fix-group,
-  .chart,
+  .criterion,
   .reason-group,
   .crop,
   .facts > div {
@@ -4578,10 +4652,6 @@ a.check-fix-page:visited {
   h4,
   h5 {
     break-after: avoid;
-  }
-
-  .charts {
-    grid-template-columns: 1fr 1fr;
   }
 
   /* Each part of the report starts a new sheet. */
@@ -4831,6 +4901,12 @@ a.check-fix-page:visited {
   line-height: var(--leading-none);
   letter-spacing: var(--tracking-tighter);
   animation: not-found-in var(--fade-duration) ease-out;
+}
+
+/* Each 4 keeps its own width from the first paint, so the display font arriving moves nothing. */
+.not-found-digit {
+  flex: none;
+  width: 0.62em;
 }
 
 .not-found-lens {

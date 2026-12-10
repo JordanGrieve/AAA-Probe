@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { contrast } from "../contrast";
+import { textColours } from "../ground";
 import { bannedWordsIn } from "../wording";
 
 const SITE = "https://www.wcagchecker.dev";
@@ -134,18 +135,17 @@ test.describe("the overlays page", () => {
       "Why we don’t recommend accessibility overlays and widgets",
     );
     await expect(page.locator("article").getByRole("heading", { level: 2 })).toHaveText([
-      "What an overlay can and can’t do",
+      "Turn the overlay on, and watch what doesn’t change",
+      "Why it doesn’t work",
       "What the evidence says",
-      "If you already have one: working alongside it",
-      "Moving away from an overlay",
-      "Sources",
+      "Moving away from one",
+      "Start by measuring your main pages",
     ]);
-    const sources = page.locator(".article-sources a");
+    // Each claim's source is linked where the claim is made.
+    const sources = page.getByRole("region", { name: "What the evidence says" }).getByRole("link");
     expect(
       await sources.evaluateAll((links) => links.map((a) => new URL((a as HTMLAnchorElement).href).hostname)),
-    ).toEqual(["www.ftc.gov", "www.edf-feph.org", "webaim.org", "blog.usablenet.com", "overlayfactsheet.com"]);
-    // Each source is also linked where its claim is made.
-    await expect(page.getByRole("region", { name: "What the evidence says" }).getByRole("link")).toHaveCount(5);
+    ).toEqual(["www.ftc.gov", "webaim.org", "blog.usablenet.com", "overlayfactsheet.com", "www.edf-feph.org"]);
 
     await page.goto("/");
     await page.getByRole("heading", { name: "Will an accessibility overlay or widget fix these for me?" }).click();
@@ -157,10 +157,8 @@ test.describe("the overlays page", () => {
     await page.goto("/accessibility-overlays/");
     const article = page.locator("article");
     expect(bannedWordsIn(await article.innerText(), true)).toEqual([]);
-    const ground = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
-    for (const text of await article.locator("p, li, h1, h2, a, .article-source-by").all()) {
-      const colour = await text.evaluate((el) => getComputedStyle(el).color);
-      expect(contrast(colour, ground), await text.innerText()).toBeGreaterThanOrEqual(7);
-    }
+    const texts = await textColours(page, "article :is(p, li, h1, h2, h3, a)");
+    expect(texts.length).toBeGreaterThan(20);
+    for (const { text, colour, ground } of texts) expect(contrast(colour, ground), text).toBeGreaterThanOrEqual(7);
   });
 });

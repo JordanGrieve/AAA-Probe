@@ -45,7 +45,10 @@ for (const { device, viewport, hasTouch, min } of SIZES) {
 
     test(`a finding's own page: Back, Show code and Copy CSS are ${min}px tall`, async ({ page }) => {
       await page.goto("/example/audit/?tab=failed");
-      await page.locator("a.finding-row").first().click();
+      await page
+        .getByRole("link", { name: /^See the whole finding/ })
+        .first()
+        .click();
       const detail = page.locator("section.detail");
       await expect(detail).toBeVisible();
       for (const c of await controls(page)) expect(c.height, c.name).toBeGreaterThanOrEqual(min - 0.5);
@@ -79,8 +82,8 @@ function linkReaches(page: Page, selector = "a:not([class])") {
   );
 }
 
-// The report's Overview tab has links in smaller text, under its charts.
-for (const path of ["/", "/accessibility-overlays/", "/privacy/", "/example/audit/"]) {
+// The overlays page has no link in a sentence.
+for (const path of ["/", "/privacy/", "/example/audit/"]) {
   test(`every link in a sentence on ${path} can be tapped at least 44px tall`, async ({ page }) => {
     await page.goto(path);
     const links = await linkReaches(page);

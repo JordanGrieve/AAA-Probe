@@ -149,12 +149,15 @@ test.describe("forced colours (Windows high contrast)", () => {
     expect(edges[1]).not.toBe(ground);
     expect(edges[3]).not.toBe(ground);
 
-    for (const key of await page.locator(".stat-card .key-sample").all()) {
-      const look = await key.evaluate((el) => {
+    // A result's squares and the grid's colour keys show as a fill or an edge, not as nothing on
+    // the ground.
+    const marks = page.locator(".count-square, .problem-swatch");
+    expect(await marks.count()).toBeGreaterThan(3);
+    for (const mark of await marks.all()) {
+      const look = await mark.evaluate((el) => {
         const style = getComputedStyle(el);
         return { fill: style.backgroundColor, edge: style.borderTopStyle };
       });
-      // A key shows as a fill or an edge, not as nothing on the ground.
       expect(look.fill !== ground || look.edge !== "none", JSON.stringify(look)).toBe(true);
     }
   });
@@ -171,60 +174,54 @@ for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ forcedColors: "active" });
     });
 
-    test("a bar's fill shows along its track", async ({ page }) => {
+    test("a result's squares, and where the problems are, still show", async ({ page }) => {
       await page.goto("/example/audit/");
       const ground = await groundOf(page);
-      const levels = page.getByTestId("chart-levels");
-      // Level AA has the most failures, so its fill runs the whole track.
-      const fill = levels
-        .getByRole("listitem")
-        .filter({ has: page.getByText("Level AA", { exact: true }) })
-        .locator("[aria-hidden='true'] > *");
-      expect(await inkOf(fill, ground)).toBeGreaterThan(0.9);
+      const failed = page.getByRole("list", { name: "Counts" }).getByRole("listitem").first();
+      expect(await inkOf(failed.locator(".count-square").first(), ground)).toBeGreaterThan(0.9);
+      // What failed and what a person must check are both outlined, one of them dashed.
+      const edges = await page
+        .locator(".problem-grid .problem-part")
+        .evaluateAll((all) => all.map((el) => getComputedStyle(el).borderTopStyle));
+      expect(new Set(edges)).toEqual(new Set(["solid", "dashed"]));
     });
 
-    test("the coverage bar and its keys stay solid, striped and empty, on the landing page", async ({ page }) => {
+    test("the coverage tiles stay apart by shape, on the landing page", async ({ page }) => {
       await page.goto("/");
       const ground = await groundOf(page);
-      const bar = page.getByTestId("coverage-bar");
-      await expectSolidStripedEmpty({
-        // Inside each part, past the line between parts and the bar's edge.
-        checked: await inkOf(bar.locator("[data-key='checked']"), ground, 3),
-        partly: await inkOf(bar.locator("[data-key='partly-checked']"), ground, 3),
-        not: await inkOf(bar.locator("[data-key='not-checked']"), ground, 3),
-      });
-
-      const limits = page.getByRole("region", { name: "What it can’t tell you" });
-      const key = (name: string) =>
-        limits
-          .getByRole("listitem")
-          .filter({ has: page.getByText(name, { exact: true }) })
-          .locator("[aria-hidden='true']");
-      await expectSolidStripedEmpty({
-        checked: await inkOf(key("Checked"), ground, 2),
-        partly: await inkOf(key("Partly checked"), ground, 2),
-        not: await inkOf(key("Not checked"), ground, 2),
-      });
-      // The empty key still has its edge.
-      expect(await inkOf(key("Not checked"), ground)).toBeGreaterThan(0.15);
+      const tile = (name: string) => page.getByRole("list", { name, exact: true }).getByRole("listitem").first();
+      // Solid, with the number cut out of it; dashed; and plainly outlined.
+      expect(await inkOf(tile("Checked"), ground, 3)).toBeGreaterThan(0.6);
+      expect(await inkOf(tile("Only a person"), ground, 3)).toBeLessThan(0.4);
+      const edge = (name: string) => tile(name).evaluate((el) => getComputedStyle(el).borderTopStyle);
+      expect(await edge("Partly checked")).toBe("dashed");
+      expect(await edge("Only a person")).toBe("solid");
     });
 
-    test("the coverage bar and its keys stay solid, striped and empty, in a report", async ({ page }) => {
+    test("the coverage keys stay solid, striped and empty, in a report", async ({ page }) => {
       await page.goto("/example/audit/?tab=coverage");
       const ground = await groundOf(page);
-      const bar = page.getByTestId("coverage-bar");
+      const key = (criterion: string) => page.locator(`[data-criterion="${criterion}"] > [aria-hidden='true']`);
       await expectSolidStripedEmpty({
-        checked: await inkOf(bar.locator("[data-key='checked']"), ground, 3),
-        partly: await inkOf(bar.locator("[data-key='partly-checked']"), ground, 3),
-        not: await inkOf(bar.locator("[data-key='not-checked']"), ground, 3),
+        checked: await inkOf(key("1.4.3"), ground, 3),
+        partly: await inkOf(key("1.1.1"), ground, 3),
+        not: await inkOf(key("1.2.1"), ground, 3),
       });
-      const keys = page.getByTestId("coverage-counts").locator("[aria-hidden='true']");
-      await expect(keys).toHaveCount(3);
-      await expectSolidStripedEmpty({
-        checked: await inkOf(keys.nth(0), ground, 2),
-        partly: await inkOf(keys.nth(1), ground, 2),
-        not: await inkOf(keys.nth(2), ground, 2),
-      });
+      // The empty key still has its edge.
+      expect(await inkOf(key("1.2.1"), ground)).toBeGreaterThan(0.15);
+    });
+
+    test("an accordion's plus and minus show", async ({ page }) => {
+      await page.goto("/");
+      const ground = await groundOf(page);
+      const faq = page.getByRole("region", { name: "Before you scan" });
+      for (const button of await faq.getByRole("button").all()) {
+        await button.scrollIntoViewIfNeeded();
+        const box = (await button.boundingBox())!;
+        // The sign is a rem square at the button's right, in its middle.
+        const sign = { x: box.x + box.width - 16, y: box.y + box.height / 2 - 8, width: 16, height: 16 };
+        expect(await inkIn(page, sign, ground)).toBeGreaterThan(0.08);
+      }
     });
 
     test("the Menu button's icon shows, shut and open", async ({ page }) => {

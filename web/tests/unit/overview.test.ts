@@ -99,9 +99,9 @@ describe("problemsLead", () => {
   };
 
   it("says what the failures have in common, and the lowest level with any", () => {
-    expect(lead("audit", true)).toBe("All 7 failures are text that’s too faint. Start with the 6, at level AA.");
-    expect(lead("audit")).toBe("All 7 failures are under Perceivable. Start with the 6, at level AA.");
-    expect(lead("axe")).toBe("3 of the 5 failures are under Perceivable. Start with the 4, at level A.");
+    expect(lead("audit", true)).toBe("All 7 failures are text that’s too faint. Start with the 6 at level AA.");
+    expect(lead("audit")).toBe("All 7 failures are under Perceivable. Start with the 6 at level AA.");
+    expect(lead("axe")).toBe("3 of the 5 failures are under Perceivable. Start with the 4 at level A.");
   });
 
   it("says when nothing that was measured failed, and points to what is left", () => {
@@ -117,7 +117,7 @@ describe("problemsLead", () => {
     const one = { ...report, failed: report.failed.slice(0, 1) };
     expect(problemsLead(problemGrid(one), true)).toEqual({
       strong: "The one failure is text that’s too faint.",
-      then: "Start with it, at level AA.",
+      then: "Start with it at level AA.",
     });
   });
 });

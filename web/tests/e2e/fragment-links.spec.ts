@@ -36,7 +36,7 @@ test(`the footer's "Questions", from another page: the next Tab goes on from the
   await expectTabGoesOnFrom(page.locator("#faq-heading"));
 });
 
-for (const name of ["See this finding in the example report", "See these fixes in the example report"]) {
+for (const name of ["See this finding in the example report"]) {
   test(`the home page's “${name}”: the finding opens with focus on its heading`, async ({ page }) => {
     await page.goto("/");
     const link = page.getByRole("main").getByRole("link", { name });
@@ -61,11 +61,5 @@ for (const name of ["See this finding in the example report", "See these fixes i
 test("an example's “Scan your own page”: the next Tab goes on from the scan box", async ({ page }) => {
   await page.goto("/example/");
   await follow(page.getByRole("main").getByRole("link", { name: "Scan your own page" }), "scan-url");
-  await expectTabGoesOnFrom(page.locator("#scan-url"));
-});
-
-test("the overlays page's “Scan a page”: the next Tab goes on from the scan box", async ({ page }) => {
-  await page.goto("/accessibility-overlays/");
-  await follow(page.getByRole("main").getByRole("link", { name: "Scan a page" }), "scan-url");
   await expectTabGoesOnFrom(page.locator("#scan-url"));
 });

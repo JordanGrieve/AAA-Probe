@@ -125,7 +125,7 @@ const STEPS = [
     name: "The first question in the FAQ (open when the page loads): close it",
     expect: '"button, expanded", then "collapsed".',
     run: async (page) => {
-      await page.locator(".faq-question button").first().focus();
+      await page.locator(".accordion-button").first().focus();
       await sleep(1500);
       await page.keyboard.press("Enter");
       await sleep(1500);
@@ -158,14 +158,14 @@ const STEPS = [
     },
   },
   {
-    name: "Findings: change a filter with the arrow keys",
-    expect: "The filter's label; the new count read out without focus moving.",
+    name: "Findings: press the next level filter",
+    expect: "The button, pressed; the new count read out without focus moving.",
     run: async (page) => {
       await page.goto(`${BASE}/example/audit/?tab=failed`);
       await sleep(4000);
-      await page.locator("form.filters select").first().focus();
+      await page.locator("form.filters").getByRole("button", { name: "A only" }).focus();
       await sleep(1500);
-      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
       await sleep(2000);
     },
   },

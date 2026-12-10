@@ -79,7 +79,7 @@ export function ReflowView({ report, reflowImageUrl, failedTo, humanTo }: Props)
             <figcaption className="chart-note">
               The whole width the page took at 320 pixels.
               {edge !== null && " The red line is the window's right edge: everything in the pink is past it."} Each
-              element listed below is outlined; one that failed has a dashed outline.
+              element listed is outlined; one that failed has a dashed outline.
             </figcaption>
           </figure>
         )}

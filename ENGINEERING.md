@@ -287,8 +287,8 @@ at 200% zoom and at 320px wide with no sideways scrolling. Motion stops under
 a background that carries meaning is drawn in system colours (`CanvasText`, `Canvas`) with
 `forced-color-adjust: none`, and kinds told apart by colour are told apart by shape there (the
 coverage's solid, striped and empty). `web/tests/e2e/states.spec.ts` checks the report tabs, the
-stat keys, the bars, the coverage bar and keys, the menu icon and the notice's "i" from the drawn
-pixels, in a light and a dark theme.
+overview's squares and grid, the coverage tiles and keys, the accordion's plus, the menu icon and
+the notice's "i" from the drawn pixels, in a light and a dark theme.
 The site is light only: it sets `color-scheme: light`, so a dark system theme changes nothing.
 
 **Testing.** Automated checks are the floor, not proof. The floor is jsx-a11y strict, the

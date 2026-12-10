@@ -84,7 +84,7 @@ export function problemsLead(grid: readonly ProblemRow[], allFaintText: boolean)
     .find(({ count }) => count > 0)!;
   return {
     strong,
-    then: `Start with ${start.count === total ? (total === 1 ? "it" : "them") : `the ${start.count === 1 ? "one" : start.count}`}, at level ${start.level}.`,
+    then: `Start with ${start.count === total ? (total === 1 ? "it" : "them") : `the ${start.count === 1 ? "one" : start.count}`} at level ${start.level}.`,
   };
 }
 

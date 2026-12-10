@@ -82,7 +82,10 @@ const REASONS = [
 const STEPS = [
   { title: "Measure your main pages", detail: "Keep the overlay closed, as most visitors do." },
   { title: "Fix shared styles and components", detail: "One change to a colour or label can fix many pages." },
-  { title: "Check what only a person can", detail: "Use a keyboard, a screen reader and 400% zoom." },
+  {
+    title: "Check what only a person can",
+    detail: "Use a keyboard, a screen reader, and the page zoomed in four times.",
+  },
   { title: "Remove the script", detail: "Scan again, and keep checking as you build." },
 ];
 

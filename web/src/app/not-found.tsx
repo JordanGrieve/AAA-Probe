@@ -39,7 +39,9 @@ export default function NotFound() {
       <section className="band band-deep" aria-labelledby="not-found-heading">
         <div className="container not-found">
           <p className="not-found-code" aria-hidden="true">
-            4<Lens />4
+            <span className="not-found-digit">4</span>
+            <Lens />
+            <span className="not-found-digit">4</span>
           </p>
           <div>
             <h1 id="not-found-heading">We looked, but this page isn&rsquo;t here</h1>

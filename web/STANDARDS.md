@@ -111,8 +111,9 @@ The small primitives are in `src/components/ui/`:
 | `Card` | A white card, as the element that means it (`as` section, div, aside, article, ol, ul, li) |
 | `Tag` | A number or a few words in a small shape: `tone` accent, neutral, quiet, outline or problem, `size` small, medium, large, tile or tile-large (not "badge": the wording check refuses the word) |
 | `StateTag`, `LevelTag` | Which list a finding is in ("Failed", "Needs a human"); a WCAG level in a box, with "Level" for screen readers |
-| `Bar`, `StackedBar` | One count as a fill against the largest; the coverage of every criterion as parts of one bar |
-| `FilterSelect`, `LevelFilter`, `ClearFilters` | A labelled filter whose first option is no filter; the WCAG level filter; "Clear the filters", always in the row, switched off with `aria-disabled` when there is nothing to clear |
+| `Bar` | One count as a fill against the largest |
+| `FilterChoice`, `LevelFilter` | A filter as a row of buttons, one pressed; the WCAG level filter |
+| `FilterSelect`, `ClearFilters` | A labelled filter whose first option is no filter; "Clear the filters", always in the row, switched off with `aria-disabled` when there is nothing to clear |
 | `Unavailable` | Something that can't be shown or done, said plainly, with what to do instead |
 | `PageHeader` | A page's heading with an optional kicker, facts and actions |
 
@@ -120,11 +121,15 @@ And beside them in `src/components/`, the report's own pieces:
 
 | Component | For |
 |---|---|
-| `EvidenceList`, `EvidenceItem`, `EvidenceNote` | A check's elements in a card: tab stops, elements past the edge, landmarks |
+| `Accordion` | A list whose items open in place, each a button in a heading: the questions, the findings, the coverage's principles |
+| `NumberedList` | Steps, numbered large |
+| `CoverageTiles` | The WCAG 2.2 criteria as a tile each, by how far a scan checks them (the landing page) |
+| `ScanBand`, `ScanCount` | The deep band a scan's page is in; its count of steps or pages done |
+| `EvidenceList`, `EvidenceItem`, `EvidenceNote` | A check's elements in a list: tab stops, elements past the edge, landmarks |
 | `FindingLinks`, `CountLinks` | Links to findings with their state tags; a check's counts as links to its lists |
 | `ScreenshotMap` | A whole screenshot with elements outlined (and numbered), `size` fit or actual |
 | `SwatchPair`, `Swatch` | The now and fix "Aa" tiles with an arrow; one colour sample |
-| `FixCard`, `FixSamples` | A fix that clears failures, as the overview's card; its samples, also in the landing page's preview |
+| `FixSamples` | A contrast fix's text before and after |
 | `ReportHeader`, `CompactReportHeader` | A report's header band; the one-line one under an example's introduction (they share the buttons, `ReportActions`) |
 | `ScanProblemAlert` | Why a scan didn't start, under a scan button, with Cloudflare's bot check slot |
 | `Crop`, `CopyButton`, `CopyLinkButton` | A finding's crop of the screenshot; copying text (`size` as `Button`'s) or the page's link |

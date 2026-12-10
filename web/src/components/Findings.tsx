@@ -212,8 +212,10 @@ function FilterForm({
   if (filters.rule !== null && !rules.some((r) => r.rule === filters.rule)) {
     rules.push({ rule: filters.rule, count: 0 });
   }
-  // The filters used less are behind a button, open when one of them is set (a shared address).
-  const [more, setMore] = useState(filters.owner !== null || filters.rule !== null || filters.probe !== null);
+  // The filters used less are behind a button: open when one of them is set (a shared address, a
+  // count's link), until the person opens or shuts them.
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const more = chosen ?? (filters.owner !== null || filters.rule !== null || filters.probe !== null);
   const moreId = useId();
   return (
     <form className="filters" onSubmit={(event) => event.preventDefault()}>
@@ -221,14 +223,10 @@ function FilterForm({
         <legend className="visually-hidden">Filter the findings</legend>
         <div className="filter-line">
           <LevelFilter value={filters.level} onChange={(level) => onChange({ ...filters, level })} />
-          <Button
-            className="disclosure"
-            aria-expanded={more}
-            aria-controls={moreId}
-            onClick={() => setMore((was) => !was)}
-          >
+          <Button className="disclosure" aria-expanded={more} aria-controls={moreId} onClick={() => setChosen(!more)}>
             More filters
           </Button>
+          <ClearFilters active={anyFilter(filters)} onClear={() => onChange(NO_FILTERS)} />
         </div>
         <div id={moreId} className="filter-fields" hidden={!more}>
           <FilterSelect
@@ -255,7 +253,6 @@ function FilterForm({
             value={filters.probe}
             onChange={(probe) => onChange({ ...filters, probe })}
           />
-          <ClearFilters active={anyFilter(filters)} onClear={() => onChange(NO_FILTERS)} />
         </div>
       </fieldset>
     </form>

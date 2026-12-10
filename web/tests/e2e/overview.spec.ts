@@ -6,6 +6,7 @@ import { measuredBars, problemGrid, topFixes } from "../../src/lib/charts";
 import { countsFor } from "../../src/lib/derive";
 import { fixtureJson } from "../fixtures";
 import { contrast } from "../contrast";
+import { textColours } from "../ground";
 import { bannedWordsIn } from "../wording";
 
 const REPORTS = ["fix-groups", "audit", "axe"] as const;
@@ -121,30 +122,15 @@ test("a report with nothing failed says so plainly, with no verdict", async ({ p
 
 test("keeps its text at 7:1, and the grid's numbers large enough to read on their colours", async ({ page }) => {
   await page.goto("/example/audit/");
-  const texts = await page.evaluate(() => {
-    const behind = (el: Element | null): string => {
-      for (let node = el; node !== null; node = node.parentElement) {
-        const bg = getComputedStyle(node).backgroundColor;
-        if (bg !== "rgba(0, 0, 0, 0)") return bg;
-      }
-      return "rgb(255, 255, 255)";
-    };
-    return [...document.querySelectorAll("#overview :is(p, dt, dd, th, h2, h3, h4, li, caption), .problem-part")]
-      .filter((el) => el.getClientRects().length > 0)
-      .map((el) => ({
-        text: el.textContent.trim().slice(0, 30),
-        colour: getComputedStyle(el).color,
-        ground: behind(el),
-        large: parseFloat(getComputedStyle(el).fontSize) >= 24,
-        cell: el.classList.contains("problem-part"),
-      }));
-  });
-  expect(texts.filter(({ cell }) => cell).length).toBeGreaterThan(0);
-  expect(texts.length).toBeGreaterThan(30);
-  for (const { text, colour, ground, large, cell } of texts) {
-    if (cell) expect(large, text).toBe(true);
-    expect(contrast(colour, ground), `${text}: ${colour} on ${ground}`).toBeGreaterThanOrEqual(large ? 4.5 : 7);
+  const cells = await textColours(page, ".problem-grid .problem-part");
+  expect(cells.length).toBeGreaterThan(0);
+  for (const { text, colour, ground, large } of cells) {
+    expect(large, text).toBe(true);
+    expect(contrast(colour, ground), text).toBeGreaterThanOrEqual(4.5);
   }
+  const texts = await textColours(page, "#overview :is(p, dt, dd, th, h2, h3, h4, li, caption)");
+  expect(texts.length).toBeGreaterThan(30);
+  for (const { text, colour, ground } of texts) expect(contrast(colour, ground), text).toBeGreaterThanOrEqual(7);
 });
 
 test("never shows a share, a percentage or a grade", async ({ page }) => {
