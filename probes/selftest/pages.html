@@ -23,6 +23,10 @@
         <li><a href="/shop/" data-expect-menu="true">Shop, in a menu hidden behind a button</a></li>
       </ul>
       <a href="/about/" data-expect-menu="true">About again: listed once</a>
+      <!-- A link drawn in SVG: its href is an object, not text. Not listed, and no harm done. -->
+      <svg width="20" height="20" role="img" aria-label="A drawn link">
+        <a href="/drawn/"><circle cx="10" cy="10" r="8"></circle></a>
+      </svg>
     </nav>
   </header>
   <div role="navigation" aria-label="Sections">

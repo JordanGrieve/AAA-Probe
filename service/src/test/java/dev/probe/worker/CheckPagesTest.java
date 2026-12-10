@@ -1,13 +1,17 @@
 package dev.probe.worker;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import dev.probe.guard.UrlGuard;
 import dev.probe.jobs.Checks;
 import dev.probe.probes.pages.SitePagesProbe;
+import com.microsoft.playwright.Page;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.UnknownHostException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -38,6 +42,21 @@ class CheckPagesTest {
 
     private static List<String> chosen(CheckPages.Choice choice) {
         return choice.pages().stream().map(URI::toString).toList();
+    }
+
+    /** The page's own report is already made by then: nothing its site's pages hold may lose it. */
+    @Test
+    void anUnreadableAnswerFromTheProbeCountsAsUnreadNotAsAFailedScan() {
+        SitePagesProbe odd = new SitePagesProbe(null) {
+            @Override
+            public SitePagesProbe.Found read(Page page) {
+                throw new IllegalArgumentException("Cannot deserialize value of type String from Object value");
+            }
+        };
+        Page page = mock(Page.class);
+        when(page.url()).thenReturn("https://example.com/");
+
+        assertThat(new CheckPages(odd, null, GUARD, 10, 150, 2000, Duration.ofHours(20)).read(page)).isNull();
     }
 
     @Test

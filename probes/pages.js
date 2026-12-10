@@ -178,6 +178,10 @@
         continue;
       }
       for (const link of region.querySelectorAll('a[href]')) {
+        // A link drawn in SVG has an object for its href, which no report of addresses can hold.
+        if (typeof link.href !== 'string') {
+          continue;
+        }
         links.add(link.href);
         if (links.size === MAX_ADDRESSES) {
           return [...links];

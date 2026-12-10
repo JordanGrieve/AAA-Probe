@@ -65,6 +65,11 @@ public class CheckPages {
         } catch (PlaywrightException e) {
             log.warn("Couldn't read the other pages of {}: {}", LoggedUrl.of(page.url()), e.getMessage());
             return null;
+        } catch (RuntimeException e) {
+            // An answer that isn't what the probe promises. Its message can quote the page, so
+            // only its kind is logged.
+            log.warn("Couldn't understand the other pages of {}: {}", LoggedUrl.of(page.url()), e.getClass().getName());
+            return null;
         }
     }
 
