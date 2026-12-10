@@ -77,8 +77,10 @@ describe("checkProgressText", () => {
 
 describe("foundInText and stoppedByText", () => {
   it("says where the other pages came from, or why there were none, each differently", () => {
-    const sentences = (["sitemap", "menu", "none", "unread", null] as const).map(foundInText);
+    const sentences = (["sitemap", "menu", "none", "unread", null, "other"] as const).map(foundInText);
     expect(sentences[0]).toMatch(/sitemap/);
+    // A source from a newer service: neutral, since it may or may not have found pages.
+    expect(sentences[5]).toBe("The other pages were found on the site itself.");
     expect(sentences[1]).toMatch(/links in its menu/);
     expect(sentences[2]).toMatch(/^No other pages were found .* so only this page was checked\.$/);
     expect(sentences[3]).toBe(
@@ -112,7 +114,7 @@ describe("foundInText and stoppedByText", () => {
       CHECK_PAGES_LABEL,
       scanHintText(true),
       ...Object.values(CHECK_PAGE_UNREADABLE),
-      ...(["sitemap", "menu", "none", "unread", null] as const).map(foundInText),
+      ...(["sitemap", "menu", "none", "unread", null, "other"] as const).map(foundInText),
       ...(["site", "daily", "other"] as const).map((s) => stoppedByText(s) ?? ""),
     ];
     for (const text of all) expect(bannedWordsIn(text, true)).toEqual([]);

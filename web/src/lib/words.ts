@@ -2,7 +2,7 @@
 // HANDOFF §10: no verdict words (tests/wording.ts lists them). tests/unit/wording.test.ts scans
 // this folder for them.
 import { OPAQUE, colourName, parseHexColour } from "./colour";
-import type { Check, CheckAudit, CheckSource, FailureCode, RateLimit } from "./scan-api";
+import type { Check, CheckAudit, FailureCode, RateLimit } from "./scan-api";
 import type { ReportTab } from "./url-state";
 import type { ContrastFinding, HumanReview, NotTested } from "./report";
 
@@ -497,8 +497,10 @@ export function checkProgressText(check: Check): string {
 }
 
 /** Where a finished check's other pages came from, or why there were none. */
-export function foundInText(foundIn: CheckSource | null): string {
+export function foundInText(foundIn: Check["foundIn"]): string {
   switch (foundIn) {
+    case "other":
+      return "The other pages were found on the site itself.";
     case "sitemap":
       return "The other pages came from the site’s sitemap, one from each part of the site.";
     case "menu":

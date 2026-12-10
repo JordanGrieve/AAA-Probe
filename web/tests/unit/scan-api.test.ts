@@ -401,10 +401,10 @@ describe("parseCheck", () => {
     expect(check?.audits[1]?.failure).toEqual({ code: "internal", message: "" });
   });
 
-  it("reads a source it doesn't know as unread, and still says a limit it doesn't know kept pages out", () => {
+  it("reads a source it doesn't know as other, not unread, and still says a limit it doesn't know kept pages out", () => {
     expect(parseCheck(checkBody({ foundIn: "unread" }))?.foundIn).toBe("unread");
-    expect(parseCheck(checkBody({ foundIn: "robots" }))?.foundIn).toBe("unread");
-    expect(parseCheck(checkBody({ foundIn: 7 }))?.foundIn).toBe("unread");
+    expect(parseCheck(checkBody({ foundIn: "robots" }))?.foundIn).toBe("other");
+    expect(parseCheck(checkBody({ foundIn: 7 }))?.foundIn).toBe("other");
     expect(parseCheck(checkBody({ foundIn: undefined }))?.foundIn).toBeNull();
     expect(parseCheck(checkBody({ foundIn: null }))?.foundIn).toBeNull();
     expect(parseCheck(checkBody({ foundIn: "menu" }))?.foundIn).toBe("menu");

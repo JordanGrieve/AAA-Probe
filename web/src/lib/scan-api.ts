@@ -72,9 +72,11 @@ export interface Check {
   /**
    * Where the other pages came from: null until the first page's scan has looked (for good if it
    * failed). "none": it looked and found none; "unread": it couldn't look (the first page took too
-   * long, or reading its sitemap or menu failed), so only that page was checked.
+   * long, or reading its sitemap or menu failed), so only that page was checked. "other" is a
+   * source this viewer doesn't know yet, from a newer service: said neutrally, as it may have found
+   * pages or not.
    */
-  foundIn: CheckSource | null;
+  foundIn: CheckSource | "other" | null;
   /**
    * The limit that kept pages out, if one did: the site's, or everyone's for the day ("daily" also
    * covers the month's scanning time running out). "other" is a limit this viewer doesn't know
@@ -300,9 +302,10 @@ export function parseCheck(value: unknown): Check | null {
     pages,
     status,
     createdAt,
-    // A source or a limit this viewer doesn't know is still said, as plainly as it can be: the
-    // other pages weren't read, or a limit kept some out.
-    foundIn: foundIn === null || foundIn === undefined ? null : isOneOf(foundIn, CHECK_SOURCES) ? foundIn : "unread",
+    // A source or a limit this viewer doesn't know is still said, as plainly as it can be: a source
+    // as "other" (not "unread", which would be false when it found pages), a limit as one that
+    // kept some out.
+    foundIn: foundIn === null || foundIn === undefined ? null : isOneOf(foundIn, CHECK_SOURCES) ? foundIn : "other",
     stoppedBy:
       stoppedBy === null || stoppedBy === undefined
         ? null
