@@ -90,9 +90,13 @@ public class Checks {
                 .optional();
     }
 
-    /** One page of a check, as the API lists it. The report is read from the audit itself. */
-    public record Page(UUID id, String url, int position, String status, String stage, Instant createdAt,
-            Instant finishedAt, String failureCode, String failureMessage) {}
+    /**
+     * One page of a check, as the API lists it. The report is read from the audit itself.
+     *
+     * @param beingScanned whether a worker holds it now: false for a running page whose worker was lost
+     */
+    public record Page(UUID id, String url, int position, String status, String stage, boolean beingScanned,
+            Instant createdAt, Instant finishedAt, String failureCode, String failureMessage) {}
 
     /**
      * A check and its pages, in their order. {@code foundIn} and {@code stoppedBy} are null until
@@ -113,12 +117,13 @@ public class Checks {
 
     private List<Page> pagesOf(UUID check) {
         return db.sql("""
-                SELECT id, url, check_position, status, stage, created_at, finished_at, failure_code, failure_message
+                SELECT id, url, check_position, status, stage, created_at, finished_at, failure_code, failure_message,
+                       (status = 'running' AND lease_until >= now()) AS being_scanned
                 FROM audits WHERE check_id = :check ORDER BY check_position
                 """)
                 .param("check", check)
                 .query((rs, row) -> new Page(rs.getObject("id", UUID.class), rs.getString("url"),
-                        rs.getInt("check_position"), rs.getString("status"), rs.getString("stage"),
+                        rs.getInt("check_position"), rs.getString("status"), rs.getString("stage"), rs.getBoolean("being_scanned"),
                         instant(rs, "created_at"), instant(rs, "finished_at"), rs.getString("failure_code"),
                         rs.getString("failure_message")))
                 .list();

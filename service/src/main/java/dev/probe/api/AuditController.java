@@ -221,8 +221,11 @@ class AuditController {
                 // A check with no pages is one retention is deleting: its pages went first.
                 .filter(found -> !found.audits().isEmpty())
                 .orElseThrow(() -> new ApiErrors.NotFound("check"));
+        // A worker scanning one of its pages drains the rest after it: starting more would only
+        // count towards the tripwire on worker runs, which closes the API (deploy/README.md).
         Instant stillQueued = Instant.now().minus(STILL_QUEUED);
-        if (check.audits().stream().anyMatch(page -> page.status().equals("queued") && page.createdAt().isBefore(stillQueued))) {
+        boolean beingScanned = check.audits().stream().anyMatch(Checks.Page::beingScanned);
+        if (!beingScanned && check.audits().stream().anyMatch(page -> page.status().equals("queued") && page.createdAt().isBefore(stillQueued))) {
             launcher.launch();
         }
         boolean pagesFinished = check.audits().stream().allMatch(page -> FINISHED.contains(page.status()));
