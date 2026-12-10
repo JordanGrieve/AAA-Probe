@@ -14,10 +14,10 @@
 // - Not found, the scanner being down and the rest each say so plainly, with somewhere to go next.
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { checkPage, checkTotals, mergeFixes, type CheckPage as CheckPageResult, type SiteFix } from "@/lib/check";
+import { checkTotals, fetchCheckPages, mergeFixes, type CheckPage as CheckPageResult, type SiteFix } from "@/lib/check";
 import { EXAMPLE_PATH, checkHref, permalinkHref } from "@/lib/links";
 import { frameLabel, overviewSentence } from "@/lib/overview";
-import { failureCode, getAudit, getCheck, type Check, type CheckAudit } from "@/lib/scan-api";
+import { failureCode, getCheck, type Check, type CheckAudit } from "@/lib/scan-api";
 import { pollCheck } from "@/lib/scan-poll";
 import {
   SCAN_FAILURES,
@@ -127,14 +127,10 @@ function CheckView({ api, id, onTryAgain }: { api: string; id: string; onTryAgai
           return;
         }
         setState({ kind: "fetching", check });
-        // A page that failed has no report to fetch: the check already says why.
-        void Promise.all(
-          check.audits.map((entry) =>
-            entry.status === "done" ? getAudit(api, entry.id, fetch, leaving.signal) : Promise.resolve(null),
-          ),
-        ).then((answers) => {
+        // Each finished page's report, with a deadline (lib/check.ts): a stalled one becomes a row
+        // saying it couldn't be fetched rather than leaving the page fetching for ever.
+        void fetchCheckPages(api, check, leaving.signal).then((pages) => {
           if (leaving.signal.aborted) return;
-          const pages = check.audits.map((entry, index) => checkPage(entry, answers[index] ?? null));
           setState({ kind: "done", check, pages });
         });
       },

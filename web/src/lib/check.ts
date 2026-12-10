@@ -5,7 +5,15 @@
 import { countsFor, groupClears, groupViews, type GroupView } from "./derive";
 import type { OverviewCounts } from "./overview";
 import { checkReport } from "./report";
-import { failureCode, type AuditResult, type CheckAudit, type FailureCode } from "./scan-api";
+import {
+  failureCode,
+  getAudit,
+  type AuditResult,
+  type Check,
+  type CheckAudit,
+  type FailureCode,
+  type Fetch,
+} from "./scan-api";
 import { CHECK_PAGE_UNREADABLE } from "./words";
 
 /** One page of a finished check, as the overview shows it. */
@@ -44,6 +52,41 @@ export function checkPage(entry: CheckAudit, answer: AuditResult | null): CheckP
     counts: { failed: counts.failed.total, needsHuman: counts.needsHuman.total, notTested: counts.notTested.total },
     groups,
   };
+}
+
+/** How long the finished check's reports may take to arrive before the pages still waiting are said to be unreadable. */
+export const REPORTS_DEADLINE_MS = 60_000;
+
+/**
+ * Every page of a finished check, each finished page's report fetched (GET /v1/audits/{id}). A
+ * page that failed has no report to fetch: the check already says why. The fetches stop when
+ * `leaving` is aborted (the page was left) or after `deadlineMs`: a connection that stalls would
+ * otherwise leave the page "fetching" for ever, so those pages become unreadable instead. Never
+ * throws. (A controller of its own rather than AbortSignal.any, which older browsers lack.)
+ */
+export async function fetchCheckPages(
+  api: string,
+  check: Check,
+  leaving: AbortSignal,
+  fetchFn: Fetch = fetch,
+  deadlineMs = REPORTS_DEADLINE_MS,
+): Promise<CheckPage[]> {
+  const stop = new AbortController();
+  const abort = () => stop.abort();
+  const timer = setTimeout(abort, deadlineMs);
+  leaving.addEventListener("abort", abort, { once: true });
+  if (leaving.aborted) abort();
+  try {
+    const answers = await Promise.all(
+      check.audits.map((entry) =>
+        entry.status === "done" ? getAudit(api, entry.id, fetchFn, stop.signal) : Promise.resolve(null),
+      ),
+    );
+    return check.audits.map((entry, index) => checkPage(entry, answers[index] ?? null));
+  } finally {
+    clearTimeout(timer);
+    leaving.removeEventListener("abort", abort);
+  }
 }
 
 /** The three counts summed across the pages whose reports could be read, and how many those were. */

@@ -1,9 +1,9 @@
 // A check's overview (lib/check.ts): each page from its audit, the totals, and the fixes merged
 // across pages, from the engine's real fixture reports.
 import { describe, expect, it } from "vitest";
-import { checkPage, checkTotals, mergeFixes, type CheckPage } from "@/lib/check";
+import { REPORTS_DEADLINE_MS, checkPage, checkTotals, fetchCheckPages, mergeFixes, type CheckPage } from "@/lib/check";
 import { countsFor } from "@/lib/derive";
-import { parseAudit, type Audit, type AuditResult, type CheckAudit } from "@/lib/scan-api";
+import { parseAudit, type Audit, type AuditResult, type Check, type CheckAudit, type Fetch } from "@/lib/scan-api";
 import { CHECK_PAGE_UNREADABLE } from "@/lib/words";
 import { fixtureJson, type FixtureName } from "../fixtures";
 
@@ -89,6 +89,60 @@ describe("checkPage", () => {
     const result = checkPage(entry("x", "done"), answer("x", broken));
     expect(result.kind).toBe("unreadable");
     expect(result.kind === "unreadable" && result.problem).toMatch(/finding 99/);
+  });
+});
+
+describe("fetchCheckPages", () => {
+  const API = "https://api.example.com";
+  const finished: Check = {
+    id: "c",
+    url: "https://example.com/a/",
+    pages: 5,
+    status: "done",
+    createdAt: "2026-12-09T10:00:00Z",
+    foundIn: "sitemap",
+    stoppedBy: null,
+    audits: [entry("a", "done"), entry("b", "failed", { code: "timeout", message: "" })],
+  };
+
+  /** A fetch that never answers: it only gives up when its request is aborted, as a browser's does. */
+  const stalled: Fetch = (_url, init) =>
+    new Promise((_resolve, reject) => {
+      const aborted = () => reject(new DOMException("Aborted", "AbortError"));
+      if (init?.signal?.aborted) aborted();
+      init?.signal?.addEventListener("abort", aborted);
+    });
+
+  it("fetches only the finished pages' reports, and reads each page", async () => {
+    const asked: string[] = [];
+    const answering: Fetch = async (url) => {
+      asked.push(url);
+      const body = (answer("a", fixtureJson("axe")) as { audit: Audit }).audit;
+      return new Response(JSON.stringify(body), { status: 200 });
+    };
+    const pages = await fetchCheckPages(API, finished, new AbortController().signal, answering);
+    expect(asked).toEqual([`${API}/v1/audits/a`]);
+    expect(pages.map((p) => p.kind)).toEqual(["report", "failed"]);
+  });
+
+  it("gives up on a report that never comes after the deadline: that page can't be shown, the rest still can", async () => {
+    const started = Date.now();
+    const pages = await fetchCheckPages(API, finished, new AbortController().signal, stalled, 50);
+    expect(Date.now() - started).toBeLessThan(5000);
+    expect(pages[0]).toMatchObject({ kind: "unreadable", problem: CHECK_PAGE_UNREADABLE.fetch });
+    expect(pages[1]).toMatchObject({ kind: "failed", code: "timeout" });
+    expect(REPORTS_DEADLINE_MS).toBeGreaterThanOrEqual(30_000);
+  });
+
+  it("stops fetching as soon as the page is left, before the deadline", async () => {
+    const leaving = new AbortController();
+    const started = Date.now();
+    const done = fetchCheckPages(API, finished, leaving.signal, stalled, 60_000);
+    leaving.abort();
+    expect((await done)[0]).toMatchObject({ kind: "unreadable" });
+    expect(Date.now() - started).toBeLessThan(5000);
+    const already = await fetchCheckPages(API, finished, leaving.signal, stalled, 60_000);
+    expect(already[0]).toMatchObject({ kind: "unreadable" });
   });
 });
 
