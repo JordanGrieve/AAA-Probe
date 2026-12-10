@@ -4,6 +4,29 @@ What a screen reader said on this site, step by step, newest first. How to run o
 ENGINEERING.md §6. An automated scan can't show a page is accessible, and neither can one pass
 with one screen reader: this is what was heard, not a verdict on the site.
 
+## 10 December 2026, after the failed scan's new page: NVDA 2026.3.2 with Chromium 159 on Windows 11
+
+**How.** As in the passes below, run by an agent on `out-scan/` built from
+`feature/scan-failed-steps` (on `staging` at `8d1b189`), with two new steps for a scan that fails.
+
+| Step | What NVDA said (shortened) | Against what a person should hear |
+|---|---|---|
+| 11. A scan that fails, then Tab | "Now: Queued.", "Now: Starting browser.", "Now: Loading page.", "Now: Measuring.", each once. Then "main landmark, The scan didn't finish, heading, level 1". Tab: "What the scanner said, button, collapsed"; Enter: "expanded". Tab: "Scan a different address, link". Tab: "Scan again, button" | As expected, but why it failed isn't said (below) |
+| 12. A failed scan's page opens from its link | "Scan report", the header's links, "main landmark, heading, level 1, Scan report", then the footer | The failure was not heard (below) |
+
+Steps 1 to 10 sounded as they did in the passes below.
+
+**What sounded wrong:**
+- **A person watching a scan fail hears only that it failed.** Focus goes to the heading; the
+  reason is in the list under it, so reading on finds it, but Tab goes past it. The page
+  before this change did the same.
+- **Opening a failed scan's link, NVDA read the page from before the scan's answer arrived** (the
+  heading "Scan report") and went on to the footer. The live region's "The scan didn't finish."
+  was not heard. Neither the live region nor how the page loads is new in this change.
+
+**Not covered:** the list of steps itself was not heard. Reading on from the heading takes NVDA's
+own keys, which the script can't press; what it says is known only from the accessibility tree.
+
 ## 3 December 2026, after the skip link change: NVDA 2026.3.2 with Chromium 159 on Windows 11
 
 **How.** As in the pass below, on `out-scan/` built from `fix/skip-link-heading` (on `staging`
