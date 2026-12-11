@@ -261,6 +261,8 @@ test.describe("filters", () => {
   test("clearing the last filter from its own select keeps it in sight, with focus", async ({ page }) => {
     await page.goto("/example/audit/?tab=failed&owner=design");
     const owner = page.getByLabel("Usually fixed by");
+    // The filters open once React reads the address: until then there is nothing to focus.
+    await expect(owner).toBeVisible();
     await owner.focus();
     await owner.selectOption("");
     await expect(page).toHaveURL(/\?tab=failed$/);
