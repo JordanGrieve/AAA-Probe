@@ -111,6 +111,10 @@ export function Findings({ report, page, view, tab, onViewChange, onAnnounce }: 
   const filtered = anyFilter(filters);
   const counts = tabCounts(report, filters);
   const shown: Tab = tab ?? "failed";
+  // An empty list says so and no more: no words about what is in it, and no filters. (The failed
+  // tab's filters work on its exempt list too.)
+  const empty = counts[shown].total === 0;
+  const nothingToFilter = empty && (shown !== "failed" || counts.exempt.total === 0);
 
   const evidence = {
     report,
@@ -132,14 +136,16 @@ export function Findings({ report, page, view, tab, onViewChange, onAnnounce }: 
       <h2 id="findings-heading" tabIndex={-1} className="view-heading screen-only">
         {TAB_LABELS[shown]}
       </h2>
-      <p className="band-lead screen-only">{LEADS[shown]}</p>
+      {!empty && <p className="band-lead screen-only">{LEADS[shown]}</p>}
       {page.screenshotProblem !== null && <p className="problem">{page.screenshotProblem}</p>}
 
-      <div className="findings-tools screen-only">
-        <FilterForm report={report} filters={filters} onChange={changeFilters} />
-        {/* Announced by the report's live region (onAnnounce), not here, so it is said once. */}
-        <p className="filter-status">{findingsStatus(report, filters, shown)}</p>
-      </div>
+      {!nothingToFilter && (
+        <div className="findings-tools screen-only">
+          <FilterForm report={report} filters={filters} onChange={changeFilters} />
+          {/* Announced by the report's live region (onAnnounce), not here, so it is said once. */}
+          <p className="filter-status">{findingsStatus(report, filters, shown)}</p>
+        </div>
+      )}
 
       {TABS.map((each) => (
         <div

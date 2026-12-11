@@ -72,6 +72,17 @@ test("with nothing failed and nothing for a person to look at, where the problem
   const problems = page.getByTestId("problems");
   await expect(problems).toHaveText("Where the problems areNo problems found in what was measured.");
   expect(bannedWordsIn(await problems.innerText(), true)).toEqual([]);
+
+  // An empty list has nothing to filter. The failed tab's exempt text, if any, still has.
+  const filters = page.getByRole("group", { name: "Filter the findings" });
+  await nav(page).getByRole("link", { name: "Needs a human" }).click();
+  await expect(page.getByText("Nothing on this page needs a human decision.")).toBeVisible();
+  await expect(filters).toHaveCount(0);
+  await expect(page.locator("#findings .filter-status")).toHaveCount(0);
+  await expect(page.getByText(/The scan found these/)).toHaveCount(0);
+  await nav(page).getByRole("link", { name: "Failed" }).click();
+  await expect(page.getByText("Nothing on this page is in the failed list.")).toBeVisible();
+  await expect(filters).toHaveCount(audit.exempt.length > 0 ? 1 : 0);
 });
 
 test.describe("header band", () => {

@@ -60,28 +60,34 @@ for (const [what, path, width, name, list] of [
 ] as const) {
   test.describe(what, () => {
     test.use({ viewport: { width, height: 800 } });
-    const look = (page: Page) =>
+    /** Counts the moves the list itself makes from now on: started, not caught part-way, so nothing races. */
+    const watch = (page: Page) =>
       page.locator(list).evaluate((el) => {
-        const { display, clipPath, blockSize } = getComputedStyle(el);
-        return { display, clipPath, blockSize };
+        el.addEventListener("transitionrun", (event) => {
+          if (event.target !== el) return;
+          el.setAttribute(
+            "data-moves",
+            `${el.getAttribute("data-moves") ?? ""} ${(event as TransitionEvent).propertyName}`,
+          );
+        });
       });
+    const moves = (page: Page) => page.locator(list).getAttribute("data-moves");
 
     test("move as they open and shut", async ({ browser }) => {
       const page = await browser.newPage({ viewport: { width, height: 800 }, reducedMotion: "no-preference" });
       await page.goto(path);
+      await watch(page);
       const button = page.getByRole("button", { name });
       await button.click();
-      const opening = await look(page);
+      await expect.poll(() => moves(page)).toMatch(/clip-path|height|block-size/);
+      await expect(page.locator(list)).toBeVisible();
       await page.waitForTimeout(700);
-      const open = await look(page);
-      expect(open.display).toBe("block");
-      expect(opening).not.toEqual(open);
+      await page.locator(list).evaluate((el) => el.removeAttribute("data-moves"));
 
       await button.click();
-      // Still drawn, on its way shut.
-      const shutting = await look(page);
-      expect(shutting.display).toBe("block");
-      expect(shutting).not.toEqual(open);
+      // Its going is part of the move ("display"), so it is drawn until the end.
+      await expect.poll(() => moves(page)).toMatch(/display/);
+      await expect.poll(() => moves(page)).toMatch(/clip-path|height|block-size/);
       await expect(page.locator(list)).toBeHidden();
       await page.close();
     });
@@ -89,13 +95,14 @@ for (const [what, path, width, name, list] of [
     test("open and shut at once with reduced motion", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(path);
+      await watch(page);
       const button = page.getByRole("button", { name });
       await button.click();
-      const open = await look(page);
-      await page.waitForTimeout(600);
-      expect(await look(page)).toEqual(open);
+      await expect(page.locator(list)).toBeVisible();
       await button.click();
-      expect((await look(page)).display).toBe("none");
+      await expect(page.locator(list)).toBeHidden();
+      await page.waitForTimeout(100);
+      expect(await moves(page)).toBeNull();
     });
   });
 }
