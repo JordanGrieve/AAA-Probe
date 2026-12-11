@@ -16,7 +16,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { checkTotals, fetchCheckPages, mergeFixes, type CheckPage as CheckPageResult, type SiteFix } from "@/lib/check";
 import { EXAMPLE_PATH, checkHref, permalinkHref } from "@/lib/links";
-import { frameLabel, overviewSentence } from "@/lib/overview";
+import { frameLabel, overviewSentence, shownAddress } from "@/lib/overview";
 import { failureCode, getCheck, type Check, type CheckAudit } from "@/lib/scan-api";
 import { pollCheck } from "@/lib/scan-poll";
 import {
@@ -256,7 +256,7 @@ function Body({ state, id, onTryAgain }: { state: State; id: string; onTryAgain:
       return (
         <>
           <p className="scan-url">
-            Starting from: <span className="url">{state.check.url}</span>
+            Starting from: <span className="url">{shownAddress(state.check.url)}</span>
           </p>
           <div className="scan-columns scan-columns-list-last">
             <div>
@@ -319,7 +319,8 @@ function PageList({ pages }: { pages: readonly CheckAudit[] }) {
           <li key={page.id} className={`scan-step check-page scan-step-${look}`}>
             <span className="scan-step-marker" aria-hidden="true" />
             <span className="check-page-text">
-              <span className="url">{page.url}</span> <span className="check-page-state">({checkPageState(page)})</span>
+              <span className="url">{shownAddress(page.url)}</span>{" "}
+              <span className="check-page-state">({checkPageState(page)})</span>
               {page.status === "failed" && (
                 <>
                   {" "}
@@ -358,7 +359,8 @@ function Overview({
           <div className="check-lead">
             <div>
               <p>
-                {plural(pages.length, "page", "pages")}, starting from <strong className="url">{check.url}</strong>.{" "}
+                {plural(pages.length, "page", "pages")}, starting from{" "}
+                <strong className="url">{shownAddress(check.url)}</strong>.{" "}
                 {checkCountedText(totals.pages, pages.length)}
               </p>
               {totals.pages > 0 && <p className="check-sentence">{overviewSentence(totals)}</p>}
@@ -505,11 +507,11 @@ function PageTable({ pages, totals }: { pages: CheckPageResult[]; totals: Totals
 function PageName({ page }: { page: CheckPageResult }) {
   return (
     <>
-      <span className="check-page-name url">{page.url}</span>
+      <span className="check-page-name url">{shownAddress(page.url)}</span>
       <Pause />
       <SiteLink href={permalinkHref(page.id)} className="target-link">
         {page.kind === "report" ? "Open the report" : "See why"}
-        <span className="visually-hidden"> for {page.url}</span>
+        <span className="visually-hidden"> for {shownAddress(page.url)}</span>
       </SiteLink>
     </>
   );
@@ -574,7 +576,7 @@ function SiteFixes({ fixes, pagesRead }: { fixes: SiteFix[]; pagesRead: number }
                 {fix.pages.map((page) => (
                   <li key={page.id}>
                     <SiteLink href={permalinkHref(page.id, "fix-first")} className="check-fix-page">
-                      <span className="url">{page.url}</span>{" "}
+                      <span className="url">{shownAddress(page.url)}</span>{" "}
                       <span className="check-fix-count">({plural(page.failures, "failure", "failures")})</span>
                     </SiteLink>
                   </li>

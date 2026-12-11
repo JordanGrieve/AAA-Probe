@@ -17,7 +17,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { EXAMPLE_PATH, permalinkHref, scanHref } from "@/lib/links";
 import { auditViewPage, failureCode, getAudit, progressStep, type Audit } from "@/lib/scan-api";
-import { reportTitle } from "@/lib/overview";
+import { reportTitle, shownAddress } from "@/lib/overview";
 import { pollAudit } from "@/lib/scan-poll";
 import type { ViewPage } from "@/lib/view-page";
 import {
@@ -217,7 +217,7 @@ function AuditView({
           <div key={state.kind === "waiting" || state.kind === "progress" ? "running" : "ended"}>
             {(state.kind === "progress" || state.kind === "failed") && (
               <p className="scan-url">
-                Page: <span className="url">{state.audit.url}</span>
+                Page: <span className="url">{shownAddress(state.audit.url)}</span>
               </p>
             )}
             <Body state={state} api={api} id={id} onTryAgain={onTryAgain} />

@@ -10,6 +10,7 @@ import {
   overviewSentence,
   problemsLead,
   reportSource,
+  shownAddress,
 } from "@/lib/overview";
 import { fixtureJson } from "../fixtures";
 import { bannedWordsIn } from "../wording";
@@ -128,6 +129,16 @@ describe("the header's words", () => {
   it("names the screenshot's frame by host, or by file name", () => {
     expect(frameLabel("https://shop.example.com/a/b?c=d")).toBe("shop.example.com");
     expect(frameLabel("file:///probe/test-pages/pages/audit.html")).toBe("audit.html");
+  });
+});
+
+describe("shownAddress", () => {
+  it("leaves out https:// and a lone / at the end, and nothing else", () => {
+    expect(shownAddress("https://www.example.com/")).toBe("www.example.com");
+    expect(shownAddress("https://www.example.com/work/")).toBe("www.example.com/work/");
+    expect(shownAddress("https://example.com/?to=https://a.test/")).toBe("example.com/?to=https://a.test/");
+    expect(shownAddress("http://example.com/a")).toBe("http://example.com/a");
+    expect(shownAddress("not a url")).toBe("not a url");
   });
 });
 
