@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import {
   SCAN_FAILURES,
+  SCAN_HINT,
   SCAN_NOTICE,
   checkCountedText,
   checkFixesLead,
@@ -72,7 +73,7 @@ test.describe("check of several pages", () => {
   test("left unticked, a scan is sent and shown exactly as before", async ({ page }) => {
     const sent = submissions(page);
     await page.goto("/");
-    await expect(page.locator("#scan-hint")).toContainText("About 30 seconds.");
+    await expect(page.locator("#scan-hint")).toHaveText(SCAN_HINT);
     await heroBox(page).getByLabel("Address of the page to scan").fill("https://example.com/check-unticked");
     await heroBox(page).getByRole("button", { name: "Scan" }).click();
     await expect(page).toHaveURL(new RegExp(`/scan/\\?id=${UUID}$`));
@@ -97,9 +98,8 @@ test.describe("check of several pages", () => {
     await expect(optIn).toBeFocused();
     await page.keyboard.press("Space");
     await expect(optIn).toBeChecked();
-    // The hint no longer promises 30 seconds.
-    await expect(page.locator("#scan-hint")).not.toContainText("30 seconds");
-    await expect(page.locator("#scan-hint")).toContainText("a few minutes");
+    // Ticking it changes nothing on the page but the tick.
+    await expect(page.locator("#scan-hint")).toHaveText(SCAN_HINT);
     await address.press("Enter");
 
     await expect(page).toHaveURL(new RegExp(`/check/\\?id=${UUID}$`));

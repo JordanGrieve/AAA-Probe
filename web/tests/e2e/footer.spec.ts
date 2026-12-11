@@ -63,7 +63,11 @@ test.describe("on a phone", () => {
     // Only its own group: the other stays shut.
     await expect(nav.getByRole("link")).toHaveCount(6);
     await page.keyboard.press("Tab");
-    await expect(nav.getByRole("link", { name: "What a report tells you" })).toBeFocused();
+    const first = nav.getByRole("link", { name: "What a report tells you" });
+    await expect(first).toBeFocused();
+    // Its ring (3px, after a 2px gap) is whole: the list clips what is outside it as it slides.
+    const list = nav.getByRole("list", { name: "About" });
+    expect((await first.boundingBox())!.y - (await list.boundingBox())!.y).toBeGreaterThanOrEqual(5);
 
     await about.click();
     await expect(about).toHaveAttribute("aria-expanded", "false");

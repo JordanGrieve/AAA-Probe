@@ -12,6 +12,8 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 export function FooterGroup({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
   const [open, setOpen] = useState(false);
+  // Set once the button is used: from then on the links slide, as an accordion's do (globals.css).
+  const [used, setUsed] = useState(false);
   const links = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
@@ -22,7 +24,7 @@ export function FooterGroup({ title, children }: { title: string; children: Reac
   }, []);
 
   return (
-    <div className="footer-group" data-open={open ? "" : undefined}>
+    <div className={used ? "footer-group accordion-moving" : "footer-group"} data-open={open ? "" : undefined}>
       <h2 className="eyebrow eyebrow-muted eyebrow-small footer-group-title" id={`${id}-title`}>
         <span className="footer-group-words">{title}</span>
         <button
@@ -30,7 +32,10 @@ export function FooterGroup({ title, children }: { title: string; children: Reac
           className="accordion-button footer-group-button"
           aria-expanded={open}
           aria-controls={`${id}-links`}
-          onClick={() => setOpen((was) => !was)}
+          onClick={() => {
+            setUsed(true);
+            setOpen((was) => !was);
+          }}
           onBlur={(event) => {
             // Not focus moving on: the button itself has gone (the window widened).
             if (event.currentTarget.getClientRects().length === 0) links.current?.querySelector("a")?.focus();

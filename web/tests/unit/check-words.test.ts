@@ -22,7 +22,7 @@ import {
   checkUnexpectedText,
   foundInText,
   pagesSourceText,
-  scanHintText,
+  SCAN_HINT,
   stoppedByText,
 } from "@/lib/words";
 import { bannedWordsIn } from "../wording";
@@ -100,9 +100,7 @@ function check(status: Check["status"], pages: CheckAudit[]): Check {
 describe("the scan box's opt-in", () => {
   it("offers up to four more pages, and promises about 30 seconds only for one page", () => {
     expect(CHECK_PAGES_LABEL).toBe("Also check up to 4 more pages from this site");
-    expect(scanHintText(false)).toMatch(/About 30 seconds\./);
-    expect(scanHintText(true)).not.toMatch(/30 seconds/);
-    expect(scanHintText(true)).toMatch(/a few minutes/);
+    expect(SCAN_HINT).toContain("One page takes about 30 seconds, several take a few minutes.");
   });
 });
 
@@ -212,7 +210,7 @@ describe("foundInText and stoppedByText", () => {
   it("uses no verdict words anywhere", () => {
     const all = [
       CHECK_PAGES_LABEL,
-      scanHintText(true),
+      SCAN_HINT,
       ...Object.values(CHECK_PAGE_UNREADABLE),
       ...(["sitemap", "menu", "none", "unread", null, "other"] as const).map((source) => foundInText(source)),
       ...(["site", "daily", "other"] as const).map((s) => stoppedByText(s) ?? ""),
