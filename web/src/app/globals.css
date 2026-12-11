@@ -4241,12 +4241,21 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   transform: rotate(-45deg);
 }
 
-/* Forced colours paint a marker's fill in the ground's colour: its tick or cross in the text's. */
+/* Forced colours paint a marker's fill in the ground's colour: its tick or cross in the text's.
+   They paint the turning ring's gap in the text's colour too, leaving a whole ring like the
+   waiting one's, so the page being scanned gets the reduced-motion dot (December 2026: the
+   check page's words went off screen, leaving the shapes to tell them apart). */
 @media (forced-colors: active) {
   .scan-step-done .scan-step-marker::after,
   .scan-step-stopped .scan-step-marker::before,
   .scan-step-stopped .scan-step-marker::after {
     border-color: CanvasText;
+  }
+
+  .scan-step-now .scan-step-marker::after {
+    content: "";
+    border: var(--border-edge) solid CanvasText;
+    border-radius: var(--radius-round);
   }
 }
 

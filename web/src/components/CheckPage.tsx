@@ -302,7 +302,11 @@ function isFinished(page: CheckAudit): boolean {
   return page.status === "done" || page.status === "failed";
 }
 
-/** The pages so far, each with where it has got to in words, and a shape for it as well. */
+/**
+ * The pages so far, each with a shape for where it has got to (a tick, a turning ring, an empty
+ * ring). Its words ("Done", "Queued") are for screen readers only: on screen they crowded the
+ * addresses (December 2026). A page that couldn't be scanned says so on screen, with why.
+ */
 function PageList({ pages }: { pages: readonly CheckAudit[] }) {
   return (
     <ol className="scan-steps check-pages" aria-label="Pages">
@@ -320,7 +324,9 @@ function PageList({ pages }: { pages: readonly CheckAudit[] }) {
             <span className="scan-step-marker" aria-hidden="true" />
             <span className="check-page-text">
               <span className="url">{shownAddress(page.url)}</span>{" "}
-              <span className="check-page-state">({checkPageState(page)})</span>
+              <span className={page.status === "failed" ? "check-page-state" : "check-page-state visually-hidden"}>
+                ({checkPageState(page)})
+              </span>
               {page.status === "failed" && (
                 <>
                   {" "}

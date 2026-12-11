@@ -85,7 +85,8 @@ With it set (FRONTEND-PLAN §5, "The scan flow in the frontend"):
   at first (unticked, everything above is unchanged and no `pages` is sent). Ticked, the box
   sends `"pages": 5` and goes to `/check/?id=<check>` (`components/CheckPage.tsx`), which polls
   `GET /v1/checks/{id}` (`pollCheck`, giving up after twenty minutes) and lists the pages so
-  far, each with its state in words and a shape, said once per change in a polite live region.
+  far, each with its state as a shape (in words for screen readers, and on screen for a page
+  that couldn't be scanned), said once per change in a polite live region.
   When the check is done it fetches each page's report and shows the overview (`lib/check.ts`):
   the totals across the pages, a table with one row per page linking to its `/r/` report (a
   failed page with its reason), "What to fix first" merged across the pages (the same rule, or
