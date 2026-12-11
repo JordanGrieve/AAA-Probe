@@ -97,7 +97,7 @@ export function ScanProblemAlert({
   id: string;
   problem: ScanProblem | null;
   answers: number;
-  /** A scan is being sent: said once, as the button's new words aren't. */
+  /** A scan is being sent: said once, as the button's own change isn't. */
   busy: boolean;
   botSlot: BotCheckSlot;
   /** Cloudflare is showing its checkbox, which has to be ticked. */

@@ -1,4 +1,4 @@
-// The landing page's questions open and shut with a slide (their height) and a fade, and the
+// The landing page's questions (and, below, a phone's lists) open and shut with a slide (their height) and a fade, and the
 // plus turns into a minus; with reduced motion they open at once (2.3.3). Nothing slides as
 // the page loads: only once a question is used.
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -52,6 +52,75 @@ test.describe("with motion", () => {
     expect((await itemHeight(button)) - shut).toBeCloseTo(await height(answer), 0);
   });
 });
+
+for (const [what, path, width, name, list] of [
+  ["a phone's report sections", "/example/", 390, /Sections|Close/, "#report-tabs-panel"],
+  ["a tablet's report sections", "/example/", 800, /^More/, "#report-tabs-checks"],
+  ["a phone's footer links", "/example/", 390, /^Use WCAG Checker$/, ".footer-group:first-child ul"],
+] as const) {
+  test.describe(what, () => {
+    test.use({ viewport: { width, height: 800 } });
+    /** Counts the moves the list itself makes from now on: started, not caught part-way, so nothing races. */
+    const watch = (page: Page) =>
+      page.locator(list).evaluate((el) => {
+        el.addEventListener("transitionrun", (event) => {
+          if (event.target !== el) return;
+          el.setAttribute(
+            "data-moves",
+            `${el.getAttribute("data-moves") ?? ""} ${(event as TransitionEvent).propertyName}`,
+          );
+        });
+      });
+    const moves = (page: Page) => page.locator(list).getAttribute("data-moves");
+
+    test("move as they open and shut", async ({ browser }) => {
+      const page = await browser.newPage({ viewport: { width, height: 800 }, reducedMotion: "no-preference" });
+      await page.goto(path);
+      await watch(page);
+      const button = page.getByRole("button", { name });
+      await button.click();
+      await expect.poll(() => moves(page)).toMatch(/clip-path|height|block-size/);
+      await expect(page.locator(list)).toBeVisible();
+      await page.waitForTimeout(700);
+      await page.locator(list).evaluate((el) => el.removeAttribute("data-moves"));
+
+      await button.click();
+      // Its going is part of the move ("display"), so it is drawn until the end.
+      await expect.poll(() => moves(page)).toMatch(/display/);
+      await expect.poll(() => moves(page)).toMatch(/clip-path|height|block-size/);
+      await expect(page.locator(list)).toBeHidden();
+      await page.close();
+    });
+
+    test("keep focus in sight when Tab is pressed as they shut", async ({ browser }) => {
+      const page = await browser.newPage({ viewport: { width, height: 800 }, reducedMotion: "no-preference" });
+      await page.goto(path);
+      const button = page.getByRole("button", { name });
+      await button.focus();
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(700);
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Tab");
+      await page.waitForTimeout(700);
+      await expect(page.locator(":focus")).toBeVisible();
+      expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("BODY");
+      await page.close();
+    });
+
+    test("open and shut at once with reduced motion", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(path);
+      await watch(page);
+      const button = page.getByRole("button", { name });
+      await button.click();
+      await expect(page.locator(list)).toBeVisible();
+      await button.click();
+      await expect(page.locator(list)).toBeHidden();
+      await page.waitForTimeout(100);
+      expect(await moves(page)).toBeNull();
+    });
+  });
+}
 
 test("opens an answer at once with reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });

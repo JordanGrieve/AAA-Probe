@@ -377,15 +377,20 @@ test.describe("scan flow", () => {
     }
   });
 
-  test("says a scan is starting, as the button's new words aren't read out", async ({ page }) => {
+  test("says a scan is starting, with the button where it was, on a phone too", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     let answer = () => {};
     const held = new Promise<void>((resolve) => (answer = resolve));
     await page.route(`${API}/v1/audits`, async (route) => {
       await held;
       await route.continue();
     });
+    await page.goto("/");
+    const button = heroBox(page).getByRole("button", { name: "Scan", exact: true });
+    const before = await button.boundingBox();
     await scan(page, "https://example.com/slow-to-start");
     await expect(heroBox(page).getByRole("status")).toHaveText("Starting the scan.");
+    expect(await button.boundingBox()).toEqual(before);
     answer();
     await expect(page).toHaveURL(/\/scan\//);
   });
