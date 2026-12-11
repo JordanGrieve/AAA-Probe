@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { coverageSummary } from "@/lib/coverage";
 import { problemGrid } from "@/lib/charts";
 import {
+  reportTitle,
   criteriaLine,
   frameLabel,
   isWebAddress,
@@ -127,5 +128,13 @@ describe("the header's words", () => {
   it("names the screenshot's frame by host, or by file name", () => {
     expect(frameLabel("https://shop.example.com/a/b?c=d")).toBe("shop.example.com");
     expect(frameLabel("file:///probe/test-pages/pages/audit.html")).toBe("audit.html");
+  });
+});
+
+describe("reportTitle", () => {
+  it("is the page's own title, or its address when it has none", () => {
+    const target = fixtureJson("audit").target;
+    expect(reportTitle({ target: { ...target, title: " A page " } })).toBe("A page");
+    expect(reportTitle({ target: { ...target, title: "  " } })).toBe(target.finalUrl);
   });
 });

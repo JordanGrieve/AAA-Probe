@@ -3,6 +3,7 @@
 // tests/unit/overview.test.ts. Counts only: never a verdict, a grade or a percentage
 // (HANDOFF §10). Nothing here says a page is fine: no failures is "nothing Probe measured
 // failed", next to what wasn't measured and what only a person can check.
+import type { Report } from "./report";
 import type { ProblemRow } from "./charts";
 import type { CoverageSummary } from "./coverage";
 import { plural } from "./words";
@@ -90,6 +91,12 @@ export function problemsLead(grid: readonly ProblemRow[], allFaintText: boolean)
 
 function failedIn(row: ProblemRow): number {
   return row.cells.reduce((sum, cell) => sum + cell.failed, 0);
+}
+
+/** The report's title: the page's own, or its address when it has none. */
+export function reportTitle(report: Pick<Report, "target">): string {
+  const title = report.target.title.trim();
+  return title === "" ? report.target.finalUrl : title;
 }
 
 /** Where a report came from, from its page key: the small line above its title. */

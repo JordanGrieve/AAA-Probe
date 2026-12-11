@@ -32,7 +32,8 @@ export function Coverage({ coverage, filters, onChange }: Props) {
   const summary = coverageSummary(coverage);
   const criteria = coverage.criteria;
   // An obsolete criterion is listed, but there is nothing to check in it, so no count includes it.
-  const counted = criteria.filter((c) => c.status !== "obsolete");
+  // Asked for by name (a shared address), it is what is listed, so it is what is counted.
+  const counted = criteria.filter((c) => (c.status === "obsolete") === (filters.status === "obsolete"));
   const shown = counted.filter((c) => coverageMatches(c, filters)).length;
   const filtered = filters.status !== null || filters.level !== null;
   const all = plural(counted.length, "criterion", "criteria");

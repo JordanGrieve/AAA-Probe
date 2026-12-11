@@ -142,6 +142,7 @@
   --code-max: 36rem; /* a line of CSS to copy, with its button */
   --column-wide: 22rem; /* a column of short text */
   --column-narrow: 11rem; /* a column of links */
+  --filter-min: 21rem; /* a filter: its longest option, in the widest of the fonts it may be in */
   --field-min: 14rem; /* a field, before it takes a line of its own */
   --term-min: 8rem; /* a definition list's terms */
   --term-max: 13rem;

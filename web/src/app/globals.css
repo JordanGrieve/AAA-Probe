@@ -71,8 +71,6 @@ h5 {
   line-height: var(--leading-tight);
   margin: var(--space-6) 0 var(--space-3);
   letter-spacing: var(--tracking-tight);
-  /* With very large text on a small phone a long word is wider than the window: it breaks. */
-  hyphens: auto;
 }
 
 /* Page and section headings are in the wordmark's face; the smaller ones in the site's sans. */
@@ -1526,7 +1524,7 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
    less its own. */
 .demo-marks {
   position: relative;
-  height: var(--demo-marks-height);
+  min-height: var(--demo-marks-height);
 }
 
 .demo-mark {
@@ -1541,12 +1539,15 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   position: absolute;
   top: var(--space-4);
   left: 0;
-  white-space: nowrap;
+  /* As wide as its words, up to the slider's end: with very large text they take two lines. */
+  width: max-content;
+  max-width: calc((100vw - var(--space-7)) * (1 - var(--demo-at)));
 }
 
 .demo-mark-aa .demo-mark-words {
   right: 0;
   left: auto;
+  max-width: calc((100vw - var(--space-7)) * var(--demo-at));
 }
 
 .demo-note {
@@ -3543,7 +3544,7 @@ a.report-tab:visited {
 
 .filter-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--field-min)), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--filter-min)), 1fr));
   gap: var(--space-3) var(--space-4);
   align-items: end;
   margin-top: var(--space-4);
@@ -3793,6 +3794,12 @@ a.report-tab:visited {
   padding: var(--space-3) var(--space-4);
   border: var(--border-medium) solid var(--color-line);
   border-radius: var(--radius-sm);
+}
+
+.structure-heading > div {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .structure-level {
@@ -4555,7 +4562,6 @@ a.check-fix-page:visited {
   /* Backgrounds that carry meaning (the notice, colour chips, the counts) print as shown. */
   .coverage-key,
   .band-pills li,
-  .notice,
   .chip,
   .crop,
   .swatch-canvas,
@@ -4887,17 +4893,18 @@ a.check-fix-page:visited {
   animation: not-found-in var(--fade-duration) ease-out;
 }
 
-/* Each 4 keeps its own width from the first paint, so the display font arriving moves nothing. */
+/* Drawn, not set in type, so the display font arriving moves nothing. */
 .not-found-digit {
   flex: none;
-  width: 0.62em;
+  height: 0.75em;
+  fill: currentColor;
 }
 
 .not-found-lens {
   flex: none;
   width: 0.86em;
   height: 0.86em;
-  margin-right: -0.1em;
+  margin: 0 -0.02em;
 }
 
 .not-found-ways {

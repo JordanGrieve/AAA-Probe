@@ -17,6 +17,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { EXAMPLE_PATH, permalinkHref, scanHref } from "@/lib/links";
 import { auditViewPage, failureCode, getAudit, progressStep, type Audit } from "@/lib/scan-api";
+import { reportTitle } from "@/lib/overview";
 import { pollAudit } from "@/lib/scan-poll";
 import type { ViewPage } from "@/lib/view-page";
 import {
@@ -171,7 +172,7 @@ function AuditView({
   const live = ended && watched ? "" : liveText(state, mode);
   // The tab's name follows what the page shows: a scan watched to its end is a report by then.
   useDocumentTitle(
-    state.kind === "done" ? (state.page.report?.target.title ?? headingText(state, mode)) : headingText(state, mode),
+    state.kind === "done" && state.page.report !== null ? reportTitle(state.page.report) : headingText(state, mode),
   );
 
   const done = state.kind === "done";
@@ -192,7 +193,14 @@ function AuditView({
           {!done && (
             // A failed scan's reason describes the heading: focus comes here as the scan fails, and
             // the next Tab would go past the reason, which is in the list below (NVDA, 2026-12-10).
-            <h1 ref={heading} tabIndex={-1} aria-describedby={state.kind === "failed" ? FAILURE_REASON_ID : undefined}>
+            // Its key: how a scan ended is a new heading, so after "Try again", where the old one had
+            // focus, focus moves to it and it is read out.
+            <h1
+              key={ended ? "heading-ended" : "heading-running"}
+              ref={heading}
+              tabIndex={-1}
+              aria-describedby={state.kind === "failed" ? FAILURE_REASON_ID : undefined}
+            >
               {headingText(state, mode)}
             </h1>
           )}

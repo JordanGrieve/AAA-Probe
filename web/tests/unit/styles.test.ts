@@ -35,9 +35,17 @@ describe("globals.css", () => {
   it("styles only classes the code writes", () => {
     const styled = [...new Set([...STYLES.matchAll(/\.([a-z][\w-]*)(?=[\s,.:>{[)+~])/g)].map((match) => match[1]!))];
     expect(styled.length).toBeGreaterThan(200);
-    // A class is written whole in the code, or ends one built from a name ("tag-${size}").
+    // Only strings that could be a list of classes, so a class named as a word in a sentence or a
+    // comment doesn't count as written; or the start of one built from a name ("tag-${size}").
+    const strings = [...CODE.matchAll(/["'`]([a-z][\w-]*(?: +[a-z][\w-]*)*)["'`]/g)].flatMap((match) =>
+      match[1]!.split(/ +/),
+    );
+    const written = new Set([
+      ...strings,
+      ...[...CODE.matchAll(/`([a-z][\w -]*)\$\{/g)].flatMap((match) => match[1]!.split(/ +/)),
+    ]);
     const unwritten = styled.filter((name) => {
-      if (new RegExp(`[\\s"'\`]${name}[\\s"'\`]`).test(CODE)) return false;
+      if (written.has(name)) return false;
       const stems = name.split("-").map((_, index, parts) => `${parts.slice(0, index + 1).join("-")}-\${`);
       return !stems.some((stem) => CODE.includes(stem));
     });

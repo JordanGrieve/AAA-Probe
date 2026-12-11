@@ -342,6 +342,21 @@ test.describe("scan flow", () => {
     await expect(heading).toBeFocused();
   });
 
+  test("after Try again fails as well, the heading saying so is a new one with focus, so it is read out", async ({
+    page,
+  }) => {
+    await page.route(`${API}/**`, (route) => route.abort("connectionrefused"));
+    await page.goto(`/scan/?id=${presets.running}`);
+    const heading = page.getByRole("heading", { level: 1 });
+    await expect(heading).toHaveText("The scanner can’t be reached", { timeout: 15_000 });
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(heading).toHaveText("Scanning a page");
+    const before = await heading.elementHandle();
+    await expect(heading).toHaveText("The scanner can’t be reached", { timeout: 15_000 });
+    await expect(heading).toBeFocused();
+    expect(await before!.evaluate((el) => el.isConnected)).toBe(false);
+  });
+
   test("the tab's name follows what the page shows (2.4.2)", async ({ page }) => {
     for (const [path, title] of [
       [`/scan/?id=${presets.running}`, "Scanning a page"],

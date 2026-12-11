@@ -21,8 +21,8 @@ function misfits(page: Page): Promise<string[]> {
     const drawn = (el: Element) =>
       el.getClientRects().length > 0 &&
       getComputedStyle(el).visibility === "visible" &&
-      el.closest(".visually-hidden, .skip-link, [inert], canvas, svg, .crop, .screenshot-map, [aria-hidden='true']") ===
-        null;
+      // Pictures included, hidden from screen readers or not: what is drawn off the edge is off the edge.
+      el.closest(".visually-hidden, .skip-link, [inert], canvas, svg, .crop, .screenshot-map, .band-shot") === null;
 
     if (document.documentElement.scrollWidth > width) {
       found.push(`the page is ${document.documentElement.scrollWidth}px wide in a ${width}px window`);

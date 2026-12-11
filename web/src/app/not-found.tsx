@@ -29,6 +29,15 @@ function Lens() {
   );
 }
 
+/** A 4, as the display face draws it. */
+function Four() {
+  return (
+    <svg className="not-found-digit" viewBox="0 0 174 205" focusable="false">
+      <path d="M74 0l40 24-61 99 4 7h48V60h46v70h23v40h-23v35h-46v-35H0v-52z" />
+    </svg>
+  );
+}
+
 // The page for an address the site doesn't have (out/404.html, which Vercel and
 // scripts/serve.mjs send with status 404). It says so plainly and offers the ways on: a scan box
 // when the hosted scan is on, otherwise a way home, then the site's main pages.
@@ -40,12 +49,18 @@ export default function NotFound() {
       <section className="band band-deep" aria-labelledby="not-found-heading">
         <div className="container not-found">
           <p className="not-found-code" aria-hidden="true">
-            <span className="not-found-digit">4</span>
+            <Four />
             <Lens />
-            <span className="not-found-digit">4</span>
+            <Four />
           </p>
           <div>
-            <h1 id="not-found-heading">We looked, but this page isn&rsquo;t here</h1>
+            {/* Its lines are broken by hand, so it is three whichever font it is in: the display font
+                arriving would otherwise move what is under it. */}
+            <h1 id="not-found-heading">
+              We looked, <br />
+              but this page <br />
+              isn&rsquo;t here
+            </h1>
             <p className="band-lead">The address may be mistyped, or the page may have moved.</p>
           </div>
         </div>

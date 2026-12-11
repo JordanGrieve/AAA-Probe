@@ -188,7 +188,8 @@ function CheckView({
       <div className={done ? "visually-hidden" : "band band-deep scan-band"}>
         <div className="container">
           {!done && (
-            <h1 ref={heading} tabIndex={-1}>
+            // Its key: as on a scan's page (ScanPage.tsx), how a check ended is a new heading.
+            <h1 key={ended ? "heading-ended" : "heading-running"} ref={heading} tabIndex={-1}>
               {headingText(state)}
             </h1>
           )}

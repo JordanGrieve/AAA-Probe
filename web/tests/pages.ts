@@ -57,7 +57,6 @@ const ARRIVED = /^(Scanning a page|Fix groups fixture|The scan didn’t finish|N
 /** Opens a page and waits until it shows what it is for. */
 export async function open(page: Page, path: string) {
   await page.goto(path);
-  await expect(page.locator("html")).not.toHaveAttribute("data-view-pending");
   const heading = page.getByRole("heading", { level: 1 });
   if (/^\/(scan|r|check)\//.test(path)) await expect(heading).toHaveText(ARRIVED);
   // A running check names its pages a moment after its heading.
@@ -65,6 +64,10 @@ export async function open(page: Page, path: string) {
     await expect(page.getByRole("list", { name: "Pages" })).toBeVisible();
   }
   await expect(heading).toBeVisible();
+  // A report's view named in the address shows once React has drawn it; the mark means nothing elsewhere.
+  if ((await page.locator(".report").count()) > 0) {
+    await expect(page.locator("html")).not.toHaveAttribute("data-view-pending");
+  }
 }
 
 /** Opens everything on the page that is shut (accordions, disclosures, the filters), so all of it is checked. */
