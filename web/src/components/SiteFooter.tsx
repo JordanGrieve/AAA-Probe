@@ -60,8 +60,7 @@ export function SiteFooter({ scanOn }: { scanOn: boolean }) {
           </nav>
         </div>
         <div className="footer-bar">
-          {/* Straight apostrophe: the wording check allows exactly the report's own notice. The
-              "i" is drawn by CSS, so it isn't read out. */}
+          {/* Straight apostrophe: the wording check allows exactly the report's own notice. */}
           <p className="footer-notice">
             {"An automated scan can't show a page is accessible. It shows what was measured."}
           </p>

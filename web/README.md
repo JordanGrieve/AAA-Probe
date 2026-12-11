@@ -249,8 +249,7 @@ For the chosen page:
   details as pills (date, browser, window, colour scheme, Probe version), the buttons (**Copy
   link**, which shows **Copied** with a tick on the button for a
   few seconds, **Save as PDF**, **Scan again** for a hosted
-  scan), and under a thin rule the report's notice as a bold line after an indigo "i" (an SVG,
-  so not part of the sentence). Beside them, the report's own screenshot in a plain browser
+  scan), and under a thin rule the report's notice as a bold line. Beside them, the report's own screenshot in a plain browser
   frame (the three window buttons in macOS red, amber and green, and the host), its top part (`object-fit: cover`); a report with no
   screenshot has no frame and the text takes the width. The band is the same on every tab and
   with a finding open, so changing tab never moves the page under it.

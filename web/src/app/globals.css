@@ -1014,28 +1014,10 @@ select {
   border-top: var(--border-thin) solid var(--color-line);
 }
 
-/* The notice, with an "i" drawn by CSS (left out of what is read), as on the report page. */
+/* The notice, a bold line, as on the report page. */
 .footer-notice {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
   font-weight: var(--weight-bold);
   color: var(--color-text);
-}
-
-.footer-notice::before {
-  content: "i" / "";
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: var(--icon-size);
-  height: var(--icon-size);
-  border: var(--border-medium) solid var(--color-accent);
-  border-radius: var(--radius-round);
-  color: var(--color-accent);
-  font:
-    var(--weight-heavy) var(--text-2xs)/1 Georgia,
-    serif;
 }
 
 .footer-privacy {
@@ -2093,34 +2075,15 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   max-width: var(--column-wide);
 }
 
-/* The notice: a bold line under a thin rule, after an "i" drawn in the accent (a picture, not
-   part of the sentence). */
+/* The notice: a bold line under a thin rule. (Its "i" was taken out in December 2026.) */
 .band-notice {
   max-width: none;
   grid-area: notice;
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
   margin: var(--space-5) 0 0;
   padding-top: var(--space-4);
   border-top: var(--border-thin) solid var(--color-line);
   font-weight: var(--weight-bold);
   color: var(--color-text);
-}
-
-.info-icon {
-  flex: none;
-  width: var(--icon-size-large);
-  height: var(--icon-size-large);
-  color: var(--color-accent);
-}
-
-/* Forced colours leave a drawing's own colour alone, and the accent is near-invisible on a dark
-   theme's ground: draw the "i" in the theme's text colour. */
-@media (forced-colors: active) {
-  .info-icon {
-    color: CanvasText;
-  }
 }
 
 /* The report's own screenshot in a plain browser frame, its top part. */

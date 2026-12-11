@@ -26,10 +26,10 @@ test.describe("header band", () => {
       "Light scheme",
       `WCAG Checker ${audit.tool.version}`,
     ]);
-    // The notice exactly, with its "i" drawn rather than written, and no box.
+    // The notice exactly, with no icon and no box.
     const notice = band(page).locator(".report-notice");
     await expect(notice).toHaveText("An automated scan can't show a page is accessible. It shows what was measured.");
-    await expect(notice.locator("svg.info-icon")).toHaveAttribute("aria-hidden", "true");
+    await expect(notice.locator("svg")).toHaveCount(0);
     expect(await notice.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
   });
 
