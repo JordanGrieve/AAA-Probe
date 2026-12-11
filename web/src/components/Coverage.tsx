@@ -1,23 +1,26 @@
 "use client";
 
 // The honest answer to "is that everything?": every WCAG 2.2 criterion at the levels audited,
-// and how far automated checks reached it. Counts of criteria only: no percentage, no grade.
-// Filtered rows are hidden on screen only, so a printout always has the full table.
+// and how far automated checks reached it, in WCAG's four principles, each opening in place.
+// Counts of criteria only: no percentage, no grade. Filtered criteria are hidden on screen only,
+// and every principle is open in print, so a printout always has the full list.
 import {
+  coverageFound,
   coverageMatches,
   coverageStatusLabel,
-  coverageStatusWords,
   coverageSummary,
   coverageSummaryText,
+  criteriaHeading,
   rulesRanWords,
   type CriterionCoverage,
 } from "@/lib/coverage";
-import { barTotal, coverageBars } from "@/lib/charts";
+import { principleOf } from "@/lib/charts";
 import type { Report } from "@/lib/report";
 import { COVERAGE_STATUSES, NO_COVERAGE_FILTERS, type CoverageFilters, type CoverageStatus } from "@/lib/url-state";
-import { plural, pluralWord } from "@/lib/words";
-import { StackedBar } from "./ui/Bar";
-import { ClearFilters, FilterSelect, LevelFilter } from "./ui/FilterSelect";
+import { PRINCIPLE_NAMES, plural, pluralWord } from "@/lib/words";
+import { Accordion } from "./Accordion";
+import { Pause } from "./ui/Pause";
+import { ClearFilters, FilterChoice, LevelFilter } from "./ui/FilterSelect";
 
 interface Props {
   coverage: Report["coverage"];
@@ -27,168 +30,115 @@ interface Props {
 
 export function Coverage({ coverage, filters, onChange }: Props) {
   const summary = coverageSummary(coverage);
-  const shown = coverage.criteria.filter((c) => coverageMatches(c, filters)).length;
+  const criteria = coverage.criteria;
+  // An obsolete criterion is listed, but there is nothing to check in it, so no count includes it.
+  // Asked for by name (a shared address), it is what is listed, so it is what is counted.
+  const counted = criteria.filter((c) => (c.status === "obsolete") === (filters.status === "obsolete"));
+  const shown = counted.filter((c) => coverageMatches(c, filters)).length;
   const filtered = filters.status !== null || filters.level !== null;
-  const levels = coverage.levels.join(", ");
-  const bars = coverageBars(coverage);
-  const total = barTotal(bars.bars);
+  const all = plural(counted.length, "criterion", "criteria");
+  const countOf = (status: CoverageStatus) => criteria.filter((c) => c.status === status).length;
+  const principles = (["1", "2", "3", "4"] as const)
+    .map((key) => ({ key, criteria: criteria.filter((c) => principleOf(c.criterion) === key) }))
+    .filter((principle) => principle.criteria.length > 0);
   return (
     <>
-      <h2 id="coverage-heading" tabIndex={-1}>
-        Coverage: what automated checks reached
+      <h2 id="coverage-heading" className="view-heading" tabIndex={-1}>
+        {criteriaHeading(summary)}
       </h2>
-      {/* Every criterion as one bar, drawn as the landing page draws it: checked green, partly
-          checked orange, not checked red (in forced colours solid, striped and empty, so the parts
-          differ without colour). A picture of the counts written under it, each with its key. */}
-      <StackedBar
-        total={total}
-        segments={bars.bars.map((bar) => ({
-          key: bar.key,
-          value: bar.value,
-          fill: SEGMENTS[bar.key as CoverageStatus],
-        }))}
-      />
-      <p className="coverage-counts" data-testid="coverage-counts">
-        {bars.bars.map((bar, index) => (
-          <span key={bar.key} className="coverage-count">
-            {index > 0 && " · "}
-            <span className={`coverage-key ${SEGMENTS[bar.key as CoverageStatus]}`} aria-hidden="true" />{" "}
-            <strong>{bar.value}</strong> {COUNT_WORDS[bar.key as keyof typeof COUNT_WORDS]}
-          </span>
-        ))}
-        {summary.obsolete.length > 0 &&
-          ` · ${summary.obsolete.join(" and ")} ${pluralWord(summary.obsolete.length, "is", "are")} obsolete`}
-      </p>
-      <p className="coverage-summary">{coverageSummaryText(summary)}</p>
-      <p>
+      <p className="band-lead coverage-summary">{coverageSummaryText(summary)}</p>
+      <p className="coverage-note">
         Even where a criterion is checked, the note says what a person still needs to look at. A criterion with no
         findings here hasn&rsquo;t been shown to be met: it means automated checks found nothing to report.
         {summary.obsolete.length > 0
           ? ` ${summary.obsolete.join(" and ")} ${pluralWord(summary.obsolete.length, "is", "are")} obsolete in WCAG 2.2, so there is nothing to check.`
           : ""}
       </p>
-      <dl className="facts compact status-key">
-        {COVERAGE_STATUSES.map((status) => (
-          <div key={status}>
-            <dt>{coverageStatusLabel(status)}</dt>
-            <dd>{coverageStatusWords(status)}.</dd>
-          </div>
-        ))}
-      </dl>
 
       <form className="filters screen-only" onSubmit={(event) => event.preventDefault()}>
-        <fieldset className="filter-fields">
+        <fieldset>
           <legend className="visually-hidden">Filter the criteria</legend>
-          <FilterSelect
-            id="coverage-status"
-            label="Status"
-            anyLabel="Every status"
-            options={COVERAGE_STATUSES.map((status) => ({
-              value: status,
-              label: `${coverageStatusLabel(status)} (${coverage.criteria.filter((c) => c.status === status).length})`,
-            }))}
-            value={filters.status}
-            onChange={(status) => onChange({ ...filters, status })}
-          />
-          <LevelFilter
-            id="coverage-level"
-            value={filters.level}
-            onChange={(level) => onChange({ ...filters, level })}
-          />
-          <ClearFilters active={filtered} onClear={() => onChange(NO_COVERAGE_FILTERS)} />
+          <div className="filter-line">
+            <FilterChoice
+              label="Status"
+              anyLabel="Every status"
+              options={COVERAGE_STATUSES.filter((status) => status !== "obsolete").map((status) => ({
+                value: status,
+                label: `${coverageStatusLabel(status)} (${countOf(status)})`,
+              }))}
+              value={filters.status}
+              onChange={(status) => onChange({ ...filters, status })}
+            />
+          </div>
+          <div className="filter-line">
+            <LevelFilter value={filters.level} onChange={(level) => onChange({ ...filters, level })} />
+            <ClearFilters active={filtered} onClear={() => onChange(NO_COVERAGE_FILTERS)} />
+          </div>
         </fieldset>
       </form>
       <p className="screen-only filter-status" role="status">
-        {filtered
-          ? `Showing ${shown} of ${plural(coverage.criteria.length, "criterion", "criteria")}.`
-          : `Showing all ${plural(coverage.criteria.length, "criterion", "criteria")}.`}
+        {filtered ? `Showing ${shown} of ${all}.` : `Showing all ${all}.`}
       </p>
 
-      <div className="table-scroll" role="region" aria-labelledby="coverage-caption" tabIndex={0}>
-        <table className="coverage-table">
-          <caption id="coverage-caption">WCAG 2.2 success criteria at levels {levels}</caption>
-          <thead>
-            <tr>
-              <th scope="col" className="col-criterion">
-                Criterion
-              </th>
-              <th scope="col" className="col-level">
-                Level
-              </th>
-              <th scope="col" className="col-status">
-                Status
-              </th>
-              <th scope="col">What a person checks</th>
-              <th scope="col" className="col-rules">
-                Rules that ran
-              </th>
-              <th scope="col" className="col-findings">
-                Findings on this page
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {coverage.criteria.map((c) => (
-              <CriterionRow key={c.criterion} criterion={c} hidden={!coverageMatches(c, filters)} />
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {shown === 0 && <p className="screen-only">No criteria match the filters.</p>}
+      <Accordion
+        className="coverage-list"
+        items={principles.map((principle) => {
+          const matching = principle.criteria.filter((c) => coverageMatches(c, filters)).length;
+          return {
+            key: principle.key,
+            className: "coverage-principle",
+            title: (
+              <span className="finding-title">
+                <span className="finding-value">{PRINCIPLE_NAMES[principle.key]}</span>
+                <Pause />
+                <span className="finding-kind">
+                  {filtered
+                    ? `${matching} of ${plural(principle.criteria.length, "criterion", "criteria")}`
+                    : plural(principle.criteria.length, "criterion", "criteria")}
+                </span>
+              </span>
+            ),
+            body: (
+              <>
+                {matching === 0 && <p className="screen-only">None of these match the filters.</p>}
+                <ul className="criteria">
+                  {principle.criteria.map((c) => (
+                    <Criterion key={c.criterion} criterion={c} hidden={!coverageMatches(c, filters)} />
+                  ))}
+                </ul>
+              </>
+            ),
+          };
+        })}
+      />
     </>
   );
 }
 
-/** Each status's fill, shared with the landing page's bar (globals.css, "coverage-seg"). */
-const SEGMENTS: Record<CoverageStatus, string> = {
-  checked: "coverage-seg-checked",
-  "partly-checked": "coverage-seg-partly",
-  "not-checked": "coverage-seg-not",
-  obsolete: "coverage-seg-obsolete",
-};
-
-/** What each part of the bar counts, after its number. */
-const COUNT_WORDS = {
-  checked: "checked",
-  "partly-checked": "partly checked",
-  "not-checked": "only a person can test",
-} as const;
-
-function CriterionRow({ criterion: c, hidden }: { criterion: CriterionCoverage; hidden: boolean }) {
+function Criterion({ criterion: c, hidden }: { criterion: CriterionCoverage; hidden: boolean }) {
   const rules = rulesRanWords(c);
   return (
-    <tr className={hidden ? "screen-hidden" : undefined} data-criterion={c.criterion} data-status={c.status}>
-      <th scope="row">
-        {c.criterion} {c.name}
-      </th>
-      <td>{c.level}</td>
-      <td>
-        <span className="status-cell">
-          <span className={`coverage-key ${SEGMENTS[c.status]}`} aria-hidden="true" />
-          {coverageStatusLabel(c.status)}
-        </span>
-      </td>
-      <td>{c.note}</td>
-      <td>
-        {rules.length === 0 ? (
-          "None"
-        ) : (
-          <ul>
-            {rules.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        )}
-      </td>
-      <td>
-        {c.status === "obsolete"
-          ? "Nothing to check"
-          : c.rules.length === 0
-            ? "Not checked by automation"
-            : c.failed === 0 && c.needsHuman === 0
-              ? "No findings"
-              : `${c.failed} failed, ${c.needsHuman} for a person to decide`}
-      </td>
-    </tr>
+    <li
+      className={hidden ? "criterion screen-hidden" : "criterion"}
+      data-criterion={c.criterion}
+      data-status={c.status}
+    >
+      <span className={`coverage-key coverage-key-${c.status}`} aria-hidden="true" />
+      <div className="criterion-name">
+        <h4>
+          {c.criterion} {c.name}
+        </h4>
+        <p>
+          Level {c.level}. {coverageStatusLabel(c.status)}.
+        </p>
+      </div>
+      <div className="criterion-note">
+        <p>{c.note}</p>
+        <p>
+          <strong>On this page:</strong> {coverageFound(c)}.
+        </p>
+        {rules.length > 0 && <p className="criterion-rules">Rules that ran. {rules.join(". ")}.</p>}
+      </div>
+    </li>
   );
 }

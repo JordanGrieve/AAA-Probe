@@ -3,11 +3,11 @@
 // visitor would get GitHub's 404. The links to the home page's sections (/#…) are plain links
 // (SiteLink), so following one takes the keyboard to the section, not only the view.
 import { EXAMPLE_PATH } from "@/lib/links";
-import { OVERLAYS_PATH, PRIVACY_PATH, SITE_NAME } from "@/lib/site";
+import { OVERLAYS_PATH, PRIVACY_PATH, SITE_NAME, WORDS_PATH } from "@/lib/site";
 import { TURNSTILE_SITE_KEY } from "@/lib/turnstile";
 import { privacyText } from "@/lib/words";
 import { BrandMark } from "./BrandMark";
-import { SiteLink } from "./ui/SiteLink";
+import { FooterLinkTo } from "./FooterLinkTo";
 
 interface FooterLink {
   href: string;
@@ -23,9 +23,7 @@ function Group({ id, title, links }: { id: string; title: string; links: FooterL
       <ul aria-labelledby={id}>
         {links.map((link) => (
           <li key={link.href}>
-            <SiteLink href={link.href} className="target-link footer-link">
-              {link.label}
-            </SiteLink>
+            <FooterLinkTo href={link.href}>{link.label}</FooterLinkTo>
           </li>
         ))}
       </ul>
@@ -39,10 +37,11 @@ export function SiteFooter({ scanOn }: { scanOn: boolean }) {
     { href: EXAMPLE_PATH, label: "Example report" },
   ];
   const about: FooterLink[] = [
-    { href: "/#how-it-works", label: "What WCAG Checker measures" },
-    { href: "/#limits-heading", label: "What it can’t tell you" },
+    { href: "/#how-it-works", label: "What a report tells you" },
+    { href: "/#limits-heading", label: "What a person checks" },
     { href: "/#faq-heading", label: "Questions" },
     { href: OVERLAYS_PATH, label: "Why not an overlay" },
+    { href: WORDS_PATH, label: "Words we use" },
     { href: PRIVACY_PATH, label: "Privacy" },
   ];
   return (

@@ -8,7 +8,15 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { checkHref, scanHref } from "@/lib/links";
 import { addressToScan, submitScan } from "@/lib/scan-api";
-import { BOT_CHECK_FAILED, INVALID_PAGES, SCAN_UNREACHABLE, rateLimitedText, refusedText } from "@/lib/words";
+import {
+  BOT_CHECK_FAILED,
+  INVALID_PAGES,
+  SCAN_NEEDS_TICK,
+  SCAN_STARTING,
+  SCAN_UNREACHABLE,
+  rateLimitedText,
+  refusedText,
+} from "@/lib/words";
 import type { BotCheck, BotCheckSlot } from "./useBotCheck";
 
 export type ScanProblem =
@@ -82,15 +90,24 @@ export function ScanProblemAlert({
   id,
   problem,
   answers,
+  busy,
   botSlot,
+  botAsks,
 }: {
   id: string;
   problem: ScanProblem | null;
   answers: number;
+  /** A scan is being sent: said once, as the button's new words aren't. */
+  busy: boolean;
   botSlot: BotCheckSlot;
+  /** Cloudflare is showing its checkbox, which has to be ticked. */
+  botAsks: boolean;
 }) {
   return (
     <>
+      <p role="status" className="visually-hidden">
+        {botAsks && busy ? SCAN_NEEDS_TICK : busy ? SCAN_STARTING : ""}
+      </p>
       <div ref={botSlot} className="bot-check" />
       <div role="alert" id={id} className={problem === null ? undefined : "problem scan-problem"}>
         {problem !== null && (

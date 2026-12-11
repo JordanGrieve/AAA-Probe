@@ -84,6 +84,12 @@ const config = {
         message: 'Use a design token from tokens.css, var(--…), for "${property}", not "${value}".',
       },
     ],
+    // And every length, wherever it is: no raw px, rem, ch or print unit in any declaration but a
+    // hairline (1px) and a printed page's mm. What is sized by its own text (em), its box (%, fr)
+    // or the window (vh, vw) isn't a design value.
+    "declaration-property-value-disallowed-list": {
+      "/.*/": [/(?<![\w.-])(?!-?1px\b)-?\d*\.?\d+(px|rem|ch|pt|cm|in)\b/],
+    },
     // Only the five breakpoints, written as ranges: (width < 48rem), (width >= 48rem).
     "media-feature-name-value-allowed-list": {
       width: BREAKPOINTS,
@@ -99,6 +105,7 @@ const config = {
         "color-no-hex": null,
         "color-named": null,
         "function-disallowed-list": null,
+        "declaration-property-value-disallowed-list": null,
       },
     },
   ],

@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { coverageSummary } from "@/lib/coverage";
-import { countsFor } from "@/lib/derive";
-import { criteriaLine, frameLabel, isWebAddress, overviewSentence, reportSource } from "@/lib/overview";
+import { problemGrid } from "@/lib/charts";
+import {
+  reportTitle,
+  criteriaLine,
+  frameLabel,
+  isWebAddress,
+  overviewHeadline,
+  overviewSentence,
+  problemsLead,
+  reportSource,
+} from "@/lib/overview";
 import { fixtureJson } from "../fixtures";
 import { bannedWordsIn } from "../wording";
 
@@ -28,35 +37,75 @@ describe("overviewSentence", () => {
     );
     expect(bannedWordsIn(all, true)).toEqual([]);
   });
+});
 
-  it("matches the example report's counts", () => {
-    const counts = countsFor(fixtureJson("audit"));
-    expect(
-      overviewSentence({
-        failed: counts.failed.total,
-        needsHuman: counts.needsHuman.total,
-        notTested: counts.notTested.total,
-      }),
-    ).toBe(
-      "WCAG Checker found 7 failures in what it measured. 4 findings need a person to judge, and 1 piece of text wasn't tested, with its reason.",
+describe("overviewHeadline", () => {
+  it("counts the failures and what a person should look at, in the singular and the plural", () => {
+    expect(overviewHeadline({ failed: 7, needsHuman: 4 })).toBe(
+      "This page has 7 failures, and 4 things a person should look at",
     );
+    expect(overviewHeadline({ failed: 1, needsHuman: 1 })).toBe(
+      "This page has 1 failure, and 1 thing a person should look at",
+    );
+    expect(overviewHeadline({ failed: 2, needsHuman: 0 })).toBe("This page has 2 failures");
+  });
+
+  it("says nothing that was measured failed, never that the page is fine", () => {
+    const some = overviewHeadline({ failed: 0, needsHuman: 3 });
+    expect(some).toBe("Nothing that was measured failed, and there are 3 things a person should look at");
+    expect(overviewHeadline({ failed: 0, needsHuman: 1 })).toBe(
+      "Nothing that was measured failed, and there is 1 thing a person should look at",
+    );
+    const none = overviewHeadline({ failed: 0, needsHuman: 0 });
+    expect(none).toBe("Nothing that was measured failed");
+    expect(bannedWordsIn(`${some} ${none}`, true)).toEqual([]);
   });
 });
 
 describe("criteriaLine", () => {
-  it("says how many criteria only a person can check, from the report's coverage", () => {
+  it("says how many criteria a scan reaches, and how many only a person can check", () => {
     expect(criteriaLine(coverageSummary(fixtureJson("audit").coverage))).toBe(
-      "And 52 of the 86 WCAG 2.2 criteria can only be checked by a person.",
+      "Of the 86 WCAG 2.2 criteria, a scan checks 2 and partly checks 32. The other 52 need a person.",
     );
-    expect(criteriaLine({ looked: 0, total: 86, needPerson: 1, obsolete: [] })).toBe(
-      "And 1 of the 86 WCAG 2.2 criteria can only be checked by a person.",
+    expect(criteriaLine({ looked: 85, checked: 5, total: 86, needPerson: 1, obsolete: [] })).toBe(
+      "Of the 86 WCAG 2.2 criteria, a scan checks 5 and partly checks 80. The other 1 needs a person.",
     );
   });
 
   it("still sends a person to the notes when automation looked at every criterion", () => {
-    expect(criteriaLine({ looked: 86, total: 86, needPerson: 0, obsolete: [] })).toBe(
-      "And automated checks looked at each of the 86 WCAG 2.2 criteria at least in part: a person still checks what each one's note says.",
+    expect(criteriaLine({ looked: 86, checked: 2, total: 86, needPerson: 0, obsolete: [] })).toBe(
+      "Of the 86 WCAG 2.2 criteria, a scan checks 2 and partly checks 84. A person still checks what each one's note says.",
     );
+  });
+});
+
+describe("problemsLead", () => {
+  const lead = (name: "audit" | "axe", allFaintText = false) => {
+    const { strong, then } = problemsLead(problemGrid(fixtureJson(name)), allFaintText);
+    return `${strong} ${then}`;
+  };
+
+  it("says what the failures have in common, and the lowest level with any", () => {
+    expect(lead("audit", true)).toBe("All 7 failures are text that’s too faint. Start with the 6 at level AA.");
+    expect(lead("audit")).toBe("All 7 failures are under Perceivable. Start with the 6 at level AA.");
+    expect(lead("axe")).toBe("3 of the 5 failures are under Perceivable. Start with the 4 at level A.");
+  });
+
+  it("says when nothing that was measured failed, and points to what is left", () => {
+    const report = { ...fixtureJson("reveal"), failed: [], fixGroups: [] };
+    const { strong, then } = problemsLead(problemGrid(report), false);
+    expect(strong).toBe("Nothing that was measured failed.");
+    expect(then).toBe("What is left is for a person to check.");
+    expect(bannedWordsIn(`${strong} ${then}`, true)).toEqual([]);
+  });
+
+  it("says one failure in the singular", () => {
+    const report = fixtureJson("audit");
+    const one = { ...report, failed: report.failed.slice(0, 1) };
+    expect(problemsLead(problemGrid(one), true)).toEqual({
+      strong: "The one failure is text that’s too faint.",
+      then: "Start with it at level AA.",
+    });
   });
 });
 
@@ -79,5 +128,13 @@ describe("the header's words", () => {
   it("names the screenshot's frame by host, or by file name", () => {
     expect(frameLabel("https://shop.example.com/a/b?c=d")).toBe("shop.example.com");
     expect(frameLabel("file:///probe/test-pages/pages/audit.html")).toBe("audit.html");
+  });
+});
+
+describe("reportTitle", () => {
+  it("is the page's own title, or its address when it has none", () => {
+    const target = fixtureJson("audit").target;
+    expect(reportTitle({ target: { ...target, title: " A page " } })).toBe("A page");
+    expect(reportTitle({ target: { ...target, title: "  " } })).toBe(target.finalUrl);
   });
 });

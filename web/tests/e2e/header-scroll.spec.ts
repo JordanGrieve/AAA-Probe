@@ -66,7 +66,7 @@ test("leaves a control focused above the window clear of the header that comes b
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await expect(page.locator("html")).toHaveAttribute("data-header", "hidden");
     // Focusing it scrolls the page up to it, which brings the header back.
-    const control = page.getByTestId("chart-coverage").getByRole("link", { name: "The coverage table" });
+    const control = page.getByTestId("top-fixes").getByRole("link", { name: "What to fix first" });
     await control.focus();
     await expect.poll(() => top(page)).toBe(0);
     // Clear of the header and of the report's tab bar under it (which sticks on the wide window).
@@ -91,23 +91,10 @@ const coverBottom = (page: Page) =>
     ),
   );
 
-test("leaves a heading it links to clear of the header and the tab bar", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await open(page, "/example/audit/");
-  // The coverage chart's link to the table: it opens the Coverage tab at its heading.
-  await page.getByTestId("chart-coverage").getByRole("link", { name: "The coverage table" }).click();
-  await expect(page.locator("#coverage-heading")).toBeFocused();
-  await expect(page).toHaveURL(/\?tab=coverage$/);
-  const covered = await coverBottom(page);
-  await expect
-    .poll(() => page.locator("#coverage-heading").evaluate((h) => h.getBoundingClientRect().top))
-    .toBeGreaterThanOrEqual(covered);
-});
-
 test("leaves a heading it links to from far down the page clear of the header that comes back", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await open(page, "/example/audit/");
-  const link = page.getByTestId("chart-fixes").getByRole("link", { name: "What to fix first" });
+  const link = page.getByTestId("top-fixes").getByRole("link", { name: "What to fix first" });
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect(page.locator("html")).toHaveAttribute("data-header", "hidden");
   // Up to "What to fix first": the page scrolls up, so the header comes back over it.

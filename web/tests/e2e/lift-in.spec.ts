@@ -21,7 +21,7 @@ test.describe("with motion", () => {
 
   test("a part below the window waits, then lifts into place as it comes into view", async ({ page }) => {
     await open(page);
-    const card = page.locator(".way").first();
+    const card = page.locator(".result-row").first();
     await expect(card).toHaveAttribute("data-lift-state", "waiting");
     expect(await opacity(card)).toBe("0");
     expect(await lifted(card)).not.toBe("none");
@@ -53,7 +53,7 @@ test.describe("with motion", () => {
 
   test("prints every part, even one that hasn't come into view", async ({ page }) => {
     await open(page);
-    const card = page.locator(".way").first();
+    const card = page.locator(".result-row").first();
     await expect(card).toHaveAttribute("data-lift-state", "waiting");
     await page.emulateMedia({ media: "print" });
     expect(await opacity(card)).toBe("1");
@@ -62,9 +62,9 @@ test.describe("with motion", () => {
 
   test("a part focused from below it shows at once, clear of the header (2.4.11)", async ({ page }) => {
     await open(page);
-    // To the foot of the page in one jump, past the cards: they never came into view.
+    // To the foot of the page in one jump, past the results: they never came into view.
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    const card = page.locator(".way").first();
+    const card = page.locator(".result-row").first();
     await expect(card).toHaveAttribute("data-lift-state", "waiting");
     const link = card.getByRole("link").first();
     // In its place the moment it takes focus, before the browser scrolls to it: scrolled to while
@@ -86,12 +86,9 @@ test.describe("with motion", () => {
   test("a link to a place further down shows the parts at once, so it lands exactly", async ({ page }) => {
     // footer.spec.ts checks where each heading lands; this checks it lands on a part that waited.
     await open(page);
-    const head = page.locator("[data-lift]", { has: page.locator("#limits-heading") });
+    const head = page.locator("#limits-heading");
     await expect(head).toHaveAttribute("data-lift-state", "waiting");
-    await page
-      .getByRole("navigation", { name: "Footer" })
-      .getByRole("link", { name: "What it can’t tell you" })
-      .click();
+    await page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "What a person checks" }).click();
     await expect(head).toHaveAttribute("data-lift-state", "shown");
     expect(await lifted(head)).toBe("none");
     // Where it was scrolled to, not a lift's distance above: the header's padding and 20px.
@@ -165,7 +162,7 @@ test.describe("with reduced motion", () => {
     expect(await page.locator("[data-lift]").count()).toBeGreaterThan(3);
     await expect(page.locator("[data-lift-state]")).toHaveCount(0);
     expect(await riseOf(page.locator("[data-lift]").first())).toBe("none");
-    const card = page.locator(".way").first();
+    const card = page.locator(".result-row").first();
     expect(await opacity(card)).toBe("1");
     expect(await lifted(card)).toBe("none");
   });

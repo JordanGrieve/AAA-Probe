@@ -5,10 +5,8 @@ import { parseCheck, type Check, type CheckAudit } from "@/lib/scan-api";
 import {
   CHECK_GAVE_UP,
   CHECK_HEADINGS,
-  CHECK_LIVE,
   CHECK_PAGES_LABEL,
   CHECK_PAGE_UNREADABLE,
-  CHECK_ROW_STATES,
   CHECK_SENTENCES,
   INVALID_PAGES,
   SCAN_NOTICE,
@@ -17,7 +15,7 @@ import {
   checkFixMeta,
   checkFixPagesText,
   checkFixesLead,
-  checkOverviewTitle,
+  checkHeadline,
   checkPageState,
   checkProgressText,
   checkRunningNote,
@@ -36,13 +34,6 @@ describe("the check page's headings, live region and sentences", () => {
     for (const end of ["not-found", "unreachable", "gave-up", "unexpected"] as const) {
       expect(checkEndedText(end)).toBe(`${CHECK_HEADINGS[end]}.`);
     }
-    expect(checkOverviewTitle("shop.test")).toBe("Pages checked on shop.test");
-  });
-
-  it("says in the live region what is happening before, while the reports come, and when done", () => {
-    expect(CHECK_LIVE.waiting).toBe("Asking the scanner how the check is going.");
-    expect(CHECK_LIVE.fetching).toBe("Every page is finished. Fetching their reports.");
-    expect(CHECK_LIVE.done).toBe("The check is done. The overview is below.");
   });
 
   it("says how many more pages a running check looks for, and the scanner's unreadable answer with its status", () => {
@@ -85,10 +76,6 @@ describe("checkFixesLead and checkFixMeta", () => {
       "On the one page · holds 1 failure · WCAG 1.4.3 (AA) and 1.4.6 (AAA)",
     );
   });
-
-  it("says why a row has no counts", () => {
-    expect(CHECK_ROW_STATES).toEqual({ failed: "Couldn’t be scanned.", unreadable: "Can’t be shown." });
-  });
 });
 
 function page(status: CheckAudit["status"], stage: CheckAudit["stage"] = null): CheckAudit {
@@ -122,7 +109,6 @@ describe("the scan box's opt-in", () => {
 describe("the scan box's answer when the number of pages is refused", () => {
   it("says what to do, naming the opt-in as the box labels it, with no verdict words", () => {
     expect(INVALID_PAGES).toContain("Also check up to 4 more pages");
-    expect(CHECK_PAGES_LABEL.startsWith("Also check up to 4 more pages")).toBe(true);
     expect(bannedWordsIn(INVALID_PAGES, true)).toEqual([]);
   });
 });
@@ -232,5 +218,35 @@ describe("foundInText and stoppedByText", () => {
       ...(["site", "daily", "other"] as const).map((s) => stoppedByText(s) ?? ""),
     ];
     for (const text of all) expect(bannedWordsIn(text, true)).toEqual([]);
+  });
+});
+
+describe("checkHeadline", () => {
+  const fix = (failures: number, clears = true) => ({ failures, clears });
+
+  it("leads with how few fixes would clear everything, when they would", () => {
+    expect(checkHeadline("example.com", { failed: 23, pages: 4 }, [fix(12), fix(8), fix(3)])).toBe(
+      "3 fixes would clear all 23 failures on example.com",
+    );
+    expect(checkHeadline("example.com", { failed: 5, pages: 2 }, [fix(5)])).toBe(
+      "1 fix would clear all 5 failures on example.com",
+    );
+  });
+
+  it("only counts the failures when some have no one fix, or each needs its own", () => {
+    expect(checkHeadline("example.com", { failed: 23, pages: 4 }, [fix(20), fix(3, false)])).toBe(
+      "23 failures across 4 pages on example.com",
+    );
+    expect(checkHeadline("example.com", { failed: 1, pages: 1 }, [fix(1)])).toBe(
+      "1 failure across 1 page on example.com",
+    );
+  });
+
+  it("says nothing that was measured failed, or that nothing could be read, and never a verdict", () => {
+    const none = checkHeadline("example.com", { failed: 0, pages: 3 }, []);
+    const unread = checkHeadline("example.com", { failed: 0, pages: 0 }, []);
+    expect(none).toBe("Nothing that was measured failed on example.com");
+    expect(unread).toBe("No page could be read on example.com");
+    expect(bannedWordsIn(`${none} ${unread}`, true)).toEqual([]);
   });
 });

@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import robots from "../../src/app/robots";
 import sitemap from "../../src/app/sitemap";
-import { INDEXED_PATHS, LINK_PREVIEW, NOT_INDEXED, OVERLAYS_PATH, SITE_URL, pageMetadata } from "../../src/lib/site";
+import { INDEXED_PATHS, LINK_PREVIEW, OVERLAYS_PATH, SITE_URL, pageMetadata } from "../../src/lib/site";
 import { bannedWordsIn } from "../wording";
 
 describe("the site's address", () => {
@@ -13,10 +13,11 @@ describe("the site's address", () => {
 });
 
 describe("sitemap.xml", () => {
-  it("lists the home page, the overlays page and the privacy page, at the site's own address", () => {
+  it("lists every page worth finding from a search, at the site's own address", () => {
     expect(sitemap().map((entry) => entry.url)).toEqual([
       "https://www.wcagchecker.dev/",
       "https://www.wcagchecker.dev/accessibility-overlays/",
+      "https://www.wcagchecker.dev/words/",
       "https://www.wcagchecker.dev/privacy/",
     ]);
   });
@@ -65,9 +66,5 @@ describe("pageMetadata", () => {
     expect(pageMetadata({ path: "/", title: "WCAG Checker: x", description: "", absoluteTitle: true }).title).toEqual({
       absolute: "WCAG Checker: x",
     });
-  });
-
-  it("keeps pages out of search results, while their links are still followed", () => {
-    expect(NOT_INDEXED).toEqual({ index: false, follow: true });
   });
 });

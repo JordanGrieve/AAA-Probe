@@ -2,6 +2,7 @@
 // scripts/serve.mjs sends it with status 404 for an unknown address, as Vercel does.
 import { expect, test } from "@playwright/test";
 import { contrast } from "../contrast";
+import { textColours } from "../ground";
 import { bannedWordsIn } from "../wording";
 
 test("an unknown address answers 404 with a page that says so, kept out of search results", async ({ page }) => {
@@ -22,7 +23,11 @@ test("offers the ways on, each a link that opens, at least 44 by 44px", async ({
   const main = page.locator("main");
   await expect(main.locator(".button-primary")).toHaveText("Go to the home page");
   const links = page.getByRole("navigation", { name: "Other pages" }).getByRole("link");
-  await expect(links).toHaveText(["Home", "Example report", "Why not an overlay"]);
+  await expect(links).toHaveText([
+    "Home, What WCAG Checker does",
+    "Example report, See what a scan shows",
+    "Why not an overlay, What they can’t fix, with the evidence",
+  ]);
   // The big 404 is a picture of the code: the heading says it in words.
   await expect(main.locator(".not-found-code")).toHaveAttribute("aria-hidden", "true");
   for (const link of await links.all()) {
@@ -44,10 +49,19 @@ test("offers the ways on, each a link that opens, at least 44 by 44px", async ({
 test("keeps its text at 7:1, and fits a 320px window", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/no-such-page/");
-  const ground = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
-  for (const text of await page.locator("main").locator("p:not(:has(.button)):not(.not-found-code), h1, li a").all()) {
-    const colour = await text.evaluate((el) => getComputedStyle(el).color);
-    expect(contrast(colour, ground), await text.innerText()).toBeGreaterThanOrEqual(7);
-  }
+  const texts = await textColours(
+    page,
+    "main :is(p:not(:has(a), .not-found-code), h1, h2, .way-on-label, .way-on-note)",
+  );
+  expect(texts.length).toBeGreaterThan(5);
+  for (const { text, colour, ground } of texts) expect(contrast(colour, ground), text).toBeGreaterThanOrEqual(7);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("preloads the display font, as every other page does, so nothing moves as it arrives", async ({ request }) => {
+  // Read from the built page: once it runs, React adds the link itself, too late to help.
+  for (const path of ["/", "/no-such-page/"]) {
+    const html = await (await request.get(path)).text();
+    expect(html.match(/<link rel="preload"[^>]*as="font"/g) ?? [], path).toHaveLength(1);
+  }
 });

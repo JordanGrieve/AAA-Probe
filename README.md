@@ -29,7 +29,7 @@ is built for designers, developers and content editors who need to know what to 
   - it checks the page at 320px wide (reflow);
   - it lists headings and landmarks, and flags alt text that looks wrong.
 - **Honest about its limits.** Every result is **Failed**, **Needs a human** or **Not tested**.
-  A coverage table shows how far automation reached each of the 87 WCAG 2.2 criteria. There is
+  The coverage tab shows how far automation reached each of the 87 WCAG 2.2 criteria. There is
   no score and no badge, because an automated scan can't show a page is accessible. Tests fail
   the build if any wording claims otherwise.
 - **A prompt for your coding agent.** Each report can be downloaded or copied as a Markdown

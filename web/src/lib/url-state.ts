@@ -133,6 +133,7 @@ export function fragmentOf(hash: string): string | null {
 export function tabForFragment(fragment: string | null, current: ReportTab): ReportTab | null {
   switch (fragment) {
     case "report-heading":
+    case "overview-heading":
     case "at-a-glance":
     case "glance-heading":
       return "overview";
@@ -158,13 +159,9 @@ export function tabForFragment(fragment: string | null, current: ReportTab): Rep
   }
 }
 
-/**
- * The heading each tab's view starts with (its id), for links and focus. The Overview's own
- * heading is for screen readers only, so focus there couldn't be seen: its first visible
- * heading, "At a glance", takes it.
- */
+/** The heading each tab's view starts with (its id), for links and focus. */
 export const TAB_HEADINGS: Record<ReportTab, string> = {
-  overview: "glance-heading",
+  overview: "overview-heading",
   "fix-first": "fix-first-heading",
   failed: "findings-heading",
   "needs-human": "findings-heading",

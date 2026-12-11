@@ -27,22 +27,27 @@ import {
   CHECK_SENTENCES,
   SCAN_FAILURES,
   SCAN_NOTICE,
+  STATE_LABELS,
+  TAB_LABELS,
   checkCountedText,
   checkEndedText,
   checkFixMeta,
   checkFixesLead,
-  checkOverviewTitle,
+  checkHeadline,
   checkPageState,
   checkProgressText,
   checkRunningNote,
   checkUnexpectedText,
   pagesSourceText,
   plural,
+  pluralWord,
   stoppedByText,
 } from "@/lib/words";
-import { Button } from "./ui/Button";
-import { Card } from "./ui/Card";
-import { PageHeader } from "./ui/PageHeader";
+import { FixSamples } from "./FixSamples";
+import { ScanBand, ScanCount } from "./ScanBand";
+import { useDocumentTitle } from "./useDocumentTitle";
+import { Button, ButtonLink } from "./ui/Button";
+import { Pause } from "./ui/Pause";
 import { SiteLink } from "./ui/SiteLink";
 import { LevelTag } from "./ui/Tag";
 import { Unavailable } from "./ui/Unavailable";
@@ -61,14 +66,12 @@ type State =
 export function CheckPage({ api }: { api: string | null }) {
   if (api === null) {
     return (
-      <div className="page page-narrow">
-        <Card as="div" className="scan-card scan-card-unavailable" data-lift>
-          <h1>{CHECK_HEADINGS.running}</h1>
-          <Unavailable>
-            <LinkedSentence words={CHECK_SENTENCES.unavailable} href={EXAMPLE_PATH} />
-          </Unavailable>
-        </Card>
-      </div>
+      <ScanBand>
+        <h1>{CHECK_HEADINGS.running}</h1>
+        <Unavailable>
+          <LinkedSentence words={CHECK_SENTENCES.unavailable} href={EXAMPLE_PATH} />
+        </Unavailable>
+      </ScanBand>
     );
   }
   // The query is only known in the browser (useSearchParams needs this boundary in a static export).
@@ -76,11 +79,9 @@ export function CheckPage({ api }: { api: string | null }) {
     <Suspense
       fallback={
         <div className="scan-page">
-          <div className="page page-narrow">
-            <Card as="div" className="scan-card" data-lift>
-              <h1>{CHECK_HEADINGS.running}</h1>
-            </Card>
-          </div>
+          <ScanBand>
+            <h1>{CHECK_HEADINGS.running}</h1>
+          </ScanBand>
         </div>
       }
     >
@@ -95,14 +96,12 @@ function CheckById({ api }: { api: string }) {
   const [attempt, setAttempt] = useState(0);
   if (id === "") {
     return (
-      <div className="page page-narrow">
-        <Card as="div" className="scan-card scan-card-unavailable" data-lift>
-          <h1>{CHECK_HEADINGS["no-id"]}</h1>
-          <Unavailable>
-            <LinkedSentence words={CHECK_SENTENCES.noId} href="/" />
-          </Unavailable>
-        </Card>
-      </div>
+      <ScanBand>
+        <h1>{CHECK_HEADINGS["no-id"]}</h1>
+        <Unavailable>
+          <LinkedSentence words={CHECK_SENTENCES.noId} href="/" />
+        </Unavailable>
+      </ScanBand>
     );
   }
   return (
@@ -134,6 +133,9 @@ function CheckView({
   // Opening a finished check's link is an ordinary page load, and focus is left alone.
   const [watched, setWatched] = useState(retried);
   const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (retried) heading.current?.focus();
+  }, [retried]);
 
   useEffect(() => {
     // Aborts the report fetches too when the page is left.
@@ -174,18 +176,20 @@ function CheckView({
   // Focus moved to the heading says how it ended, so the live region empties rather than saying
   // the same again.
   const live = ended && watched ? "" : liveText(state);
+  useDocumentTitle(state.kind === "done" ? `Pages checked on ${frameLabel(state.check.url)}` : headingText(state));
   const done = state.kind === "done";
   const running = state.kind === "waiting" || state.kind === "progress" || state.kind === "fetching";
   // As on a scan's page (ScanPage.tsx), nothing on screen moves from one state to the next: the
-  // card keeps its place, the list of pages is its last part so a page added moves nothing above
-  // it, and once the overview shows, the card is visually hidden, holding only the live region.
+  // band keeps its place, the list of pages is its last part so a page added moves nothing above
+  // it (beside the rest on a wide window, globals.css), and once the overview shows, the band is visually hidden, holding only the live region.
   return (
     <div className="scan-page">
       {done && <Overview check={state.check} pages={state.pages} headingRef={heading} />}
-      <div className={done ? "visually-hidden" : "page page-narrow"}>
-        <Card as="div" className={done ? "scan-card visually-hidden" : `scan-card scan-card-${state.kind}`} data-lift>
+      <div className={done ? "visually-hidden" : "band band-deep scan-band"}>
+        <div className="container">
           {!done && (
-            <h1 ref={heading} tabIndex={-1}>
+            // Its key: as on a scan's page (ScanPage.tsx), how a check ended is a new heading.
+            <h1 key={ended ? "heading-ended" : "heading-running"} ref={heading} tabIndex={-1}>
               {headingText(state)}
             </h1>
           )}
@@ -195,7 +199,7 @@ function CheckView({
           <div key={running ? "running" : "ended"}>
             <Body state={state} id={id} onTryAgain={onTryAgain} />
           </div>
-        </Card>
+        </div>
       </div>
     </div>
   );
@@ -254,11 +258,20 @@ function Body({ state, id, onTryAgain }: { state: State; id: string; onTryAgain:
           <p className="scan-url">
             Starting from: <span className="url">{state.check.url}</span>
           </p>
-          <p className="scan-note">{checkRunningNote(state.check.pages - 1)}</p>
-          <p>
-            <LinkedSentence words={CHECK_SENTENCES.keepOpen} href={checkHref(id)} />
-          </p>
-          <PageList pages={state.check.audits} />
+          <div className="scan-columns scan-columns-list-last">
+            <div>
+              <ScanCount
+                count={state.check.audits.filter(isFinished).length}
+                of={state.check.audits.length}
+                what={pluralWord(state.check.audits.length, "page finished", "pages finished")}
+              />
+              <p className="scan-note">{checkRunningNote(state.check.pages - 1)}</p>
+              <p>
+                <LinkedSentence words={CHECK_SENTENCES.keepOpen} href={checkHref(id)} />
+              </p>
+            </div>
+            <PageList pages={state.check.audits} />
+          </div>
         </>
       );
     case "not-found":
@@ -282,6 +295,11 @@ function Body({ state, id, onTryAgain }: { state: State; id: string; onTryAgain:
         </Unavailable>
       );
   }
+}
+
+/** Whether a page's scan is over, with a report or without. */
+function isFinished(page: CheckAudit): boolean {
+  return page.status === "done" || page.status === "failed";
 }
 
 /** The pages so far, each with where it has got to in words, and a shape for it as well. */
@@ -331,109 +349,195 @@ function Overview({
   const source = pagesSourceText(check);
   const stopped = stoppedByText(check.stoppedBy);
   return (
-    <article className="check-overview page" aria-labelledby="check-heading">
-      <PageHeader
-        level={1}
-        headingId="check-heading"
-        headingRef={headingRef}
-        title={checkOverviewTitle(frameLabel(check.url))}
-        meta={
-          <p>
-            {plural(pages.length, "page", "pages")}, starting from <span className="url">{check.url}</span>
-          </p>
-        }
-      />
-      <section aria-labelledby="check-totals-heading">
-        <h2 id="check-totals-heading">Across the pages</h2>
-        <p>{checkCountedText(totals.pages, pages.length)}</p>
-        {totals.pages > 0 && <p className="check-sentence">{overviewSentence(totals)}</p>}
-        {source !== null && <p>{source}</p>}
-        {stopped !== null && <p>{stopped}</p>}
-        {/* What every report says it is not (HANDOFF §10): the pages' reports each carry it, and so does their overview. */}
-        <p className="check-notice">{SCAN_NOTICE}</p>
+    <article className="check-overview" aria-labelledby="check-heading">
+      <header className="hero">
+        <div className="container">
+          <h1 id="check-heading" ref={headingRef} tabIndex={-1} className="hero-heading">
+            {checkHeadline(frameLabel(check.url), totals, fixes)}
+          </h1>
+          <div className="check-lead">
+            <div>
+              <p>
+                {plural(pages.length, "page", "pages")}, starting from <strong className="url">{check.url}</strong>.{" "}
+                {checkCountedText(totals.pages, pages.length)}
+              </p>
+              {totals.pages > 0 && <p className="check-sentence">{overviewSentence(totals)}</p>}
+              {stopped !== null && <p>{stopped}</p>}
+            </div>
+            {/* What every report says it is not (HANDOFF §10): the pages' reports each carry it, and so does their overview. */}
+            <p className="check-notice">{SCAN_NOTICE}</p>
+          </div>
+        </div>
+      </header>
+      <section className="band band-soft" aria-labelledby="check-pages-heading">
+        <div className="container">
+          <h2 id="check-pages-heading">Each page</h2>
+          {source !== null && <p className="band-lead">{source}</p>}
+          <PageTable pages={pages} totals={totals} />
+        </div>
       </section>
-      <section aria-labelledby="check-pages-heading">
-        <h2 id="check-pages-heading">Each page</h2>
-        <PageTable pages={pages} totals={totals} />
+      <section className="band" aria-labelledby="check-fixes-heading">
+        <div className="container">
+          <h2 id="check-fixes-heading">What to fix first, across the pages</h2>
+          <SiteFixes fixes={fixes} pagesRead={totals.pages} />
+        </div>
       </section>
-      <section aria-labelledby="check-fixes-heading">
-        <h2 id="check-fixes-heading">What to fix first, across the pages</h2>
-        <SiteFixes fixes={fixes} pagesRead={totals.pages} />
+      <section className="band band-deep band-call" aria-labelledby="check-again-heading">
+        <div className="container">
+          <div>
+            <h2 id="check-again-heading">Made the changes? Scan again</h2>
+            <p className="band-lead">
+              Then work through the criteria only a person can check. Each page&rsquo;s report lists them.
+            </p>
+          </div>
+          <ButtonLink size="large" className="wide-on-phone" href="/#scan-url">
+            Scan a page
+          </ButtonLink>
+        </div>
       </section>
     </article>
   );
 }
 
-function PageTable({ pages, totals }: { pages: CheckPageResult[]; totals: ReturnType<typeof checkTotals> }) {
+type Totals = ReturnType<typeof checkTotals>;
+
+/** The three counts of a page or of all of them, in the order the columns have them. */
+const COLUMNS = [
+  { key: "failed", label: STATE_LABELS.failed, look: "problem-failed" },
+  { key: "needsHuman", label: STATE_LABELS["needs-human"], look: "problem-check" },
+  { key: "notTested", label: TAB_LABELS["not-tested"], look: "problem-skipped" },
+] as const;
+
+/**
+ * Each page with its counts and its report: a table on a wide window, and on a phone, where its
+ * columns don't fit, a block for each page. Only one shows (globals.css).
+ */
+function PageTable({ pages, totals }: { pages: CheckPageResult[]; totals: Totals }) {
+  // A total only of what was counted: none when no page's report could be read.
+  const total = pages.length > 1 && totals.pages > 0;
+  const totalLabel = `All ${plural(totals.pages, "page", "pages")} counted`;
   return (
-    <div className="table-scroll check-table-scroll" role="region" aria-labelledby="check-pages-caption" tabIndex={0}>
-      <table className="check-table">
-        <caption id="check-pages-caption">Each page checked, with its counts and a link to its own report</caption>
+    <>
+      <table className="problem-grid check-table wide-only">
+        <caption>Each page checked, with its counts and a link to its own report</caption>
         <thead>
           <tr>
             <th scope="col">Page</th>
-            <th scope="col" className="col-count">
-              Failed
-            </th>
-            <th scope="col" className="col-count">
-              Needs a human
-            </th>
-            <th scope="col" className="col-count">
-              Not tested
-            </th>
-            <th scope="col" className="col-report">
-              Report
-            </th>
+            {COLUMNS.map(({ key, label }) => (
+              <th key={key} scope="col">
+                {label}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
           {pages.map((page) => (
             <tr key={page.id}>
               <th scope="row">
-                <span className="url">{page.url}</span>
+                <PageName page={page} />
               </th>
               {page.kind === "report" ? (
-                <>
-                  <td className="col-count">{page.counts.failed}</td>
-                  <td className="col-count">{page.counts.needsHuman}</td>
-                  <td className="col-count">{page.counts.notTested}</td>
-                </>
+                COLUMNS.map(({ key, look }) => (
+                  <td key={key}>
+                    <CountCell count={page.counts[key]} look={look} />
+                  </td>
+                ))
               ) : (
-                <td colSpan={3}>
-                  {page.kind === "failed" ? (
-                    <>
-                      <span className="check-page-state">{CHECK_ROW_STATES.failed}</span> {SCAN_FAILURES[page.code]}
-                    </>
-                  ) : (
-                    <>
-                      <span className="check-page-state">{CHECK_ROW_STATES.unreadable}</span> {page.problem}
-                    </>
-                  )}
+                <td colSpan={COLUMNS.length}>
+                  <NoCounts page={page} />
                 </td>
               )}
-              <td className="col-report">
-                <SiteLink href={permalinkHref(page.id)} className="target-link">
-                  {page.kind === "report" ? "Open the report" : "See why"}
-                  <span className="visually-hidden"> for {page.url}</span>
-                </SiteLink>
-              </td>
             </tr>
           ))}
         </tbody>
-        {/* A total only of what was counted: none when no page's report could be read. */}
-        {pages.length > 1 && totals.pages > 0 && (
+        {total && (
           <tfoot>
             <tr>
-              <th scope="row">All {plural(totals.pages, "page", "pages")} counted</th>
-              <td className="col-count">{totals.failed}</td>
-              <td className="col-count">{totals.needsHuman}</td>
-              <td className="col-count">{totals.notTested}</td>
-              <td />
+              <th scope="row">{totalLabel}</th>
+              {COLUMNS.map(({ key }) => (
+                <td key={key} className="check-total">
+                  {totals[key]}
+                </td>
+              ))}
             </tr>
           </tfoot>
         )}
       </table>
-    </div>
+      <ul className="check-blocks narrow-only">
+        {pages.map((page) => (
+          <li key={page.id}>
+            <PageName page={page} />
+            {page.kind === "report" ? (
+              <dl className="problem-levels">
+                {COLUMNS.map(({ key, label, look }) => (
+                  <div key={key}>
+                    <dt>{label}</dt>
+                    <dd>
+                      <CountCell count={page.counts[key]} look={look} />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <NoCounts page={page} />
+            )}
+          </li>
+        ))}
+        {total && (
+          <li>
+            <p className="check-page-name">{totalLabel}</p>
+            <dl className="problem-levels">
+              {COLUMNS.map(({ key, label }) => (
+                <div key={key}>
+                  <dt>{label}</dt>
+                  <dd className="check-total">{totals[key]}</dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        )}
+      </ul>
+    </>
+  );
+}
+
+/** A page's address, and the link to its report, or to why it has none. */
+function PageName({ page }: { page: CheckPageResult }) {
+  return (
+    <>
+      <span className="check-page-name url">{page.url}</span>
+      <Pause />
+      <SiteLink href={permalinkHref(page.id)} className="target-link">
+        {page.kind === "report" ? "Open the report" : "See why"}
+        <span className="visually-hidden"> for {page.url}</span>
+      </SiteLink>
+    </>
+  );
+}
+
+function CountCell({ count, look }: { count: number; look: string }) {
+  if (count === 0) return <span className="problem-cell">0</span>;
+  return (
+    <span className="problem-cell problem-cell-found">
+      <span className={`problem-part ${look}`}>{count}</span>
+    </span>
+  );
+}
+
+/** Why a page has no counts. */
+function NoCounts({ page }: { page: Exclude<CheckPageResult, { kind: "report" }> }) {
+  return (
+    <p className="check-no-counts">
+      {page.kind === "failed" ? (
+        <>
+          <span className="check-page-state">{CHECK_ROW_STATES.failed}</span> {SCAN_FAILURES[page.code]}
+        </>
+      ) : (
+        <>
+          <span className="check-page-state">{CHECK_ROW_STATES.unreadable}</span> {page.problem}
+        </>
+      )}
+    </p>
   );
 }
 
@@ -443,33 +547,41 @@ function SiteFixes({ fixes, pagesRead }: { fixes: SiteFix[]; pagesRead: number }
   if (fixes.length === 0) return <p>{lead}</p>;
   return (
     <>
-      <p className="section-lead">{lead}</p>
-      <ol className="fix-groups check-fixes">
+      <p className="band-lead">{lead}</p>
+      <ol className="ruled fix-rows check-fixes">
         {fixes.map((fix) => (
-          <Card as="li" key={fix.key} className="check-fix" data-fix-key={fix.key}>
-            <h3>
-              <span className="fix-headline">{fix.headline}</span> <LevelTag level={fix.level ?? "not given"} />
-            </h3>
-            <p className="fix-meta">
-              {checkFixMeta({
-                onPages: fix.pages.length,
-                pagesRead,
-                clears: fix.clears,
-                failures: fix.failures,
-                criteria: fix.criteria,
-              })}
+          <li key={fix.key} className="split" data-fix-key={fix.key}>
+            <p className="fix-row-count">
+              <span className="count-value">{fix.failures}</span>
+              {` ${pluralWord(fix.failures, "failure", "failures")} ${fix.clears ? "it clears" : "it holds"}`}
             </p>
-            <ul className="check-fix-pages" aria-label={`Pages with this fix: ${fix.headline}`}>
-              {fix.pages.map((page) => (
-                <li key={page.id}>
-                  <SiteLink href={permalinkHref(page.id, "fix-first")} className="target-link">
-                    <span className="url">{page.url}</span>
-                  </SiteLink>{" "}
-                  <span className="check-fix-count">({plural(page.failures, "failure", "failures")})</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
+            <div>
+              <h3 className="fix-row-title">
+                {fix.headline}
+                <Pause /> <LevelTag level={fix.level ?? "not given"} />
+              </h3>
+              <p>
+                {checkFixMeta({
+                  onPages: fix.pages.length,
+                  pagesRead,
+                  clears: fix.clears,
+                  failures: fix.failures,
+                  criteria: fix.criteria,
+                })}
+              </p>
+              <FixSamples group={fix.group} />
+              <ul className="check-fix-pages" aria-label={`Pages with this fix: ${fix.headline}`}>
+                {fix.pages.map((page) => (
+                  <li key={page.id}>
+                    <SiteLink href={permalinkHref(page.id, "fix-first")} className="check-fix-page">
+                      <span className="url">{page.url}</span>{" "}
+                      <span className="check-fix-count">({plural(page.failures, "failure", "failures")})</span>
+                    </SiteLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </li>
         ))}
       </ol>
     </>

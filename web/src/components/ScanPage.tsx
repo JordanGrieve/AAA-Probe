@@ -17,14 +17,24 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { EXAMPLE_PATH, permalinkHref, scanHref } from "@/lib/links";
 import { auditViewPage, failureCode, getAudit, progressStep, type Audit } from "@/lib/scan-api";
+import { reportTitle } from "@/lib/overview";
 import { pollAudit } from "@/lib/scan-poll";
 import type { ViewPage } from "@/lib/view-page";
-import { SCAN_FAILURES, SCAN_FAILURE_OPTIONS, SCAN_STEPS, SCAN_STOPS, SCAN_UNREACHABLE } from "@/lib/words";
+import {
+  SCAN_FAILURES,
+  SCAN_FAILURE_OPTIONS,
+  SCAN_STEPS,
+  SCAN_STEP_NOTES,
+  SCAN_STOPS,
+  SCAN_UNREACHABLE,
+} from "@/lib/words";
 import { ReportView } from "./ReportView";
 import { useViewState } from "./useAddress";
 import { useBotCheck } from "./useBotCheck";
+import { useDocumentTitle } from "./useDocumentTitle";
 import { Button, ButtonLink } from "./ui/Button";
-import { Card } from "./ui/Card";
+import { ScanBand, ScanCount } from "./ScanBand";
+import { Pause } from "./ui/Pause";
 import { Unavailable } from "./ui/Unavailable";
 import { ScanProblemAlert, useScanSubmit } from "./useScanSubmit";
 
@@ -45,15 +55,13 @@ type State =
 export function ScanPage({ api, mode }: { api: string | null; mode: Mode }) {
   if (api === null) {
     return (
-      <div className="page page-narrow">
-        <Card as="div" className="scan-card scan-card-unavailable" data-lift>
-          <h1>Hosted scan</h1>
-          <Unavailable>
-            The hosted scan isn&rsquo;t available on this site yet, so there is no scan to show.{" "}
-            <SiteLink href={EXAMPLE_PATH}>See an example report</SiteLink>.
-          </Unavailable>
-        </Card>
-      </div>
+      <ScanBand>
+        <h1>Hosted scan</h1>
+        <Unavailable>
+          The hosted scan isn&rsquo;t available on this site yet, so there is no scan to show.{" "}
+          <SiteLink href={EXAMPLE_PATH}>See an example report</SiteLink>.
+        </Unavailable>
+      </ScanBand>
     );
   }
   // The query is only known in the browser: the build writes the fallback, and the browser
@@ -62,11 +70,9 @@ export function ScanPage({ api, mode }: { api: string | null; mode: Mode }) {
     <Suspense
       fallback={
         <div className="scan-page">
-          <div className="page page-narrow">
-            <Card as="div" className="scan-card" data-lift>
-              <h1>{mode === "scan" ? "Scanning a page" : "Scan report"}</h1>
-            </Card>
-          </div>
+          <ScanBand>
+            <h1>{mode === "scan" ? "Scanning a page" : "Scan report"}</h1>
+          </ScanBand>
         </div>
       }
     >
@@ -82,29 +88,50 @@ function ScanById({ api, mode }: { api: string; mode: Mode }) {
   const [attempt, setAttempt] = useState(0);
   if (id === "") {
     return (
-      <div className="page page-narrow">
-        <Card as="div" className="scan-card scan-card-unavailable" data-lift>
-          <h1>No scan named</h1>
-          <Unavailable>
-            This address doesn&rsquo;t say which scan to show: it should end in <code>?id=</code> and the scan&rsquo;s
-            id. <SiteLink href="/">Start a scan on the home page</SiteLink>.
-          </Unavailable>
-        </Card>
-      </div>
+      <ScanBand>
+        <h1>No scan named</h1>
+        <Unavailable>
+          This address doesn&rsquo;t say which scan to show: it should end in <code>?id=</code> and the scan&rsquo;s id.{" "}
+          <SiteLink href="/">Start a scan on the home page</SiteLink>.
+        </Unavailable>
+      </ScanBand>
     );
   }
   return (
-    <AuditView key={`${id}/${attempt}`} api={api} id={id} mode={mode} onTryAgain={() => setAttempt((n) => n + 1)} />
+    <AuditView
+      key={`${id}/${attempt}`}
+      api={api}
+      id={id}
+      mode={mode}
+      retried={attempt > 0}
+      onTryAgain={() => setAttempt((n) => n + 1)}
+    />
   );
 }
 
-function AuditView({ api, id, mode, onTryAgain }: { api: string; id: string; mode: Mode; onTryAgain: () => void }) {
+function AuditView({
+  api,
+  id,
+  mode,
+  retried,
+  onTryAgain,
+}: {
+  api: string;
+  id: string;
+  mode: Mode;
+  /** Opened by "Try again": the button that had focus is gone with the view before. */
+  retried: boolean;
+  onTryAgain: () => void;
+}) {
   const router = useRouter();
   const [state, setState] = useState<State>({ kind: "waiting" });
-  // Whether this page showed progress: only then does a finished scan take focus, as the
-  // person is waiting on this page. Opening a permalink is an ordinary page load.
-  const [watched, setWatched] = useState(false);
+  // Whether the person is waiting on this page (it showed progress, or they asked it to try
+  // again): only then does a finished scan take focus. Opening a permalink is an ordinary page load.
+  const [watched, setWatched] = useState(retried);
   const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (retried) heading.current?.focus();
+  }, [retried]);
 
   useEffect(() => {
     return pollAudit({
@@ -143,6 +170,10 @@ function AuditView({ api, id, mode, onTryAgain }: { api: string; id: string; mod
   // Focus moved to the heading says how it ended, so the live region empties rather than saying
   // the same again (some screen readers would read both).
   const live = ended && watched ? "" : liveText(state, mode);
+  // The tab's name follows what the page shows: a scan watched to its end is a report by then.
+  useDocumentTitle(
+    state.kind === "done" && state.page.report !== null ? reportTitle(state.page.report) : headingText(state, mode),
+  );
 
   const done = state.kind === "done";
   // Nothing on screen moves from one state to the next (no layout shift): the outer box keeps
@@ -153,16 +184,23 @@ function AuditView({ api, id, mode, onTryAgain }: { api: string; id: string; mod
   return (
     <div className="scan-page">
       {done && <ScanReport audit={state.audit} page={state.page} headingRef={heading} api={api} />}
-      {/* The card is the same element in every state, so the live region in it is never
+      {/* The band is the same element in every state, so the live region in it is never
           remounted: screen readers announce changes to a region they already know. Once the scan
-          is done the report is drawn above it, and the card is visually hidden: it holds only the
+          is done the report is drawn above it, and the band is visually hidden: it holds only the
           live region, for screen readers. */}
-      <div className={done ? "visually-hidden" : "page page-narrow"}>
-        <Card as="div" className={done ? "scan-card visually-hidden" : `scan-card scan-card-${state.kind}`} data-lift>
+      <div className={done ? "visually-hidden" : "band band-deep scan-band"}>
+        <div className="container">
           {!done && (
             // A failed scan's reason describes the heading: focus comes here as the scan fails, and
             // the next Tab would go past the reason, which is in the list below (NVDA, 2026-12-10).
-            <h1 ref={heading} tabIndex={-1} aria-describedby={state.kind === "failed" ? FAILURE_REASON_ID : undefined}>
+            // Its key: how a scan ended is a new heading, so after "Try again", where the old one had
+            // focus, focus moves to it and it is read out.
+            <h1
+              key={ended ? "heading-ended" : "heading-running"}
+              ref={heading}
+              tabIndex={-1}
+              aria-describedby={state.kind === "failed" ? FAILURE_REASON_ID : undefined}
+            >
               {headingText(state, mode)}
             </h1>
           )}
@@ -184,7 +222,7 @@ function AuditView({ api, id, mode, onTryAgain }: { api: string; id: string; mod
             )}
             <Body state={state} api={api} id={id} onTryAgain={onTryAgain} />
           </div>
-        </Card>
+        </div>
       </div>
     </div>
   );
@@ -218,7 +256,7 @@ function liveText(state: State, mode: Mode): string {
     case "progress":
       return `Now: ${SCAN_STEPS[progressStep(state.audit)] ?? SCAN_STEPS[3]}.`;
     case "done":
-      return "The scan is done. The report is below.";
+      return "The scan is done. The report is on this page.";
     case "failed":
       return "The scan didn’t finish.";
     default:
@@ -233,17 +271,20 @@ function Body({ state, api, id, onTryAgain }: { state: State; api: string; id: s
       return null;
     case "progress":
       return (
-        <>
+        <div className="scan-columns">
           <Steps current={progressStep(state.audit)} />
-          <p className="scan-note">
-            A scan usually takes about 30 seconds. The first one after a quiet spell can take longer, while the scanner
-            starts up.
-          </p>
-          <p>
-            Keep this page open: the report opens here when the scan is done. To come back to it later, keep{" "}
-            <SiteLink href={permalinkHref(id)}>the link to this scan&rsquo;s report</SiteLink>.
-          </p>
-        </>
+          <div>
+            <ScanCount of={SCAN_STEPS.length} count={progressStep(state.audit)} what="steps done" />
+            <p className="scan-note">
+              A scan usually takes about 30 seconds. The first one after a quiet spell can take longer, while the
+              scanner starts up.
+            </p>
+            <p>
+              Keep this page open: the report opens here when the scan is done. To come back to it later, keep{" "}
+              <SiteLink href={permalinkHref(id)}>the link to this scan&rsquo;s report</SiteLink>.
+            </p>
+          </div>
+        </div>
       );
     case "failed":
       return <Failed audit={state.audit} api={api} />;
@@ -284,7 +325,7 @@ function Steps({ current }: { current: number }) {
       {SCAN_STEPS.map((label, index) => {
         const status = index < current ? "done" : index === current ? "now" : "waiting";
         return (
-          <Step key={label} status={status} label={label}>
+          <Step key={label} status={status} label={label} note={status === "done" ? undefined : SCAN_STEP_NOTES[label]}>
             {status === "done" ? "done" : status === "now" ? "now" : "next"}
           </Step>
         );
@@ -298,18 +339,27 @@ function Step({
   status,
   label,
   children,
+  note,
   reason,
 }: {
   status: "done" | "now" | "waiting" | "stopped" | "skipped";
   label: string;
   children: string;
+  /** What the scanner is doing in it. */
+  note?: string | undefined;
   reason?: string;
 }) {
   return (
     <li className={`scan-step scan-step-${status}`} aria-current={status === "now" ? "step" : undefined}>
       <span className="scan-step-marker" aria-hidden="true" />
       <span className="scan-step-text">
-        <span>{label}</span> <span className="scan-step-status">({children})</span>
+        <span className="scan-step-name">{label}</span> <span className="scan-step-status">({children})</span>
+        {note !== undefined && (
+          <>
+            {" "}
+            <span className="scan-step-note">{note}</span>
+          </>
+        )}
         {reason !== undefined && (
           <>
             {" "}
@@ -333,7 +383,7 @@ function Failed({ audit, api }: { audit: Audit; api: string }) {
   const stops = SCAN_STOPS[code];
   const message = audit.failure?.message.trim() ?? "";
   return (
-    <>
+    <div className="scan-columns">
       <ol className="scan-steps" aria-label="How far the scan got">
         {stops.done.map((label) => (
           <Step key={label} status="done" label={label}>
@@ -349,32 +399,38 @@ function Failed({ audit, api }: { audit: Audit; api: string }) {
           </Step>
         ))}
       </ol>
-      <h2 className="scan-options-heading">What you can do</h2>
-      <ol className="scan-options">
-        {SCAN_FAILURE_OPTIONS[code].map(({ title, detail }) => (
-          <li key={title}>
-            <span className="scan-option-title">{title}</span> <span className="scan-option-detail">{detail}</span>
-          </li>
-        ))}
-      </ol>
-      <div className="scan-foot">
+      <div>
+        <h2 className="scan-options-heading">What you can do</h2>
+        <ol className="scan-options">
+          {SCAN_FAILURE_OPTIONS[code].map(({ title, detail }) => (
+            <li key={title}>
+              <span className="scan-option-title">
+                {title}
+                <Pause />
+              </span>
+              <span className="scan-option-detail">{detail}</span>
+            </li>
+          ))}
+        </ol>
+        <ScanAgain api={api} url={audit.url}>
+          <ButtonLink href="/" variant="on-deep">
+            Scan a different address
+          </ButtonLink>
+        </ScanAgain>
         {message !== "" && (
           <details className="scan-said">
             <summary>What the scanner said</summary>
             <p className="url">{message}</p>
           </details>
         )}
-        <ScanAgain api={api} url={audit.url}>
-          <ButtonLink href="/">Scan a different address</ButtonLink>
-        </ScanAgain>
       </div>
-    </>
+    </div>
   );
 }
 
 /** "Scan again": sends the same address again, saying next to the button if the scanner refuses. */
 function ScanAgain({ api, url, children }: { api: string; url: string; children?: React.ReactNode }) {
-  const [botSlot, botCheck] = useBotCheck();
+  const [botSlot, botCheck, botAsks] = useBotCheck();
   const { start, problem, busy, answers } = useScanSubmit(api, botCheck);
   return (
     <div className="scan-again">
@@ -389,7 +445,14 @@ function ScanAgain({ api, url, children }: { api: string; url: string; children?
           {busy ? "Starting the scan…" : "Scan again"}
         </Button>
       </p>
-      <ScanProblemAlert id="scan-again-problem" problem={problem} answers={answers} botSlot={botSlot} />
+      <ScanProblemAlert
+        id="scan-again-problem"
+        problem={problem}
+        answers={answers}
+        busy={busy}
+        botSlot={botSlot}
+        botAsks={botAsks}
+      />
     </div>
   );
 }

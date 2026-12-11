@@ -21,12 +21,14 @@ export interface BotCheck {
 /** Where the widget goes, as a callback ref. Empty unless Cloudflare needs the person to tick a box. */
 export type BotCheckSlot = (element: HTMLDivElement | null) => void;
 
-/** `[slot, check]`, like useState: put `slot` on the element the widget goes in. */
+/** `[slot, check, asks]`: put `slot` on the element the widget goes in; `asks` while its checkbox shows. */
 export function useBotCheck(
   siteKey: string | null = TURNSTILE_SITE_KEY,
   src: string = TURNSTILE_SCRIPT,
-): [BotCheckSlot, BotCheck] {
+): [BotCheckSlot, BotCheck, boolean] {
   const [container, slot] = useState<HTMLDivElement | null>(null);
+  // Cloudflare is showing its checkbox.
+  const [asks, setAsks] = useState(false);
   const widget = useRef<string | null>(null);
   const current = useRef<string | null>(null);
   // The scans waiting for a token: each timer is cleared when the token comes, and a scan that
@@ -58,6 +60,8 @@ export function useBotCheck(
             current.current = token;
             answer(token);
           },
+          "before-interactive-callback": () => setAsks(true),
+          "after-interactive-callback": () => setAsks(false),
           "expired-callback": () => {
             current.current = null;
           },
@@ -93,5 +97,5 @@ export function useBotCheck(
     if (widget.current !== null) window.turnstile?.reset(widget.current);
   }, []);
 
-  return [slot, { token, reset }];
+  return [slot, { token, reset }, asks];
 }

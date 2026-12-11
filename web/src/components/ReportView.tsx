@@ -3,7 +3,7 @@
 // One page's report (design D2): the header band (ReportHeader: the page's title as the h1, its
 // address, how it was scanned, the buttons, the notice and the screenshot), the tab bar
 // (ReportTabs), then the tab's view: the overview, what to fix first, the three findings lists
-// or the coverage table; or one finding's detail when the address names one (#finding-<key>),
+// or the coverage list; or one finding's detail when the address names one (#finding-<key>),
 // under its list's tab. No verdict words (HANDOFF §10; tests/wording.ts lists them).
 //
 // Every view is in the page all the time and the ones not chosen are hidden on screen only
@@ -16,6 +16,7 @@ import type { Report } from "@/lib/report";
 import { TAB_HEADINGS, isFindingsTab, tabForFragment, type ReportTab, type ViewState } from "@/lib/url-state";
 import { TAB_LABELS } from "@/lib/words";
 import type { ViewPage } from "@/lib/view-page";
+import { AgentPrompt } from "./AgentPrompt";
 import { Coverage } from "./Coverage";
 import { FindingDetail } from "./FindingDetail";
 import { ReflowView } from "./ReflowView";
@@ -295,6 +296,7 @@ function LoadedReport({
               imageUrl={page.imageUrl}
               failedTo={{ keyboard: findingsOf("failed", "keyboard"), voice: findingsOf("failed", "voice") }}
               humanTo={{ keyboard: findingsOf("needs-human", "keyboard"), voice: findingsOf("needs-human", "voice") }}
+              onAnnounce={setAnnounced}
             />
           </section>
           <section id="reflow" className={shownOnScreen("reflow")} aria-labelledby="reflow-heading">
@@ -314,6 +316,8 @@ function LoadedReport({
           </section>
         </div>
       </div>
+      {/* After every view, so it is there whichever tab is showing. */}
+      <AgentPrompt report={report} />
     </article>
   );
 }

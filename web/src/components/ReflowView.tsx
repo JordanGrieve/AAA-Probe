@@ -26,10 +26,10 @@ export function ReflowView({ report, reflowImageUrl, failedTo, humanTo }: Props)
 
   return (
     <>
-      <h2 id="reflow-heading" tabIndex={-1}>
+      <h2 id="reflow-heading" className="view-heading" tabIndex={-1}>
         Narrow screen: the page 320 pixels wide
       </h2>
-      <p className="keyboard-lead" data-testid="reflow-lead">
+      <p className="band-lead" data-testid="reflow-lead">
         {reflowSentence(reflow)}
       </p>
       {reflow !== null && (
@@ -37,6 +37,7 @@ export function ReflowView({ report, reflowImageUrl, failedTo, humanTo }: Props)
           <ul className="keyboard-counts" data-testid="reflow-counts">
             <li>
               <CountLinks
+                check="reflow"
                 failed={reflow.failed.length}
                 human={reflow.needsHuman.length}
                 failedTo={failedTo}
@@ -52,47 +53,51 @@ export function ReflowView({ report, reflowImageUrl, failedTo, humanTo }: Props)
         </>
       )}
 
-      {evidence !== null && reflowImageUrl !== null && (
-        <figure className="reflow-map">
-          {/* A tall page scrolls inside this box, which takes focus so a keyboard can scroll it too. */}
-          <div
-            className="reflow-map-scroll"
-            tabIndex={0}
-            role="region"
-            aria-label="Screenshot of the page 320 pixels wide"
-          >
-            <ScreenshotMap
-              size="actual"
-              image={evidence}
-              imageUrl={reflowImageUrl}
-              alt="Screenshot of the page 320 pixels wide, with what reaches past the window's right edge outlined. The list below names the same elements in words."
-              markers={entries.map((entry) => ({
-                key: entry.key,
-                box: entry.item.finding.box,
-                failed: entry.state === "failed",
-              }))}
+      <div className="reflow-columns">
+        {evidence !== null && reflowImageUrl !== null && (
+          <figure className="reflow-map">
+            {/* A tall page scrolls inside this box, which takes focus so a keyboard can scroll it too. */}
+            <div
+              className="reflow-map-scroll"
+              tabIndex={0}
+              role="region"
+              aria-label="Screenshot of the page 320 pixels wide"
             >
-              {edge !== null && <span className="reflow-edge" style={{ left: `${edge}%` }} />}
-            </ScreenshotMap>
-          </div>
-          <figcaption className="chart-note">
-            The whole width the page took at 320 pixels.
-            {edge !== null && " The red line is the window's right edge: everything right of it is past the edge."} Each
-            element listed below is outlined; one that failed has a dashed outline.
-          </figcaption>
-        </figure>
-      )}
+              <ScreenshotMap
+                size="actual"
+                image={evidence}
+                imageUrl={reflowImageUrl}
+                alt="Screenshot of the page 320 pixels wide, with what reaches past the window's right edge outlined. The list below names the same elements in words."
+                markers={entries.map((entry) => ({
+                  key: entry.key,
+                  box: entry.item.finding.box,
+                  failed: entry.state === "failed",
+                }))}
+              >
+                {edge !== null && <span className="reflow-past" style={{ left: `${edge}%` }} />}
+              </ScreenshotMap>
+            </div>
+            <figcaption className="chart-note">
+              The whole width the page took at 320 pixels.
+              {edge !== null && " The red line is the window's right edge: everything in the pink is past it."} Each
+              element listed is outlined; one that failed has a dashed outline.
+            </figcaption>
+          </figure>
+        )}
 
-      {entries.length > 0 && (
-        <>
-          <h3 id="reflow-list-heading">What reached past the edge</h3>
-          <EvidenceList labelledBy="reflow-list-heading">
-            {entries.map((entry) => (
-              <ReflowItem key={entry.key} entry={entry} />
-            ))}
-          </EvidenceList>
-        </>
-      )}
+        {entries.length > 0 && (
+          <div>
+            <h3 id="reflow-list-heading" className="section-heading">
+              What reached past the edge
+            </h3>
+            <EvidenceList labelledBy="reflow-list-heading">
+              {entries.map((entry) => (
+                <ReflowItem key={entry.key} entry={entry} />
+              ))}
+            </EvidenceList>
+          </div>
+        )}
+      </div>
     </>
   );
 }

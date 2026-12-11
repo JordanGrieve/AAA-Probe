@@ -5,18 +5,18 @@
 import type { ComponentProps, ComponentPropsWithoutRef, ReactNode } from "react";
 import { SiteLink } from "./SiteLink";
 
-export type ButtonVariant = "default" | "primary";
+export type ButtonVariant = "default" | "primary" | "on-deep";
 export type ButtonSize = "small" | "default" | "large";
 
 interface Look {
-  /** "primary": the page's one main action, in the accent. */
+  /** "primary": the page's one main action, in the accent. "on-deep": outlined in white, on a deep band. */
   variant?: ButtonVariant;
   size?: ButtonSize;
 }
 
 function buttonClasses({ variant = "default", size = "default" }: Look, className: string | undefined): string {
   const classes = ["button"];
-  if (variant === "primary") classes.push("button-primary");
+  if (variant !== "default") classes.push(`button-${variant}`);
   if (size !== "default") classes.push(`button-${size}`);
   if (className !== undefined) classes.push(className);
   return classes.join(" ");
