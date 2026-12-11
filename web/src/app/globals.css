@@ -1066,9 +1066,38 @@ select {
     text-transform: none;
   }
 
-  :root[data-js] .footer-group-words,
+  :root[data-js] .footer-group-words {
+    display: none;
+  }
+
+  /* Slides open and shut as an accordion's panel does (below, "Accordion"), its space under the
+     last link too. */
+  :root[data-js] .footer-group ul {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    overflow-clip-margin: calc(var(--border-thick) + var(--focus-gap));
+  }
+
   :root[data-js] .footer-group:not([data-open]) ul {
     display: none;
+    block-size: 0;
+    opacity: 0;
+  }
+
+  :root[data-js] .footer-group.accordion-moving ul {
+    transition:
+      block-size var(--fold-duration) var(--ease-fold),
+      padding-bottom var(--fold-duration) var(--ease-fold),
+      opacity var(--fold-duration) var(--ease-fold),
+      display var(--fold-duration) allow-discrete;
+  }
+
+  @starting-style {
+    :root[data-js] .footer-group.accordion-moving[data-open] ul {
+      block-size: 0;
+      padding-bottom: 0;
+      opacity: 0;
+    }
   }
 
   :root[data-js] .footer-group-button {
@@ -2275,6 +2304,14 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   transform: rotate(180deg);
 }
 
+/* Once a button has been used its list unrolls from under the bar and rolls back up, and the
+   triangle turns. Clipped rather than resized, so nothing in it moves and it can still scroll.
+   @starting-style and a transition on display are newer CSS: a browser without them shows the
+   list at once. The site-wide reduced-motion rule stops it all (2.3.3). */
+.report-tabs[data-moving] .report-tabs-triangle {
+  transition: transform var(--fold-duration) var(--ease-fold);
+}
+
 /* Forced colours paint the bar in the window's own colour: its edges show (a border is drawn in
    the theme's text colour), and the section showing is filled with the theme's highlight. */
 @media (forced-colors: active) {
@@ -2332,6 +2369,7 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 
   :root[data-js] .report-tabs-panel {
     display: none;
+    clip-path: inset(0 0 100%);
     position: absolute;
     inset: calc(100% + var(--border-thin)) 0 auto;
     max-height: max(var(--target), calc(100dvh - var(--tabs-end, 0em)));
@@ -2343,6 +2381,19 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 
   :root[data-js] .report-tabs[data-open] .report-tabs-panel {
     display: block;
+    clip-path: inset(0);
+  }
+
+  :root[data-js] .report-tabs[data-moving] .report-tabs-panel {
+    transition:
+      clip-path var(--fold-duration) var(--ease-fold),
+      display var(--fold-duration) allow-discrete;
+  }
+
+  @starting-style {
+    :root[data-js] .report-tabs[data-open] .report-tabs-panel {
+      clip-path: inset(0 0 100%);
+    }
   }
 }
 
@@ -2375,6 +2426,7 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 
   :root[data-js] .report-tabs-checks {
     display: none;
+    clip-path: inset(0 0 100%);
     position: absolute;
     top: calc(100% + var(--border-thin));
     right: 0;
@@ -2396,6 +2448,19 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 
   :root[data-js] .report-tabs[data-open] .report-tabs-checks {
     display: block;
+    clip-path: inset(0);
+  }
+
+  :root[data-js] .report-tabs[data-moving] .report-tabs-checks {
+    transition:
+      clip-path var(--fold-duration) var(--ease-fold),
+      display var(--fold-duration) allow-discrete;
+  }
+
+  @starting-style {
+    :root[data-js] .report-tabs[data-open] .report-tabs-checks {
+      clip-path: inset(0 0 100%);
+    }
   }
 }
 

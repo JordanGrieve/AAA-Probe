@@ -1,4 +1,4 @@
-// The landing page's questions open and shut with a slide (their height) and a fade, and the
+// The landing page's questions (and, below, a phone's lists) open and shut with a slide (their height) and a fade, and the
 // plus turns into a minus; with reduced motion they open at once (2.3.3). Nothing slides as
 // the page loads: only once a question is used.
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -52,6 +52,53 @@ test.describe("with motion", () => {
     expect((await itemHeight(button)) - shut).toBeCloseTo(await height(answer), 0);
   });
 });
+
+for (const [what, path, width, name, list] of [
+  ["a phone's report sections", "/example/", 390, /Sections|Close/, "#report-tabs-panel"],
+  ["a tablet's report sections", "/example/", 800, /^More/, "#report-tabs-checks"],
+  ["a phone's footer links", "/example/", 390, /^About$/, ".footer-group:last-child ul"],
+] as const) {
+  test.describe(what, () => {
+    test.use({ viewport: { width, height: 800 } });
+    const look = (page: Page) =>
+      page.locator(list).evaluate((el) => {
+        const { display, clipPath, blockSize } = getComputedStyle(el);
+        return { display, clipPath, blockSize };
+      });
+
+    test("move as they open and shut", async ({ browser }) => {
+      const page = await browser.newPage({ viewport: { width, height: 800 }, reducedMotion: "no-preference" });
+      await page.goto(path);
+      const button = page.getByRole("button", { name });
+      await button.click();
+      const opening = await look(page);
+      await page.waitForTimeout(700);
+      const open = await look(page);
+      expect(open.display).toBe("block");
+      expect(opening).not.toEqual(open);
+
+      await button.click();
+      // Still drawn, on its way shut.
+      const shutting = await look(page);
+      expect(shutting.display).toBe("block");
+      expect(shutting).not.toEqual(open);
+      await expect(page.locator(list)).toBeHidden();
+      await page.close();
+    });
+
+    test("open and shut at once with reduced motion", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(path);
+      const button = page.getByRole("button", { name });
+      await button.click();
+      const open = await look(page);
+      await page.waitForTimeout(600);
+      expect(await look(page)).toEqual(open);
+      await button.click();
+      expect((await look(page)).display).toBe("none");
+    });
+  });
+}
 
 test("opens an answer at once with reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });

@@ -43,6 +43,9 @@ const isShown = (element: Element | null): element is HTMLElement =>
 
 export function ReportTabs({ current, counts, hrefFor, onSelect }: Props) {
   const [open, setOpen] = useState(false);
+  // Set once a button is used: from then on the list rolls open and shut (globals.css). Not across
+  // a breakpoint, where a list still rolling up would hold focus it is about to hide.
+  const [moving, setMoving] = useState(false);
   const bar = useRef<HTMLElement>(null);
   const sections = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -79,7 +82,10 @@ export function ReportTabs({ current, counts, hrefFor, onSelect }: Props) {
       if (event.relatedTarget !== null || isShown(event.target as Element)) focused = null;
     };
     const crossed = () => {
-      flushSync(() => setOpen(false));
+      flushSync(() => {
+        setMoving(false);
+        setOpen(false);
+      });
       if (focused === null || isShown(focused)) return;
       const inChecks = focused === more.current || checks.current?.contains(focused) === true;
       const page = (within: Element | null) => within?.querySelector<HTMLElement>('[aria-current="page"]') ?? null;
@@ -159,7 +165,10 @@ export function ReportTabs({ current, counts, hrefFor, onSelect }: Props) {
     onSelect(tab);
   }
 
-  const toggle = () => setOpen((was) => !was);
+  const toggle = () => {
+    setMoving(true);
+    setOpen((was) => !was);
+  };
 
   const link = (tab: ReportTab) => (
     <li key={tab}>
@@ -185,6 +194,7 @@ export function ReportTabs({ current, counts, hrefFor, onSelect }: Props) {
       aria-label="In this report"
       data-testid="report-tabs"
       data-open={open ? "" : undefined}
+      data-moving={moving ? "" : undefined}
     >
       <button
         ref={sections}
