@@ -378,6 +378,9 @@ function Conditions({ report }: { report: Report }) {
           <dd>
             {notInside.length === 0 ? (
               "No frames or shadow roots were found."
+            ) : notInside.length === 1 ? (
+              // One thing isn't a list.
+              notInside[0]
             ) : (
               <ul>
                 {notInside.map((line) => (
@@ -428,7 +431,7 @@ function SettledText({ settled }: { settled: Report["conditions"]["settled"] }) 
   }
   if (settled.endlessAnimationsPaused > 0) {
     lines.push(
-      `${plural(settled.endlessAnimationsPaused, "endless animation was", "endless animations were")} paused where it was.`,
+      `${plural(settled.endlessAnimationsPaused, "endless animation was paused where it was", "endless animations were paused where they were")}.`,
     );
   }
   return <>{lines.join(" ")}</>;

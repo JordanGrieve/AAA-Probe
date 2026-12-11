@@ -318,7 +318,7 @@ function Body({ state, api, id, onTryAgain }: { state: State; api: string; id: s
   }
 }
 
-/** The four steps, the current one marked in words ("now") as well as by its look. */
+/** The four steps, the current one marked by its shape, and in words for a screen reader. */
 function Steps({ current }: { current: number }) {
   return (
     <ol className="scan-steps" aria-label="Progress">
@@ -334,7 +334,11 @@ function Steps({ current }: { current: number }) {
   );
 }
 
-/** One step: a shape for its status (a tick, a ring, a cross, an empty circle), and words that say it too. */
+/**
+ * One step: a shape for its status (a tick, a ring, a cross, an empty circle), and words that say
+ * it too. A failed scan's are shown (where it stopped); the rest are for screen readers only, as
+ * the shape says it to everyone else (Jordan's choice, 11 December 2026).
+ */
 function Step({
   status,
   label,
@@ -353,7 +357,10 @@ function Step({
     <li className={`scan-step scan-step-${status}`} aria-current={status === "now" ? "step" : undefined}>
       <span className="scan-step-marker" aria-hidden="true" />
       <span className="scan-step-text">
-        <span className="scan-step-name">{label}</span> <span className="scan-step-status">({children})</span>
+        <span className="scan-step-name">{label}</span>{" "}
+        <span className={status === "stopped" || status === "skipped" ? "scan-step-status" : "visually-hidden"}>
+          ({children})
+        </span>
         {note !== undefined && (
           <>
             {" "}

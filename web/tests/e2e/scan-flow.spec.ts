@@ -111,6 +111,14 @@ test.describe("scan flow", () => {
     ]);
     await expect(page.locator(".scan-steps [aria-current='step']")).toHaveText(/ \(now\) /);
 
+    // The words are for screen readers: on screen, the step's shape says it.
+    for (const words of await page
+      .locator(".scan-step")
+      .getByText(/^\((done|now|next)\)$/)
+      .all()) {
+      expect((await words.boundingBox())!.width).toBeLessThanOrEqual(1);
+    }
+
     // Done: the report, its screenshot from the API, and the permalink in the address bar.
     const report = page.getByRole("heading", { level: 1, name: "Fix groups fixture" });
     await expect(report).toBeVisible();

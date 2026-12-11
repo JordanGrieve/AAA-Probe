@@ -5062,6 +5062,28 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   margin: 0 0 0 auto;
 }
 
+/* On a phone the report's buttons share the row, half each, or take one each where their words
+   don't fit half (large text). "Scan again", with a problem under it, has a row of its own. */
+@media (width < 48rem) {
+  .band-actions,
+  .report-band-compact .band-actions {
+    width: 100%;
+    margin-inline: 0;
+  }
+
+  .band-actions > * {
+    flex: 1 1 max(40%, 7em);
+  }
+
+  .band-actions > .scan-again {
+    flex-basis: 100%;
+  }
+
+  .band-actions :is(.copy, .scan-again) .button {
+    flex: 1;
+  }
+}
+
 .report-band-compact .band-notice {
   margin-top: var(--space-3);
   padding-top: var(--space-3);

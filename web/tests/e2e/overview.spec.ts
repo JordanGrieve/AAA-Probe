@@ -118,6 +118,29 @@ test("on a phone, gives each principle with a problem its own block, and the res
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
+test("on a phone, the report's two buttons share the row, half each", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // The example's one-line header, and the full one.
+  for (const path of ["/example/", "/example/audit/"]) {
+    await page.goto(path);
+    const copy = (await page.getByRole("button", { name: "Copy link" }).boundingBox())!;
+    const save = (await page.getByRole("button", { name: "Save as PDF" }).boundingBox())!;
+    expect(copy.y, path).toBe(save.y);
+    expect(Math.abs(copy.width - save.width), path).toBeLessThanOrEqual(1);
+    const around = (await page.locator(".band-actions").boundingBox())!;
+    expect(save.x + save.width, path).toBeCloseTo(around.x + around.width, 0);
+    expect(around.width, path).toBeGreaterThan(340);
+  }
+});
+
+test("says one thing not looked inside as a sentence, not a list", async ({ page }) => {
+  expect(fixtureJson("axe").limitations).toHaveLength(1);
+  await page.goto("/example/axe/");
+  const value = page.locator("dt", { hasText: "Not looked inside" }).locator("xpath=following-sibling::dd");
+  await expect(value).toContainText("the text inside wasn't measured");
+  await expect(value.getByRole("listitem")).toHaveCount(0);
+});
+
 test("shows the grid or the blocks, never both, either side of 48rem", async ({ page }) => {
   await page.goto("/example/audit/");
   const table = page.getByRole("table", { name: /^By WCAG principle/ });
