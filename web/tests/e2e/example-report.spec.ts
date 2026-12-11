@@ -102,7 +102,7 @@ test.describe("example report", () => {
     const overview = page.locator("#overview");
     const agent = page.locator(".agent-prompt");
     const steps: [string, Locator][] = [
-      ["what each count", overview.locator("summary", { hasText: "What each count is made of" })],
+      ["what each count", overview.getByRole("button", { name: "What each count is made of" })],
       ["fix-first link", overview.getByRole("link", { name: "What to fix first" })],
       ["download", agent.getByRole("button", { name: "Download accessibility-fixes.md" })],
       ["copy", agent.getByRole("button", { name: "Copy prompt, for your agent" })],

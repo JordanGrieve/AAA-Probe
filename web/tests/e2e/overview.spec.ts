@@ -59,6 +59,42 @@ test("says what each result is made of, text and elements", async ({ page }) => 
   await expect(items.nth(2)).toContainText(new RegExp(`^Not tested: ${counts.notTested.contrast} piece`));
 });
 
+for (const width of [1280, 390, 320]) {
+  test(`at ${width}px what each count is made of opens over the page, moving nothing, and closes`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/example/keyboard/");
+    const button = page.getByRole("button", { name: "What each count is made of" });
+    const box = page.locator(".measured-popover");
+    const after = page.locator("#overview h3").first();
+    await expect(box).toBeHidden();
+    const below = await after.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+
+    await button.click();
+    await expect(box).toBeVisible();
+    await expect(box.locator(".measured-detail li")).toHaveCount(3);
+    // Over the page, not in it: what comes after stays where it was.
+    expect(await after.evaluate((el) => el.getBoundingClientRect().top + window.scrollY)).toBe(below);
+    // Inside the window, under its button (or over it, when there is no room below).
+    const shown = (await box.boundingBox())!;
+    const from = (await button.boundingBox())!;
+    expect(shown.x).toBeGreaterThanOrEqual(0);
+    expect(shown.x + shown.width).toBeLessThanOrEqual(width);
+    expect(shown.y >= from.y + from.height || shown.y + shown.height <= from.y).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+
+    // Escape shuts it and focus is back on its button.
+    await box.getByRole("button", { name: "Close" }).focus();
+    await page.keyboard.press("Escape");
+    await expect(box).toBeHidden();
+    await expect(button).toBeFocused();
+
+    // Its Close button shuts it too.
+    await button.click();
+    await box.getByRole("button", { name: "Close" }).click();
+    await expect(box).toBeHidden();
+  });
+}
+
 test("lists the fixes that clear the most, most first, with the text before and after", async ({ page }) => {
   for (const name of REPORTS) {
     const top = topFixes(fixtureJson(name)).bars;

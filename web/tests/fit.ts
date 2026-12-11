@@ -89,6 +89,9 @@ function collisions(page: Page): Promise<string[]> {
       for (let j = i + 1; j < Math.min(words.length, i + 60); j++) {
         const [a, b] = [words[i]!, words[j]!];
         if (a.element === b.element || a.element.contains(b.element) || b.element.contains(a.element)) continue;
+        // An open pop-over (the overview's "What each count is made of") lies over the page on
+        // purpose: its words are checked against each other, not against what is under it.
+        if (a.element.closest("[popover]") !== b.element.closest("[popover]")) continue;
         const across = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
         const down = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
         // Lines set tightly share a few pixels of leading; half a line is words on words.

@@ -273,7 +273,7 @@ For the chosen page:
 - **Overview** (`components/Overview.tsx`, its numbers from `lib/charts.ts`): a heading that says
   what was found ("This page has 7 failures, and 4 things a person should look at"); the three
   counts as rows, with a square for each finding (a bar when there are more than 20) and what
-  each is made of under a disclosure; how many criteria only a person can check; the fixes that
+  each is made of in a pop-over over the page (printed open); how many criteria only a person can check; the fixes that
   clear the most failures, most first, up to five, each with its text before and after; where
   the problems are, by WCAG principle and level (a table; on a phone, a block for each principle
   with something found), each finding counted once, at its lowest level; and how the page was

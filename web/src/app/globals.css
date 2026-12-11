@@ -2656,10 +2656,53 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   margin-bottom: var(--space-3);
 }
 
+/* What each count is made of: a box over the page, under its button (above it when there is no
+   room below), never wider than the window less a margin. Where a browser can't anchor it, the
+   box sits in the middle of the window. Open, its button's marker turns as a disclosure's does. */
+.measured-toggle {
+  anchor-name: --measured-toggle;
+}
+
+.measured-more:has(.measured-popover:popover-open) .disclosure::before {
+  transform: rotate(45deg);
+}
+
+.measured-popover {
+  width: min(var(--measure), calc(100% - 2 * var(--space-4)));
+  max-height: calc(100% - 2 * var(--space-4));
+  overflow: auto;
+  margin: auto;
+  padding: var(--space-5);
+  border: var(--border-thin) solid var(--color-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-lg);
+}
+
+@supports (anchor-name: --a) {
+  .measured-popover {
+    position-anchor: --measured-toggle;
+    position-try-fallbacks: flip-block;
+    inset: auto;
+    top: anchor(bottom);
+    right: var(--space-4);
+    left: anchor(left);
+    width: auto;
+    max-width: var(--measure);
+    max-height: 60dvh;
+    margin: var(--space-2) 0;
+  }
+}
+
 .measured-detail {
   max-width: var(--measure);
   padding-left: var(--space-5);
-  margin-top: var(--space-3);
+  margin-top: 0;
+}
+
+.measured-close {
+  margin-top: var(--space-4);
 }
 
 .bar-track {
@@ -4651,6 +4694,23 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   a[href^="http"]::after {
     content: " (" attr(href) ")";
     overflow-wrap: anywhere;
+  }
+
+  /* The pop-over prints open, where it sits in the page. */
+  .measured-popover.measured-popover {
+    display: block;
+    position: static;
+    width: auto;
+    max-height: none;
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .measured-toggle,
+  .measured-close {
+    display: none;
   }
 
   /* Closed <details> print their contents too (Chromium; other browsers are opened by script). */
