@@ -982,6 +982,11 @@ select {
   margin: 0 0 var(--space-2);
 }
 
+/* The title as a button: a phone's only, below. */
+.footer-group .footer-group-button {
+  display: none;
+}
+
 .footer-group ul {
   list-style: "";
   margin: 0;
@@ -1041,6 +1046,42 @@ select {
 @media (width < 48rem) {
   .footer-top {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* With JavaScript, each group folds behind its title (components/FooterGroup.tsx). */
+  :root[data-js] .footer-groups {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    border-bottom: var(--border-thin) solid var(--color-line);
+  }
+
+  :root[data-js] .footer-group {
+    border-top: var(--border-thin) solid var(--color-line);
+  }
+
+  :root[data-js] .footer-group-title {
+    margin: 0;
+    font-size: var(--text-lg);
+    letter-spacing: normal;
+    text-transform: none;
+  }
+
+  :root[data-js] .footer-group-words,
+  :root[data-js] .footer-group:not([data-open]) ul {
+    display: none;
+  }
+
+  :root[data-js] .footer-group-button {
+    display: flex;
+  }
+
+  .footer-group[data-open] ul {
+    padding-bottom: var(--space-3);
+  }
+
+  .footer-bar {
+    border-top: 0;
+    padding-top: 0;
   }
 }
 
@@ -3901,13 +3942,15 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 /* ---------- 11. Hosted scan ---------- */
 /* At least a window tall in every state (components/ScanPage.tsx), so the footer starts below the
    window and nothing in view moves when the progress gives way to the report (layout shift).
-   lvh: the window with the browser's bars tucked away, its tallest. */
+   svh: the window with the browser's bars showing, which is what a page opens in and stays the
+   same as they come and go. The tallest (lvh) left a strip of empty indigo to scroll through on a
+   phone, and grew under the finger in Chrome on an iPhone. */
 .scan-page {
   /* Its own block formatting context, so the report's top margin stays inside it instead of
      collapsing through and moving the whole box down when the report appears. */
   display: flow-root;
   min-height: 100vh;
-  min-height: 100lvh;
+  min-height: 100svh;
 }
 
 .scan-page .url {
@@ -3917,7 +3960,7 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 /* The band a scan is watched on: tall enough that the footer starts below the window. */
 .scan-band {
   min-height: calc(100vh - var(--header-full));
-  min-height: calc(100lvh - var(--header-full));
+  min-height: calc(100svh - var(--header-full));
 }
 
 .scan-live,
