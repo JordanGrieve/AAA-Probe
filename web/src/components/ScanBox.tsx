@@ -12,7 +12,7 @@ import { SiteLink } from "./ui/SiteLink";
 import { useRef, useState } from "react";
 import { EXAMPLE_PATH } from "@/lib/links";
 import { MAX_CHECK_PAGES } from "@/lib/scan-api";
-import { CHECK_PAGES_LABEL, scanHintText } from "@/lib/words";
+import { CHECK_PAGES_LABEL, SCAN_HINT } from "@/lib/words";
 import { useBotCheck } from "./useBotCheck";
 import { Button } from "./ui/Button";
 import { ScanProblemAlert, isAddressProblem, useScanSubmit } from "./useScanSubmit";
@@ -101,7 +101,9 @@ function LiveScanBox({ api, id, name }: { api: string; id: string; name: string 
           aria-describedby={problem === null ? `${id}-hint` : `${id}-problem ${id}-hint`}
         />
         <Button type="submit" variant="primary" size="large" aria-disabled={busy ? true : undefined}>
-          {busy ? "Starting the scan…" : "Scan"}
+          {/* The same word while it starts, with a turning ring beside it (globals.css): longer
+              words made the button wider than its place, and it dropped under the box. */}
+          Scan
         </Button>
       </div>
       <p className="scan-pages">
@@ -123,7 +125,7 @@ function LiveScanBox({ api, id, name }: { api: string; id: string; name: string 
         botAsks={botAsks}
       />
       <p id={`${id}-hint`} className="scan-hint">
-        {scanHintText(severalPages)}
+        {SCAN_HINT}
       </p>
       <noscript>
         <p className="scan-hint">Starting a scan needs JavaScript, which is off in this browser.</p>

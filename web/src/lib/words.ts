@@ -531,12 +531,12 @@ export const SCAN_UNREACHABLE = "WCAG Checker's scanner can't be reached right n
 /** The scan box's opt-in, unticked at first: the address given and up to four more. */
 export const CHECK_PAGES_LABEL = "Also check up to 4 more pages from this site";
 
-/** The scan box's hint under the address: how long it takes, and what is sent. */
-export function scanHintText(severalPages: boolean): string {
-  return severalPages
-    ? "Free. No sign-up. Several pages take a few minutes. Only the address you type is sent: WCAG Checker finds the other pages on the site itself. The pages must be public, and the results open here when they’re done."
-    : "Free. No sign-up. About 30 seconds. Only the address you type is sent. The page must be public, and the report opens here when it’s done.";
-}
+/**
+ * The scan box's hint under the address: how long it takes, and what is sent. The same whether the
+ * opt-in is ticked or not, so ticking it moves nothing.
+ */
+export const SCAN_HINT =
+  "Free. No sign-up. One page takes about 30 seconds, several take a few minutes. Only the address you type is sent. Pages must be public, and the results open here when they’re done.";
 
 /** A page of a check, in a word or two: where its scan has got to. */
 export function checkPageState(page: CheckAudit): string {

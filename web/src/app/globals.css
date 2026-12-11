@@ -1327,6 +1327,25 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   padding-inline: var(--space-7);
 }
 
+/* A scan starting: a ring turns in the button's own side padding, so the button stays its size. */
+.scan-row .button[aria-disabled="true"] {
+  position: relative;
+}
+
+.scan-row .button[aria-disabled="true"]::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  right: var(--space-2);
+  margin-block: auto;
+  width: var(--icon-size-small);
+  height: var(--icon-size-small);
+  border: var(--border-medium) solid currentColor;
+  border-top-color: transparent;
+  border-radius: var(--radius-round);
+  animation: scan-turn var(--turn-duration) linear infinite;
+}
+
 /* Switched off, its border is a pixel thicker: its padding gives that pixel back. */
 .scan-row .button:disabled {
   padding-inline: calc(var(--space-7) - var(--edge-extra));
