@@ -1742,6 +1742,8 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 
 .accordion-button {
   display: flex;
+  /* With very large text a long word, beside the sign, is wider than a phone: it breaks. */
+  overflow-wrap: anywhere;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);

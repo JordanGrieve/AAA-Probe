@@ -33,8 +33,20 @@ function misfits(page: Page): Promise<string[]> {
       if ((box.right > width + 1 || box.left < -1) && !scrollsItself(el)) {
         found.push(`runs ${Math.round(Math.max(box.right - width, -box.left))}px past the window: ${name(el)}`);
       }
-      // Words wider or taller than a box that cuts them off.
       const style = getComputedStyle(el);
+      // Words that spill out of their own box, past the window: the box itself fits.
+      if (
+        style.overflowX === "visible" &&
+        el.clientWidth > 0 &&
+        el.scrollWidth > el.clientWidth + 1 &&
+        box.left + el.scrollWidth > width + 1 &&
+        !scrollsItself(el) &&
+        // The innermost one, not everything it is in.
+        ![...el.children].some((child) => child.scrollWidth > child.clientWidth + 1)
+      ) {
+        found.push(`spills past the window: ${name(el)}`);
+      }
+      // Words wider or taller than a box that cuts them off.
       const ownText = [...el.childNodes].some((node) => node.nodeType === 3 && (node.textContent ?? "").trim() !== "");
       if (!ownText) continue;
       const cuts = (overflow: string) => overflow === "hidden" || overflow === "clip";
