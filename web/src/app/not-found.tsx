@@ -56,18 +56,20 @@ export default function NotFound() {
           <div>
             {/* Its lines are broken by hand, so it is three whichever font it is in: the display font
                 arriving would otherwise move what is under it. */}
-            <h1 id="not-found-heading">
+            <h1 id="not-found-heading" data-lift>
               We looked, <br />
               but this page <br />
               isn&rsquo;t here
             </h1>
-            <p className="band-lead">The address may be mistyped, or the page may have moved.</p>
+            <p className="band-lead" data-lift>
+              The address may be mistyped, or the page may have moved.
+            </p>
           </div>
         </div>
       </section>
       <section className="band" aria-labelledby="ways-heading">
         <div className="container not-found-ways">
-          <div>
+          <div data-lift>
             <h2 id="ways-heading">{api === null ? "Carry on from here" : "Scan a page instead"}</h2>
             {api === null ? (
               <p className="not-found-home">
