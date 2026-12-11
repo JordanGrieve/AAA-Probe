@@ -98,7 +98,6 @@ test.describe("check of several pages", () => {
     await expect(optIn).toBeFocused();
     await page.keyboard.press("Space");
     await expect(optIn).toBeChecked();
-    // The hint no longer promises 30 seconds.
     // Ticking it changes nothing on the page but the tick.
     await expect(page.locator("#scan-hint")).toHaveText(SCAN_HINT);
     await address.press("Enter");

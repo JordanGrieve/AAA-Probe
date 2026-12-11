@@ -1074,8 +1074,8 @@ select {
      last link too. */
   :root[data-js] .footer-group ul {
     interpolate-size: allow-keywords;
-    overflow: clip;
-    overflow-clip-margin: calc(var(--border-thick) + var(--focus-gap));
+    /* Not sideways: it would cut a link's focus ring where overflow-clip-margin isn't known. */
+    overflow-y: clip;
   }
 
   :root[data-js] .footer-group:not([data-open]) ul {
@@ -4155,8 +4155,8 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   color: var(--color-deep-line);
 }
 
-/* Each status has its own shape as well as its words: a tick, a turning ring, an empty circle, a
-   cross. */
+/* Each status has its own shape: a tick, a turning ring, an empty circle, a cross. Its words are
+   for screen readers, and on screen too once a scan has failed. */
 .scan-step-marker {
   flex: none;
   width: var(--step-marker);

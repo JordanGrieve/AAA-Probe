@@ -56,7 +56,7 @@ test.describe("with motion", () => {
 for (const [what, path, width, name, list] of [
   ["a phone's report sections", "/example/", 390, /Sections|Close/, "#report-tabs-panel"],
   ["a tablet's report sections", "/example/", 800, /^More/, "#report-tabs-checks"],
-  ["a phone's footer links", "/example/", 390, /^About$/, ".footer-group:last-child ul"],
+  ["a phone's footer links", "/example/", 390, /^Use WCAG Checker$/, ".footer-group:first-child ul"],
 ] as const) {
   test.describe(what, () => {
     test.use({ viewport: { width, height: 800 } });
@@ -89,6 +89,21 @@ for (const [what, path, width, name, list] of [
       await expect.poll(() => moves(page)).toMatch(/display/);
       await expect.poll(() => moves(page)).toMatch(/clip-path|height|block-size/);
       await expect(page.locator(list)).toBeHidden();
+      await page.close();
+    });
+
+    test("keep focus in sight when Tab is pressed as they shut", async ({ browser }) => {
+      const page = await browser.newPage({ viewport: { width, height: 800 }, reducedMotion: "no-preference" });
+      await page.goto(path);
+      const button = page.getByRole("button", { name });
+      await button.focus();
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(700);
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Tab");
+      await page.waitForTimeout(700);
+      await expect(page.locator(":focus")).toBeVisible();
+      expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("BODY");
       await page.close();
     });
 
