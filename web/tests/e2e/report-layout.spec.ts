@@ -1,6 +1,6 @@
 // The report's frame (design D2): the header band, the tab bar and the address that holds the
-// tab, the band the same on every tab, the sticky tabs leaving focus in sight, the overview's
-// sentence, on the built example reports with the engine's real reports. Reports changed by
+// tab, the band the same on every tab, the sticky tabs leaving focus in sight, on the
+// built example reports with the engine's real reports. Reports changed by
 // hand (no screenshot, a long address, nothing failed) are in report-variants.spec.ts.
 import { expect, test, type Page } from "@playwright/test";
 import { findingAnchor, findingKey } from "../../src/lib/finding-key";
@@ -31,8 +31,6 @@ test.describe("header band", () => {
     await expect(notice).toHaveText("An automated scan can't show a page is accessible. It shows what was measured.");
     await expect(notice.locator("svg.info-icon")).toHaveAttribute("aria-hidden", "true");
     expect(await notice.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
-    // The old "Scan report" title and "Report" eyebrow on the heading are gone.
-    await expect(page.locator(".page-kicker")).toHaveCount(0);
   });
 
   test("shows the report's own screenshot, from the top, with a text alternative", async ({ page }) => {
@@ -330,7 +328,7 @@ test.describe("tabs", () => {
     const select = page.locator("#filter-probe");
     await expect(select).toBeVisible();
     const png = (await select.screenshot()).toString("base64");
-    const gap = await page.evaluate(async (data) => {
+    const { gap, middle } = await page.evaluate(async (data) => {
       const image = new Image();
       image.src = `data:image/png;base64,${data}`;
       await image.decode();
@@ -348,12 +346,15 @@ test.describe("tabs", () => {
           if (pixels[i]! + pixels[i + 1]! + pixels[i + 2]! < 150) rightmost = Math.max(rightmost, x);
         }
       }
-      return image.width - 1 - rightmost;
+      return { gap: image.width - 1 - rightmost, middle: image.width / 2 };
     }, png);
     const space3 = await page.evaluate(
       () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--space-3")) * 16,
     );
     expect(gap).toBeGreaterThanOrEqual(space3);
+    // The arrow itself, in the box's right half, not the end of the option's words.
+    expect(gap).toBeLessThan(middle);
+    expect(gap).toBeLessThanOrEqual(space3 + 8);
   });
 });
 
@@ -481,14 +482,14 @@ test.describe("tab bar layouts", () => {
 
   test("a tablet row too wide for its window wraps, and never scrolls sideways", async ({ page }) => {
     await open(page, 768);
-    await page.addStyleTag({ content: ".report-tab, .report-tabs button { letter-spacing: 0.12em; }" });
+    await page.addStyleTag({ content: ".report-tab, .report-tabs button { letter-spacing: 0.2em; }" });
     expect(await showing(page)).toEqual(RESULTS);
     await expectNoSidewaysScroll(page, 768);
-    for (const box of await nav(page)
+    const boxes = await nav(page)
       .locator("a:visible, button:visible")
-      .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON() as DOMRect))) {
-      expect(box.right).toBeLessThanOrEqual(768);
-    }
+      .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
+    for (const box of boxes) expect(box.right).toBeLessThanOrEqual(768);
+    expect(new Set(boxes.map((box) => Math.round(box.top))).size).toBeGreaterThan(1);
   });
 
   test("the bar is black, and the section showing is cut out of it", async ({ page }) => {
@@ -516,7 +517,7 @@ test.describe("tab bar layouts", () => {
     await expect(page).toHaveURL(/\?tab=failed$/);
     await expect(sections(page)).toBeFocused();
     await expect(sections(page)).toHaveAttribute("aria-expanded", "false");
-    await expect(sections(page)).toHaveAccessibleName("Showing Failed 7 Sections");
+    await expect(sections(page)).toHaveAccessibleName(/^Showing Failed ?, 7 Sections$/);
     expect(await showing(page)).toEqual([]);
     await expect(page.locator("#panel-failed")).toBeVisible();
   });

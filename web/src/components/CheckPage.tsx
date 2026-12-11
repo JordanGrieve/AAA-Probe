@@ -27,6 +27,8 @@ import {
   CHECK_SENTENCES,
   SCAN_FAILURES,
   SCAN_NOTICE,
+  STATE_LABELS,
+  TAB_LABELS,
   checkCountedText,
   checkEndedText,
   checkFixMeta,
@@ -43,7 +45,9 @@ import {
 } from "@/lib/words";
 import { FixSamples } from "./FixSamples";
 import { ScanBand, ScanCount } from "./ScanBand";
+import { useDocumentTitle } from "./useDocumentTitle";
 import { Button, ButtonLink } from "./ui/Button";
+import { Pause } from "./ui/Pause";
 import { SiteLink } from "./ui/SiteLink";
 import { LevelTag } from "./ui/Tag";
 import { Unavailable } from "./ui/Unavailable";
@@ -129,6 +133,9 @@ function CheckView({
   // Opening a finished check's link is an ordinary page load, and focus is left alone.
   const [watched, setWatched] = useState(retried);
   const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (retried) heading.current?.focus();
+  }, [retried]);
 
   useEffect(() => {
     // Aborts the report fetches too when the page is left.
@@ -169,11 +176,12 @@ function CheckView({
   // Focus moved to the heading says how it ended, so the live region empties rather than saying
   // the same again.
   const live = ended && watched ? "" : liveText(state);
+  useDocumentTitle(state.kind === "done" ? `Pages checked on ${frameLabel(state.check.url)}` : headingText(state));
   const done = state.kind === "done";
   const running = state.kind === "waiting" || state.kind === "progress" || state.kind === "fetching";
   // As on a scan's page (ScanPage.tsx), nothing on screen moves from one state to the next: the
-  // card keeps its place, the list of pages is its last part so a page added moves nothing above
-  // it, and once the overview shows, the card is visually hidden, holding only the live region.
+  // band keeps its place, the list of pages is its last part so a page added moves nothing above
+  // it (beside the rest on a wide window, globals.css), and once the overview shows, the band is visually hidden, holding only the live region.
   return (
     <div className="scan-page">
       {done && <Overview check={state.check} pages={state.pages} headingRef={heading} />}
@@ -249,8 +257,7 @@ function Body({ state, id, onTryAgain }: { state: State; id: string; onTryAgain:
           <p className="scan-url">
             Starting from: <span className="url">{state.check.url}</span>
           </p>
-          <div className="scan-columns">
-            <PageList pages={state.check.audits} />
+          <div className="scan-columns scan-columns-list-last">
             <div>
               <ScanCount
                 count={state.check.audits.filter(isFinished).length}
@@ -262,6 +269,7 @@ function Body({ state, id, onTryAgain }: { state: State; id: string; onTryAgain:
                 <LinkedSentence words={CHECK_SENTENCES.keepOpen} href={checkHref(id)} />
               </p>
             </div>
+            <PageList pages={state.check.audits} />
           </div>
         </>
       );
@@ -394,9 +402,9 @@ type Totals = ReturnType<typeof checkTotals>;
 
 /** The three counts of a page or of all of them, in the order the columns have them. */
 const COLUMNS = [
-  { key: "failed", label: "Failed", look: "problem-failed" },
-  { key: "needsHuman", label: "Needs a human", look: "problem-check" },
-  { key: "notTested", label: "Not tested", look: "problem-skipped" },
+  { key: "failed", label: STATE_LABELS.failed, look: "problem-failed" },
+  { key: "needsHuman", label: STATE_LABELS["needs-human"], look: "problem-check" },
+  { key: "notTested", label: TAB_LABELS["not-tested"], look: "problem-skipped" },
 ] as const;
 
 /**
@@ -496,7 +504,8 @@ function PageTable({ pages, totals }: { pages: CheckPageResult[]; totals: Totals
 function PageName({ page }: { page: CheckPageResult }) {
   return (
     <>
-      <span className="check-page-name url">{page.url}</span>{" "}
+      <span className="check-page-name url">{page.url}</span>
+      <Pause />
       <SiteLink href={permalinkHref(page.id)} className="target-link">
         {page.kind === "report" ? "Open the report" : "See why"}
         <span className="visually-hidden"> for {page.url}</span>
@@ -542,12 +551,13 @@ function SiteFixes({ fixes, pagesRead }: { fixes: SiteFix[]; pagesRead: number }
         {fixes.map((fix) => (
           <li key={fix.key} className="split" data-fix-key={fix.key}>
             <p className="fix-row-count">
-              <span className="count-value">{fix.failures}</span> {pluralWord(fix.failures, "failure", "failures")}{" "}
-              {fix.clears ? "it clears" : "it holds"}
+              <span className="count-value">{fix.failures}</span>
+              {` ${pluralWord(fix.failures, "failure", "failures")} ${fix.clears ? "it clears" : "it holds"}`}
             </p>
             <div>
               <h3 className="fix-row-title">
-                {fix.headline} <LevelTag level={fix.level ?? "not given"} />
+                {fix.headline}
+                <Pause /> <LevelTag level={fix.level ?? "not given"} />
               </h3>
               <p>
                 {checkFixMeta({

@@ -97,3 +97,8 @@ export function coverageFound(c: CriterionCoverage): string {
   if (c.failed === 0 && c.needsHuman === 0) return "no findings";
   return `${c.failed} failed, ${c.needsHuman} for a person to decide`;
 }
+
+/** "A person still has to check 52 of the 86 criteria": the heading over the coverage. */
+export function criteriaHeading({ needPerson, total }: { needPerson: number; total: number }): string {
+  return `A person still has to check ${needPerson} of the ${plural(total, "criterion", "criteria")}`;
+}

@@ -4,7 +4,7 @@
  * 1. Tokens: colours, type, spacing, radius, shadows, layers, in tokens.css. Change a value
  *    there, not in a rule: stylelint refuses raw colours, sizes and weights here.
  * 2. Base elements.
- * 3. Components: buttons, cards, pills, page header, notice, forms.
+ * 3. Components: buttons, tags, page header, forms.
  * 4. Site frame: header, footer, page widths.
  * 5. Landing page.  6. The report.  7. The overview.  8. Findings and detail.
  * 9. Coverage.  10. The prompt for an agent.  11. Hosted scan.  12. Print.
@@ -46,6 +46,10 @@ main {
   flex: 1 0 auto;
 }
 
+:where(main) :where(p, dd, figcaption) {
+  max-width: var(--measure);
+}
+
 /* The skip link's landing point. A click inside main focuses it too, which needs no ring; from
    the keyboard (:focus-visible) a ring shows where the skip went, drawn just inside main's edge:
    outside it, it would sit past the window's sides and under the sticky header. */
@@ -67,6 +71,8 @@ h5 {
   line-height: var(--leading-tight);
   margin: var(--space-6) 0 var(--space-3);
   letter-spacing: var(--tracking-tight);
+  /* With very large text on a small phone a long word is wider than the window: it breaks. */
+  hyphens: auto;
 }
 
 /* Page and section headings are in the wordmark's face; the smaller ones in the site's sans. */
@@ -103,7 +109,7 @@ dl {
 a {
   color: var(--color-link);
   text-decoration: underline;
-  text-decoration-thickness: 1px;
+  text-decoration-thickness: var(--border-thin);
   text-underline-offset: 0.18em;
 }
 
@@ -112,7 +118,7 @@ a:visited {
 }
 
 a:hover {
-  text-decoration-thickness: 2px;
+  text-decoration-thickness: var(--border-medium);
 }
 
 /* A link in a sentence can't be 52px tall without pushing its lines apart, so on a phone its
@@ -195,7 +201,7 @@ code {
 .skip-link {
   position: absolute;
   left: var(--space-4);
-  top: -100rem;
+  top: calc(-1 * var(--off-screen));
   z-index: var(--layer-skip-link);
   background: var(--color-surface);
   color: var(--color-link);
@@ -218,12 +224,9 @@ code {
   overflow: hidden;
   clip: rect(0 0 0 0);
   clip-path: inset(50%);
-  white-space: nowrap;
+  /* "pre" keeps a space at the end ("Level "), so a screen reader doesn't run it into what follows. */
+  white-space: pre;
   border: 0;
-}
-
-.small {
-  color: var(--color-muted);
 }
 
 /* ---------- 3. Components ---------- */
@@ -243,6 +246,7 @@ summary {
   cursor: pointer;
   text-decoration: none;
   line-height: var(--leading-snug);
+  overflow-wrap: anywhere;
 }
 
 a.button {
@@ -364,7 +368,7 @@ summary {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  list-style: none;
+  list-style: "";
   font-size: var(--text-sm);
 }
 
@@ -445,19 +449,6 @@ details[open] > summary::before,
   white-space: nowrap;
 }
 
-.tag-medium {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 2em;
-  padding: 0.05em 0.6em;
-  border-radius: var(--radius-pill);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  font-variant-numeric: tabular-nums;
-  line-height: var(--leading);
-}
-
 .tag-large {
   display: inline-block;
   margin: 0;
@@ -467,33 +458,9 @@ details[open] > summary::before,
   font-weight: var(--weight-bold);
 }
 
-.tag-tile,
-.tag-tile-large {
-  display: inline-grid;
-  place-items: center;
-  min-width: 40px;
-  height: 40px;
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-md);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-heavy);
-}
-
-/* In a fix card: the sign at the card's own text size, with more room either side. */
-.tag-tile-large {
-  padding: 0 var(--space-2);
-  font-size: inherit;
-}
-
 .tag-accent {
   background: var(--color-accent-soft);
   color: var(--color-accent);
-}
-
-.tag-neutral {
-  background: var(--color-surface);
-  color: var(--color-muted);
-  border: var(--border-thin) solid var(--color-line);
 }
 
 .tag-quiet {
@@ -516,45 +483,10 @@ details[open] > summary::before,
   margin-bottom: var(--space-4);
 }
 
-.page-header-text {
-  flex: 1 1 22rem;
-  min-width: 0;
-}
-
 .page-title {
   margin: 0;
   font-size: var(--text-2xl);
   font-weight: var(--weight-heavy);
-}
-
-/* The eyebrow inside the heading, on its own line. */
-.page-kicker {
-  display: block;
-  margin: 0 0 var(--space-1);
-}
-
-.page-meta {
-  margin-top: var(--space-2);
-  color: var(--color-muted);
-}
-
-.page-meta p {
-  margin: 0;
-}
-
-.page-actions {
-  flex: 0 1 auto;
-}
-
-/* The notice: what an automated scan can and can't show. Bold, a thick edge, a pale ground. */
-.notice {
-  background: var(--color-notice-bg);
-  color: var(--color-notice-ink);
-  border-left: var(--border-edge) solid var(--color-text);
-  border-radius: var(--radius-sm);
-  padding: var(--space-3) var(--space-4);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
 }
 
 /* A problem: a thick edge and its words, on a pale ground; never colour alone. */
@@ -562,6 +494,7 @@ details[open] > summary::before,
 .unavailable {
   border-left: var(--border-edge) solid var(--color-problem-edge);
   background: var(--color-problem-bg);
+  color: var(--color-text);
   border-radius: var(--radius-sm);
   padding: var(--space-3) var(--space-4);
 }
@@ -579,7 +512,7 @@ details[open] > summary::before,
 
 .facts > div {
   display: grid;
-  grid-template-columns: minmax(8rem, 13rem) 1fr;
+  grid-template-columns: minmax(var(--term-min), var(--term-max)) 1fr;
   gap: var(--space-1) var(--space-4);
   padding-bottom: var(--space-2);
   border-bottom: var(--border-thin) solid var(--color-line);
@@ -631,7 +564,7 @@ input[type="url"] {
    draws its arrow itself: two half-squares of --color-text making a downward triangle, inset
    from the right by the same --space-3 as the text on the left, with room kept for it. */
 select {
-  --arrow: 5px;
+  --arrow: var(--arrow-size);
   appearance: none;
   padding-right: calc(var(--space-3) * 2 + var(--arrow) * 2);
   background-image:
@@ -682,7 +615,7 @@ select {
      header would make it the box the mobile menu's panel (position: fixed inside it) is placed
      in, and the panel, waiting off to the right, would make the page scroll sideways. */
   html[data-header="hidden"] .site-header {
-    top: calc(-1 * var(--header-now, var(--header-full)) - 4px);
+    top: calc(-1 * var(--header-now, var(--header-full)) - var(--space-1));
     box-shadow: none;
   }
 }
@@ -737,8 +670,8 @@ a.brand:visited {
 .brand-mark {
   display: block;
   flex: none;
-  width: 2rem;
-  height: 2rem;
+  width: var(--brand-size);
+  height: var(--brand-size);
   color: var(--color-accent-ink); /* the lens */
 }
 
@@ -754,7 +687,7 @@ a.brand:visited {
 }
 
 .site-nav {
-  list-style: none;
+  list-style: "";
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -797,8 +730,8 @@ a.site-nav-link:visited {
   position: absolute;
   left: var(--space-3);
   right: var(--space-3);
-  bottom: 4px;
-  height: 3px;
+  bottom: var(--space-1);
+  height: var(--border-thick);
   border-radius: var(--radius-pill);
   background: var(--color-accent);
 }
@@ -824,8 +757,8 @@ a.site-nav-link:visited {
 .menu-icon {
   position: relative;
   display: block;
-  width: 1.125rem;
-  height: 2px;
+  width: var(--menu-bar-width);
+  height: var(--border-medium);
   background: currentColor;
   border-radius: var(--radius-xs);
 }
@@ -836,17 +769,17 @@ a.site-nav-link:visited {
   position: absolute;
   left: 0;
   width: 100%;
-  height: 2px;
+  height: var(--border-medium);
   background: currentColor;
   border-radius: var(--radius-xs);
 }
 
 .menu-icon::before {
-  top: -6px;
+  top: calc(-1 * var(--menu-bar-gap));
 }
 
 .menu-icon::after {
-  top: 6px;
+  top: var(--menu-bar-gap);
 }
 
 .site-nav-wrap[data-open] .menu-icon {
@@ -941,7 +874,7 @@ a.site-nav-link:visited {
     border-bottom: var(--border-thin) solid var(--color-line);
     opacity: 0;
     /* Within the panel's side padding (1.25rem), so the slide never overflows it. */
-    transform: translateX(1rem);
+    transform: translateX(var(--space-4));
   }
 
   :root[data-js] .site-nav-wrap[data-open] .site-nav > li {
@@ -979,7 +912,7 @@ a.site-nav-link:visited {
 
   :root[data-js] .site-nav-wrap .site-nav-link {
     width: 100%;
-    min-height: 4rem;
+    min-height: var(--row-menu);
     padding: 0 var(--space-1);
     font-size: var(--text-xl);
     color: var(--color-text);
@@ -996,8 +929,8 @@ a.site-nav-link:visited {
   :root[data-js] .site-nav-wrap .site-nav-link[aria-current="page"]::after {
     left: var(--space-1);
     right: auto;
-    bottom: 0.75rem;
-    width: 2.5rem;
+    bottom: var(--space-3);
+    width: var(--menu-mark-width);
   }
 
   :root[data-js] .site-nav-wrap .site-nav > li.site-nav-cta {
@@ -1007,7 +940,7 @@ a.site-nav-link:visited {
 
   :root[data-js] .site-nav-wrap .site-nav-cta .button {
     width: 100%;
-    min-height: 4rem;
+    min-height: var(--row-menu);
     font-size: var(--text-lg);
   }
 }
@@ -1047,18 +980,18 @@ a.site-nav-link:visited {
 }
 
 .footer-brand .brand-mark {
-  width: 1.75rem;
-  height: 1.75rem;
+  width: var(--brand-size-small);
+  height: var(--brand-size-small);
 }
 
 .footer-blurb {
-  max-width: 24rem;
+  max-width: var(--column-wide);
   margin-top: var(--space-3) !important;
 }
 
 .footer-groups {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column-narrow)), 1fr));
   gap: var(--space-6);
 }
 
@@ -1068,7 +1001,7 @@ a.site-nav-link:visited {
 }
 
 .footer-group ul {
-  list-style: none;
+  list-style: "";
   margin: 0;
   padding: 0;
 }
@@ -1112,19 +1045,19 @@ a.footer-link:visited {
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: var(--icon-size);
+  height: var(--icon-size);
   border: var(--border-medium) solid var(--color-accent);
   border-radius: var(--radius-round);
   color: var(--color-accent);
   font:
-    800 0.75rem/1 Georgia,
+    var(--weight-heavy) var(--text-2xs)/1 Georgia,
     serif;
 }
 
 .footer-privacy {
   font-size: var(--text-sm);
-  max-width: 36rem;
+  max-width: var(--measure);
 }
 
 @media (width < 48rem) {
@@ -1163,43 +1096,45 @@ a.footer-link:visited {
   box-shadow: 0 0 0 var(--focus-gap) var(--color-deep);
 }
 
-/* A control that is white itself: its ring stands off it by a deep gap, then white. */
-.band-deep .button:not(.on-deep) {
+/* On it a button is white, its ring a deep gap then white; or outlined in white, for a second one. */
+.band-deep .button:not(.button-on-deep) {
   color: var(--color-deep);
   background: var(--color-surface);
   border-color: var(--color-surface);
 }
 
-.band-deep .button:not(.on-deep):hover {
+.band-deep .button:not(.button-on-deep):hover,
+.band-deep .button:not(.button-on-deep):active:not(:disabled, [aria-disabled="true"]) {
   background: var(--color-accent-soft);
 }
 
-.button.on-deep {
+.button.button-on-deep {
   color: var(--color-surface);
   background: transparent;
   border: var(--border-medium) solid var(--color-surface);
 }
 
-.button.on-deep:hover,
-.button.on-deep:active:not(:disabled, [aria-disabled="true"]) {
+.button.button-on-deep:hover,
+.button.button-on-deep:active:not(:disabled, [aria-disabled="true"]) {
   background: var(--color-accent);
 }
 
-.band h2 {
+/* A section's heading and its list's, kept light (:where) so any part can set its own. */
+:where(.band) h2 {
   margin: 0;
-  max-width: 26ch;
+  max-width: var(--measure-heading);
   font-size: var(--text-section);
   line-height: var(--leading-display);
   text-wrap: balance;
 }
 
 .band-lead {
-  max-width: 40rem;
+  max-width: var(--measure);
   margin: var(--space-4) 0 0;
   font-size: var(--text-lg);
 }
 
-.band p:last-child {
+:where(.band) p:last-child {
   margin-bottom: 0;
 }
 
@@ -1218,29 +1153,29 @@ a.footer-link:visited {
 
 /* A list told apart by lines: a heavier one at each end. */
 .ruled {
-  list-style: none;
+  list-style: "";
   margin: 0;
   padding: 0;
-  border-top: var(--border-thin) solid var(--color-text);
+  border-top: var(--border-medium) solid var(--color-text);
   border-bottom: var(--border-medium) solid var(--color-text);
 }
 
-.ruled > li {
+.ruled > :is(li, div) {
   padding: var(--space-5) 0;
 }
 
-.ruled > li + li {
+.ruled > * + * {
   border-top: var(--border-thin) solid var(--color-control);
 }
 
-.ruled h3 {
+:where(.ruled) h3 {
   margin: 0;
   font-size: var(--text-lg);
   letter-spacing: normal;
 }
 
-.ruled p {
-  max-width: 42rem;
+:where(.ruled) p {
+  max-width: var(--measure);
   margin: var(--space-1) 0 0;
 }
 
@@ -1258,11 +1193,23 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   justify-content: space-between;
 }
 
+.band-call .container > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.band-call .container > :first-child {
+  flex: 1 1 var(--column-wide);
+}
+
 .hero {
   padding: var(--space-8) 0;
 }
 
-.hero-heading {
+/* A page's heading, across the window, wherever it is. */
+.hero-heading,
+.scan-band h1,
+.not-found h1 {
   margin: 0;
   max-width: 20em;
   font-size: var(--text-hero);
@@ -1279,7 +1226,7 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 }
 
 .hero-lead {
-  max-width: 34rem;
+  max-width: var(--measure);
   margin: var(--space-6) 0 0;
   font-size: var(--text-lg);
 }
@@ -1287,7 +1234,7 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 .lead {
   font-size: var(--text-lg);
   color: var(--color-muted);
-  max-width: 36rem;
+  max-width: var(--measure);
   margin-bottom: var(--space-6);
 }
 
@@ -1310,9 +1257,9 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 }
 
 .scan-row input {
-  flex: 1 1 14rem;
+  flex: 1 1 var(--field-min);
   min-width: 0;
-  min-height: 4rem;
+  min-height: var(--field-height);
   font: inherit;
   font-size: var(--text-lg);
   color: var(--color-text);
@@ -1328,7 +1275,7 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 
 .scan-row .button {
   flex: 0 0 auto;
-  min-height: 4rem;
+  min-height: var(--field-height);
   padding-inline: var(--space-7);
 }
 
@@ -1370,7 +1317,7 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 
 .scan-coming,
 .scan-hint {
-  max-width: 38rem;
+  max-width: var(--measure);
   margin: var(--space-3) 0 0;
   color: var(--color-muted);
 }
@@ -1382,7 +1329,7 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  margin: var(--space-2) 0 0 calc((var(--check-size) - var(--target)) / 2);
+  margin: var(--space-2) 0 0 max(calc((var(--check-size) - var(--target)) / 2), calc(-1 * var(--space-3)));
   font-weight: var(--weight-medium);
 }
 
@@ -1410,11 +1357,11 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 .scan-pages input::after {
   content: "";
   grid-area: 1 / 1;
-  width: 0.45rem;
-  height: 0.85rem;
+  width: var(--tick-width);
+  height: var(--tick-height);
   border: solid transparent;
   border-width: 0 var(--border-thick) var(--border-thick) 0;
-  transform: translateY(-0.1rem) rotate(45deg);
+  transform: translateY(-0.1em) rotate(45deg);
 }
 
 .scan-pages input::before {
@@ -1535,13 +1482,13 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 }
 
 .demo-slider::-webkit-slider-runnable-track {
-  height: 0.5rem;
+  height: var(--track-height);
   border-radius: var(--radius-pill);
   background: var(--color-deep-line);
 }
 
 .demo-slider::-moz-range-track {
-  height: 0.5rem;
+  height: var(--track-height);
   border-radius: var(--radius-pill);
   background: var(--color-deep-line);
 }
@@ -1550,7 +1497,7 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   appearance: none;
   width: var(--thumb-size);
   height: var(--thumb-size);
-  margin-top: calc((0.5rem - var(--thumb-size)) / 2);
+  margin-top: calc((var(--track-height) - var(--thumb-size)) / 2);
   border: var(--border-edge) solid var(--color-surface);
   border-radius: var(--radius-round);
   background: var(--color-accent);
@@ -1579,7 +1526,7 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
    less its own. */
 .demo-marks {
   position: relative;
-  height: 3.5rem;
+  height: var(--demo-marks-height);
 }
 
 .demo-mark {
@@ -1587,12 +1534,12 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   top: 0;
   left: calc(var(--thumb-size) / 2 + (100% - var(--thumb-size)) * var(--demo-at));
   border-left: var(--border-medium) solid currentColor;
-  height: 0.75rem;
+  height: var(--space-3);
 }
 
 .demo-mark-words {
   position: absolute;
-  top: 1rem;
+  top: var(--space-4);
   left: 0;
   white-space: nowrap;
 }
@@ -1603,13 +1550,13 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 }
 
 .demo-note {
-  max-width: 42rem;
+  max-width: var(--measure);
   margin: var(--space-5) 0 0;
 }
 
 /* What a report tells you: three rows, each with its count drawn large. */
 .result-rows {
-  list-style: none;
+  list-style: "";
   margin: var(--space-7) 0 var(--space-6);
   padding: 0;
   border-top: var(--border-medium) solid var(--color-text);
@@ -1639,13 +1586,13 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 }
 
 .result-lead {
-  max-width: 42rem;
+  max-width: var(--measure);
   margin: 0;
   font-size: var(--text-lg);
 }
 
 .result-swatches {
-  list-style: none;
+  list-style: "";
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
@@ -1677,9 +1624,9 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 }
 
 .coverage-tiles {
-  list-style: none;
+  list-style: "";
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(3.75rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--tile-min), 1fr));
   gap: var(--space-2);
   margin: 0;
   padding: 0;
@@ -1688,7 +1635,7 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 .coverage-tile {
   display: grid;
   place-items: center;
-  min-height: 2.75rem;
+  min-height: var(--link-target);
   border: var(--border-medium) solid var(--color-accent);
   border-radius: var(--radius-xs);
   background: var(--color-surface);
@@ -1748,6 +1695,7 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 }
 
 .prompt-file-name {
+  max-width: none;
   padding: var(--space-3) var(--space-5);
   border-bottom: var(--border-medium) solid var(--color-text);
   font-weight: var(--weight-bold);
@@ -1771,7 +1719,7 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 /* ---------- Accordion (components/Accordion.tsx) ---------- */
 
 .accordion {
-  list-style: none;
+  list-style: "";
   margin: 0;
   padding: 0;
   border-top: var(--border-medium) solid var(--color-text);
@@ -1797,7 +1745,7 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   justify-content: space-between;
   gap: var(--space-4);
   width: 100%;
-  min-height: 4.5rem;
+  min-height: var(--row-accordion);
   margin: 0;
   padding: var(--space-3) 0;
   border: 0;
@@ -1818,11 +1766,11 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 .accordion-button::after {
   content: "";
   flex: none;
-  width: 1rem;
-  height: 1rem;
+  width: var(--icon-size-small);
+  height: var(--icon-size-small);
   background:
-    linear-gradient(var(--color-accent), var(--color-accent)) center / 100% 2px no-repeat,
-    linear-gradient(var(--color-accent), var(--color-accent)) center / 2px 100% no-repeat;
+    linear-gradient(var(--color-accent), var(--color-accent)) center / 100% var(--border-medium) no-repeat,
+    linear-gradient(var(--color-accent), var(--color-accent)) center / var(--border-medium) 100% no-repeat;
 }
 
 /* Forced colours drop a button's background images: kept, in the theme's own colour. */
@@ -1836,8 +1784,8 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 .accordion-button[aria-expanded="true"]::after {
   transform: rotate(180deg);
   background-size:
-    100% 2px,
-    2px 0;
+    100% var(--border-medium),
+    var(--border-medium) 0;
 }
 
 /* The panel opens and shuts by sliding its height, and fades in, once an item has been used
@@ -1867,8 +1815,8 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 :root[data-js] .accordion-item[data-starts-shut] .accordion-button::after {
   transform: none;
   background-size:
-    100% 2px,
-    2px 100%;
+    100% var(--border-medium),
+    var(--border-medium) 100%;
 }
 
 .accordion-moving .accordion-panel {
@@ -1908,7 +1856,7 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 }
 
 .accordion-body > p {
-  max-width: 44rem;
+  max-width: var(--measure);
   margin: 0;
 }
 
@@ -1928,8 +1876,6 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
     margin-top: 0;
   }
 }
-
-/* ---------- Coverage's own fills, on the report's Coverage tab ---------- */
 
 /* ---------- 6. The report ---------- */
 
@@ -2041,7 +1987,7 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 
 .band-pills {
   grid-area: pills;
-  list-style: none;
+  list-style: "";
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -2068,12 +2014,13 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 }
 
 .band-actions .scan-problem {
-  max-width: 24rem;
+  max-width: var(--column-wide);
 }
 
 /* The notice: a bold line under a thin rule, after an "i" drawn in the accent (a picture, not
    part of the sentence). */
 .band-notice {
+  max-width: none;
   grid-area: notice;
   display: flex;
   align-items: flex-start;
@@ -2087,8 +2034,8 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 
 .info-icon {
   flex: none;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: var(--icon-size-large);
+  height: var(--icon-size-large);
   color: var(--color-accent);
 }
 
@@ -2104,7 +2051,7 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 .band-shot {
   grid-area: shot;
   margin: var(--space-6) 0 0;
-  max-width: 34rem;
+  max-width: var(--shot-max);
   overflow: hidden;
   background: var(--color-surface);
   border: var(--border-thin) solid var(--color-line);
@@ -2125,11 +2072,11 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
    assistive tech), so no contrast is asked of them. */
 .shot-dot {
   flex: none;
-  width: 10px;
-  height: 10px;
+  width: var(--dot-size);
+  height: var(--dot-size);
   border-radius: var(--radius-round);
   background: var(--color-dot-close);
-  box-shadow: inset 0 0 0 0.5px var(--color-dot-edge);
+  box-shadow: inset 0 0 0 var(--border-hair) var(--color-dot-edge);
 }
 
 .shot-dot:nth-child(2) {
@@ -2200,7 +2147,7 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 }
 
 .report-tabs-list {
-  list-style: none;
+  list-style: "";
   margin: 0;
   padding: 0;
   min-width: 0;
@@ -2213,7 +2160,7 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: max(3.75rem, var(--target));
+  min-height: max(var(--tabs-full), var(--target));
   padding: var(--space-2) var(--space-3);
   border: 0;
   background: transparent;
@@ -2232,7 +2179,7 @@ a.report-tab:visited {
 /* The words only: an underline on the whole link would run under the count's gap too. */
 .report-tab:hover :is(.report-tab-label, .report-tab-count, .report-tabs-action) {
   text-decoration: underline;
-  text-decoration-thickness: 2px;
+  text-decoration-thickness: var(--border-medium);
 }
 
 .report-tab[aria-current="page"],
@@ -2350,6 +2297,8 @@ a.report-tab:visited {
 
   :root[data-js] .report-tabs-sections {
     display: flex;
+    /* With very large text the two parts don't fit on one line. */
+    flex-wrap: wrap;
     width: 100%;
     font-weight: var(--weight-heavy);
   }
@@ -2358,7 +2307,7 @@ a.report-tab:visited {
     display: none;
     position: absolute;
     inset: calc(100% + var(--border-thin)) 0 auto;
-    max-height: max(var(--target), calc(100dvh - var(--tabs-end, 0px)));
+    max-height: max(var(--target), calc(100dvh - var(--tabs-end, 0em)));
     overflow-y: auto;
     overscroll-behavior: contain;
     background: var(--color-text);
@@ -2402,8 +2351,8 @@ a.report-tab:visited {
     position: absolute;
     top: calc(100% + var(--border-thin));
     right: 0;
-    width: 250px;
-    max-height: max(var(--target), calc(100dvh - var(--tabs-end, 0px)));
+    width: var(--tabs-list-width);
+    max-height: max(var(--target), calc(100dvh - var(--tabs-end, 0em)));
     overflow-y: auto;
     overscroll-behavior: contain;
     background: var(--color-text);
@@ -2440,13 +2389,17 @@ a.report-tab:visited {
   }
 
   html:has(.report-tabs) {
-    scroll-padding-top: calc(var(--header-now, var(--header-full)) + var(--tabs-now, 3.75rem) + var(--space-4));
+    scroll-padding-top: calc(
+      var(--header-now, var(--header-full)) + var(--tabs-now, var(--tabs-full)) + var(--space-4)
+    );
   }
 
   /* The bar's own links and buttons are never under it: without this, the padding above would
      scroll the page each time one took focus. */
   .report-tab {
-    scroll-margin-top: calc(-1 * (var(--header-now, var(--header-full)) + var(--tabs-now, 3.75rem) + var(--space-4)));
+    scroll-margin-top: calc(
+      -1 * (var(--header-now, var(--header-full)) + var(--tabs-now, var(--tabs-full)) + var(--space-4))
+    );
   }
 }
 
@@ -2463,7 +2416,7 @@ a.report-tab:visited {
   #how-it-works,
   #limits-heading,
   #faq-heading {
-    scroll-margin-top: 20px;
+    scroll-margin-top: var(--space-5);
   }
 }
 
@@ -2533,16 +2486,18 @@ a.report-tab:visited {
   display: inline-flex;
   flex-direction: column;
   gap: var(--space-2);
-  max-width: 248px;
+  max-width: var(--swatch-width);
 }
 
 .swatch-canvas {
   display: block;
-  width: 248px;
+  width: var(--swatch-width);
   max-width: 100%;
   height: var(--swatch-height);
   border-radius: var(--radius-md);
   outline: var(--border-thin) solid var(--color-control);
+  /* Inside its edge, so nothing it sits in can clip it. */
+  outline-offset: calc(-1 * var(--border-thin));
 }
 
 .swatch-label {
@@ -2610,6 +2565,18 @@ a.report-tab:visited {
   font-weight: var(--weight-bold);
 }
 
+.button.button-on-deep.button-copied {
+  --inner-edge: inset 0 0 0 var(--border-thin) var(--color-surface);
+
+  color: var(--color-surface);
+  border-color: var(--color-surface);
+}
+
+.detail :is(ul, ol),
+.finding-body ul {
+  max-width: var(--measure);
+}
+
 .copied-tick {
   width: 1.1em;
   height: 1.1em;
@@ -2625,15 +2592,10 @@ a.report-tab:visited {
   font-weight: var(--weight-medium);
 }
 
-/* ---------- 7. Charts ---------- */
-
-@media (width >= 80rem) {
-  .charts {
-    grid-template-columns: 1.15fr 1fr 1fr;
-  }
-}
+/* ---------- 7. The overview's notes and bars ---------- */
 
 .chart-note {
+  max-width: var(--measure);
   color: var(--color-muted);
   font-size: var(--text-sm);
 }
@@ -2647,13 +2609,14 @@ a.report-tab:visited {
 }
 
 .measured-detail {
+  max-width: var(--measure);
   padding-left: var(--space-5);
   margin-top: var(--space-3);
 }
 
 .bar-track {
   display: block;
-  height: 1rem;
+  height: var(--space-4);
   background: var(--color-sunken);
   border: var(--border-thin) solid var(--color-control);
   border-radius: var(--radius-pill);
@@ -2663,7 +2626,7 @@ a.report-tab:visited {
 .bar-fill {
   display: block;
   height: 100%;
-  min-width: 6px;
+  min-width: var(--border-edge);
   background: var(--chart-1);
   border-radius: var(--radius-pill);
 }
@@ -2685,8 +2648,8 @@ a.report-tab:visited {
 
 /* The text alone, at the size it is drawn (Swatch.tsx SWATCH_TEXT). */
 .swatch-text .swatch-canvas {
-  width: 150px;
-  height: 64px;
+  width: var(--swatch-text-width);
+  height: var(--swatch-text-height);
 }
 
 .swatch-pair-arrow {
@@ -2801,7 +2764,7 @@ a.report-tab:visited {
   /* An outline, not a border: aspect-ratio sizes the border box, so a border would squash
      the crop vertically and the element's outline would drift off its box. */
   outline: var(--border-thin) solid var(--color-control);
-  margin: 1px 0 var(--space-2);
+  margin: var(--border-thin) 0 var(--space-2);
   background: var(--color-sunken);
 }
 
@@ -2817,12 +2780,11 @@ a.report-tab:visited {
      (3:1 on white and on dark) and never covers the text it points at. */
   outline: var(--border-thick) solid var(--color-mark);
   outline-offset: var(--focus-gap);
-  box-shadow: 0 0 0 2px var(--color-ring);
+  box-shadow: 0 0 0 var(--border-medium) var(--color-ring);
   border-radius: var(--radius-xs);
   pointer-events: none;
 }
 
-.crop figcaption,
 /* Where it is on the page, inside the finding's card, right under what's wrong. */
 .detail-where {
   margin: var(--space-4) 0 var(--space-5);
@@ -2832,6 +2794,7 @@ a.report-tab:visited {
   margin: 0 0 var(--space-2);
 }
 
+.crop figcaption,
 .crop-note {
   color: var(--color-muted);
   font-size: var(--text-sm);
@@ -2857,7 +2820,9 @@ a.report-tab:visited {
   min-width: 0;
 }
 
-.detail-columns {
+.detail-columns,
+.detail-main,
+.detail-side {
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -2925,7 +2890,7 @@ a.report-tab:visited {
 
 .swatch-pair-detail .swatch-arrow {
   display: block;
-  width: 248px;
+  width: var(--swatch-width);
   max-width: 100%;
   text-align: center;
   line-height: var(--leading-tight);
@@ -2944,20 +2909,6 @@ a.report-tab:visited {
 
 /* ---------- 9. Coverage ---------- */
 
-/* Forced colours paint every background in the ground's colour, so every coverage
-   key became the same empty box. They are told apart by fill in the
-   theme's text colour instead: checked solid, partly checked striped, not checked empty, obsolete
-   empty with a dashed edge. After
-   the rules above, which it overrides. */
-@media (forced-colors: active) {
-  .coverage-key {
-    --stripe: 3px;
-    forced-color-adjust: none;
-    border-color: CanvasText;
-    background: Canvas;
-  }
-}
-
 .coverage-summary {
   font-size: var(--text-lg);
   font-weight: var(--weight-bold);
@@ -2971,11 +2922,11 @@ a.report-tab:visited {
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-6);
   padding: 0;
-  list-style: none;
+  list-style: "";
 }
 
 .band-lead + p:not([class]) {
-  max-width: 44rem;
+  max-width: var(--measure);
   margin-top: var(--space-4);
 }
 
@@ -2997,7 +2948,7 @@ a.report-tab:visited {
 .screenshot-map {
   position: relative;
   width: 100%;
-  max-width: 44rem;
+  max-width: var(--shot-width);
   outline: var(--border-thin) solid var(--color-control);
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -3026,6 +2977,20 @@ a.report-tab:visited {
   outline-style: dashed;
 }
 
+.screenshot-marker-check {
+  outline-style: dotted;
+}
+
+/* Forced colours would paint the marks in the theme's text colour, which can be the screenshot's
+   own ground: they keep theirs, which show on any page. */
+@media (forced-colors: active) {
+  .crop-outline,
+  .screenshot-marker,
+  .reflow-past {
+    forced-color-adjust: none;
+  }
+}
+
 /* The Narrow screen tab's screenshot: drawn at its own size (one image pixel per CSS pixel, up
    to the column's width), so 320 pixels look like 320; a tall page scrolls inside the box. */
 .reflow-map {
@@ -3046,15 +3011,15 @@ a.report-tab:visited {
 
 .screenshot-marker-number {
   position: absolute;
-  top: -0.7rem;
-  left: -0.7rem;
+  top: calc(var(--marker-size) / -2);
+  left: calc(var(--marker-size) / -2);
   min-width: var(--marker-size);
   height: var(--marker-size);
   padding: 0 var(--space-1);
   border-radius: var(--radius-pill);
   background: var(--color-accent);
   color: var(--color-accent-ink);
-  box-shadow: 0 0 0 2px var(--color-ring);
+  box-shadow: 0 0 0 var(--border-medium) var(--color-ring);
   font-size: var(--text-2xs);
   font-weight: var(--weight-bold);
   line-height: var(--marker-size);
@@ -3097,8 +3062,8 @@ a.report-tab:visited {
   color: var(--color-muted);
 }
 
-.evidence-selector {
-  margin-top: var(--space-1) !important;
+.evidence-body .evidence-selector {
+  margin-top: var(--space-1);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
@@ -3106,7 +3071,7 @@ a.report-tab:visited {
 .finding-links {
   margin: var(--space-2) 0 0;
   padding: 0;
-  list-style: none;
+  list-style: "";
 }
 
 .finding-links li {
@@ -3119,15 +3084,15 @@ a.report-tab:visited {
 /* ---------- 6a. The report's views, laid out as the rest of the site ---------- */
 
 /* A view's heading, and a part of it's: in the wordmark's face, as a page's sections are. */
-.view-heading.view-heading {
+.view-heading {
   margin: 0;
-  max-width: 28ch;
+  max-width: var(--measure-heading);
   font-size: var(--text-section);
   line-height: var(--leading-display);
   text-wrap: balance;
 }
 
-.section-heading.section-heading {
+.section-heading {
   margin: 0 0 var(--space-4);
   font-family: var(--font-display);
   font-size: var(--text-2xl);
@@ -3151,7 +3116,7 @@ a.report-tab:visited {
 
 /* The three results: the count, its name, and a square for every one. */
 .count-rows {
-  list-style: none;
+  list-style: "";
   margin: var(--space-6) 0 var(--space-4);
   padding: 0;
   border-top: var(--border-medium) solid var(--color-text);
@@ -3169,14 +3134,15 @@ a.report-tab:visited {
 
 .count-name {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-5);
+  gap: var(--space-2) var(--space-5);
   margin: 0;
 }
 
 .count-value {
   flex: none;
-  min-width: 3rem;
+  min-width: var(--space-8);
   font-family: var(--font-display);
   font-size: var(--text-figure-xl);
   font-weight: var(--weight-heavy);
@@ -3201,8 +3167,8 @@ a.report-tab:visited {
 }
 
 .count-square {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--square-size);
+  height: var(--square-size);
   border-radius: var(--radius-xs);
   background: var(--result-colour);
 }
@@ -3231,7 +3197,7 @@ a.report-tab:visited {
 }
 
 .overview-criteria {
-  max-width: 42rem;
+  max-width: var(--measure);
   margin: var(--space-5) 0 0;
   font-size: var(--text-lg);
 }
@@ -3242,15 +3208,15 @@ a.report-tab:visited {
   align-items: center;
 }
 
+/* In a line of text, not a flex row: the space between the two is one a screen reader says. */
 .fix-rows .fix-row-count {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-3);
   margin: 0;
 }
 
 .fix-rows .count-value {
+  display: inline-block;
   min-width: 0;
+  margin-right: var(--space-2);
 }
 
 .fix-row {
@@ -3271,7 +3237,7 @@ a.report-tab:visited {
 }
 
 .fix-rows-note {
-  max-width: 42rem;
+  max-width: var(--measure);
   margin: var(--space-4) 0 0;
 }
 
@@ -3285,12 +3251,12 @@ a.report-tab:visited {
    for what a person must check. White on each is 6.4:1 and 5.4:1, at a size that is large text
    (4.5:1 for AAA). */
 .problems-lead {
-  max-width: 26rem;
+  max-width: var(--measure);
   font-size: var(--text-lg);
 }
 
 .problem-key {
-  list-style: none;
+  list-style: "";
   display: grid;
   gap: var(--space-2);
   margin: 0;
@@ -3304,8 +3270,8 @@ a.report-tab:visited {
 }
 
 .problem-swatch {
-  width: 1.4rem;
-  height: 1.4rem;
+  width: var(--icon-size);
+  height: var(--icon-size);
   border-radius: var(--radius-xs);
 }
 
@@ -3357,9 +3323,8 @@ a.report-tab:visited {
 .problem-cell {
   display: grid;
   place-items: center;
-  height: 5rem;
+  min-height: var(--cell-height);
   border-radius: var(--radius-sm);
-  overflow: hidden;
   background: var(--color-surface);
   font-family: var(--font-display);
   font-size: var(--text-xl);
@@ -3368,6 +3333,8 @@ a.report-tab:visited {
 
 .problem-cell-found {
   display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
   gap: var(--space-1);
   background: none;
   color: var(--color-surface);
@@ -3376,10 +3343,11 @@ a.report-tab:visited {
 
 .problem-part {
   position: relative;
-  flex: 1;
+  flex: 1 0 auto;
   display: grid;
   place-items: center;
-  height: 100%;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
 }
 
 /* Forced colours paint the fills in the ground's colour: both are outlined, and what a person
@@ -3436,7 +3404,7 @@ a.report-tab:visited {
 }
 
 .problem-none {
-  list-style: none;
+  list-style: "";
   margin: var(--space-5) 0 0;
   padding: 0;
   border-bottom: var(--border-thin) solid var(--color-control);
@@ -3444,9 +3412,11 @@ a.report-tab:visited {
 
 .problem-none li {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
   justify-content: space-between;
   align-items: center;
-  min-height: 3.75rem;
+  min-height: var(--tabs-full);
   border-top: var(--border-thin) solid var(--color-control);
 }
 
@@ -3485,7 +3455,7 @@ a.report-tab:visited {
   margin-top: var(--space-6);
 }
 
-.fix-group.fix-group {
+.fix-groups > .fix-group {
   counter-increment: fix;
   padding: var(--space-7) 0;
 }
@@ -3499,7 +3469,7 @@ a.report-tab:visited {
 }
 
 .fix-clears::before {
-  content: counter(fix) / "";
+  content: counter(fix);
   grid-row: 1 / 3;
   color: var(--color-accent);
   font-family: var(--font-display);
@@ -3527,11 +3497,11 @@ a.report-tab:visited {
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: stretch;
-  max-width: 36rem;
+  max-width: var(--code-max);
 }
 
 .css-line > code {
-  flex: 1 1 14rem;
+  flex: 1 1 var(--field-min);
   display: flex;
   align-items: center;
   min-height: var(--target);
@@ -3573,7 +3543,7 @@ a.report-tab:visited {
 
 .filter-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--field-min)), 1fr));
   gap: var(--space-3) var(--space-4);
   align-items: end;
   margin-top: var(--space-4);
@@ -3617,7 +3587,7 @@ a.report-tab:visited {
 .finding-title {
   flex: 1;
   display: grid;
-  grid-template-columns: 15rem minmax(0, 1fr);
+  grid-template-columns: var(--finding-value-width) minmax(0, 1fr);
   gap: var(--space-1) var(--space-6);
   align-items: center;
 }
@@ -3647,15 +3617,15 @@ a.report-tab:visited {
 
 /* What opens lines up under the finding's name. */
 .finding-body {
-  padding-left: calc(15rem + var(--space-6));
+  padding-left: calc(var(--finding-value-width) + var(--space-6));
 }
 
 .finding-body > p {
-  max-width: 44rem;
+  max-width: var(--measure);
 }
 
 .finding-swatches {
-  list-style: none;
+  list-style: "";
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
@@ -3697,12 +3667,12 @@ a.report-tab:visited {
 /* ---------- The Coverage tab ---------- */
 
 .coverage-note {
-  max-width: 46rem;
+  max-width: var(--measure);
   margin: var(--space-4) 0 0;
 }
 
 .criteria {
-  list-style: none;
+  list-style: "";
   margin: 0;
   padding: 0;
 }
@@ -3721,7 +3691,7 @@ a.report-tab:visited {
 
 .criterion p {
   margin: 0;
-  max-width: 44rem;
+  max-width: var(--measure);
 }
 
 .criterion p + p {
@@ -3741,8 +3711,8 @@ a.report-tab:visited {
    landing page's tiles. The words beside it say it too. */
 .coverage-key {
   flex: none;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: var(--icon-size);
+  height: var(--icon-size);
   margin-top: var(--space-1);
   border: var(--border-medium) solid var(--color-accent);
   border-radius: var(--radius-xs);
@@ -3754,7 +3724,11 @@ a.report-tab:visited {
 }
 
 .coverage-key-partly-checked {
-  background: repeating-linear-gradient(135deg, var(--color-accent) 0 3px, var(--color-surface) 3px 6px);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-accent) 0 var(--stripe),
+    var(--color-surface) var(--stripe) calc(2 * var(--stripe))
+  );
 }
 
 .coverage-key-obsolete {
@@ -3773,7 +3747,11 @@ a.report-tab:visited {
   }
 
   .coverage-key-partly-checked {
-    background: repeating-linear-gradient(135deg, CanvasText 0 3px, Canvas 3px 6px);
+    background: repeating-linear-gradient(
+      135deg,
+      CanvasText 0 var(--stripe),
+      Canvas var(--stripe) calc(2 * var(--stripe))
+    );
   }
 }
 
@@ -3798,8 +3776,9 @@ a.report-tab:visited {
 
 .structure-outline,
 .landmarks {
-  list-style: none;
+  list-style: "";
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   margin: 0;
   padding: 0;
@@ -3808,6 +3787,7 @@ a.report-tab:visited {
 /* Each heading is indented by its level (--outline-depth, set on it). */
 .structure-heading {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
   margin-left: calc(var(--outline-depth) * var(--outline-indent));
   padding: var(--space-3) var(--space-4);
@@ -3951,15 +3931,6 @@ a.report-tab:visited {
   min-height: calc(100lvh - var(--header-full));
 }
 
-.scan-band h1 {
-  margin: 0;
-  max-width: 18em;
-  font-size: var(--text-hero);
-  line-height: var(--leading-hero);
-  letter-spacing: var(--tracking-display);
-  text-wrap: balance;
-}
-
 .scan-live,
 .scan-url {
   margin: var(--space-3) 0 0;
@@ -3975,7 +3946,7 @@ a.report-tab:visited {
   --color-focus: var(--color-accent);
   --color-link: var(--color-accent);
 
-  max-width: 44rem;
+  max-width: var(--measure);
   margin: var(--space-6) 0 var(--space-4);
   color: var(--color-text);
 }
@@ -3986,6 +3957,23 @@ a.report-tab:visited {
   gap: var(--space-7) var(--space-9);
   align-items: start;
   margin-top: var(--space-7);
+}
+
+/* The list is last in the page, so a page added to it moves nothing; beside the rest when wide. */
+@media (width >= 56rem) {
+  .scan-columns-list-last {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+
+  .scan-columns-list-last > :first-child {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .scan-columns-list-last > :last-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
 }
 
 .scan-count {
@@ -4002,11 +3990,10 @@ a.report-tab:visited {
   font-weight: var(--weight-heavy);
   line-height: var(--leading-none);
   letter-spacing: var(--tracking-tighter);
-  white-space: nowrap;
 }
 
 .scan-steps {
-  list-style: none;
+  list-style: "";
   margin: 0;
   padding: 0;
 }
@@ -4016,7 +4003,7 @@ a.report-tab:visited {
   display: flex;
   align-items: flex-start;
   gap: var(--space-5);
-  min-height: 6.75rem;
+  min-height: var(--row-step);
 }
 
 .scan-step-text {
@@ -4053,8 +4040,8 @@ a.report-tab:visited {
    cross. */
 .scan-step-marker {
   flex: none;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: var(--step-marker);
+  height: var(--step-marker);
   margin-top: var(--space-1);
   border: var(--border-thick) solid currentColor;
   border-radius: var(--radius-round);
@@ -4069,8 +4056,8 @@ a.report-tab:visited {
 
 .scan-step-done .scan-step-marker::after {
   content: "";
-  width: 0.55rem;
-  height: 1rem;
+  width: var(--tick-width);
+  height: var(--tick-height);
   border: solid var(--color-deep);
   border-width: 0 var(--border-thick) var(--border-thick) 0;
   transform: rotate(45deg) translate(-1px, -1px);
@@ -4105,7 +4092,7 @@ a.report-tab:visited {
 .scan-step-stopped .scan-step-marker::after {
   content: "";
   grid-area: 1 / 1;
-  width: 1rem;
+  width: var(--icon-size-small);
   border-top: var(--border-thick) solid var(--color-problem-edge);
   transform: rotate(45deg);
 }
@@ -4126,7 +4113,7 @@ a.report-tab:visited {
 /* Why the scan stopped, in the step it stopped at. */
 .scan-step-reason {
   display: block;
-  max-width: 34rem;
+  max-width: var(--measure);
   margin: var(--space-3) 0 var(--space-5);
   padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-md);
@@ -4151,7 +4138,7 @@ a.report-tab:visited {
 }
 
 .scan-options {
-  list-style: none;
+  list-style: "";
   margin: var(--space-3) 0 0;
   padding: 0;
   counter-reset: scan-option;
@@ -4238,7 +4225,7 @@ a.report-tab:visited {
 /* The pages so far, drawn as the scan's steps: a shape and words for each. A page's address can be
    long, so the marker keeps to the first line and the words wrap beside it. */
 .check-page {
-  min-height: 5.25rem;
+  min-height: var(--row-page);
   padding: var(--space-4) 0;
   border-top: var(--border-thin) solid var(--color-deep-line);
 }
@@ -4317,7 +4304,7 @@ a.report-tab:visited {
 }
 
 .check-blocks {
-  list-style: none;
+  list-style: "";
   margin: var(--space-5) 0 0;
   padding: 0;
 }
@@ -4345,7 +4332,7 @@ a.report-tab:visited {
 
 /* The pages a fix is on, each a link to its own report. */
 .check-fix-pages {
-  list-style: none;
+  list-style: "";
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -4466,12 +4453,18 @@ a.check-fix-page:visited {
 }
 
 /* Shown on screen only, in print only, or hidden on screen while kept for print. */
+/* Controls that only JavaScript can work. */
+:root:not([data-js]) :is(.filters, .agent-prompt-controls, .copy, .band-actions, .scan-row .button) {
+  display: none;
+}
+
 .print-only {
   display: none;
 }
 
 @media screen {
-  .screen-hidden {
+  /* Without JavaScript there is no way to the other views, so every one shows. */
+  :root[data-js] .screen-hidden {
     display: none !important;
   }
 }
@@ -4571,7 +4564,6 @@ a.check-fix-page:visited {
   .count-square,
   .problem-part,
   .problem-swatch,
-  .tag-medium,
   .scan-step-marker {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
@@ -4786,7 +4778,7 @@ a.check-fix-page:visited {
 
 /* How long each thing is kept: its name, a bar against the longest, and the number. */
 .kept {
-  list-style: none;
+  list-style: "";
   margin: var(--space-6) 0 0;
   padding: 0;
   border-bottom: var(--border-thin) solid var(--color-deep-line);
@@ -4794,7 +4786,7 @@ a.check-fix-page:visited {
 
 .kept-row {
   display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) 9rem;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) var(--kept-days-width);
   gap: var(--space-3) var(--space-8);
   align-items: center;
   padding: var(--space-5) 0;
@@ -4811,7 +4803,7 @@ a.check-fix-page:visited {
 }
 
 .kept-track {
-  height: 1.5rem;
+  height: var(--icon-size-large);
   border-radius: var(--radius-xs);
   background: var(--color-accent);
 }
@@ -4876,14 +4868,6 @@ a.check-fix-page:visited {
   align-items: center;
 }
 
-.not-found h1 {
-  margin: 0;
-  font-size: var(--text-hero);
-  line-height: var(--leading-hero);
-  letter-spacing: var(--tracking-display);
-  text-wrap: balance;
-}
-
 /* It comes up from faint to white as the page opens, as a step of a scan does. */
 @keyframes not-found-in {
   from {
@@ -4938,7 +4922,7 @@ a.check-fix-page:visited {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-5);
-  min-height: 5.5rem;
+  min-height: var(--row-page);
   padding: var(--space-3) 0;
   color: var(--color-text);
   text-decoration: none;
@@ -4955,8 +4939,8 @@ a.way-on:visited {
 .way-on::after {
   content: "";
   flex: none;
-  width: 0.6rem;
-  height: 0.6rem;
+  width: var(--chevron-size);
+  height: var(--chevron-size);
   margin-right: var(--space-1);
   border: solid var(--color-accent);
   border-width: var(--border-thick) var(--border-thick) 0 0;
@@ -5001,7 +4985,7 @@ a.way-on:visited {
 }
 
 .example-intro .lead {
-  max-width: 34rem;
+  max-width: var(--measure);
 }
 
 /* The report band's screenshot frame, outside the band's named grid areas. */
@@ -5066,4 +5050,14 @@ a.way-on:visited {
 /* The width and height attributes reserve the space as it loads; the frame sets the size. */
 .example-intro-shot .shot-image {
   height: auto;
+}
+
+/* ---------- The words page ---------- */
+.words dt {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+.words dd {
+  margin: var(--space-1) 0 0;
 }

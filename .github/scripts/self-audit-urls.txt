@@ -11,6 +11,7 @@
 http://127.0.0.1:8000/
 http://127.0.0.1:8000/accessibility-overlays/
 http://127.0.0.1:8000/privacy/
+http://127.0.0.1:8000/words/
 http://127.0.0.1:8000/no-such-page/
 http://127.0.0.1:8000/example/
 http://127.0.0.1:8000/example/audit/

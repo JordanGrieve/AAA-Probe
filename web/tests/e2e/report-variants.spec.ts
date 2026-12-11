@@ -117,12 +117,30 @@ test("with nothing failed, says so plainly and draws no result: a 0, no tick", a
   await expect(failed.locator(".count-square")).toHaveCount(0);
   await expect(page.getByTestId("top-fixes")).toContainText("Nothing failed, so there are no fixes.");
   await expect(page.getByTestId("top-fixes").getByRole("listitem")).toHaveCount(0);
-  await expect(page.locator("#overview svg")).toHaveCount(0);
   expect(bannedWordsIn(await page.locator(".report").innerText(), true)).toEqual([]);
   await nav(page)
     .getByRole("link", { name: /^What to fix first/ })
     .click();
   await expect(page.locator("#fix-first")).toContainText("Nothing failed, so there is nothing to fix first.");
+});
+
+test("with more findings than squares can show, draws bars against the largest count", async ({ page }) => {
+  const one = audit.failed[0]!;
+  const many: Report = {
+    ...audit,
+    failed: Array.from({ length: 40 }, (_, i) => ({ ...one, selector: `${one.selector}:nth-child(${i + 1})` })),
+    fixGroups: [],
+  };
+  await showReport(page, many, true);
+  const rows = page.getByRole("list", { name: "Counts" }).getByRole("listitem");
+  await expect(rows.first().locator(".count-value")).toHaveText("40");
+  await expect(page.locator(".count-square")).toHaveCount(0);
+  const widths = await rows
+    .locator(".bar-fill")
+    .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().width / el.parentElement!.clientWidth));
+  // 40 failed fill the bar; the 4 for a person are a tenth of it.
+  expect(widths[0]).toBeCloseTo(1, 1);
+  expect(widths[1]).toBeCloseTo(0.1, 1);
 });
 
 test("says so when a report is from before the keyboard walk", async ({ page }) => {

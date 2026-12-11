@@ -35,25 +35,28 @@ test("gives the three counts, a square for each finding", async ({ page }) => {
       await expect(rows.nth(index).locator(".count-value"), name).toHaveText(String(bar.value));
       await expect(rows.nth(index), name).toContainText(bar.label);
     }
-    // A picture of the number, so hidden from assistive technology; a bar when there are too many.
-    if (Math.max(...bars.map((bar) => bar.value)) <= 20) {
-      const squares = await rows.locator(".count-squares").evaluateAll((all) => all.map((el) => el.childElementCount));
-      expect(squares, name).toEqual(bars.map((bar) => bar.value));
-    }
+    // A picture of the number, so hidden from assistive technology.
+    const squares = await rows.locator(".count-squares").evaluateAll((all) => all.map((el) => el.childElementCount));
+    expect(squares, name).toEqual(bars.map((bar) => bar.value));
     await expect(rows.locator("[aria-hidden='true']"), name).toHaveCount(3);
   }
 });
 
 test("says what each result is made of, text and elements", async ({ page }) => {
-  for (const name of REPORTS) {
-    const counts = countsFor(fixtureJson(name));
-    await page.goto(`/example/${name}/`);
-    const items = page.locator(".measured-detail li");
-    await expect(items, name).toHaveCount(3);
-    await expect(items.nth(0), name).toContainText(`${counts.failed.axe} element`);
-    await expect(items.nth(1), name).toContainText(`${counts.needsHuman.axe} element`);
-    await expect(items.nth(2), name).toContainText(`${counts.notTested.contrast} piece`);
-  }
+  // The report with something in every count, so no number can stand in for another.
+  const counts = countsFor(fixtureJson("interaction"));
+  await page.goto("/example/keyboard/");
+  const items = page.locator(".measured-detail li");
+  await expect(items).toHaveCount(3);
+  await expect(items.nth(0)).toContainText(
+    new RegExp(
+      `^Failed: ${counts.failed.contrast} pieces? of text .*, ${counts.failed.axe} elements? failing an axe-core rule, ${counts.failed.interaction} elements? failing a keyboard .* and ${counts.failed.reflow} elements? running past`,
+    ),
+  );
+  await expect(items.nth(1)).toContainText(
+    new RegExp(`^Needs a human: ${counts.needsHuman.contrast} pieces? of text .*, ${counts.needsHuman.axe} element`),
+  );
+  await expect(items.nth(2)).toContainText(new RegExp(`^Not tested: ${counts.notTested.contrast} piece`));
 });
 
 test("lists the fixes that clear the most, most first, with the text before and after", async ({ page }) => {
@@ -107,7 +110,25 @@ test("on a phone, gives each principle with a problem its own block, and the res
     "Understandable None found",
     "Robust None found",
   ]);
+  await expect(narrow.getByRole("definition")).toHaveText([
+    "2 for a person to check",
+    /^6 failed 2 for a person/,
+    "1 failed",
+  ]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test("shows the grid or the blocks, never both, either side of 48rem", async ({ page }) => {
+  await page.goto("/example/audit/");
+  const table = page.getByRole("table", { name: /^By WCAG principle/ });
+  for (const [width, wide] of [
+    [767, false],
+    [768, true],
+  ] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(table).toBeVisible({ visible: wide });
+    await expect(page.getByTestId("problems-narrow")).toBeVisible({ visible: !wide });
+  }
 });
 
 test("a report with nothing failed says so plainly, with no verdict", async ({ page }) => {
@@ -149,4 +170,8 @@ test("prints every part with its numbers", async ({ page }) => {
     await expect(page.locator("#overview").getByRole("heading", { name: title })).toBeVisible();
   }
   await expect(page.getByRole("table", { name: /^By WCAG principle/ })).toBeVisible();
+  await expect(page.getByTestId("problems-narrow")).toBeHidden();
+  for (const count of await page.getByRole("list", { name: "Counts" }).locator(".count-value").all()) {
+    await expect(count).toBeVisible();
+  }
 });

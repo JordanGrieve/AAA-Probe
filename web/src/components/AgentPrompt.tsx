@@ -13,7 +13,7 @@ import { Button } from "./ui/Button";
 export function AgentPrompt({ report }: { report: Report }) {
   const prompt = useMemo(() => agentPrompt(report), [report]);
   const fileName = agentPromptFileName(report);
-  const [status, setStatus] = useState("");
+  const [downloads, setDownloads] = useState(0);
   // The prompt is drawn only once asked for: it can run to hundreds of lines.
   const [preview, setPreview] = useState(false);
   const previewId = useId();
@@ -28,7 +28,7 @@ export function AgentPrompt({ report }: { report: Report }) {
     link.remove();
     // The browser reads the blob after the click returns, so free it a little later.
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setStatus(`Downloaded ${fileName}.`);
+    setDownloads((n) => n + 1);
   }
 
   return (
@@ -51,14 +51,15 @@ export function AgentPrompt({ report }: { report: Report }) {
             </Button>
             <CopyInPlaceButton
               text={() => prompt}
-              className="on-deep"
+              variant="on-deep"
               label="Copy prompt"
               context="for your agent"
               said="Prompt copied."
               failed="Couldn't copy: open the prompt below, select it and copy it by hand."
             />
             <Button
-              className="disclosure on-deep"
+              variant="on-deep"
+              className="disclosure"
               aria-expanded={preview}
               aria-controls={previewId}
               onClick={() => setPreview((was) => !was)}
@@ -66,9 +67,10 @@ export function AgentPrompt({ report }: { report: Report }) {
               Show the prompt
             </Button>
           </div>
-          <p role="status" className="agent-prompt-status">
-            {status}
-          </p>
+          {/* Counted, so a second download is a new paragraph, and said again. */}
+          <div role="status" className="agent-prompt-status">
+            {downloads > 0 && <p key={downloads}>Downloaded {fileName}.</p>}
+          </div>
         </div>
         <div id={previewId} className="agent-prompt-preview" hidden={!preview}>
           {preview && <pre className="code-block">{prompt}</pre>}

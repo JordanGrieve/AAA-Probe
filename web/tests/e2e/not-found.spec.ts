@@ -24,9 +24,9 @@ test("offers the ways on, each a link that opens, at least 44 by 44px", async ({
   await expect(main.locator(".button-primary")).toHaveText("Go to the home page");
   const links = page.getByRole("navigation", { name: "Other pages" }).getByRole("link");
   await expect(links).toHaveText([
-    "Home What WCAG Checker does",
-    "Example report See what a scan shows",
-    "Why not an overlay What they can’t fix, with the evidence",
+    "Home, What WCAG Checker does",
+    "Example report, See what a scan shows",
+    "Why not an overlay, What they can’t fix, with the evidence",
   ]);
   // The big 404 is a picture of the code: the heading says it in words.
   await expect(main.locator(".not-found-code")).toHaveAttribute("aria-hidden", "true");

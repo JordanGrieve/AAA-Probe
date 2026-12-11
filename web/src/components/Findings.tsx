@@ -37,6 +37,7 @@ import type { NotTested, Report } from "@/lib/report";
 import type { ViewState } from "@/lib/url-state";
 import type { ViewPage } from "@/lib/view-page";
 import {
+  EXEMPT_TEXT,
   contrastProblem,
   formatRatio,
   formatRequired,
@@ -63,6 +64,7 @@ import { shotFor } from "@/lib/crop";
 import { Crop } from "./Crop";
 import { Swatch } from "./Swatch";
 import { Button } from "./ui/Button";
+import { Pause } from "./ui/Pause";
 import { LevelTag } from "./ui/Tag";
 import { Unavailable } from "./ui/Unavailable";
 import { ClearFilters, FilterSelect, LevelFilter } from "./ui/FilterSelect";
@@ -176,6 +178,7 @@ export function Findings({ report, page, view, tab, onViewChange, onAnnounce }: 
                 entries={entries.filter((e) => e.state === "exempt")}
                 filters={filters}
                 empty="None on this page."
+                headingLevel="h4"
                 {...evidence}
               />
             </section>
@@ -216,6 +219,11 @@ function FilterForm({
   // count's link), until the person opens or shuts them.
   const [chosen, setChosen] = useState<boolean | null>(null);
   const more = chosen ?? (filters.owner !== null || filters.rule !== null || filters.probe !== null);
+  // Once one of them is used they stay out: clearing the last would hide the select in use.
+  const changeMore = (next: Filters) => {
+    setChosen(true);
+    onChange(next);
+  };
   const moreId = useId();
   return (
     <form className="filters" onSubmit={(event) => event.preventDefault()}>
@@ -235,7 +243,7 @@ function FilterForm({
             anyLabel="Anyone"
             options={OWNERS.map((owner) => ({ value: owner, label: ownerLabel(owner) }))}
             value={filters.owner}
-            onChange={(owner) => onChange({ ...filters, owner })}
+            onChange={(owner) => changeMore({ ...filters, owner })}
           />
           <FilterSelect
             id="filter-rule"
@@ -243,7 +251,7 @@ function FilterForm({
             anyLabel="All rules"
             options={rules.map(({ rule, count }) => ({ value: rule, label: `${rule} (${count})` }))}
             value={filters.rule}
-            onChange={(rule) => onChange({ ...filters, rule })}
+            onChange={(rule) => changeMore({ ...filters, rule })}
           />
           <FilterSelect
             id="filter-probe"
@@ -251,7 +259,7 @@ function FilterForm({
             anyLabel="Any check"
             options={PROBES.map((probe) => ({ value: probe, label: probeLabel(probe) }))}
             value={filters.probe}
-            onChange={(probe) => onChange({ ...filters, probe })}
+            onChange={(probe) => changeMore({ ...filters, probe })}
           />
         </div>
       </fieldset>
@@ -270,8 +278,9 @@ function EntryList({
   entries,
   filters,
   empty,
+  headingLevel,
   ...evidence
-}: { entries: Entry[]; filters: Filters; empty: string } & EvidenceProps) {
+}: { entries: Entry[]; filters: Filters; empty: string; headingLevel?: "h3" | "h4" } & EvidenceProps) {
   if (entries.length === 0) {
     return <p>{empty}</p>;
   }
@@ -279,7 +288,12 @@ function EntryList({
   return (
     <>
       {shown === 0 && <p className="screen-only">None of these match the filters.</p>}
-      <Accordion className="findings-list" items={entries.map((e) => findingItem(e, !matches(e, filters), evidence))} />
+      <Accordion
+        className="findings-list"
+        headingLevel={headingLevel}
+        bodies="opened"
+        items={entries.map((e) => findingItem(e, !matches(e, filters), evidence))}
+      />
     </>
   );
 }
@@ -345,13 +359,16 @@ function findingItem(
     data: { "data-key": entry.key, "data-state": entry.state },
     title: (
       <span className="finding-title">
-        <span className="finding-value">{measure.value}</span>{" "}
-        <span className="finding-what">
-          <span className="finding-name">{name}</span>{" "}
+        <span className="finding-value">{measure.value}</span>
+        <Pause />
+        <span>
+          <span className="finding-name">{name}</span>
+          <Pause />
           <span className="finding-kind">
             {kind}, {measure.against}
-          </span>{" "}
-          <LevelTag level={entry.level} className="finding-level" />
+            {item.kind === "rule" && <>, {item.finding.rule}</>}
+          </span>
+          <Pause /> <LevelTag level={entry.level} className="finding-level" />
         </span>
       </span>
     ),
@@ -389,8 +406,7 @@ function FindingBrief({ entry, subject }: { entry: Entry; subject: string }) {
     case "contrast": {
       const f = item.finding;
       const sample = { ground: f.ground, text: f.text, fontSizePx: f.fontSizePx, fontWeight: f.fontWeight };
-      if (item.state === "exempt")
-        return <p>WCAG doesn&rsquo;t require contrast here: it is text in a disabled control.</p>;
+      if (item.state === "exempt") return <p>{EXEMPT_TEXT}</p>;
       return (
         <>
           <ul className="finding-swatches">
@@ -446,7 +462,7 @@ function FindingBrief({ entry, subject }: { entry: Entry; subject: string }) {
           {item.state === "needs-human" && <p>{ruleUndecided(f.probe)}</p>}
           <p>
             <a href={f.helpUrl} className="target-link">
-              {ruleHelpLinkText(f.probe, f.rule)}
+              {ruleHelpLinkText(f.probe, f.rule, f.helpUrl)}
             </a>
           </p>
         </>
@@ -463,11 +479,7 @@ function RowEvidence({ entry }: { entry: Entry }) {
       const subject = quoted(f.text);
       return (
         <>
-          <p>
-            {item.state === "exempt"
-              ? `Measured at ${formatRatio(f.ratio)}, but WCAG doesn't require contrast here: it is text in a disabled control.`
-              : contrastProblem(f)}
-          </p>
+          <p>{item.state === "exempt" ? `Measured at ${formatRatio(f.ratio)}. ${EXEMPT_TEXT}` : contrastProblem(f)}</p>
           <p>
             Text <ColourValue colour={f.ink} /> on background <ColourValue colour={f.ground} /> (the worst pixel behind
             it).

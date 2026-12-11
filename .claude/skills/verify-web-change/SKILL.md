@@ -51,7 +51,8 @@ the `run` or `agent-browser` skill, or a short Playwright script, and check:
   accessibility pane): one `heading` level 1, no skipped levels, every control has a name that
   includes its visible label, landmarks are `banner`, `navigation`, `main`, `contentinfo`, and a
   copy or scan update is announced by a live region.
-- **Reflow and zoom.** A 320px-wide window has no sideways scroll (`document.documentElement.scrollWidth <= 320`),
+- **Reflow and zoom.** `npm run test:every-page` checks every page at 400% zoom, with large text on a
+  small phone and with the keyboard; add a new page to `web/tests/pages.ts`. By eye: a 320px-wide window has no sideways scroll (`document.documentElement.scrollWidth <= 320`),
   and at 200% zoom nothing is cut off or overlaps. In a script, 200% of a 1280px window is a
   640px-wide viewport (a device scale factor alone doesn't zoom); by hand, Ctrl/Cmd and + to 200%.
 - **Motion and colours.** With `reducedMotion: "reduce"` nothing animates; with

@@ -161,4 +161,20 @@ test.describe("the overlays page", () => {
     expect(texts.length).toBeGreaterThan(20);
     for (const { text, colour, ground } of texts) expect(contrast(colour, ground), text).toBeGreaterThanOrEqual(7);
   });
+
+  test("its button turns a pretend overlay on: the picture changes, and the code doesn't", async ({ page }) => {
+    await page.goto("/accessibility-overlays/");
+    const demo = page.getByRole("region", { name: /^Turn the overlay on/ });
+    const pictures = demo.locator("img:visible");
+    const code = await demo.locator("pre").innerText();
+    await expect(pictures).toHaveCount(1);
+    const before = await pictures.getAttribute("src");
+    await demo.getByRole("button", { name: "Turn the overlay on" }).click();
+    await expect(demo.getByRole("button", { name: "Turn the overlay off" })).toBeFocused();
+    await expect(demo.getByRole("status")).toHaveText(/Every problem is still in the code\.$/);
+    await expect(pictures).toHaveCount(1);
+    expect(await pictures.getAttribute("src")).not.toBe(before);
+    expect(await pictures.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    expect(await demo.locator("pre").innerText()).toBe(code);
+  });
 });

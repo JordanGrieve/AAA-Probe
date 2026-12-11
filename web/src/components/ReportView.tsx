@@ -296,6 +296,7 @@ function LoadedReport({
               imageUrl={page.imageUrl}
               failedTo={{ keyboard: findingsOf("failed", "keyboard"), voice: findingsOf("failed", "voice") }}
               humanTo={{ keyboard: findingsOf("needs-human", "keyboard"), voice: findingsOf("needs-human", "voice") }}
+              onAnnounce={setAnnounced}
             />
           </section>
           <section id="reflow" className={shownOnScreen("reflow")} aria-labelledby="reflow-heading">

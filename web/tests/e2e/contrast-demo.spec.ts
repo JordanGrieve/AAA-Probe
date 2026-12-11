@@ -12,8 +12,11 @@ async function expectAt(page: Page, step: number) {
   await expect(slider(page)).toHaveValue(String(step));
   await expect(demo(page).getByTestId("demo-ratio")).toHaveText(formatRatio(ratio));
   await expect(demo(page).getByTestId("demo-verdict")).toHaveText(demoVerdict(ratio));
-  // What a screen reader says as the slider moves: the ratio and what it reaches, not a number of steps.
-  await expect(slider(page)).toHaveAttribute("aria-valuetext", `${formatRatio(ratio)}. ${demoVerdict(ratio)}`);
+  // What a screen reader says as the slider moves: the colour, the ratio and what it reaches, not a number of steps.
+  await expect(slider(page)).toHaveAttribute(
+    "aria-valuetext",
+    `${demoInk(step)}, ${formatRatio(ratio)}. ${demoVerdict(ratio)}`,
+  );
   await expect(demo(page).locator("canvas")).toHaveAttribute("data-ink", demoInk(step));
 }
 
@@ -31,16 +34,14 @@ test("moves with the arrow keys, and its readout with it", async ({ page }) => {
 
 test("its buttons find the smallest change for each level, and say what it reached", async ({ page }) => {
   await page.goto("/");
-  for (const [name, ratio] of [
-    ["Smallest change for AA", 4.5],
-    ["Smallest change for AAA", 7],
+  for (const [name, ratio, said] of [
+    ["Smallest change for AA", 4.5, "4.50:1. Reaches AA, but not AAA."],
+    ["Smallest change for AAA", 7, "7.07:1. Reaches the AAA contrast level."],
   ] as const) {
     await demo(page).getByRole("button", { name, exact: true }).click();
     const step = demoStepFor(ratio);
     await expectAt(page, step);
-    await expect(demo(page).getByRole("status")).toHaveText(
-      `${formatRatio(demoRatio(step))}. ${demoVerdict(demoRatio(step))}`,
-    );
+    await expect(demo(page).getByRole("status")).toHaveText(said);
   }
 });
 

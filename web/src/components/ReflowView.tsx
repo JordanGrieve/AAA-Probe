@@ -37,6 +37,7 @@ export function ReflowView({ report, reflowImageUrl, failedTo, humanTo }: Props)
           <ul className="keyboard-counts" data-testid="reflow-counts">
             <li>
               <CountLinks
+                check="reflow"
                 failed={reflow.failed.length}
                 human={reflow.needsHuman.length}
                 failedTo={failedTo}

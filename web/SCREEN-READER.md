@@ -4,6 +4,38 @@ What a screen reader said on this site, step by step, newest first. How to run o
 ENGINEERING.md §6. An automated scan can't show a page is accessible, and neither can one pass
 with one screen reader: this is what was heard, not a verdict on the site.
 
+## 10 December 2026, after the redesign: NVDA 2026.3.2 with Chromium 159 on Windows 11
+
+**How.** Run twice by an agent on `out-scan/` built from `feature/redesign`: once to hear what was
+wrong, once after fixing it. The script now also presses NVDA's own reading keys (H, D, T, the
+arrows, Ctrl+Alt+arrows), through Windows, so headings, landmarks, lists and tables are heard as a
+person reading the page hears them.
+
+| Step | What NVDA said (shortened) | Against what a person should hear |
+|---|---|---|
+| Landing page, by headings and landmarks | One level 1, then levels 2 and 3 in order; banner, "Site, navigation landmark", main, "Scan a page, form", then each section by its heading | As expected |
+| The contrast slider | "Text colour, slider, #6a6796, 2.93:1. Too faint for AA…"; an arrow key: the new colour and ratio alone. "Smallest change for AAA, button"; Enter: "7.07:1. Reaches the AAA contrast level." | As expected |
+| The pretend overlay | "Turn the overlay on, button"; Enter: "Easier to see, in this browser only. Every problem is still in the code." | As expected |
+| An example report's overview | "Counts, list with 3 items. 7, Failed, Below the level required"; the squares not read. The grid: "table with 5 rows and 4 columns", each cell with its principle and level: "AA, column 3, 6 failed 2 for a person to check" | As expected |
+| Findings | "6.89:1, “Grey 5a5a5a”, Paragraph, needs 7:1 (1.4.6), Level AAA, button, collapsed, heading level 3"; Enter: "expanded". A level filter: "A only, toggle button, not pressed"; Enter: "Failed: showing 0 of 7…", "pressed". "More filters, button, collapsed"; Enter: "expanded" | As expected |
+| Coverage | "Partly checked (32), toggle button, not pressed"; Enter: "Showing 32 of 86 criteria.", "pressed". "Operable, 18 of 34 criteria, button, collapsed" | As expected |
+| The Keyboard tab's filter | "10 with something found, toggle button"; Enter: "Showing 10 of 19 stops.", "pressed" | As expected |
+| A failed scan, read on from its heading | "How far the scan got, list with 4 items. Queued (done)… Loading page (stopped here)", why, "Measuring (not done)", then "What you can do", list with 2 items | As expected (heard on the first run) |
+| Several pages, running then done | "2 of 5 pages finished.", then the list with each page's state. Done: "table with 7 rows and 4 columns", each cell with its page and column | As expected |
+| A missing page | The h1 in words, then the scan box; the big 404 not read | As expected |
+
+**What sounded wrong on the first run, and is fixed:**
+- Pieces of text drawn apart ran together: "7FailedBelow the level required", "LevelAA". The space
+  between them is layout, which isn't read out. `components/ui/Pause.tsx` puts a comma there.
+- The slider said its colour twice at every step, as it was in the label as well as the value.
+- The Keyboard tab's filter changed the list and said nothing.
+
+**Still so:** a section named by its heading is read twice, as before. The problem under the scan
+box is read twice when focus is in it. A failed scan opened from its link is read before the
+scanner has answered, so the failure comes after the footer.
+
+**Not covered:** VoiceOver, NVDA's Elements List, and a person's own ears.
+
 ## 10 December 2026, after the failed scan's new page: NVDA 2026.3.2 with Chromium 159 on Windows 11
 
 **How.** As in the passes below, run by an agent on `out-scan/` built from

@@ -5,7 +5,7 @@
 // Wording as HANDOFF §10: no verdict, no grade, no fear.
 import type { ReactNode } from "react";
 import { agentPrompt, agentPromptFileName } from "@/lib/agent-prompt";
-import { coverageByStatus, coverageSummary } from "@/lib/coverage";
+import { coverageByStatus, coverageSummary, criteriaHeading } from "@/lib/coverage";
 import { shotFor } from "@/lib/crop";
 import { countsFor } from "@/lib/derive";
 import { findingAnchor } from "@/lib/finding-key";
@@ -17,7 +17,9 @@ import { quoted } from "./Bits";
 import { CoverageTiles } from "./CoverageTiles";
 import { Crop } from "./Crop";
 import { Swatch } from "./Swatch";
+import { SCANS_AN_HOUR } from "@/lib/scan-limits";
 import { ButtonLink } from "./ui/Button";
+import { Pause } from "./ui/Pause";
 import { SiteLink } from "./ui/SiteLink";
 
 export interface Example {
@@ -145,7 +147,11 @@ function ResultRow({ count, title, children }: { count: number; title: string; c
   return (
     <li className="split result-row" data-lift>
       <h3 className="result-name">
-        <span className="result-count">{count}</span> {title}
+        <span className="result-count">
+          {count}
+          <Pause />
+        </span>
+        {title}
       </h3>
       <div>{children}</div>
     </li>
@@ -159,8 +165,7 @@ export function LimitsSection({ report }: { report: Report }) {
     <section className="band band-soft" aria-labelledby="limits-heading">
       <div className="container">
         <h2 id="limits-heading" data-lift>
-          A person still has to check {summary.needPerson} of the {summary.total}{" "}
-          {pluralWord(summary.total, "criterion", "criteria")}
+          {criteriaHeading(summary)}
         </h2>
         <p className="band-lead" data-lift>
           <strong>{SCAN_NOTICE}</strong> Here is every WCAG 2.2 criterion at {levelsWords(coverage.levels)}, and how far
@@ -234,6 +239,17 @@ export function FaqSection({ report }: { report: Report }) {
       ),
     },
     {
+      q: "What does a scan check?",
+      a: (
+        <>
+          The contrast of every piece of text, measured from the pixels the browser draws, with each fix tried in the
+          page. Then the page itself: axe-core&rsquo;s rules, the order Tab takes and whether focus can be seen, whether
+          anything is cut off on a narrow screen, the headings and landmarks, and alt text that may not say what its
+          picture shows.
+        </>
+      ),
+    },
+    {
       q: "What does a person still need to check?",
       a: (
         <>
@@ -259,7 +275,7 @@ export function FaqSection({ report }: { report: Report }) {
       q: "Is it free?",
       a: (
         <>
-          Yes, with no sign-up. Each address can start 10 scans every 10 minutes, so the scanner stays available for
+          Yes, with no sign-up. Each address can start {SCANS_AN_HOUR} scans an hour, so the scanner stays available for
           everyone.
         </>
       ),

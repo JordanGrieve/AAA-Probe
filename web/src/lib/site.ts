@@ -13,8 +13,11 @@ export const OVERLAYS_PATH = "/accessibility-overlays/";
 /** The privacy page: who runs the site, what it keeps and for how long, and people's rights. */
 export const PRIVACY_PATH = "/privacy/";
 
+/** The words the site and its reports use, explained (3.1.3, 3.1.4). */
+export const WORDS_PATH = "/words/";
+
 /** The pages listed in the sitemap: the ones worth finding from a search. */
-export const INDEXED_PATHS = ["/", OVERLAYS_PATH, PRIVACY_PATH] as const;
+export const INDEXED_PATHS = ["/", OVERLAYS_PATH, WORDS_PATH, PRIVACY_PATH] as const;
 
 /**
  * The picture a link to the site shows in a preview (a chat, a social post): the size previews

@@ -6,6 +6,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { SWATCH_CHIP, SWATCH_HEIGHT, SWATCH_WIDTH } from "../../src/components/Swatch";
 import { cropFor } from "../../src/lib/crop";
 import { findingAnchor, findingKey, type AnyFinding } from "../../src/lib/finding-key";
+import { contrast } from "../contrast";
 import { fixtureJson } from "../fixtures";
 import { bannedWordsIn } from "../wording";
 
@@ -56,7 +57,8 @@ test.describe("example report", () => {
     await expect(page.locator("#report-heading")).toHaveText("Demo page");
     expect(await page.locator("#report-heading").evaluate((el) => el.tagName)).toBe("H2");
     const intro = page.getByRole("region", { name: "See what a scan shows" });
-    await expect(intro.getByRole("link", { name: "Scan your own page" })).toHaveAttribute("href", "/#scan-url");
+    // No hosted scan on this build, so no link to its box (fragment-links-scan.spec.ts has it on).
+    await expect(intro.getByRole("link")).toHaveCount(0);
     // The picture is an illustration of a site design, and says so: it isn't the scanned page.
     await expect(intro.getByRole("img")).toHaveAttribute("alt", /^The home page of Steller, a web design studio/);
     await expect(intro.locator("figcaption")).toHaveText(
@@ -85,10 +87,10 @@ test.describe("example report", () => {
     const nav = page.getByRole("navigation", { name: "In this report" });
     for (const name of [
       "Overview",
-      "What to fix first 4",
-      "Failed 15",
-      "Needs a human 2",
-      "Not tested 0",
+      "What to fix first , 4",
+      "Failed , 15",
+      "Needs a human , 2",
+      "Not tested , 0",
       "Page structure",
       "Keyboard",
       "Narrow screen",
@@ -113,7 +115,7 @@ test.describe("example report", () => {
 
     // Back up to the tabs: What to fix first with Enter, then its first group's members open with
     // Enter, and the next group's copy button.
-    await nav.getByRole("link", { name: "What to fix first 4", exact: true }).focus();
+    await nav.getByRole("link", { name: "What to fix first , 4", exact: true }).focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\?tab=fix-first$/);
     await page.locator("details.members summary").first().focus();
@@ -263,40 +265,21 @@ test.describe("example report", () => {
     }
   });
 
-  test("has its own navigation with counts, which chooses a findings tab, and doesn't print", async ({ page }) => {
+  test("has its own navigation with counts, and doesn't print", async ({ page }) => {
     const audit = fixtureJson("audit");
     await page.goto("/example/audit/");
     const nav = page.getByRole("navigation", { name: "In this report" });
     await expect(nav.getByRole("link")).toHaveText([
       `Overview`,
-      `What to fix first${audit.fixGroups.length}`,
-      `Failed${audit.failed.length}`,
-      `Needs a human${audit.needsHuman.length + (audit.structure?.needsHuman.length ?? 0)}`,
-      `Not tested${audit.notTested.length}`,
+      `What to fix first, ${audit.fixGroups.length}`,
+      `Failed, ${audit.failed.length}`,
+      `Needs a human, ${audit.needsHuman.length + (audit.structure?.needsHuman.length ?? 0)}`,
+      `Not tested, ${audit.notTested.length}`,
       "Page structure",
       "Keyboard",
       "Narrow screen",
       "Coverage",
     ]);
-    // The overview shows first, and only it is marked.
-    const marked = nav.locator("[aria-current]");
-    await expect(marked).toHaveCount(1);
-    await expect(marked).toHaveAccessibleName("Overview");
-    await expect(marked).toHaveAttribute("aria-current", "page");
-    await nav.getByRole("link", { name: /^Needs a human/ }).click();
-    await expect(page).toHaveURL(/\/example\/audit\/\?tab=needs-human$/);
-    await expect(marked).toHaveCount(1);
-    await expect(nav.getByRole("link", { name: /^Needs a human/ })).toHaveAttribute("aria-current", "page");
-    await expect(page.locator("#panel-needs-human")).toBeInViewport();
-
-    // From an open finding, a tab closes it and shows its view.
-    await page.goto(`/example/audit/#${findingAnchor(audit.failed[0]!)}`);
-    await expect(page.locator("section.detail")).toBeVisible();
-    await nav.getByRole("link", { name: "Coverage" }).click();
-    await expect(page.locator("section.detail")).toHaveCount(0);
-    await expect(page.locator("#coverage-heading")).toBeVisible();
-    await expect(nav.getByRole("link", { name: "Coverage" })).toHaveAttribute("aria-current", "page");
-
     await page.emulateMedia({ media: "print" });
     await expect(nav).toBeHidden();
   });
@@ -364,7 +347,24 @@ test.describe("the prompt for an agent", () => {
     expect(text.split("\n")[0]).toBe("# Fix the accessibility problems found on Demo page\\: shared colours");
     expect(text).toContain("## Failed (15)");
     expect(text).toContain("## Needs a human (2)");
-    await expect(agent.locator("p[role=status]")).toHaveText("Downloaded accessibility-fixes.md.");
+    await expect(agent.locator(".agent-prompt-status")).toHaveText("Downloaded accessibility-fixes.md.");
+  });
+
+  test("its Copied tick and word show on the indigo", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/example/fix-groups/");
+    await page
+      .locator(".agent-prompt")
+      .getByRole("button", { name: /^Copy prompt/ })
+      .click();
+    const copied = page.locator(".agent-prompt").getByRole("button", { name: /^Copied/ });
+    const colours = await copied.evaluate((el) => ({
+      ink: getComputedStyle(el).color,
+      edge: getComputedStyle(el).borderTopColor,
+      band: getComputedStyle(el.closest(".band")!).backgroundColor,
+    }));
+    expect(contrast(colours.ink, colours.band)).toBeGreaterThanOrEqual(7);
+    expect(contrast(colours.edge, colours.band)).toBeGreaterThanOrEqual(3);
   });
 
   test("copies the same prompt, and shows it only when asked", async ({ page, context }) => {

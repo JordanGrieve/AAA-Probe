@@ -195,6 +195,8 @@ test.describe("check of several pages", () => {
       .getByRole("heading", { level: 3 })
       .evaluateAll((all) => all.map((h) => /Level (AAA|AA|A)$/.exec(h.textContent ?? "")?.[1] ?? ""));
     const rank = levels.map((level) => ["A", "AA", "AAA"].indexOf(level));
+    expect(rank).not.toContain(-1);
+    expect(new Set(rank).size).toBeGreaterThan(1);
     expect(rank).toEqual([...rank].sort((a, b) => a - b));
 
     // A page's link opens its own report on What to fix first.

@@ -73,11 +73,14 @@ export function EvidenceNote({ children }: { children: ReactNode }) {
  * Failed or Needs a human tab filtered to the check, in place (ViewLink).
  */
 export function CountLinks({
+  check,
   failed,
   human,
   failedTo,
   humanTo,
 }: {
+  /** The check they are from, so the same count of two checks is two different links (2.4.9). */
+  check: string;
   failed: number;
   human: number;
   failedTo: ViewTarget;
@@ -87,17 +90,28 @@ export function CountLinks({
     <>
       <ViewLink className="target-link" to={failedTo}>
         {plural(failed, "failure", "failures")}
+        <span className="visually-hidden">{` from the ${check} check`}</span>
       </ViewLink>
       ,{" "}
       <ViewLink className="target-link" to={humanTo}>
         {plural(human, "item", "items")} for a person
+        <span className="visually-hidden">{` from the ${check} check`}</span>
       </ViewLink>
     </>
   );
 }
 
 /** Links to findings, each with the tag of the list it is in. Nothing when there are none. */
-export function FindingLinks({ entries, textOf }: { entries: readonly Entry[]; textOf: (entry: Entry) => string }) {
+export function FindingLinks({
+  entries,
+  textOf,
+  about,
+}: {
+  entries: readonly Entry[];
+  textOf: (entry: Entry) => string;
+  /** What they are about, said to screen readers, where the same finding is listed about several things. */
+  about?: string;
+}) {
   if (entries.length === 0) return null;
   return (
     <ul className="finding-links">
@@ -105,6 +119,7 @@ export function FindingLinks({ entries, textOf }: { entries: readonly Entry[]; t
         <li key={entry.key}>
           <a className="target-link" href={`#${entry.anchor}`}>
             {textOf(entry)}
+            {about !== undefined && <span className="visually-hidden">{`, ${about}`}</span>}
           </a>{" "}
           <StateTag state={entry.state} />
         </li>

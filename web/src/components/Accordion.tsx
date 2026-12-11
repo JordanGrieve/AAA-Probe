@@ -3,8 +3,8 @@
 // A list whose items open in place: the landing page's questions, the report's findings, the
 // coverage's principles. Each item is a heading with a button in it that shows or hides what is
 // under it: the WAI-ARIA accordion pattern. A heading inside a <summary> is dropped by some
-// screen readers; a button inside a heading keeps both. The first item starts open unless told
-// otherwise. Without JavaScript everything shows, so nothing is out of reach without it. An item
+// screen readers; a button inside a heading keeps both. The first item starts open.
+// Without JavaScript everything shows, so nothing is out of reach without it. An item
 // slides and fades open, but only once one has been used, so nothing moves as the page loads; with
 // reduced motion, at once (globals.css, "Accordion").
 import { useId, useState, type ReactNode } from "react";
@@ -26,22 +26,29 @@ export interface AccordionItem {
 
 export function Accordion({
   items,
-  openFirst = true,
+  bodies = "all",
   headingLevel: Heading = "h3",
   className,
 }: {
   items: readonly AccordionItem[];
-  openFirst?: boolean;
+  /**
+   * "opened": an item's body is in the page only once it has been opened, for a long list of heavy
+   * ones (each finding draws its colours on canvases). Until React starts they are all there, for
+   * a page without JavaScript. "all": always there, as words a search engine should read are.
+   */
+  bodies?: "all" | "opened";
   headingLevel?: "h3" | "h4";
   className?: string;
 }) {
   const hydrated = useHydrated();
   const id = useId();
-  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(openFirst ? items.slice(0, 1).map(keyOf) : []));
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(items.slice(0, 1).map(keyOf)));
+  const [seen, setSeen] = useState<ReadonlySet<string>>(open);
   const [used, setUsed] = useState(false);
 
   function toggle(key: string) {
     setUsed(true);
+    setSeen((now) => new Set(now).add(key));
     setOpen((now) => {
       const next = new Set(now);
       if (!next.delete(key)) next.add(key);
@@ -78,7 +85,9 @@ export function Accordion({
               </button>
             </Heading>
             <div id={panel} className="accordion-panel" hidden={!shown}>
-              <div className="accordion-body">{item.body}</div>
+              <div className="accordion-body">
+                {bodies === "all" || !hydrated || seen.has(item.key) ? item.body : null}
+              </div>
             </div>
             {item.always}
           </li>

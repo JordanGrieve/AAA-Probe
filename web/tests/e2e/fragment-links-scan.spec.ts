@@ -56,3 +56,9 @@ test("the overlays page's “Scan a page”, from another page", async ({ page }
   await follow(page.getByRole("main").getByRole("link", { name: "Scan a page" }));
   await expectTabGoesOnFrom(scanBox(page));
 });
+
+test("an example's “Scan your own page”, from another page", async ({ page }) => {
+  await page.goto("/example/");
+  await follow(page.getByRole("main").getByRole("link", { name: "Scan your own page" }));
+  await expectTabGoesOnFrom(scanBox(page));
+});

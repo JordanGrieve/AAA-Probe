@@ -88,10 +88,7 @@ test.describe("with motion", () => {
     await open(page);
     const head = page.locator("#limits-heading");
     await expect(head).toHaveAttribute("data-lift-state", "waiting");
-    await page
-      .getByRole("navigation", { name: "Footer" })
-      .getByRole("link", { name: "What it can’t tell you" })
-      .click();
+    await page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "What a person checks" }).click();
     await expect(head).toHaveAttribute("data-lift-state", "shown");
     expect(await lifted(head)).toBe("none");
     // Where it was scrolled to, not a lift's distance above: the header's padding and 20px.

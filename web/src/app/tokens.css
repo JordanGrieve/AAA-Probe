@@ -27,8 +27,6 @@
   --color-deep-soft: #c9c4f7; /* small text on the deep band, and stripes under dark text: --color-text on it 10.7:1 */
   --color-deep-line: #8f8ad6; /* lines, tracks and large faint words on the deep band */
   --color-link: var(--color-accent);
-  --color-notice-bg: #fff6d6; /* --color-notice-ink on it 16.0:1 */
-  --color-notice-ink: #1f1a00;
   --color-problem-bg: #fdf0ef; /* --color-text on it 15.9:1 */
   --color-problem-edge: #9b1c1c; /* 8.1:1 on white: the edge of a problem, with its words */
   --color-check-bg: #fff1df; /* behind what a person must check: --color-text on it 15.9:1 */
@@ -68,7 +66,7 @@
   --text-readout: clamp(4rem, 2rem + 5.5vw, 7rem); /* the one number a band is about */
   --text-count: 4.5rem; /* a result's count */
   --text-figure-xl: 3.25rem; /* a count in a row */
-  --text-giant: clamp(6rem, 2rem + 31vw, 17rem); /* the 404 page's number */
+  --text-giant: min(clamp(6rem, 2rem + 31vw, 17rem), 40vw); /* the 404 page's number */
   --text-print: 10.5pt;
   --leading: 1.55; /* body text */
   --leading-snug: 1.35; /* short text in boxes: labels, buttons, table cells */
@@ -131,9 +129,59 @@
   --outline-indent: clamp(0.75rem, 2vw, 2rem); /* a heading's indent for each level in the page's outline */
   --check-size: 1.5rem; /* a checkbox, drawn in the middle of its target */
   --thumb-size: 2rem; /* the slider's thumb */
+  --swatch-width: 248px; /* a colour sample's width: Swatch.tsx draws at it */
   --swatch-height: 72px; /* a colour sample's height: Swatch.tsx SWATCH_HEIGHT draws at it */
+  --swatch-text-width: 150px; /* the smaller sample, the text alone */
+  --swatch-text-height: 64px;
   --marker-size: 1.4rem; /* the numbered marks on a screenshot */
   --step-size: 2rem; /* the numbered circles in a list of tab stops */
+
+  /* Widths. A line of reading is at most 80 characters (1.4.8), at whatever size it is set. */
+  --measure: 32em;
+  --measure-heading: 26ch; /* a large heading's line */
+  --code-max: 36rem; /* a line of CSS to copy, with its button */
+  --column-wide: 22rem; /* a column of short text */
+  --column-narrow: 11rem; /* a column of links */
+  --field-min: 14rem; /* a field, before it takes a line of its own */
+  --term-min: 8rem; /* a definition list's terms */
+  --term-max: 13rem;
+  --finding-value-width: 15rem; /* a finding's ratio, beside what it is */
+  --kept-days-width: 9rem; /* how many days a thing is kept, beside its bar */
+  --tabs-list-width: 15.625rem; /* the report tabs' More list */
+  --shot-max: 34rem; /* the report header's screenshot */
+  --shot-width: 44rem; /* a screenshot with its elements outlined */
+  --tile-min: 3.75rem; /* a criterion's tile */
+  --off-screen: 100rem; /* out of sight: the skip link until it has focus */
+
+  /* Heights of rows and fields */
+  --field-height: 4rem; /* the scan box's field and button */
+  --row-menu: 4rem; /* a link in the open menu */
+  --row-accordion: 4.5rem;
+  --row-page: 5.25rem; /* a page in a check, a way on from the 404 page */
+  --row-step: 6.75rem; /* a step of a scan */
+  --cell-height: 5rem; /* a square of the problems grid */
+  --tabs-full: 3.75rem; /* the report's tab bar, until it has measured itself (--tabs-now) */
+  --demo-marks-height: 3.5rem; /* the slider's marks and their words */
+  --track-height: 0.5rem; /* the slider's track */
+
+  /* Marks and icons */
+  --icon-size-small: 1rem; /* an accordion's sign */
+  --icon-size: 1.25rem; /* a key, a note's "i" */
+  --icon-size-large: 1.5rem;
+  --brand-size: 2rem;
+  --brand-size-small: 1.75rem;
+  --square-size: 2.5rem; /* one finding, in the counts */
+  --step-marker: 2.25rem; /* a scan step's circle */
+  --tick-width: 0.5rem; /* a tick's two strokes */
+  --tick-height: 0.9rem;
+  --chevron-size: 0.6rem;
+  --arrow-size: 5px; /* half a select's arrow */
+  --dot-size: 10px; /* a browser window's three buttons */
+  --border-hair: 0.5px;
+  --stripe: 3px; /* a striped key's lines */
+  --menu-bar-width: 1.125rem; /* the Menu button's three bars */
+  --menu-bar-gap: 6px;
+  --menu-mark-width: 2.5rem; /* under the open menu's current page */
 
   /* Motion: the lift-in as a page opens and as each part first scrolls into view (LiftIn.tsx) */
   --lift-distance: 1.5rem; /* how far below its place it starts */

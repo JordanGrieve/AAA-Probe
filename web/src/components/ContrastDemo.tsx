@@ -11,27 +11,29 @@
 // Without JavaScript there is nothing to slide, so the section isn't shown (globals.css).
 import { useEffect, useRef, useState } from "react";
 import { DEMO_GROUND, DEMO_START, DEMO_STEPS, demoInk, demoRatio, demoStepFor } from "@/lib/contrast-demo";
-import { DEMO_TEXT, demoVerdict, formatRatio } from "@/lib/words";
+import { CONTRAST_AA, CONTRAST_AAA, DEMO_TEXT, demoVerdict, formatRatio } from "@/lib/words";
 import { Button } from "./ui/Button";
 
 /** The two ratios marked under the slider, for text of this size. */
 const MARKS = [
-  { level: "AA", ratio: 4.5 },
-  { level: "AAA", ratio: 7 },
+  { level: "AA", ratio: CONTRAST_AA },
+  { level: "AAA", ratio: CONTRAST_AAA },
 ] as const;
 
 export function ContrastDemo() {
   const [step, setStep] = useState(DEMO_START);
   // Said after a button moves the slider; moving the slider itself says its own value.
-  const [said, setSaid] = useState("");
+  const [said, setSaid] = useState({ words: "", times: 0 });
   const ink = demoInk(step);
   const ratio = demoRatio(step);
-  const reading = `${formatRatio(ratio)}. ${demoVerdict(ratio)}`;
+  const reading = `${ink}, ${formatRatio(ratio)}. ${demoVerdict(ratio)}`;
 
   function reach(target: number) {
     const next = demoStepFor(target);
     setStep(next);
-    setSaid(`${formatRatio(demoRatio(next))}. ${demoVerdict(demoRatio(next))}`);
+    const words = `${formatRatio(demoRatio(next))}. ${demoVerdict(demoRatio(next))}`;
+    // Counted, so the same answer twice is a new paragraph, and said again.
+    setSaid((last) => ({ words, times: last.times + 1 }));
   }
 
   return (
@@ -51,12 +53,14 @@ export function ContrastDemo() {
             </p>
           </div>
         </div>
-        <label htmlFor="demo-ink" className="demo-label">
-          Text colour{" "}
+        {/* The colours are outside the label: in it, a screen reader would say the new name as well
+            as the new value at every step. */}
+        <p className="demo-label">
+          <label htmlFor="demo-ink">Text colour</label>{" "}
           <span className="demo-colours">
             ({ink} on {DEMO_GROUND})
           </span>
-        </label>
+        </p>
         <input
           id="demo-ink"
           className="demo-slider"
@@ -67,7 +71,7 @@ export function ContrastDemo() {
           aria-valuetext={reading}
           onChange={(event) => {
             setStep(Number(event.currentTarget.value));
-            setSaid("");
+            setSaid({ words: "", times: 0 });
           }}
         />
         {/* Where each level starts, along the slider: a picture of what the buttons below say. */}
@@ -85,16 +89,16 @@ export function ContrastDemo() {
           ))}
         </div>
         <div className="button-row demo-buttons">
-          <Button size="large" onClick={() => reach(4.5)}>
+          <Button size="large" onClick={() => reach(CONTRAST_AA)}>
             Smallest change for AA
           </Button>
-          <Button size="large" className="on-deep" onClick={() => reach(7)}>
+          <Button size="large" variant="on-deep" onClick={() => reach(CONTRAST_AAA)}>
             Smallest change for AAA
           </Button>
         </div>
-        <p role="status" className="visually-hidden">
-          {said}
-        </p>
+        <div role="status" className="visually-hidden">
+          <p key={said.times}>{said.words}</p>
+        </div>
         <p className="demo-note">
           A scan does this for the text on your page: it measures each colour, then finds the nearest one that reaches
           the level. These ratios are for text under 24px.

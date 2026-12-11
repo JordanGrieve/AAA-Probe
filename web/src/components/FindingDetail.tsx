@@ -11,6 +11,7 @@ import { keyedTexts } from "@/lib/list-keys";
 import { findingMarkdown, findingTitle, githubIssue, type PageContext } from "@/lib/markdown";
 import type { Report } from "@/lib/report";
 import {
+  EXEMPT_TEXT,
   colourWords,
   contrastProblem,
   criterionLabel,
@@ -154,9 +155,7 @@ function ContrastEvidence({ entry }: { entry: Entry }) {
   return (
     <>
       <p className="evidence-lead">
-        {exempt
-          ? `Measured at ${formatRatio(f.ratio)}, but WCAG doesn't require contrast here: it is text in a disabled control.`
-          : contrastProblem(f)}
+        {exempt ? `Measured at ${formatRatio(f.ratio)}. ${EXEMPT_TEXT}` : contrastProblem(f)}
       </p>
       {/* The page's own text in each pair of colours, side by side: as it is, then each verified fix. */}
       <div className="swatch-pair swatch-pair-detail">
@@ -340,7 +339,7 @@ function RuleEvidence({ entry }: { entry: Entry }) {
       {/* On its own line, a target of its own rather than a few words in the sentence (2.5.5). */}
       <p>
         <a href={f.helpUrl} className="target-link">
-          {ruleHelpLinkText(f.probe, f.rule)}
+          {ruleHelpLinkText(f.probe, f.rule, f.helpUrl)}
         </a>
       </p>
     </>

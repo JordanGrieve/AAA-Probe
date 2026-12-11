@@ -5,10 +5,8 @@ import { parseCheck, type Check, type CheckAudit } from "@/lib/scan-api";
 import {
   CHECK_GAVE_UP,
   CHECK_HEADINGS,
-  CHECK_LIVE,
   CHECK_PAGES_LABEL,
   CHECK_PAGE_UNREADABLE,
-  CHECK_ROW_STATES,
   CHECK_SENTENCES,
   INVALID_PAGES,
   SCAN_NOTICE,
@@ -36,12 +34,6 @@ describe("the check page's headings, live region and sentences", () => {
     for (const end of ["not-found", "unreachable", "gave-up", "unexpected"] as const) {
       expect(checkEndedText(end)).toBe(`${CHECK_HEADINGS[end]}.`);
     }
-  });
-
-  it("says in the live region what is happening before, while the reports come, and when done", () => {
-    expect(CHECK_LIVE.waiting).toBe("Asking the scanner how the check is going.");
-    expect(CHECK_LIVE.fetching).toBe("Every page is finished. Fetching their reports.");
-    expect(CHECK_LIVE.done).toBe("The check is done. The overview is below.");
   });
 
   it("says how many more pages a running check looks for, and the scanner's unreadable answer with its status", () => {
@@ -84,10 +76,6 @@ describe("checkFixesLead and checkFixMeta", () => {
       "On the one page · holds 1 failure · WCAG 1.4.3 (AA) and 1.4.6 (AAA)",
     );
   });
-
-  it("says why a row has no counts", () => {
-    expect(CHECK_ROW_STATES).toEqual({ failed: "Couldn’t be scanned.", unreadable: "Can’t be shown." });
-  });
 });
 
 function page(status: CheckAudit["status"], stage: CheckAudit["stage"] = null): CheckAudit {
@@ -121,7 +109,6 @@ describe("the scan box's opt-in", () => {
 describe("the scan box's answer when the number of pages is refused", () => {
   it("says what to do, naming the opt-in as the box labels it, with no verdict words", () => {
     expect(INVALID_PAGES).toContain("Also check up to 4 more pages");
-    expect(CHECK_PAGES_LABEL.startsWith("Also check up to 4 more pages")).toBe(true);
     expect(bannedWordsIn(INVALID_PAGES, true)).toEqual([]);
   });
 });

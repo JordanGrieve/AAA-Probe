@@ -44,6 +44,16 @@ test("says what a scan keeps and for how long, as the scanner does", async ({ pa
     const row = kept.filter({ has: page.getByRole("heading", { name: what, exact: true }) });
     await expect(row.locator(".kept-days"), what).toHaveText(days);
   }
+  // Each bar is as long as its days are of the longest; what is never kept has none.
+  const lengths = await kept.evaluateAll((rows) =>
+    rows.map((row) => {
+      const fill = row.querySelector(".kept-fill");
+      return fill === null ? 0 : fill.getBoundingClientRect().width / fill.parentElement!.clientWidth;
+    }),
+  );
+  expect(lengths[0]).toBe(0);
+  expect(lengths[1]).toBeCloseTo(LIMIT_COUNTS_KEPT_DAYS / REPORT_KEPT_DAYS, 1);
+  expect(lengths[2]).toBeCloseTo(1, 1);
   await expect(kept.filter({ hasText: "Your IP address" })).toContainText("Not stored with the report");
   // No accounts, no analytics, no advertising.
   await expect(kept.first()).toContainText("no account");

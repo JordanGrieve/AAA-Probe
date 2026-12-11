@@ -32,7 +32,7 @@ Below 48rem the links fold behind a "Menu" button (a disclosure with `aria-expan
 
 | Address | What |
 |---|---|
-| `/` | The landing page (`app/page.tsx`, `components/LandingSections.tsx`): the one scan box; a demo of the contrast check, whose two colours can be changed (`components/ContrastDemo.tsx`); the example report's three results, each with a real one from it; a tile for every WCAG 2.2 criterion, by how far a scan checks it; the agent prompt's first lines; questions (`components/Accordion.tsx`: each an h3 with the button that shows its answer inside it); and a link back to the scan box. |
+| `/` | The landing page (`app/page.tsx`, `components/LandingSections.tsx`): the one scan box; a demo of the contrast check, whose text colour can be changed (`components/ContrastDemo.tsx`); the example report's three results, each with a real one from it; a tile for every WCAG 2.2 criterion, by how far a scan checks it; the agent prompt's first lines; questions (`components/Accordion.tsx`: each an h3 with the button that shows its answer inside it); and a link back to the scan box. |
 | `/example/`, `/example/<name>/` | The bundled example reports, one per page. |
 | `/scan/?id=<id>` | A hosted scan's progress, then its report (milestone H2). |
 | `/r/?id=<id>` | A hosted scan's permalink: the finished report. One still running is sent to `/scan/`. |

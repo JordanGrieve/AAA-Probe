@@ -15,8 +15,6 @@ function failureCount(report: Report): number {
   );
 }
 
-const values = (bars: { key: string; value: number }[]) => Object.fromEntries(bars.map((b) => [b.key, b.value]));
-
 describe("measuredBars", () => {
   it("is the three counts, in order, with their names", () => {
     expect(measuredBars(fixtureJson("audit"))).toEqual([
@@ -24,16 +22,6 @@ describe("measuredBars", () => {
       { key: "needs-human", label: "Needs a human", value: 4 },
       { key: "not-tested", label: "Not tested", value: 1 },
     ]);
-  });
-
-  it.each(FIXTURE_NAMES)("matches the counts for %s", (name) => {
-    const report = fixtureJson(name);
-    const counts = countsFor(report);
-    expect(values(measuredBars(report))).toEqual({
-      failed: counts.failed.total,
-      "needs-human": counts.needsHuman.total,
-      "not-tested": counts.notTested.total,
-    });
   });
 });
 

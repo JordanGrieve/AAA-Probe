@@ -296,10 +296,16 @@ export function probeLabel(probe: "contrast" | RuleProbe): string {
 }
 
 /** The link to a rule's page: axe-core's own, or W3C's explanation of the criterion for Probe's rules. */
-export function ruleHelpLinkText(probe: RuleProbe, rule: string): string {
+export function ruleHelpLinkText(probe: RuleProbe, rule: string, helpUrl: string): string {
   return probe === "axe"
     ? `axe-core’s page about ${rule} (on Deque’s site)`
-    : "W3C’s explanation of the criterion (Understanding WCAG 2.2)";
+    : `W3C’s explanation of ${criterionFromUrl(helpUrl)} (Understanding WCAG 2.2)`;
+}
+
+/** The criterion a page of Understanding WCAG 2.2 is about, from its address: ".../focus-visible.html". */
+function criterionFromUrl(url: string): string {
+  const name = /\/([a-z0-9-]+)\.html/.exec(url)?.[1];
+  return name === undefined ? "the criterion" : `“${name.replaceAll("-", " ")}”`;
 }
 
 /** Why a rule finding needs a person, in a sentence. */
@@ -748,9 +754,20 @@ export function checkFixMeta(fix: {
 export const DEMO_TEXT =
   "We’re open Monday to Friday, 9am to 5:30pm. Returns need a receipt and must reach us within 28 days. Closed on bank holidays.";
 
+/** The contrast text of ordinary size needs at AA (1.4.3) and AAA (1.4.6). */
+export const CONTRAST_AA = 4.5;
+export const CONTRAST_AAA = 7;
+
 /** Which contrast level text of ordinary size reaches at a ratio, for the landing page's slider. */
 export function demoVerdict(ratio: number): string {
-  if (ratio >= 7) return "Reaches the AAA contrast level.";
-  if (ratio >= 4.5) return "Reaches AA, but not AAA.";
+  if (ratio >= CONTRAST_AAA) return "Reaches the AAA contrast level.";
+  if (ratio >= CONTRAST_AA) return "Reaches AA, but not AAA.";
   return "Too faint for AA. People with low vision lose this first.";
 }
+
+/** Why text measured below the contrast required isn't counted as failed. */
+export const EXEMPT_TEXT = "WCAG doesn’t require contrast here: it is text in a disabled control.";
+
+/** Said to screen readers while a scan is being sent, and when Cloudflare's checkbox must be ticked first. */
+export const SCAN_STARTING = "Starting the scan.";
+export const SCAN_NEEDS_TICK = "Tick the box under the address to show you’re a person, and the scan will start.";

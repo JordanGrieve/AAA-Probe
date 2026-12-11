@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ScanBox } from "@/components/ScanBox";
 import { ButtonLink } from "@/components/ui/Button";
+import { Pause } from "@/components/ui/Pause";
 import { SiteLink } from "@/components/ui/SiteLink";
 import { EXAMPLE_PATH } from "@/lib/links";
 import { scanApiBase } from "@/lib/scan-api";
@@ -69,7 +70,11 @@ export default function NotFound() {
                 <li key={href}>
                   <SiteLink className="way-on" href={href}>
                     <span>
-                      <span className="way-on-label">{label}</span> <span className="way-on-note">{note}</span>
+                      <span className="way-on-label">
+                        {label}
+                        <Pause />
+                      </span>
+                      <span className="way-on-note">{note}</span>
                     </span>
                   </SiteLink>
                 </li>

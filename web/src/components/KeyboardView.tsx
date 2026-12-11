@@ -19,9 +19,11 @@ interface Props {
   /** The Failed and Needs a human tabs, filtered to the keyboard and voice checks. */
   failedTo: { keyboard: ViewTarget; voice: ViewTarget };
   humanTo: { keyboard: ViewTarget; voice: ViewTarget };
+  /** Says something in the report's one live region (ReportView). */
+  onAnnounce: (message: string) => void;
 }
 
-export function KeyboardView({ report, imageUrl, failedTo, humanTo }: Props) {
+export function KeyboardView({ report, imageUrl, failedTo, humanTo, onAnnounce }: Props) {
   const interaction = report.interaction;
   const evidence = report.evidence;
   const stops = stopViews(report);
@@ -53,10 +55,12 @@ export function KeyboardView({ report, imageUrl, failedTo, humanTo }: Props) {
           </p>
           <ul className="keyboard-counts" data-testid="keyboard-counts">
             <li>
-              Keyboard: <CountLinks {...keyboard} failedTo={failedTo.keyboard} humanTo={humanTo.keyboard} />
+              Keyboard:{" "}
+              <CountLinks check="keyboard" {...keyboard} failedTo={failedTo.keyboard} humanTo={humanTo.keyboard} />
             </li>
             <li>
-              Voice control: <CountLinks {...voice} failedTo={failedTo.voice} humanTo={humanTo.voice} />
+              Voice control:{" "}
+              <CountLinks check="voice control" {...voice} failedTo={failedTo.voice} humanTo={humanTo.voice} />
             </li>
           </ul>
           <p className="chart-note">
@@ -81,9 +85,9 @@ export function KeyboardView({ report, imageUrl, failedTo, humanTo }: Props) {
             }))}
           />
           <figcaption className="chart-note">
-            A red number is a failure (its outline is dashed), an orange one is for a person to check, and an indigo one
-            is neither. Stops with no place on the screenshot (inside a frame or shadow root, or below the part
-            captured) are only in the list.
+            A red number with a dashed outline is a failure. An orange number with a dotted outline is for a person to
+            check. An indigo number with a plain outline is neither. Stops with no place on the screenshot (inside a
+            frame or shadow root, or below the part captured) are only in the list.
           </figcaption>
         </figure>
       )}
@@ -100,7 +104,14 @@ export function KeyboardView({ report, imageUrl, failedTo, humanTo }: Props) {
                 anyLabel={`All ${stops.length} stops`}
                 options={[{ value: "problems", label: `${problems} with something found` }]}
                 value={only}
-                onChange={setOnly}
+                onChange={(next) => {
+                  setOnly(next);
+                  onAnnounce(
+                    next === null
+                      ? `Showing all ${stops.length} stops.`
+                      : `Showing ${problems} of ${stops.length} stops.`,
+                  );
+                }}
               />
             </div>
           )}
@@ -140,6 +151,7 @@ function Stop({ stop, hidden }: { stop: StopView; hidden: boolean }) {
     >
       <FindingLinks
         entries={stop.findings}
+        about={`stop ${stop.index}`}
         textOf={(entry) => (entry.item.kind === "rule" ? entry.item.finding.description : entry.rule)}
       />
     </EvidenceItem>

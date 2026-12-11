@@ -17,8 +17,8 @@ async function follow(link: Locator, fragment: string) {
 }
 
 const SECTIONS = [
-  ["What WCAG Checker measures", "how-it-works"],
-  ["What it can’t tell you", "limits-heading"],
+  ["What a report tells you", "how-it-works"],
+  ["What a person checks", "limits-heading"],
   ["Questions", "faq-heading"],
 ] as const;
 
@@ -57,9 +57,3 @@ for (const name of ["See this finding in the example report"]) {
     await expectTabGoesOnFrom(heading);
   });
 }
-
-test("an example's “Scan your own page”: the next Tab goes on from the scan box", async ({ page }) => {
-  await page.goto("/example/");
-  await follow(page.getByRole("main").getByRole("link", { name: "Scan your own page" }), "scan-url");
-  await expectTabGoesOnFrom(page.locator("#scan-url"));
-});

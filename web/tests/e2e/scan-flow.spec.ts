@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { FAILURE_CODES } from "../../src/lib/scan-api";
 import { SCAN_FAILURES, SCAN_STEP_NOTES, SCAN_FAILURE_OPTIONS, SCAN_STOPS } from "../../src/lib/words";
+import { contrast } from "../contrast";
+import { textColours } from "../ground";
 import { bannedWordsIn } from "../wording";
 
 const API = "http://127.0.0.1:3199";
@@ -52,7 +54,7 @@ function auditRequests(page: Page): string[] {
   return urls;
 }
 
-/** The scan box at the top of the landing page (there is a second one at the end of it). */
+/** The scan box, at the top of the landing page. */
 function heroBox(page: Page) {
   return page.getByRole("form", { name: "Scan a page" });
 }
@@ -185,7 +187,7 @@ test.describe("scan flow", () => {
       const options = page.locator(".scan-options").getByRole("listitem");
       // A space between each title and its reason, so without the page's styles (reader views,
       // copying) they don't run together.
-      await expect(options).toHaveText(SCAN_FAILURE_OPTIONS[code].map(({ title, detail }) => `${title} ${detail}`));
+      await expect(options).toHaveText(SCAN_FAILURE_OPTIONS[code].map(({ title, detail }) => `${title}, ${detail}`));
       // The person was watching, so focus goes to what happened, and that says it: the live
       // region, which spoke the progress, empties rather than saying the heading's words too.
       await expect(heading).toBeFocused();
@@ -326,6 +328,60 @@ test.describe("scan flow", () => {
     });
     await expect(page.getByRole("link", { name: "see an example report" })).toHaveAttribute("href", "/example/");
     await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  });
+
+  test("after Try again, the page's heading takes focus, as the button it was on is gone", async ({ page }) => {
+    let down = true;
+    await page.route(`${API}/**`, (route) => (down ? route.abort("connectionrefused") : route.continue()));
+    await page.goto(`/scan/?id=${presets.running}`);
+    const heading = page.getByRole("heading", { level: 1 });
+    await expect(heading).toHaveText("The scanner can’t be reached", { timeout: 15_000 });
+    down = false;
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(heading).toHaveText("Scanning a page");
+    await expect(heading).toBeFocused();
+  });
+
+  test("the tab's name follows what the page shows (2.4.2)", async ({ page }) => {
+    for (const [path, title] of [
+      [`/scan/?id=${presets.running}`, "Scanning a page"],
+      [`/r/?id=${presets.done["fix-groups"]}`, "Fix groups fixture"],
+      [`/r/?id=${presets.failed["load-failed"]}`, "The scan didn’t finish"],
+      [`/check/?id=${presets.checks.done.id}`, "Pages checked on shop.test"],
+    ] as const) {
+      await page.goto(path);
+      await expect(page).toHaveTitle(`${title} | WCAG Checker`);
+    }
+  });
+
+  test("says a scan is starting, as the button's new words aren't read out", async ({ page }) => {
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    await page.route(`${API}/v1/audits`, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await scan(page, "https://example.com/slow-to-start");
+    await expect(heroBox(page).getByRole("status")).toHaveText("Starting the scan.");
+    answer();
+    await expect(page).toHaveURL(/\/scan\//);
+  });
+
+  test("Scan again, refused: the reason is dark on its pale ground, inside the indigo band", async ({ page }) => {
+    await page.route(`${API}/v1/audits`, (route) =>
+      route.fulfill({
+        status: 429,
+        headers: { "access-control-allow-origin": "*", "retry-after": "30" },
+        contentType: "application/json",
+        body: JSON.stringify({ error: "rate-limited", message: "Too many.", limit: "address" }),
+      }),
+    );
+    await page.goto(`/r/?id=${presets.failed["load-failed"]}`);
+    await page.getByRole("button", { name: "Scan again" }).click();
+    const problem = page.getByRole("alert").filter({ hasText: "Too many scans" });
+    await expect(problem).toBeVisible();
+    const [words] = await textColours(page, ".scan-problem p");
+    expect(contrast(words!.colour, words!.ground)).toBeGreaterThanOrEqual(7);
   });
 
   test("opens a finished scan from its permalink", async ({ page }) => {

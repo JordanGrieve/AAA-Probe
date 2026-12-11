@@ -40,7 +40,9 @@ export interface LandmarkNode {
 
 /**
  * The landmarks as the page nests them: the report lists them in page order, each by its
- * selector, and one is inside another when its selector goes on from that one's.
+ * selector, and one is inside another when its selector goes on from that one's. A selector starts
+ * at the nearest id, so a landmark with an id of its own may be inside another without saying so:
+ * it stands on its own here.
  */
 export function landmarkTree(landmarks: readonly Landmark[]): LandmarkNode[] {
   const roots: LandmarkNode[] = [];

@@ -33,6 +33,8 @@ export interface TurnstileOptions {
   "refresh-expired": "auto" | "manual" | "never";
   "response-field": boolean;
   callback: (token: string) => void;
+  "before-interactive-callback": () => void;
+  "after-interactive-callback": () => void;
   "expired-callback": () => void;
   "error-callback": () => void;
 }

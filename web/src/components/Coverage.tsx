@@ -10,6 +10,7 @@ import {
   coverageStatusLabel,
   coverageSummary,
   coverageSummaryText,
+  criteriaHeading,
   rulesRanWords,
   type CriterionCoverage,
 } from "@/lib/coverage";
@@ -18,6 +19,7 @@ import type { Report } from "@/lib/report";
 import { COVERAGE_STATUSES, NO_COVERAGE_FILTERS, type CoverageFilters, type CoverageStatus } from "@/lib/url-state";
 import { PRINCIPLE_NAMES, plural, pluralWord } from "@/lib/words";
 import { Accordion } from "./Accordion";
+import { Pause } from "./ui/Pause";
 import { ClearFilters, FilterChoice, LevelFilter } from "./ui/FilterSelect";
 
 interface Props {
@@ -29,9 +31,11 @@ interface Props {
 export function Coverage({ coverage, filters, onChange }: Props) {
   const summary = coverageSummary(coverage);
   const criteria = coverage.criteria;
-  const shown = criteria.filter((c) => coverageMatches(c, filters)).length;
+  // An obsolete criterion is listed, but there is nothing to check in it, so no count includes it.
+  const counted = criteria.filter((c) => c.status !== "obsolete");
+  const shown = counted.filter((c) => coverageMatches(c, filters)).length;
   const filtered = filters.status !== null || filters.level !== null;
-  const all = plural(criteria.length, "criterion", "criteria");
+  const all = plural(counted.length, "criterion", "criteria");
   const countOf = (status: CoverageStatus) => criteria.filter((c) => c.status === status).length;
   const principles = (["1", "2", "3", "4"] as const)
     .map((key) => ({ key, criteria: criteria.filter((c) => principleOf(c.criterion) === key) }))
@@ -39,8 +43,7 @@ export function Coverage({ coverage, filters, onChange }: Props) {
   return (
     <>
       <h2 id="coverage-heading" className="view-heading" tabIndex={-1}>
-        A person still has to check {summary.needPerson} of the {summary.total}{" "}
-        {pluralWord(summary.total, "criterion", "criteria")}
+        {criteriaHeading(summary)}
       </h2>
       <p className="band-lead coverage-summary">{coverageSummaryText(summary)}</p>
       <p className="coverage-note">
@@ -85,7 +88,8 @@ export function Coverage({ coverage, filters, onChange }: Props) {
             className: "coverage-principle",
             title: (
               <span className="finding-title">
-                <span className="finding-value">{PRINCIPLE_NAMES[principle.key]}</span>{" "}
+                <span className="finding-value">{PRINCIPLE_NAMES[principle.key]}</span>
+                <Pause />
                 <span className="finding-kind">
                   {filtered
                     ? `${matching} of ${plural(principle.criteria.length, "criterion", "criteria")}`

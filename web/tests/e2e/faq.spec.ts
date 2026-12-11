@@ -71,7 +71,7 @@ test("shows every answer until the page's JavaScript runs", async ({ browser }) 
   await page.goto("/");
   const faq = page.getByRole("region", { name: "Before you scan" });
   const buttons = faq.getByRole("heading", { level: 3 }).getByRole("button");
-  await expect(buttons).toHaveCount(6);
+  await expect(buttons).toHaveCount(7);
   for (const button of await buttons.all()) {
     await expect(await answerOf(page, button)).toBeVisible();
   }

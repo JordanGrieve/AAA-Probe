@@ -100,7 +100,7 @@ export function StructureView({ report, humanTo }: Props) {
   );
 }
 
-/** The landmarks as boxes, one inside another as they are on the page. */
+/** The landmarks as boxes, one inside another where their selectors show it (lib/structure.ts). */
 function Landmarks({ nodes, labelledBy }: { nodes: readonly LandmarkNode[]; labelledBy?: string }) {
   return (
     <ul className="landmarks" aria-labelledby={labelledBy}>

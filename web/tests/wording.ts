@@ -20,10 +20,10 @@ export const PERCENTAGE = /\d\s*%/;
  */
 export const ALLOWED_SENTENCES = [
   "An automated scan can't show a page is accessible.",
-  // WCAG 2.2's own names for 3.3.8 and 3.3.9, shown in the coverage table: names, not verdicts.
+  // WCAG 2.2's own names for 3.3.8 and 3.3.9, shown in the coverage tab: names, not verdicts.
   "Accessible Authentication (Minimum)",
   "Accessible Authentication (Enhanced)",
-  // WCAG 1.4.4's own requirement, in the coverage table's note: an amount of zoom, not a score.
+  // WCAG 1.4.4's own requirement, in the coverage tab's note: an amount of zoom, not a score.
   "zoom text to 200%",
 ];
 

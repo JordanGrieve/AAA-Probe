@@ -87,8 +87,9 @@ export default function Home() {
           <div className="hero-columns" data-lift>
             <ScanBox api={api} />
             <p className="hero-lead">
-              A free WCAG 2.2 checker. Colour contrast is measured from the pixels on screen, even where text sits on a
-              picture. Every fix is tried in your page and measured again before you see it.
+              A free checker for WCAG 2.2, the Web Content Accessibility Guidelines. Colour contrast is measured from
+              the pixels on screen, even where text sits on a picture. Every fix is tried in your page and measured
+              again before you see it.
             </p>
           </div>
         </div>

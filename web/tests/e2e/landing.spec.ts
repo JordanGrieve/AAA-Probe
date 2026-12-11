@@ -67,9 +67,9 @@ test.describe("landing page", () => {
     await page.goto("/");
     const results = page.getByRole("region", { name: /^What a report tells you/ });
     await expect(results.getByRole("heading", { level: 3 })).toHaveText([
-      `${counts.failed.total} Failed`,
-      `${counts.needsHuman.total} Needs a human`,
-      `${counts.notTested.total} Not tested`,
+      `${counts.failed.total}, Failed`,
+      `${counts.needsHuman.total}, Needs a human`,
+      `${counts.notTested.total}, Not tested`,
     ]);
     await expect(results).toContainText(`“${fixed.text}” is ${formatRatio(fixed.ratio)}.`);
     const samples = results.getByTestId("fix-visual");
@@ -142,7 +142,7 @@ test.describe("landing page", () => {
     await page.goto("/");
     const faq = page.getByRole("region", { name: "Before you scan" });
     const questions = faq.getByRole("heading", { level: 3 });
-    await expect(questions).toHaveCount(6);
+    await expect(questions).toHaveCount(7);
     // Each question is a heading with a button in it (no heading inside a <summary>, which some
     // screen readers drop), and the button says whether its answer shows.
     await expect(faq.locator("summary")).toHaveCount(0);
@@ -164,6 +164,7 @@ test.describe("landing page", () => {
     // The plus and minus are drawn by CSS and aren't part of the question.
     await expect(questions).toHaveText([
       "Does a clean scan mean there is nothing left to fix?",
+      "What does a scan check?",
       "What does a person still need to check?",
       "Is the page I scan stored?",
       "Is it free?",
@@ -175,7 +176,7 @@ test.describe("landing page", () => {
   test("can be used from the keyboard, skipping the switched-off box", async ({ page }) => {
     await page.goto("/");
     const reached: string[] = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 5; i++) {
       await page.keyboard.press("Tab");
       reached.push(await page.evaluate(() => document.activeElement?.textContent?.trim() ?? "nothing"));
     }
@@ -185,9 +186,34 @@ test.describe("landing page", () => {
       "Example report",
       "Why not an overlay",
       "see an example report",
-      // The contrast slider, which has no words of its own inside it.
-      "",
     ]);
+    // Then the contrast demo: its slider and its two buttons.
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("slider", { name: "Text colour" })).toBeFocused();
+    for (const name of ["Smallest change for AA", "Smallest change for AAA"]) {
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("button", { name, exact: true })).toBeFocused();
+    }
+  });
+
+  test("the focus ring shows on the indigo bands too", async ({ page }) => {
+    await page.goto("/");
+    for (const control of [
+      page.getByRole("slider", { name: "Text colour" }),
+      page.getByRole("button", { name: "Smallest change for AA", exact: true }),
+      page.getByRole("button", { name: "Smallest change for AAA", exact: true }),
+      page.getByRole("region", { name: "See what a scan measures on your page" }).getByRole("link"),
+    ]) {
+      await page.keyboard.press("Tab");
+      await control.focus();
+      const { ring, style, band } = await control.evaluate((el) => ({
+        ring: getComputedStyle(el).outlineColor,
+        style: getComputedStyle(el).outlineStyle,
+        band: getComputedStyle(el.closest(".band")!).backgroundColor,
+      }));
+      expect(style).toBe("solid");
+      expect(contrast(ring, band), `${ring} on ${band}`).toBeGreaterThanOrEqual(3);
+    }
   });
 
   test("on a phone, the scan box's field and button take its full width, one above the other", async ({ page }) => {

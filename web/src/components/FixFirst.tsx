@@ -135,7 +135,7 @@ function RuleGroup({ group }: { group: Extract<GroupView, { kind: "rule" }> }) {
       {group.helpUrl !== null && (
         <p>
           <a href={group.helpUrl} className="target-link">
-            {ruleHelpLinkText(group.probe, group.rule)}
+            {ruleHelpLinkText(group.probe, group.rule, group.helpUrl)}
           </a>
         </p>
       )}

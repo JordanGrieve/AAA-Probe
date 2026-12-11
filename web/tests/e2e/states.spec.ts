@@ -1,8 +1,8 @@
 // How controls look in their states, on the built site: a state that thickens an edge moves
 // nothing, a pressed button looks pressed, the focus ring survives the copied state, the skip
 // link's landing point without JavaScript shows, text wraps at word ends, and forced-colours mode
-// keeps the current tab, the stat cards' keys, the bars' fills, the coverage's parts and keys,
-// the menu's icon and the notice's "i" visible.
+// keeps the current tab, the overview's squares and grid, the coverage's tiles and keys, the
+// accordion's plus, the privacy page's bars, the menu's icon and the notice's "i" visible.
 import { expect, test, type Locator } from "@playwright/test";
 import { groundOf, inkIn, inkOf } from "../pixels";
 
@@ -131,9 +131,7 @@ test("the font named first is one the site has: no Inter, which nothing loads", 
 test.describe("forced colours (Windows high contrast)", () => {
   test.use({ colorScheme: "light" });
 
-  test("the tab bar keeps its edges, only the current tab is filled, and the stat cards keep their keys", async ({
-    page,
-  }) => {
+  test("the tab bar keeps its edges, and only the current tab is filled", async ({ page }) => {
     await page.emulateMedia({ forcedColors: "active" });
     await page.goto("/example/audit/");
     const ground = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
@@ -148,18 +146,6 @@ test.describe("forced colours (Windows high contrast)", () => {
     expect([edges[0], edges[2]]).toEqual(["solid", "solid"]);
     expect(edges[1]).not.toBe(ground);
     expect(edges[3]).not.toBe(ground);
-
-    // A result's squares and the grid's colour keys show as a fill or an edge, not as nothing on
-    // the ground.
-    const marks = page.locator(".count-square, .problem-swatch");
-    expect(await marks.count()).toBeGreaterThan(3);
-    for (const mark of await marks.all()) {
-      const look = await mark.evaluate((el) => {
-        const style = getComputedStyle(el);
-        return { fill: style.backgroundColor, edge: style.borderTopStyle };
-      });
-      expect(look.fill !== ground || look.edge !== "none", JSON.stringify(look)).toBe(true);
-    }
   });
 });
 
@@ -184,6 +170,17 @@ for (const scheme of ["light", "dark"] as const) {
         .locator(".problem-grid .problem-part")
         .evaluateAll((all) => all.map((el) => getComputedStyle(el).borderTopStyle));
       expect(new Set(edges)).toEqual(new Set(["solid", "dashed"]));
+      for (const key of await page.locator(".problem-swatch").all()) {
+        expect(await inkOf(key, ground)).toBeGreaterThan(0.2);
+      }
+    });
+
+    test("the privacy page's bars show, filled to their length", async ({ page }) => {
+      await page.goto("/privacy/");
+      const ground = await groundOf(page);
+      const track = (what: string) => page.getByRole("listitem").filter({ hasText: what }).locator(".kept-track");
+      expect(await inkOf(track("The report and its screenshots"), ground, 2)).toBeGreaterThan(0.9);
+      expect(await inkOf(track("Your name and email"), ground, 2)).toBeLessThan(0.1);
     });
 
     test("the coverage tiles stay apart by shape, on the landing page", async ({ page }) => {

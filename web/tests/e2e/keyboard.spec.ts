@@ -86,3 +86,15 @@ test("the stops' numbers are 7:1 on their circles, whatever was found there", as
     expect(contrast(colour, ground), `${text}: ${colour} on ${ground}`).toBeGreaterThanOrEqual(7);
   }
 });
+
+test("says how many stops a filter leaves, in the report's live region", async ({ page }) => {
+  await page.goto("/example/keyboard/?tab=keyboard");
+  const found = page.getByRole("button", { name: /with something found$/ });
+  await found.click();
+  await expect(page.locator(".report > [role='status']")).toHaveText(/^Showing \d+ of 19 stops\.$/);
+  const left = Number(/^[0-9]+/.exec(await found.innerText())![0]);
+  expect(left).toBeGreaterThan(0);
+  await expect(page.locator(".evidence-item:visible")).toHaveCount(left);
+  await page.getByRole("button", { name: "All 19 stops" }).click();
+  await expect(page.locator(".report > [role='status']")).toHaveText("Showing all 19 stops.");
+});

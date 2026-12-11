@@ -11,6 +11,7 @@ import type { Report } from "@/lib/report";
 import { limitationText, plural, pluralWord } from "@/lib/words";
 import { FixSamples } from "./FixSamples";
 import { Bar } from "./ui/Bar";
+import { Pause } from "./ui/Pause";
 import { LevelTag } from "./ui/Tag";
 
 export function Overview({ report }: { report: Report }) {
@@ -54,9 +55,11 @@ function CountRows({ report, counts }: { report: Report; counts: Counts }) {
         {bars.map((bar) => (
           <li key={bar.key} className="split count-row" data-key={bar.key}>
             <p className="count-name">
-              <span className="count-value">{bar.value}</span>{" "}
+              <span className="count-value">{bar.value}</span>
+              <Pause />
               <span>
-                <span className="count-label">{bar.label}</span>{" "}
+                <span className="count-label">{bar.label}</span>
+                <Pause />
                 <span className="count-note">{COUNT_NOTES[bar.key]}</span>
               </span>
             </p>
@@ -172,14 +175,15 @@ function FixRows({ report }: { report: Report }) {
           {top.bars.map((bar) => (
             <li key={bar.key} className="split" data-key={bar.key}>
               <p className="fix-row-count">
-                <span className="count-value">{bar.value}</span>{" "}
-                {pluralWord(bar.value, "failure it clears", "failures it clears")}
+                <span className="count-value">{bar.value}</span>
+                {` ${pluralWord(bar.value, "failure it clears", "failures it clears")}`}
               </p>
               <div className="fix-row">
                 <FixSamples group={bar.group} />
                 <div>
                   <h4 className="fix-row-title">
-                    {bar.label} <LevelTag level={bar.level} />
+                    {bar.label}
+                    <Pause /> <LevelTag level={bar.level} />
                   </h4>
                   <p>{bar.group.affected}</p>
                 </div>
@@ -239,7 +243,8 @@ function ProblemsSection({ report, counts }: { report: Report; counts: Counts })
               {grid.map((row) => (
                 <tr key={row.key} data-key={row.key}>
                   <th scope="row">
-                    <span className="problem-name">{row.name}</span>{" "}
+                    <span className="problem-name">{row.name}</span>
+                    <Pause />
                     <span className="problem-question">{row.question}</span>
                   </th>
                   {row.cells.map((cell) => (

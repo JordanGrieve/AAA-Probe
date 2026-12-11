@@ -30,8 +30,10 @@ import {
 import { ReportView } from "./ReportView";
 import { useViewState } from "./useAddress";
 import { useBotCheck } from "./useBotCheck";
+import { useDocumentTitle } from "./useDocumentTitle";
 import { Button, ButtonLink } from "./ui/Button";
 import { ScanBand, ScanCount } from "./ScanBand";
+import { Pause } from "./ui/Pause";
 import { Unavailable } from "./ui/Unavailable";
 import { ScanProblemAlert, useScanSubmit } from "./useScanSubmit";
 
@@ -95,17 +97,40 @@ function ScanById({ api, mode }: { api: string; mode: Mode }) {
     );
   }
   return (
-    <AuditView key={`${id}/${attempt}`} api={api} id={id} mode={mode} onTryAgain={() => setAttempt((n) => n + 1)} />
+    <AuditView
+      key={`${id}/${attempt}`}
+      api={api}
+      id={id}
+      mode={mode}
+      retried={attempt > 0}
+      onTryAgain={() => setAttempt((n) => n + 1)}
+    />
   );
 }
 
-function AuditView({ api, id, mode, onTryAgain }: { api: string; id: string; mode: Mode; onTryAgain: () => void }) {
+function AuditView({
+  api,
+  id,
+  mode,
+  retried,
+  onTryAgain,
+}: {
+  api: string;
+  id: string;
+  mode: Mode;
+  /** Opened by "Try again": the button that had focus is gone with the view before. */
+  retried: boolean;
+  onTryAgain: () => void;
+}) {
   const router = useRouter();
   const [state, setState] = useState<State>({ kind: "waiting" });
-  // Whether this page showed progress: only then does a finished scan take focus, as the
-  // person is waiting on this page. Opening a permalink is an ordinary page load.
-  const [watched, setWatched] = useState(false);
+  // Whether the person is waiting on this page (it showed progress, or they asked it to try
+  // again): only then does a finished scan take focus. Opening a permalink is an ordinary page load.
+  const [watched, setWatched] = useState(retried);
   const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (retried) heading.current?.focus();
+  }, [retried]);
 
   useEffect(() => {
     return pollAudit({
@@ -144,6 +169,10 @@ function AuditView({ api, id, mode, onTryAgain }: { api: string; id: string; mod
   // Focus moved to the heading says how it ended, so the live region empties rather than saying
   // the same again (some screen readers would read both).
   const live = ended && watched ? "" : liveText(state, mode);
+  // The tab's name follows what the page shows: a scan watched to its end is a report by then.
+  useDocumentTitle(
+    state.kind === "done" ? (state.page.report?.target.title ?? headingText(state, mode)) : headingText(state, mode),
+  );
 
   const done = state.kind === "done";
   // Nothing on screen moves from one state to the next (no layout shift): the outer box keeps
@@ -219,7 +248,7 @@ function liveText(state: State, mode: Mode): string {
     case "progress":
       return `Now: ${SCAN_STEPS[progressStep(state.audit)] ?? SCAN_STEPS[3]}.`;
     case "done":
-      return "The scan is done. The report is below.";
+      return "The scan is done. The report is on this page.";
     case "failed":
       return "The scan didn’t finish.";
     default:
@@ -237,7 +266,7 @@ function Body({ state, api, id, onTryAgain }: { state: State; api: string; id: s
         <div className="scan-columns">
           <Steps current={progressStep(state.audit)} />
           <div>
-            <ScanCount of={SCAN_STEPS.length} count={progressStep(state.audit) + 1} what="steps" />
+            <ScanCount of={SCAN_STEPS.length} count={progressStep(state.audit)} what="steps done" />
             <p className="scan-note">
               A scan usually takes about 30 seconds. The first one after a quiet spell can take longer, while the
               scanner starts up.
@@ -367,12 +396,16 @@ function Failed({ audit, api }: { audit: Audit; api: string }) {
         <ol className="scan-options">
           {SCAN_FAILURE_OPTIONS[code].map(({ title, detail }) => (
             <li key={title}>
-              <span className="scan-option-title">{title}</span> <span className="scan-option-detail">{detail}</span>
+              <span className="scan-option-title">
+                {title}
+                <Pause />
+              </span>
+              <span className="scan-option-detail">{detail}</span>
             </li>
           ))}
         </ol>
         <ScanAgain api={api} url={audit.url}>
-          <ButtonLink href="/" className="on-deep">
+          <ButtonLink href="/" variant="on-deep">
             Scan a different address
           </ButtonLink>
         </ScanAgain>
@@ -389,7 +422,7 @@ function Failed({ audit, api }: { audit: Audit; api: string }) {
 
 /** "Scan again": sends the same address again, saying next to the button if the scanner refuses. */
 function ScanAgain({ api, url, children }: { api: string; url: string; children?: React.ReactNode }) {
-  const [botSlot, botCheck] = useBotCheck();
+  const [botSlot, botCheck, botAsks] = useBotCheck();
   const { start, problem, busy, answers } = useScanSubmit(api, botCheck);
   return (
     <div className="scan-again">
@@ -404,7 +437,14 @@ function ScanAgain({ api, url, children }: { api: string; url: string; children?
           {busy ? "Starting the scan…" : "Scan again"}
         </Button>
       </p>
-      <ScanProblemAlert id="scan-again-problem" problem={problem} answers={answers} botSlot={botSlot} />
+      <ScanProblemAlert
+        id="scan-again-problem"
+        problem={problem}
+        answers={answers}
+        busy={busy}
+        botSlot={botSlot}
+        botAsks={botAsks}
+      />
     </div>
   );
 }

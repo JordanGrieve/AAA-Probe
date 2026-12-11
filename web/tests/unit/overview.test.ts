@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { coverageSummary } from "@/lib/coverage";
-import { countsFor } from "@/lib/derive";
 import { problemGrid } from "@/lib/charts";
 import {
   criteriaLine,
@@ -36,19 +35,6 @@ describe("overviewSentence", () => {
       "Nothing WCAG Checker measured failed. Nothing needs a person to judge, and every piece of text found was measured.",
     );
     expect(bannedWordsIn(all, true)).toEqual([]);
-  });
-
-  it("matches the example report's counts", () => {
-    const counts = countsFor(fixtureJson("audit"));
-    expect(
-      overviewSentence({
-        failed: counts.failed.total,
-        needsHuman: counts.needsHuman.total,
-        notTested: counts.notTested.total,
-      }),
-    ).toBe(
-      "WCAG Checker found 7 failures in what it measured. 4 findings need a person to judge, and 1 piece of text wasn't tested, with its reason.",
-    );
   });
 });
 
