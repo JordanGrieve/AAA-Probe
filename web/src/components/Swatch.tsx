@@ -4,9 +4,10 @@
 // a picture of the colours rather than page text: the "now" sample is low contrast on purpose,
 // and as real text it would be a contrast failure in the viewer itself. Its title, ratio and
 // colours are always written out beside it, so the picture is never the only signal.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { colourWords } from "@/lib/words";
 
+/** A sample's width where it isn't stretched; on a phone it is as wide as its column (globals.css). */
 export const SWATCH_WIDTH = 248;
 export const SWATCH_HEIGHT = 72;
 /** The solid square of ink at the left: tests read its centre pixel. */
@@ -45,8 +46,22 @@ export function Swatch({
 }: SwatchProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const alone = size === "text";
-  const width = alone ? SWATCH_TEXT.width : SWATCH_WIDTH;
+  // The width the stylesheet gives the canvas, so a sample stretched across a phone is drawn at
+  // that width rather than blown up (blurred) from a narrower picture.
+  const [laidOut, setLaidOut] = useState<number | null>(null);
+  const width = alone ? SWATCH_TEXT.width : (laidOut ?? SWATCH_WIDTH);
   const height = alone ? SWATCH_TEXT.height : SWATCH_HEIGHT;
+
+  useEffect(() => {
+    const element = canvas.current;
+    if (alone || element == null) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const next = Math.round(entry?.contentRect.width ?? 0);
+      if (next > 0) setLaidOut(next);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [alone]);
 
   useEffect(() => {
     const element = canvas.current;

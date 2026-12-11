@@ -90,6 +90,28 @@ test.describe("landing page", () => {
     await expect(page.locator("section.detail")).toBeVisible();
   });
 
+  for (const width of [390, 320]) {
+    test(`at ${width}px each contrast sample is as wide as its column, drawn at that width`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/");
+      const samples = page.getByTestId("fix-visual");
+      const column = (await samples.boundingBox())!.width;
+      const canvases = samples.locator("canvas");
+      await expect(canvases).toHaveCount(3);
+      for (const canvas of await canvases.all()) {
+        const shown = (await canvas.boundingBox())!.width;
+        expect(Math.abs(shown - column)).toBeLessThanOrEqual(1);
+        // Drawn at the width it shows, so the picture isn't stretched (and blurred) to fit.
+        await expect
+          .poll(async () =>
+            Math.abs((await canvas.evaluate((el: HTMLCanvasElement) => el.width / window.devicePixelRatio)) - shown),
+          )
+          .toBeLessThanOrEqual(1);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    });
+  }
+
   test("draws every criterion, in three groups told apart by shape as well as colour", async ({ page }) => {
     const groups = coverageByStatus(fixtureJson("audit").coverage);
     await page.goto("/");

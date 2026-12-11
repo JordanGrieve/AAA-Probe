@@ -2964,6 +2964,43 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   flex: none;
 }
 
+/* On a phone each sample (not the small tiles) is as wide as its column, the fixes under the text
+   as it is now, each arrow pointing down (Swatch.tsx draws at the width it is given). */
+@media (width < 30rem) {
+  .swatch:not(.swatch-text) {
+    display: flex;
+    width: 100%;
+    max-width: none;
+  }
+
+  .swatch:not(.swatch-text) .swatch-canvas {
+    width: 100%;
+  }
+
+  .result-swatches > li,
+  .finding-swatches > li {
+    flex: 1 1 100%;
+  }
+
+  .swatch-pair,
+  .swatch-after {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .swatch-pair > [data-role="now"] {
+    display: block;
+  }
+
+  .swatch-arrow {
+    width: 100%;
+    text-align: center;
+    transform: rotate(90deg);
+  }
+}
+
 .swatch-pair-detail .swatch-after {
   flex-direction: column;
   gap: var(--space-1);
@@ -2976,6 +3013,13 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   text-align: center;
   line-height: var(--leading-tight);
   transform: rotate(90deg);
+}
+
+/* On a phone the samples are as wide as the column (above), so the arrow between them is too. */
+@media (width < 30rem) {
+  .swatch-pair-detail .swatch-arrow {
+    width: 100%;
+  }
 }
 
 .method-note {
