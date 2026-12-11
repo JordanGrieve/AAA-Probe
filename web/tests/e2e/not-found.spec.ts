@@ -57,3 +57,11 @@ test("keeps its text at 7:1, and fits a 320px window", async ({ page }) => {
   for (const { text, colour, ground } of texts) expect(contrast(colour, ground), text).toBeGreaterThanOrEqual(7);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("preloads the display font, as every other page does, so nothing moves as it arrives", async ({ request }) => {
+  // Read from the built page: once it runs, React adds the link itself, too late to help.
+  for (const path of ["/", "/no-such-page/"]) {
+    const html = await (await request.get(path)).text();
+    expect(html.match(/<link rel="preload"[^>]*as="font"/g) ?? [], path).toHaveLength(1);
+  }
+});
