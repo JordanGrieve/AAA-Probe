@@ -1079,7 +1079,7 @@ select {
     padding-bottom: var(--space-3);
   }
 
-  .footer-bar {
+  :root[data-js] .footer-bar {
     border-top: 0;
     padding-top: 0;
   }
@@ -1781,8 +1781,11 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   cursor: pointer;
 }
 
-.accordion-button:hover {
-  text-decoration: underline;
+/* Only where there is a pointer: a phone keeps :hover on what was last tapped. */
+@media (hover: hover) {
+  .accordion-button:hover {
+    text-decoration: underline;
+  }
 }
 
 /* Plus when shut, minus when open: two bars drawn by CSS (so not part of the button's name).
