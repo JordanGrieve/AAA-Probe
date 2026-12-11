@@ -8,7 +8,7 @@ import { measuredBars, problemGrid, topFixes, type ProblemRow, type TopFixes } f
 import { countsFor, type Counts } from "@/lib/derive";
 import { criteriaLine, overviewHeadline, problemsLead } from "@/lib/overview";
 import type { Report } from "@/lib/report";
-import { limitationText, plural, pluralWord } from "@/lib/words";
+import { NO_PROBLEMS, limitationText, plural, pluralWord } from "@/lib/words";
 import { FixSamples } from "./FixSamples";
 import { Bar } from "./ui/Bar";
 import { Pause } from "./ui/Pause";
@@ -206,6 +206,17 @@ function FixRows({ report }: { report: Report }) {
  * for each principle with something found and a line for each without. Only one shows (globals.css).
  */
 function ProblemsSection({ report, counts }: { report: Report; counts: Counts }) {
+  // Nothing to place: no key and no row of "None found" for each principle, only that.
+  if (counts.failed.total + counts.needsHuman.total === 0) {
+    return (
+      <section className="view-section bleed-soft" data-testid="problems" data-lift>
+        <h3 className="section-heading">Where the problems are</h3>
+        <p className="problems-lead" data-testid="problems-lead">
+          <strong>{NO_PROBLEMS}</strong>
+        </p>
+      </section>
+    );
+  }
   const grid = problemGrid(report);
   const lead = problemsLead(grid, counts.failed.total > 0 && counts.failed.total === counts.failed.contrast);
   const found = grid.filter((row) => row.cells.some((cell) => cell.failed + cell.toCheck > 0));

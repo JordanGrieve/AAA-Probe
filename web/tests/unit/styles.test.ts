@@ -32,6 +32,20 @@ describe("tokens.css", () => {
 });
 
 describe("globals.css", () => {
+  // A link's colour is set once, on the link: a :visited rule outranks the state it meets. One
+  // turned the report's current tab white on white once visited (11 December 2026), where no
+  // browser test looks: getComputedStyle hides what is visited, and a test's browser forgets it.
+  it("never styles a visited link apart", () => {
+    expect(STYLES).not.toContain(":visited");
+  });
+
+  // A phone's window with the browser's bars hidden (lvh) is taller than the one a page opens in:
+  // a scan's band that tall left empty indigo to scroll through. No browser here has bars to
+  // hide, so lvh and svh measure the same in a browser test.
+  it("never sizes a part to the window with the browser's bars hidden", () => {
+    expect(STYLES).not.toContain("lvh");
+  });
+
   it("styles only classes the code writes", () => {
     const styled = [...new Set([...STYLES.matchAll(/\.([a-z][\w-]*)(?=[\s,.:>{[)+~])/g)].map((match) => match[1]!))];
     expect(styled.length).toBeGreaterThan(200);

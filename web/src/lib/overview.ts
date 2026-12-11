@@ -114,6 +114,15 @@ export function isWebAddress(address: string): boolean {
   }
 }
 
+/**
+ * A scanned page's address as a list shows it: without https://, which is on nearly all of them
+ * and takes a phone's width, or a lone / at the end. Any other scheme stays: it is worth seeing.
+ */
+export function shownAddress(address: string): string {
+  const bare = address.replace(/^https:\/\//i, "");
+  return /^[^/?#]+\/$/.test(bare) ? bare.slice(0, -1) : bare;
+}
+
 /** The short name in the screenshot's frame: the host, or a file's name for a file: address. */
 export function frameLabel(address: string): string {
   try {

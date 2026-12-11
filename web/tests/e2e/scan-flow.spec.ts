@@ -98,7 +98,7 @@ test.describe("scan flow", () => {
     await expect(page).toHaveURL(new RegExp(`/scan/\\?id=${UUID}$`));
     const id = idFrom(page);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scanning a page");
-    await expect(page.locator(".scan-url")).toHaveText("Page: https://example.com/happy-path");
+    await expect(page.locator(".scan-url")).toHaveText("Page: example.com/happy-path");
 
     // The current step is marked in words and with aria-current, not by colour alone.
     const steps = page.getByRole("list", { name: "Progress" }).getByRole("listitem");
@@ -181,7 +181,7 @@ test.describe("scan flow", () => {
         `${stopped} (stopped here) ${SCAN_FAILURES[code]}`,
         ...notDone.map((label) => `${label} (not done)`),
       ]);
-      await expect(page.getByText(`Page: https://fail-${code}.test/`, { exact: true })).toBeVisible();
+      await expect(page.getByText(`Page: fail-${code}.test`, { exact: true })).toBeVisible();
       // What to do about it: a heading under the page's, then each way on with its reason.
       await expect(page.getByRole("heading", { level: 2, name: "What you can do" })).toBeVisible();
       const options = page.locator(".scan-options").getByRole("listitem");

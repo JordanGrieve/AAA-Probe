@@ -9,7 +9,11 @@ test("says what WCAG Checker is, with its links in two groups, the notice and th
   const footer = page.getByRole("contentinfo");
   await expect(footer.locator(".footer-blurb")).toContainText("Measures a page against WCAG 2.2");
   const nav = footer.getByRole("navigation", { name: "Footer" });
-  await expect(nav.getByRole("heading", { level: 2 })).toHaveText(["Use WCAG Checker", "About"]);
+  for (const name of ["Use WCAG Checker", "About"]) {
+    await expect(nav.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
+  }
+  // Plain headings here: the buttons are a phone's.
+  await expect(nav.getByRole("button")).toHaveCount(0);
   await expect(nav.getByRole("list", { name: "Use WCAG Checker" }).getByRole("link")).toHaveText(["Example report"]);
   await expect(nav.getByRole("list", { name: "About" }).getByRole("link")).toHaveText([
     "What a report tells you",
@@ -23,6 +27,59 @@ test("says what WCAG Checker is, with its links in two groups, the notice and th
     "An automated scan can't show a page is accessible. It shows what was measured.",
   );
   await expect(footer).toContainText("the prompt for your agent is made here in your browser");
+});
+
+test("crossing to a phone's width and back never hides what has focus", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Footer" });
+  const privacy = nav.getByRole("link", { name: "Privacy" });
+  await privacy.focus();
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(privacy).toBeVisible();
+  await expect(privacy).toBeFocused();
+  await expect(nav.getByRole("button", { name: "About", exact: true })).toHaveAttribute("aria-expanded", "true");
+
+  await nav.getByRole("button", { name: "Use WCAG Checker" }).focus();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(nav.getByRole("link", { name: "Example report" })).toBeFocused();
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("folds each group of links behind its title", async ({ page }) => {
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "Footer" });
+    const about = nav.getByRole("button", { name: "About", exact: true });
+    await expect(nav.getByRole("heading", { level: 2, name: "About", exact: true })).toBeVisible();
+    await expect(nav.getByRole("button")).toHaveCount(2);
+    await expect(nav.getByRole("link")).toHaveCount(0);
+
+    await about.focus();
+    await page.keyboard.press("Enter");
+    await expect(about).toHaveAttribute("aria-expanded", "true");
+    await expect(about).toBeFocused();
+    // Only its own group: the other stays shut.
+    await expect(nav.getByRole("link")).toHaveCount(6);
+    await page.keyboard.press("Tab");
+    await expect(nav.getByRole("link", { name: "What a report tells you" })).toBeFocused();
+
+    await about.click();
+    await expect(about).toHaveAttribute("aria-expanded", "false");
+    await expect(nav.getByRole("link")).toHaveCount(0);
+  });
+
+  test.describe("without JavaScript", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("shows every link, with nothing to press", async ({ page }) => {
+      await page.goto("/");
+      const nav = page.getByRole("navigation", { name: "Footer" });
+      await expect(nav.getByRole("link")).toHaveCount(7);
+      await expect(nav.getByRole("button")).toHaveCount(0);
+    });
+  });
 });
 
 test("links to places that are there, each a target at least 44px tall", async ({ page }) => {
