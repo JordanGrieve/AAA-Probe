@@ -12,6 +12,7 @@ import {
   foundInText,
   stoppedByText,
 } from "../../src/lib/words";
+import { shownAddress } from "../../src/lib/overview";
 import { bannedWordsIn } from "../wording";
 
 const API = "http://127.0.0.1:3199";
@@ -107,10 +108,10 @@ test.describe("check of several pages", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Checking pages");
     const list = page.getByRole("list", { name: "Pages" }).getByRole("listitem");
     await expect(list).toHaveCount(1);
-    await expect(list.first()).toContainText("https://example.com/check-happy");
+    await expect(list.first()).toContainText("example.com/check-happy");
     // The others appear once the first page is done.
     await expect(list).toHaveCount(5, { timeout: 30_000 });
-    await expect(list.nth(1)).toContainText("https://example.com/products/");
+    await expect(list.nth(1)).toContainText("example.com/products/");
 
     // Done: the overview, its heading focused, as the person was waiting on this page.
     const heading = page.getByRole("heading", { level: 1, name: / on example\.com$/ });
@@ -133,7 +134,7 @@ test.describe("check of several pages", () => {
     expect(asked).toEqual([]);
     // The next Tab goes on from the heading into the overview: the first page's report.
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("link", { name: "Open the report for https://example.com/check-happy" })).toBeFocused();
+    await expect(page.getByRole("link", { name: "Open the report for example.com/check-happy" })).toBeFocused();
   });
 
   test("a finished check shows the totals, one row per page with its report, and where the pages came from", async ({
@@ -161,11 +162,11 @@ test.describe("check of several pages", () => {
     await expect(rows).toHaveCount(5);
     for (const [index, audit] of checks.done.audits.entries()) {
       const row = rows.nth(index);
-      await expect(row.getByRole("rowheader").locator(".check-page-name")).toHaveText(audit.url);
+      await expect(row.getByRole("rowheader").locator(".check-page-name")).toHaveText(shownAddress(audit.url));
       const link = row.getByRole("link");
       await expect(link).toHaveAttribute("href", `/r/?id=${audit.id}`);
       await expect(link).toHaveAccessibleName(
-        `${audit.failure === undefined ? "Open the report" : "See why"} for ${audit.url}`,
+        `${audit.failure === undefined ? "Open the report" : "See why"} for ${shownAddress(audit.url)}`,
       );
     }
     // The page that failed says so, with the reason, where its counts would be.
@@ -189,7 +190,7 @@ test.describe("check of several pages", () => {
     await expect(shared).toContainText("On 2 of 4 pages · clears 3 failures");
     const links = shared.getByRole("link");
     await expect(links.first()).toHaveAttribute("href", `/r/?id=${checks.done.audits[2]?.id}&tab=fix-first`);
-    await expect(links).toHaveText(["https://shop.test/about/ (2 failures)", "https://shop.test/contact/ (1 failure)"]);
+    await expect(links).toHaveText(["shop.test/about/ (2 failures)", "shop.test/contact/ (1 failure)"]);
     // The levels never go back up: every A before every AA before every AAA.
     const levels = await fixes
       .getByRole("heading", { level: 3 })
@@ -249,11 +250,11 @@ test.describe("check of several pages", () => {
     await page.goto(`/check/?id=${checks.running.id}`);
     const list = page.getByRole("list", { name: "Pages" }).getByRole("listitem");
     await expect(list).toHaveText([
-      "https://busy.test/ (Done)",
-      "https://busy.test/news/ (Done)",
-      "https://busy.test/help/ (Measuring)",
-      "https://busy.test/team/ (Queued)",
-      "https://busy.test/jobs/ (Queued)",
+      "busy.test (Done)",
+      "busy.test/news/ (Done)",
+      "busy.test/help/ (Measuring)",
+      "busy.test/team/ (Queued)",
+      "busy.test/jobs/ (Queued)",
     ]);
     await expect(page.locator(".scan-page [aria-live='polite']")).toHaveText("2 of 5 pages finished.");
     await expect(page.getByRole("link", { name: "the link to this check" })).toHaveAttribute(

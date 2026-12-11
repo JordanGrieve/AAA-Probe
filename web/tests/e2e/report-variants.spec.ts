@@ -52,6 +52,28 @@ async function showReport(page: Page, report: unknown, withScreenshot: boolean) 
   await expect(page.locator("#report-heading")).toBeVisible();
 }
 
+test("with nothing failed and nothing for a person to look at, where the problems are says so and no more", async ({
+  page,
+}) => {
+  const none = <T extends { failed: unknown[]; needsHuman: unknown[] } | null>(part: T) =>
+    part === null ? part : { ...part, failed: [], needsHuman: [] };
+  const clean = {
+    ...audit,
+    failed: [],
+    needsHuman: [],
+    fixGroups: [],
+    axe: none(audit.axe),
+    interaction: none(audit.interaction),
+    reflow: none(audit.reflow),
+    structure: audit.structure === null ? null : { ...audit.structure, needsHuman: [] },
+    images: audit.images === null ? null : { ...audit.images, needsHuman: [] },
+  };
+  await showReport(page, clean, false);
+  const problems = page.getByTestId("problems");
+  await expect(problems).toHaveText("Where the problems areNo problems found in what was measured.");
+  expect(bannedWordsIn(await problems.innerText(), true)).toEqual([]);
+});
+
 test.describe("header band", () => {
   test("leaves the screenshot's frame out when there is no screenshot, and the text takes the width", async ({
     page,

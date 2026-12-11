@@ -382,6 +382,12 @@ export const TAB_LABELS: Record<ReportTab, string> = {
   coverage: "Coverage",
 };
 
+/**
+ * Where the problems are, when a scan failed nothing and left nothing to a person. "Found" and
+ * "measured" are the point: a scan can't show there are none (HANDOFF §10).
+ */
+export const NO_PROBLEMS = "No problems found in what was measured.";
+
 /** The tab bar's buttons (components/ReportTabs.tsx): a phone's, which says Close once open, and a tablet's. */
 export const SECTIONS_NAV = {
   sections: "Sections",
