@@ -32,6 +32,13 @@ describe("tokens.css", () => {
 });
 
 describe("globals.css", () => {
+  // A link's colour is set once, on the link: a :visited rule outranks the state it meets. One
+  // turned the report's current tab white on white once visited (11 December 2026), where no
+  // browser test looks: getComputedStyle hides what is visited, and a test's browser forgets it.
+  it("never styles a visited link apart", () => {
+    expect(STYLES).not.toContain(":visited");
+  });
+
   it("styles only classes the code writes", () => {
     const styled = [...new Set([...STYLES.matchAll(/\.([a-z][\w-]*)(?=[\s,.:>{[)+~])/g)].map((match) => match[1]!))];
     expect(styled.length).toBeGreaterThan(200);

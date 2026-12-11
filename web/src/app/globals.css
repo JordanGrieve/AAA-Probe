@@ -111,10 +111,6 @@ a {
   text-underline-offset: 0.18em;
 }
 
-a:visited {
-  color: var(--color-link);
-}
-
 a:hover {
   text-decoration-thickness: var(--border-medium);
 }
@@ -660,10 +656,6 @@ select {
   text-decoration: none;
 }
 
-a.brand:visited {
-  color: var(--color-text);
-}
-
 /* The mark (components/BrandMark.tsx), a picture beside the name. */
 .brand-mark {
   display: block;
@@ -706,10 +698,6 @@ a.brand:visited {
   color: var(--color-muted);
   font-weight: var(--weight-medium);
   text-decoration: none;
-}
-
-a.site-nav-link:visited {
-  color: var(--color-muted);
 }
 
 .site-nav-link:hover {
@@ -916,10 +904,6 @@ a.site-nav-link:visited {
     color: var(--color-text);
   }
 
-  :root[data-js] .site-nav-wrap a.site-nav-link:visited {
-    color: var(--color-text);
-  }
-
   :root[data-js] .site-nav-wrap .site-nav-link[aria-current="page"] {
     color: var(--color-accent);
   }
@@ -1009,10 +993,6 @@ a.site-nav-link:visited {
   color: var(--color-text);
   font-weight: var(--weight-medium);
   text-decoration: none;
-}
-
-a.footer-link:visited {
-  color: var(--color-text);
 }
 
 .footer-link:hover {
@@ -2175,14 +2155,14 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   cursor: pointer;
 }
 
-a.report-tab:visited {
-  color: inherit;
-}
-
-/* The words only: an underline on the whole link would run under the count's gap too. */
-.report-tab:hover :is(.report-tab-label, .report-tab-count, .report-tabs-action) {
-  text-decoration: underline;
-  text-decoration-thickness: var(--border-medium);
+/* The words only: an underline on the whole link would run under the count's gap too.
+   Only where there is a pointer: a phone keeps :hover on what was last tapped, so the bar stayed
+   underlined after opening. */
+@media (hover: hover) {
+  .report-tab:hover :is(.report-tab-label, .report-tab-count, .report-tabs-action) {
+    text-decoration: underline;
+    text-decoration-thickness: var(--border-medium);
+  }
 }
 
 .report-tab[aria-current="page"],
@@ -4362,10 +4342,6 @@ a.report-tab:visited {
   text-decoration: none;
 }
 
-a.check-fix-page:visited {
-  color: var(--color-text);
-}
-
 .check-fix-page:hover {
   background: var(--color-sunken);
 }
@@ -4935,10 +4911,6 @@ a.check-fix-page:visited {
   padding: var(--space-3) 0;
   color: var(--color-text);
   text-decoration: none;
-}
-
-a.way-on:visited {
-  color: var(--color-text);
 }
 
 .way-on:hover .way-on-label {
