@@ -4,11 +4,23 @@
 // title is a button that shows or hides the links (a disclosure), shut to start with. CSS alone
 // picks which (globals.css), so the built page is right before React starts and nothing shifts.
 // Without JavaScript the links always show, so nothing is out of reach without it.
-import { useId, useState, type ReactNode } from "react";
+//
+// Crossing that width (a turned phone, zoom) never hides what has focus: a focused link keeps its
+// group open, and a focused button hands focus to its group's first link as it goes.
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 export function FooterGroup({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
   const [open, setOpen] = useState(false);
+  const links = useRef<HTMLUListElement>(null);
+
+  useEffect(() => {
+    const list = links.current;
+    const onFocusIn = () => setOpen(true);
+    list?.addEventListener("focusin", onFocusIn);
+    return () => list?.removeEventListener("focusin", onFocusIn);
+  }, []);
+
   return (
     <div className="footer-group" data-open={open ? "" : undefined}>
       <h2 className="eyebrow eyebrow-muted eyebrow-small footer-group-title" id={`${id}-title`}>
@@ -19,11 +31,15 @@ export function FooterGroup({ title, children }: { title: string; children: Reac
           aria-expanded={open}
           aria-controls={`${id}-links`}
           onClick={() => setOpen((was) => !was)}
+          onBlur={(event) => {
+            // Not focus moving on: the button itself has gone (the window widened).
+            if (event.currentTarget.getClientRects().length === 0) links.current?.querySelector("a")?.focus();
+          }}
         >
           {title}
         </button>
       </h2>
-      <ul id={`${id}-links`} aria-labelledby={`${id}-title`}>
+      <ul ref={links} id={`${id}-links`} aria-labelledby={`${id}-title`}>
         {children}
       </ul>
     </div>

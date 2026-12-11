@@ -29,6 +29,22 @@ test("says what WCAG Checker is, with its links in two groups, the notice and th
   await expect(footer).toContainText("the prompt for your agent is made here in your browser");
 });
 
+test("crossing to a phone's width and back never hides what has focus", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Footer" });
+  const privacy = nav.getByRole("link", { name: "Privacy" });
+  await privacy.focus();
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(privacy).toBeVisible();
+  await expect(privacy).toBeFocused();
+  await expect(nav.getByRole("button", { name: "About", exact: true })).toHaveAttribute("aria-expanded", "true");
+
+  await nav.getByRole("button", { name: "Use WCAG Checker" }).focus();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(nav.getByRole("link", { name: "Example report" })).toBeFocused();
+});
+
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
