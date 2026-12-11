@@ -11,6 +11,8 @@ export interface ScreenshotMarker {
   box: Rect | null;
   /** A dashed outline: the element has a failure. */
   failed: boolean;
+  /** Colours its number: red for a failure, orange for something to check, otherwise the accent. */
+  state?: "failed" | "check" | undefined;
   /** Drawn at the outline's corner, for a numbered list. */
   number?: number;
 }
@@ -55,7 +57,7 @@ export function ScreenshotMap({
           return place === null ? null : (
             <span
               key={marker.key}
-              className={marker.failed ? "screenshot-marker screenshot-marker-failed" : "screenshot-marker"}
+              className={markerClass(marker)}
               style={{
                 left: `${place.left}%`,
                 top: `${place.top}%`,
@@ -63,11 +65,21 @@ export function ScreenshotMap({
                 height: `${place.height}%`,
               }}
             >
-              {marker.number !== undefined && <span className="screenshot-marker-number">{marker.number}</span>}
+              {marker.number !== undefined && (
+                <span className="screenshot-marker-number" data-state={marker.state}>
+                  {marker.number}
+                </span>
+              )}
             </span>
           );
         })}
       </div>
     </div>
   );
+}
+
+/** A marker's outline: dashed for a failure, dotted for something to check, so not by colour alone. */
+function markerClass({ failed, state }: { failed: boolean; state?: "failed" | "check" | undefined }): string {
+  if (failed) return "screenshot-marker screenshot-marker-failed";
+  return state === "check" ? "screenshot-marker screenshot-marker-check" : "screenshot-marker";
 }

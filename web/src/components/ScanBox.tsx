@@ -18,10 +18,8 @@ import { Button } from "./ui/Button";
 import { ScanProblemAlert, isAddressProblem, useScanSubmit } from "./useScanSubmit";
 
 /**
- * `id` prefixes the box's ids, so the page can have a second box (the landing page's closing
- * band) without two elements sharing an id. The first box keeps "scan": the header's "Scan a
- * page" link goes to #scan-url. `name` is the form's name, so two boxes aren't two forms with
- * the same name.
+ * `id` prefixes the box's ids. The landing page's is "scan": the header's "Scan a page" link goes
+ * to #scan-url. `name` is the form's name.
  */
 export function ScanBox({
   api,
@@ -65,7 +63,7 @@ export function ScanBox({
 }
 
 function LiveScanBox({ api, id, name }: { api: string; id: string; name: string }) {
-  const [botSlot, botCheck] = useBotCheck();
+  const [botSlot, botCheck, botAsks] = useBotCheck();
   const { start, problem, busy, answers } = useScanSubmit(api, botCheck);
   const input = useRef<HTMLInputElement>(null);
   // Unticked at first: one page, as the box always did. Ticked, the check scans the address and
@@ -116,10 +114,20 @@ function LiveScanBox({ api, id, name }: { api: string; id: string; name: string 
         />
         <label htmlFor={`${id}-pages`}>{CHECK_PAGES_LABEL}</label>
       </p>
-      <ScanProblemAlert id={`${id}-problem`} problem={problem} answers={answers} botSlot={botSlot} />
+      <ScanProblemAlert
+        id={`${id}-problem`}
+        problem={problem}
+        answers={answers}
+        busy={busy}
+        botSlot={botSlot}
+        botAsks={botAsks}
+      />
       <p id={`${id}-hint`} className="scan-hint">
         {scanHintText(severalPages)}
       </p>
+      <noscript>
+        <p className="scan-hint">Starting a scan needs JavaScript, which is off in this browser.</p>
+      </noscript>
     </form>
   );
 }

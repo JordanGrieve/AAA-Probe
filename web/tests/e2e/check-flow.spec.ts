@@ -59,14 +59,9 @@ const OPT_IN = "Also check up to 4 more pages from this site";
 test.describe("check of several pages", () => {
   test("every scan box has the opt-in, unticked, tied to its own label by its own id", async ({ page }) => {
     await page.goto("/");
-    for (const [name, prefix] of [
-      ["Scan a page", "scan"],
-      ["Scan your page", "scan-again"],
-    ] as const) {
-      const box = page.getByRole("form", { name }).getByRole("checkbox", { name: OPT_IN });
-      await expect(box).not.toBeChecked();
-      await expect(box).toHaveAttribute("id", `${prefix}-pages`);
-    }
+    const hero = heroBox(page).getByRole("checkbox", { name: OPT_IN });
+    await expect(hero).not.toBeChecked();
+    await expect(hero).toHaveAttribute("id", "scan-pages");
     await page.goto("/no-such-page/");
     const lost = page.getByRole("form", { name: "Scan a page" }).getByRole("checkbox", { name: OPT_IN });
     await expect(lost).not.toBeChecked();
@@ -118,7 +113,7 @@ test.describe("check of several pages", () => {
     await expect(list.nth(1)).toContainText("https://example.com/products/");
 
     // Done: the overview, its heading focused, as the person was waiting on this page.
-    const heading = page.getByRole("heading", { level: 1, name: /Pages checked on example\.com$/ });
+    const heading = page.getByRole("heading", { level: 1, name: / on example\.com$/ });
     await expect(heading).toBeVisible({ timeout: 30_000 });
     await expect(heading).toBeFocused();
     await expect(page).toHaveURL(new RegExp(`/check/\\?id=${UUID}$`));
@@ -136,10 +131,7 @@ test.describe("check of several pages", () => {
     page.on("request", (request) => request.url().includes("/v1/checks/") && asked.push(request.url()));
     await page.waitForTimeout(3000);
     expect(asked).toEqual([]);
-    // The next Tab goes on from the heading into the overview: the table's scrolling region, then
-    // the first page's report.
-    await page.keyboard.press("Tab");
-    await expect(page.getByRole("region", { name: /^Each page checked/ })).toBeFocused();
+    // The next Tab goes on from the heading into the overview: the first page's report.
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: "Open the report for https://example.com/check-happy" })).toBeFocused();
   });
@@ -149,7 +141,7 @@ test.describe("check of several pages", () => {
   }) => {
     await recordLiveRegion(page);
     await page.goto(`/check/?id=${checks.done.id}`);
-    const heading = page.getByRole("heading", { level: 1, name: /Pages checked on shop\.test$/ });
+    const heading = page.getByRole("heading", { level: 1, name: / on shop\.test$/ });
     await expect(heading).toBeVisible();
     // An ordinary page load: focus isn't moved, and the live region says what the page came to.
     await expect(heading).not.toBeFocused();
@@ -162,16 +154,14 @@ test.describe("check of several pages", () => {
     await expect(page.getByText(foundInText("sitemap"))).toBeVisible();
     await expect(page.getByText(/^Fewer pages were checked/)).toHaveCount(0);
     // What every report says it is not (HANDOFF §10), with the totals.
-    await expect(
-      page.getByRole("region", { name: "Across the pages" }).getByText(SCAN_NOTICE, { exact: true }),
-    ).toBeVisible();
+    await expect(page.locator(".check-overview").getByText(SCAN_NOTICE, { exact: true })).toBeVisible();
 
     const table = page.getByRole("table", { name: "Each page checked, with its counts and a link to its own report" });
     const rows = table.locator("tbody").getByRole("row");
     await expect(rows).toHaveCount(5);
     for (const [index, audit] of checks.done.audits.entries()) {
       const row = rows.nth(index);
-      await expect(row.getByRole("rowheader")).toHaveText(audit.url);
+      await expect(row.getByRole("rowheader").locator(".check-page-name")).toHaveText(audit.url);
       const link = row.getByRole("link");
       await expect(link).toHaveAttribute("href", `/r/?id=${audit.id}`);
       await expect(link).toHaveAccessibleName(
@@ -198,17 +188,15 @@ test.describe("check of several pages", () => {
     await expect(shared).toHaveCount(1);
     await expect(shared).toContainText("On 2 of 4 pages · clears 3 failures");
     const links = shared.getByRole("link");
-    await expect(links).toHaveText(["https://shop.test/about/", "https://shop.test/contact/"]);
     await expect(links.first()).toHaveAttribute("href", `/r/?id=${checks.done.audits[2]?.id}&tab=fix-first`);
-    await expect(shared.getByRole("listitem")).toHaveText([
-      "https://shop.test/about/ (2 failures)",
-      "https://shop.test/contact/ (1 failure)",
-    ]);
+    await expect(links).toHaveText(["https://shop.test/about/ (2 failures)", "https://shop.test/contact/ (1 failure)"]);
     // The levels never go back up: every A before every AA before every AAA.
     const levels = await fixes
       .getByRole("heading", { level: 3 })
       .evaluateAll((all) => all.map((h) => /Level (AAA|AA|A)$/.exec(h.textContent ?? "")?.[1] ?? ""));
     const rank = levels.map((level) => ["A", "AA", "AAA"].indexOf(level));
+    expect(rank).not.toContain(-1);
+    expect(new Set(rank).size).toBeGreaterThan(1);
     expect(rank).toEqual([...rank].sort((a, b) => a - b));
 
     // A page's link opens its own report on What to fix first.
@@ -243,7 +231,9 @@ test.describe("check of several pages", () => {
     await heroBox(page).getByLabel("Address of the page to scan").fill("https://fail-load-failed.test/check");
     await heroBox(page).getByRole("checkbox", { name: OPT_IN }).check();
     await heroBox(page).getByRole("button", { name: "Scan" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: /Pages checked on/ })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("heading", { level: 1, name: /^No page could be read on/ })).toBeVisible({
+      timeout: 30_000,
+    });
     await expect(page.getByText(foundInText(null, false))).toBeVisible();
     await expect(page.getByText(checkCountedText(0, 1))).toBeVisible();
     // Nothing could be read, so nothing is said to have failed or not: there is nothing to rank,
@@ -252,9 +242,7 @@ test.describe("check of several pages", () => {
     await expect(page.getByText(/Nothing failed/)).toHaveCount(0);
     await expect(page.getByText(/^WCAG Checker found|^Nothing WCAG Checker measured failed/)).toHaveCount(0);
     await expect(page.getByRole("table").locator("tfoot")).toHaveCount(0);
-    await expect(
-      page.getByRole("region", { name: "Across the pages" }).getByText(SCAN_NOTICE, { exact: true }),
-    ).toBeVisible();
+    await expect(page.locator(".check-overview").getByText(SCAN_NOTICE, { exact: true })).toBeVisible();
   });
 
   test("a running check lists each page with where it has got to, in words", async ({ page }) => {
@@ -285,7 +273,7 @@ test.describe("check of several pages", () => {
     // The scanner is back, and the check was already done: the overview opens at once.
     down = false;
     await page.getByRole("button", { name: "Try again" }).click();
-    const heading = page.getByRole("heading", { level: 1, name: "Pages checked on shop.test" });
+    const heading = page.getByRole("heading", { level: 1, name: / on shop\.test$/ });
     await expect(heading).toBeVisible();
     await expect(heading).toBeFocused();
   });
@@ -300,13 +288,13 @@ test.describe("check of several pages", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("No check named");
   });
 
-  test("a check's pages fit a 320px-wide window, the table scrolling in its own box", async ({ page }) => {
+  test("a check's pages fit a 320px-wide window, as a block each once done", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     for (const id of [checks.done.id, checks.running.id]) {
       await page.goto(`/check/?id=${id}`);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.locator("html")).not.toHaveAttribute("data-view-pending");
-      if (id === checks.done.id) await expect(page.getByRole("table")).toBeVisible();
+      if (id === checks.done.id) await expect(page.locator(".check-blocks")).toBeVisible();
       else await expect(page.getByRole("list", { name: "Pages" })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     }

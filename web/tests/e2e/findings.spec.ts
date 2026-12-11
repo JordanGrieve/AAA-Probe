@@ -17,6 +17,12 @@ function row(page: Page, finding: AnyFinding): Locator {
   return page.locator(`.finding[data-key=${JSON.stringify(findingKey(finding))}]`);
 }
 
+/** The button that opens a finding in the list. */
+const opener = (item: Locator) => item.getByRole("heading").getByRole("button");
+/** An open finding's link to its own page. */
+const whole = (item: Locator) => item.getByRole("link", { name: /^See the whole finding/ });
+/** Opens the filters used less, which wait behind a button. */
+const moreFilters = (page: Page) => page.getByRole("button", { name: "More filters" }).click();
 const tabs = (page: Page) => page.getByRole("navigation", { name: "In this report" });
 const detailHeading = (page: Page) => page.locator("section.detail h2.detail-heading");
 /** The clipboard as text; Windows turns line breaks into CRLF on the way in. */
@@ -55,26 +61,76 @@ test.describe("findings tabs", () => {
     ]);
   });
 
-  test("each row is one link: a sample, the text and its element, measured against required, the level", async ({
-    page,
-  }) => {
+  test("each finding is a button that opens it in place: measured against required, then the fix", async ({ page }) => {
     await page.goto("/example/audit/?tab=failed");
-    const grey = fixtureJson("audit").failed[0]!;
-    const item = row(page, grey);
-    const link = item.getByRole("link");
-    await expect(link).toHaveCount(1);
-    await expect(link).toHaveAttribute("href", `#${findingAnchor(grey)}`);
+    const [grey, next] = fixtureJson("audit").failed;
+    const item = row(page, grey!);
+    const button = opener(item);
+    // The first is open, so what opening one shows is plain; the rest are shut.
+    await expect(button).toHaveAttribute("aria-expanded", "true");
+    await expect(opener(row(page, next!))).toHaveAttribute("aria-expanded", "false");
+    await expect(item.getByRole("heading", { level: 3 }).getByRole("button")).toHaveCount(1);
     await expect(item.locator(".finding-name")).toHaveText("“Grey 777”");
-    await expect(item.locator(".finding-kind")).toHaveText("Paragraph · text contrast");
+    await expect(item.locator(".finding-kind")).toHaveText("Paragraph, needs 4.5:1 (1.4.3)");
     await expect(item.locator(".finding-value")).toHaveText("4.47:1");
-    await expect(item.locator(".finding-against")).toHaveText("needs 4.5:1 (1.4.3)");
     // The level, in words: "Level" is said to screen readers before it.
     await expect(item.getByText("Level AA", { exact: true })).toBeVisible();
-    // The sample is a picture of the colours (a canvas), not page text in a failing colour.
-    await expect(item.locator(".finding-tile canvas")).toHaveAttribute("data-ink", grey.ink);
-    // Nothing else in the row to press: the problem, evidence, code and crop are in the detail.
-    await expect(item.locator("button:visible, summary:visible")).toHaveCount(0);
+    // Inside: the text now and with each fix, as pictures of the colours (canvases), not page text
+    // in a failing colour; the CSS to copy; and the way to the whole finding.
+    const inks = await item
+      .locator("canvas:visible")
+      .evaluateAll((all) => all.map((el) => el.getAttribute("data-ink")));
+    expect(inks).toEqual([grey!.ink, ...grey!.fixes.map((fix) => fix.colour)]);
+    for (const fix of grey!.fixes) {
+      await expect(item.getByRole("button", { name: `Copy CSS, ${fix.level} fix for “Grey 777”` })).toBeVisible();
+    }
+    await expect(whole(item)).toHaveAttribute("href", `#${findingAnchor(grey!)}`);
     await expect(item.locator(".finding-print")).toBeHidden();
+
+    // It shuts, and another opens, by keyboard.
+    await button.focus();
+    await page.keyboard.press("Enter");
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await expect(whole(item)).toBeHidden();
+    await page.keyboard.press("Tab");
+    await expect(opener(row(page, next!))).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(whole(row(page, next!))).toBeVisible();
+  });
+
+  test("a shut finding's samples aren't drawn until it is opened", async ({ page }) => {
+    await page.goto("/example/audit/?tab=failed");
+    const item = row(page, fixtureJson("audit").failed[2]!);
+    await expect(opener(item)).toHaveAttribute("aria-expanded", "false");
+    await expect(item.locator("canvas")).toHaveCount(0);
+    await opener(item).click();
+    await expect(item.locator("canvas")).toHaveCount(3);
+  });
+
+  test("a finding with no fix says why, and one a person must judge says what to look at", async ({ page }) => {
+    const report = fixtureJson("audit");
+    await page.goto("/example/audit/?tab=failed");
+    const ghost = row(
+      page,
+      report.failed.find((f) => f.text === "Ghost text")!,
+    );
+    await opener(ghost).click();
+    await expect(ghost).toContainText("No text colour reaches this level on this background at this opacity.");
+    await page.goto("/example/audit/?tab=needs-human");
+    const gradient = row(
+      page,
+      report.needsHuman.find((f) => f.reason === "non-uniform-ground")!,
+    );
+    await opener(gradient).click();
+    await expect(gradient.locator(".finding-value")).toHaveText("1.05:1 to 19.43:1");
+    await expect(gradient).toContainText("What to do. Look at the text where the background is lightest and darkest");
+    // A ratio that reads the same at its worst and its best is given once.
+    await expect(
+      row(
+        page,
+        report.needsHuman.find((f) => f.text === "Faded card")!,
+      ).locator(".finding-value"),
+    ).toHaveText("2.19:1");
   });
 
   test("each row prints the plain-language problem, who it affects, the evidence and a crop", async ({ page }) => {
@@ -104,6 +160,7 @@ test.describe("filters", () => {
     const status = page.locator("#findings .filter-status");
     await expect(status).toHaveText("Failed: showing all 5.");
 
+    await moreFilters(page);
     await page.getByLabel("Usually fixed by").selectOption("content");
     await expect(page).toHaveURL(/\?owner=content$/);
     await expect(status).toHaveText("Failed: showing 4 of 5. Filtered to fixed by content.");
@@ -112,7 +169,7 @@ test.describe("filters", () => {
       "Failed: showing 4 of 5. Filtered to fixed by content.",
     ]);
     // The tabs keep the report's totals; the line above says how many show.
-    await expect(tabs(page).getByRole("link", { name: /^Failed/ })).toHaveText("Failed5");
+    await expect(tabs(page).getByRole("link", { name: /^Failed/ })).toHaveText("Failed, 5");
     // The contrast finding is design's; it is hidden, and the axe-core rows show.
     await expect(row(page, report.failed[0]!)).toBeHidden();
     for (const finding of report.axe!.failed) {
@@ -130,13 +187,22 @@ test.describe("filters", () => {
   });
 
   test("each set of filters is one group, named by its legend, and not a landmark of its own", async ({ page }) => {
-    for (const [path, name, selects] of [
-      ["/example/axe/?tab=failed", "Filter the findings", ["WCAG level", "Usually fixed by", "Rule", "Found by"]],
-      ["/example/audit/?tab=coverage", "Filter the criteria", ["Status", "WCAG level"]],
+    for (const [path, name, choices, selects] of [
+      ["/example/axe/?tab=failed", "Filter the findings", ["WCAG level"], ["Usually fixed by", "Rule", "Found by"]],
+      ["/example/audit/?tab=coverage", "Filter the criteria", ["Status", "WCAG level"], []],
     ] as const) {
       await page.goto(path);
       const group = page.getByRole("group", { name, exact: true });
       await expect(group, path).toBeVisible();
+      for (const label of choices) {
+        // A row of buttons, one pressed: no filter, until one is chosen.
+        const buttons = group.getByRole("group", { name: label, exact: true }).getByRole("button");
+        await expect(buttons.first()).toHaveAttribute("aria-pressed", "true");
+        await expect(
+          group.getByRole("group", { name: label, exact: true }).locator("[aria-pressed='true']"),
+        ).toHaveCount(1);
+      }
+      if (selects.length > 0) await moreFilters(page);
       await expect(group.getByRole("combobox")).toHaveCount(selects.length);
       for (const label of selects)
         await expect(group.getByRole("combobox", { name: label, exact: true })).toBeVisible();
@@ -150,6 +216,7 @@ test.describe("filters", () => {
     page,
   }) => {
     await page.goto("/example/axe/?tab=failed");
+    await moreFilters(page);
     const clear = page.getByRole("group", { name: "Filter the findings" }).getByRole("button", {
       name: "Clear the filters",
     });
@@ -176,45 +243,60 @@ test.describe("filters", () => {
     await expect(clear).toBeFocused();
     await expect(page).toHaveURL(/\?tab=failed$/);
 
-    // The coverage table's filters have one too.
+    // The coverage's filters have one too.
     await page.goto("/example/audit/?tab=coverage");
     const clearCoverage = page.getByRole("group", { name: "Filter the criteria" }).getByRole("button", {
       name: "Clear the filters",
     });
     await expect(clearCoverage).toHaveAttribute("aria-disabled", "true");
-    await page.locator("#coverage-level").selectOption("A");
+    const levels = page.locator("#coverage").getByRole("group", { name: "WCAG level" });
+    await levels.getByRole("button", { name: "A only" }).click();
     await expect(page).toHaveURL(/clevel=A/);
     await clearCoverage.click();
-    await expect(page.locator("#coverage-level")).toHaveValue("");
+    await expect(levels.getByRole("button", { name: "All levels" })).toHaveAttribute("aria-pressed", "true");
     await expect(clearCoverage).toBeFocused();
     await expect(clearCoverage).toHaveAttribute("aria-disabled", "true");
   });
 
-  test("at 700px wide each filter shows the whole of its chosen option", async ({ page }) => {
+  test("clearing the last filter from its own select keeps it in sight, with focus", async ({ page }) => {
+    await page.goto("/example/audit/?tab=failed&owner=design");
+    const owner = page.getByLabel("Usually fixed by");
+    // The filters open once React reads the address: until then there is nothing to focus.
+    await expect(owner).toBeVisible();
+    await owner.focus();
+    await owner.selectOption("");
+    await expect(page).toHaveURL(/\?tab=failed$/);
+    await expect(owner).toBeVisible();
+    await expect(owner).toBeFocused();
+  });
+
+  test("at 700px wide each filter shows the whole of its longest option", async ({ page }) => {
     await page.setViewportSize({ width: 700, height: 900 });
-    for (const path of ["/example/axe/?tab=failed", "/example/audit/?tab=coverage"]) {
-      await page.goto(path);
-      const selects = page.locator(".filter-fields select:visible");
-      await expect(selects.first()).toBeVisible();
-      expect(await selects.count()).toBeGreaterThan(1);
-      for (const select of await selects.all()) {
-        const fit = await select.evaluate((el: HTMLSelectElement) => {
-          const style = getComputedStyle(el);
-          const context = document.createElement("canvas").getContext("2d")!;
-          context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-          const text = el.selectedOptions[0]?.text ?? "";
-          const room = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-          return { text, width: Math.ceil(context.measureText(text).width), room };
-        });
-        expect(fit.width, `${path}: "${fit.text}"`).toBeLessThanOrEqual(fit.room);
-      }
+    await page.goto("/example/axe/?tab=failed");
+    await moreFilters(page);
+    const selects = page.locator(".filter-fields select:visible");
+    await expect(selects).toHaveCount(3);
+    for (const select of await selects.all()) {
+      const fit = await select.evaluate((el: HTMLSelectElement) => {
+        const style = getComputedStyle(el);
+        const context = document.createElement("canvas").getContext("2d")!;
+        context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const widths = [...el.options].map((option) => Math.ceil(context.measureText(option.text).width));
+        const room = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        return { longest: Math.max(...widths), room };
+      });
+      expect(fit.longest, (await select.getAttribute("id")) ?? "").toBeLessThanOrEqual(fit.room);
     }
   });
 
   test("a shared link opens with its tab and filters", async ({ page }) => {
     const report = fixtureJson("axe");
     await page.goto("/example/axe/?tab=failed&level=A&rule=image-alt&probe=axe");
-    await expect(page.getByLabel("WCAG level", { exact: true }).first()).toHaveValue("A");
+    await expect(
+      page.locator("#findings").getByRole("group", { name: "WCAG level" }).getByRole("button", { name: "A only" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    // The filters behind the button are out, since some are set.
+    await expect(page.getByRole("button", { name: "More filters" })).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByLabel("Rule", { exact: true })).toHaveValue("image-alt");
     await expect(page.getByLabel("Found by")).toHaveValue("axe");
     await expect(page.locator("#findings .filter-status")).toHaveText(
@@ -255,12 +337,13 @@ test.describe("finding detail", () => {
     await expect(detail.locator('[data-role="fix"] canvas')).toHaveCount(target.fixes.length);
   });
 
-  test("opens from a row's link and goes back to it", async ({ page }) => {
+  test("opens from its place in the list and goes back to it", async ({ page }) => {
     const report = fixtureJson("audit");
     const target = report.failed[1]!;
     await page.goto("/example/audit/?owner=design");
-    const link = row(page, target).getByRole("link");
-    await link.click();
+    const item = row(page, target);
+    await opener(item).click();
+    await whole(item).click();
     await expect(detailHeading(page)).toBeFocused();
     await expect(page.locator("section.detail")).toHaveAttribute("data-key", findingKey(target));
     // The filters stay in the address while the detail is open.
@@ -268,9 +351,19 @@ test.describe("finding detail", () => {
 
     await page.getByRole("link", { name: "Back to Failed" }).click();
     await expect(page.locator("section.detail")).toHaveCount(0);
-    await expect(link).toBeFocused();
+    await expect(opener(item)).toBeFocused();
+    // Open, as it was left.
+    await expect(opener(item)).toHaveAttribute("aria-expanded", "true");
     await page.goBack();
     await expect(detailHeading(page)).toBeFocused();
+  });
+
+  test("opened by its own link, goes back to its place in the list, shut", async ({ page }) => {
+    const target = fixtureJson("audit").failed[3]!;
+    await page.goto(`/example/audit/#${findingAnchor(target)}`);
+    await page.getByRole("link", { name: "Back to Failed" }).click();
+    await expect(opener(row(page, target))).toBeFocused();
+    await expect(opener(row(page, target))).toHaveAttribute("aria-expanded", "false");
   });
 
   test("closed over the Overview, with its row out of sight, gives focus to a heading that shows", async ({ page }) => {
@@ -287,10 +380,9 @@ test.describe("finding detail", () => {
     }).toPass();
     await page.goBack();
     await expect(page.locator("section.detail")).toHaveCount(0);
-    // Not the Overview's own heading, which is there for screen readers only: focus on it can't be seen.
-    const glance = page.getByRole("heading", { name: "At a glance", exact: true });
-    await expect(glance).toBeFocused();
-    await expect(glance).toBeInViewport();
+    const heading = page.locator("#overview-heading");
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport();
   });
 
   test("each view's heading that takes focus can be seen, with its view showing", async ({ page }) => {
@@ -309,9 +401,9 @@ test.describe("finding detail", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     const report = fixtureJson("audit");
     await page.goto("/example/audit/?tab=failed");
-    await row(page, report.failed[report.failed.length - 1]!)
-      .getByRole("link")
-      .click();
+    const last = row(page, report.failed[report.failed.length - 1]!);
+    await opener(last).click();
+    await whole(last).click();
     await expect(detailHeading(page)).toBeFocused();
     const back = page.getByRole("link", { name: "Back to Failed" });
     await expect(back).toBeInViewport();
@@ -445,10 +537,21 @@ test.describe("coverage", () => {
     await expect(section.locator(".coverage-summary")).toHaveText(
       `Automated checks looked at ${summary.looked} of ${summary.total} WCAG 2.2 criteria at least in part. The other ${summary.needPerson} need a person.`,
     );
-    await expect(section.locator("tbody tr")).toHaveCount(coverage.criteria.length);
-    const contrast = section.locator('tr[data-criterion="1.4.3"]');
+    await expect(page.locator("#coverage-heading")).toHaveText(
+      `A person still has to check ${summary.needPerson} of the ${summary.total} criteria`,
+    );
+    await expect(section.locator(".criterion")).toHaveCount(coverage.criteria.length);
+    // In WCAG's four principles, each opening in place, the first open.
+    const principles = section.getByRole("heading", { level: 3 }).getByRole("button");
+    await expect(principles).toHaveText([/^Perceivable/, /^Operable/, /^Understandable/, /^Robust/]);
+    await expect(principles.first()).toHaveAttribute("aria-expanded", "true");
+    const robust = section.locator('[data-criterion="4.1.2"]');
+    await expect(robust).toBeHidden();
+    await principles.last().click();
+    await expect(robust).toBeVisible();
+    const contrast = section.locator('[data-criterion="1.4.3"]');
     await expect(contrast).toContainText("Contrast (Minimum)");
-    await expect(contrast).toContainText("WCAG Checker's contrast check: text-contrast");
+    await expect(contrast).toContainText("Rules that ran. WCAG Checker's contrast check: text-contrast.");
     const counts = coverage.criteria.find((c) => c.criterion === "1.4.3")!;
     expect(counts.failed).toBeGreaterThan(0);
     await expect(contrast).toContainText(`${counts.failed} failed, ${counts.needsHuman} for a person to decide`);
@@ -458,23 +561,35 @@ test.describe("coverage", () => {
   test("filters by status and level, in the address", async ({ page }) => {
     await page.goto("/example/audit/?tab=coverage");
     const coverage = fixtureJson("audit").coverage;
-    await page.getByLabel("Status").selectOption("not-checked");
+    const section = page.locator("#coverage");
+    const choose = (group: string, name: RegExp | string) =>
+      section.getByRole("group", { name: group, exact: true }).getByRole("button", { name }).click();
+    // Every principle open, so every criterion left in shows.
+    for (const principle of await section.locator(".accordion-button").all()) {
+      if ((await principle.getAttribute("aria-expanded")) === "false") await principle.click();
+    }
+    const shown = section.locator(".criterion:visible");
+    await choose("Status", /^Not checked/);
     await expect(page).toHaveURL(/\?cstatus=not-checked$/);
-    const rows = page.locator("#coverage tbody tr:visible");
-    await expect(rows).toHaveCount(coverage.criteria.filter((c) => c.status === "not-checked").length);
-    await page.locator("#coverage-level").selectOption("A");
-    await expect(rows).toHaveCount(
-      coverage.criteria.filter((c) => c.status === "not-checked" && c.level === "A").length,
-    );
+    await expect(shown).toHaveCount(coverage.criteria.filter((c) => c.status === "not-checked").length);
+    await choose("WCAG level", "A only");
+    // The obsolete criterion is listed, but there is nothing in it to check, so it isn't counted.
+    const counted = coverage.criteria.filter((c) => c.status !== "obsolete").length;
+    const both = coverage.criteria.filter((c) => c.status === "not-checked" && c.level === "A").length;
+    await expect(shown).toHaveCount(both);
+    await expect(section.getByRole("status")).toHaveText(`Showing ${both} of ${counted} criteria.`);
+    // Each principle says how many of its own match.
+    await expect(section.locator(".accordion-button").first()).toHaveText(/^Perceivable, \d+ of \d+ criteria$/);
     await page.reload();
-    await expect(rows).toHaveCount(
-      coverage.criteria.filter((c) => c.status === "not-checked" && c.level === "A").length,
-    );
+    await expect(section.getByRole("status")).toHaveText(`Showing ${both} of ${counted} criteria.`);
+    await expect(
+      section.getByRole("group", { name: "WCAG level" }).getByRole("button", { name: "A only" }),
+    ).toHaveAttribute("aria-pressed", "true");
   });
 });
 
 test.describe("print", () => {
-  test("prints every tab's findings and the coverage table, without controls", async ({ page }) => {
+  test("prints every tab's findings and the coverage list, without controls", async ({ page }) => {
     const report = fixtureJson("audit");
     // A tab, filters and coverage filters chosen on screen don't change what prints.
     await page.goto("/example/audit/?tab=not-tested&owner=development&cstatus=obsolete");
@@ -485,37 +600,24 @@ test.describe("print", () => {
     }
     for (const finding of [...report.failed, ...report.needsHuman, ...report.exempt]) {
       await expect(row(page, finding), finding.selector).toBeVisible();
+      // Its heading too, which is a button on screen.
+      await expect(opener(row(page, finding)).locator(".finding-name"), finding.selector).toBeVisible();
     }
     await expect(page.locator("#panel-not-tested")).toContainText("“Hidden”");
     await expect(page.locator(".print-only").first()).toBeVisible();
     await expect(page.locator(".finding .crop-image").first()).toBeVisible();
-    await expect(page.locator("#coverage tbody tr:visible")).toHaveCount(report.coverage.criteria.length);
+    await expect(page.locator("#coverage .criterion:visible")).toHaveCount(report.coverage.criteria.length);
     await expect(page.locator("#coverage .coverage-summary")).toBeVisible();
     await expect(page.locator(".report-notice")).toHaveText(report.notice);
     await expect(page.locator(".fix-groups, #fix-first-heading").first()).toBeVisible();
-    // Every tab's view, the overview's charts too, and the whole header band, whatever tab showed.
-    for (const part of [
-      "#overview",
-      "#fix-first",
-      "#findings",
-      "#coverage",
-      "#at-a-glance",
-      ".band-pills",
-      ".band-source",
-    ]) {
+    // Every tab's view, and the whole header band, whatever tab showed.
+    for (const part of ["#overview", "#fix-first", "#findings", "#coverage", ".band-pills", ".band-source"]) {
       await expect(page.locator(part), part).toBeVisible();
     }
 
     // No controls: buttons, selects, the tab bar, the filters and the viewer's own panels.
-    for (const selector of [
-      "button",
-      "select",
-      ".report-tabs",
-      ".findings-tools",
-      ".open-panel",
-      ".page-list",
-      ".site-header",
-    ]) {
+    // A finding's and a principle's own heading is a button on screen; printed, it is the heading.
+    for (const selector of ["button:not(.accordion-button)", "select", ".report-tabs", ".filters", ".site-header"]) {
       await expect(page.locator(`${selector}:visible`), selector).toHaveCount(0);
     }
   });

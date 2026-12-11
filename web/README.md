@@ -32,7 +32,7 @@ Below 48rem the links fold behind a "Menu" button (a disclosure with `aria-expan
 
 | Address | What |
 |---|---|
-| `/` | The landing page (milestone H1, `components/LandingSections.tsx`): the scan box beside a small dashboard of an example report (its donut, failures by level and top fix, from the example with the most kinds of result); what Probe measures, three rows each beside a real picture from that report (the crop of its narrowest contrast failure, the now and fix tiles of its first failure with an AA and an AAA fix, the donut); what it can't tell you (the notice, one bar of every criterion and the counts, the not-checked count largest); the ways to use it (scan a page, or give the report to your coding agent as a `.md` prompt), each with a button; questions (`components/FaqList.tsx`: each an h3 with the button that shows its answer inside it); and a second scan box at the end (ids prefixed `scan-again`, form named "Scan your page"). |
+| `/` | The landing page (`app/page.tsx`, `components/LandingSections.tsx`): the one scan box; a demo of the contrast check, whose text colour can be changed (`components/ContrastDemo.tsx`); the example report's three results, each with a real one from it; a tile for every WCAG 2.2 criterion, by how far a scan checks it; the agent prompt's first lines; questions (`components/Accordion.tsx`: each an h3 with the button that shows its answer inside it); and a link back to the scan box. |
 | `/example/`, `/example/<name>/` | The bundled example reports, one per page. |
 | `/scan/?id=<id>` | A hosted scan's progress, then its report (milestone H2). |
 | `/r/?id=<id>` | A hosted scan's permalink: the finished report. One still running is sent to `/scan/`. |
@@ -271,14 +271,16 @@ For the chosen page:
   bar sticks under the site header (and to the top while the header is slid away); its height
   is kept in `--tabs-now`, which the page's scroll padding adds to the header's, so focus and
   linked headings are never left under it (2.4.11). Not printed.
-- **Overview:** one plain sentence built from the counts ("Nothing Probe measured failed. 1
-  finding needs a person to judge, and 31 pieces of text weren't tested, each with a reason.",
-  or "Probe found 7 failures in what it measured. …"), a muted line of how many criteria only a
-  person can check ("And 60 of the 86 WCAG 2.2 criteria can only be checked by a person.", from
-  `report.coverage`), four count cards (Failed, Needs a human, Not tested, and Criteria for a
-  person with the heaviest edge, each with its pattern), the charts, how the page was scanned,
-  and the prompt for an agent.
-- **Give this to your agent** (end of the overview, `components/AgentPrompt.tsx`,
+- **Overview** (`components/Overview.tsx`, its numbers from `lib/charts.ts`): a heading that says
+  what was found ("This page has 7 failures, and 4 things a person should look at"); the three
+  counts as rows, with a square for each finding (a bar when there are more than 20) and what
+  each is made of under a disclosure; how many criteria only a person can check; the fixes that
+  clear the most failures, most first, up to five, each with its text before and after; where
+  the problems are, by WCAG principle and level (a table; on a phone, a block for each principle
+  with something found), each finding counted once, at its lowest level; and how the page was
+  scanned. Counts only, never a share. With nothing failed it says so plainly: no tick, nothing
+  that reads as a result.
+- **Give this to your agent** (after every tab's view, `components/AgentPrompt.tsx`,
   `lib/agent-prompt.ts`): the report as a Markdown prompt for a coding agent such as Claude Code
   or Cursor. It names the page and the scan once, says how to work (find each element's source,
   make the smallest fix, use the fix colours Probe measured, change a shared colour once, leave
@@ -287,27 +289,12 @@ For the chosen page:
   as **Copy as Markdown** writes it (`lib/markdown.ts`, which escapes everything taken from the
   page). **Download accessibility-fixes-<host>.md** and **Copy prompt**; **Show the prompt**
   draws it only when opened. Screen only: the printout has the findings themselves.
-- **At a glance:** the overview's five chart cards, drawn from the report alone
-  (`lib/charts.ts`, `components/Dashboard.tsx`): what was measured (Failed, Needs a human and
-  Not tested as a donut with the total in the middle: counts only, never a share), failures by level (each failure once, at the lowest level it falls
-  short of, as the level filter), failures by WCAG principle (each failure once, under the
-  principle of the first criterion in its `about.criteria`; the chart says so), the fixes that
-  clear the most failures (most first, up to five, as cards: before and after samples, the
-  change, what it touches from the group's own findings, such as the page's texts or "2
-  images", and how many failures it clears; groups with no single fix are counted beside it),
-  and coverage (checked, partly checked and not checked; obsolete left out). Plain SVG, HTML
-  and CSS, no chart library: each has a heading, its numbers printed beside the drawing, a
-  `<details>` with a real `<table>` of the same numbers (opened when printing), and a pattern as
-  well as a colour for each part of the donut. Marks are at least 3:1, text at least 7:1. With
-  nothing failed, the level, principle and fixes cards say so ("No failures at any level",
-  "Nothing failed, so no fixes") beside a plain 0 in a ring: no tick, nothing that reads as a
-  result.
 - **How the page was scanned** (on the overview): the full address (and the one asked for, if
   the browser was redirected), browser, window, colour scheme and whether it took effect, what
   Probe waited for, settling, what it couldn't look inside, axe-core version and rules run, the
   screenshot.
-- **What to fix first** (`components/FixFirst.tsx`): one card per fix group in the engine's
-  order: the text now and with the fix as small canvas samples, the change with its level, the
+- **What to fix first** (`components/FixFirst.tsx`): one numbered item per fix group in the
+  engine's order: the text now and with the fix as small canvas samples, the change with its level, the
   texts it touches and how many failures it clears, the CSS with **Copy CSS**, and links to its
   findings (**See it**, or **See the N** listing each). The full samples, with their colours and
   ratios written out, and the verification open under **Colours and ratios**. axe-core groups
@@ -367,15 +354,18 @@ For the chosen page:
   automation couldn't decide, worst and best ratios, what a person should look at. axe-core: its
   messages, the HTML as text, a link to its rule page. **Copy as issue** and **Copy as
   Markdown** (`lib/markdown.ts`, which escapes everything taken from the page).
-- **Coverage:** one bar of every criterion (checked green, partly checked orange, not checked red:
-  the landing page's segments; in forced colours, where every colour is the theme's, solid,
-  striped and empty, and each key with them) with the counts in words, then "Automated checks
-  looked at N of M WCAG 2.2 criteria at least in part. The other K need a person.", every WCAG
-  2.2 criterion at the audited levels from `report.coverage` in a table (each status with its
-  key as well as its name), and filters by status and level.
+- **Failed, Needs a human, Not tested** (`components/Findings.tsx`): each finding opens in place
+  (the first starts open), with the fix to copy or what to look at, and a link to the whole
+  finding (`#finding-…`). The level filter is a row of buttons; the rest are behind "More
+  filters", which opens by itself when one of them is set.
+- **Coverage:** how many criteria still need a person, then "Automated checks looked at N of M
+  WCAG 2.2 criteria at least in part. The other K need a person.", filters by status and level,
+  and every WCAG 2.2 criterion at the audited levels from `report.coverage`, in WCAG's four
+  principles, each opening in place (each status with its key, solid, striped or empty, as well
+  as its name).
 - **Save as PDF:** opens the browser's print dialog (choose "Save as PDF" there); a print stylesheet lays the report out as a document: the whole
   header band and the notice, then every tab's view in turn (the overview, what to fix first,
-  each findings list with every finding's evidence and crop, the full coverage table) whatever
+  each findings list with every finding's evidence and crop, every coverage criterion) whatever
   is showing on screen, with no tabs, buttons or other controls, link addresses printed, each
   sheet headed with the page's URL and footed with the scan date and sheet number (CSS `@page`
   margin boxes, `lib/print.ts`). Every view is in the page all the time; the ones not chosen are
@@ -400,14 +390,15 @@ src/components/     ScanBox (the landing page's URL box), ScanPage (/scan/ and /
                     useScanSubmit (starting a scan, and its problems),
                     ReportView (a report: band, tabs, views), ReportHeader (the band, and the
                     one-line CompactReportHeader),
-                    ReportTabs (the tab bar), Overview (sentence, counts, conditions),
-                    AgentPrompt (the overview's prompt for a coding agent),
+                    ReportTabs (the tab bar), Overview (counts, top fixes, where the problems are, conditions),
+                    AgentPrompt (the prompt for a coding agent),
+                    Accordion (items that open in place),
                     KeyboardView (the Keyboard tab: tab order on the screenshot and listed),
                     ReflowView (the Narrow screen tab: the page 320 pixels wide),
                     StructureView (the Page structure tab: headings and landmarks),
-                    Dashboard (the overview's charts), FixFirst (what to fix first),
+                    FixFirst (what to fix first),
                     EvidenceList (a check's elements, finding links, count links),
-                    ScreenshotMap (a screenshot with elements outlined), FixCard,
+                    ScreenshotMap (a screenshot with elements outlined), FixSamples,
                     ui/ (Button, ButtonLink, SiteLink, Card, Tag, Bar, FilterSelect, Unavailable,
                     PageHeader),
                     ExampleReport (an example page), Findings (the three lists, filters),
@@ -451,7 +442,7 @@ the shipped dependencies, lint, CSS lint, the suppressions check, type check, un
 serves `out/`, `out-scan/` and the mock API and scans them with Probe's command-line tool from
 the same commit at `--fail-on AAA` (`.github/scripts/self-audit.sh`, with the URLs in
 `.github/scripts/self-audit-urls.txt`) on the landing page, every example page, each tab, filtered views,
-the coverage table one status at a time, a finding detail of each kind, and the scan flow's
+the coverage one status at a time, a finding detail of each kind, and the scan flow's
 pages (the scan box switched on, a scan in progress, a finished scan opened from `/scan/` and
 from `/r/`, and a failed scan).
 

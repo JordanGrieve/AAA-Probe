@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Structure } from "@/lib/report";
-import { landmarkWords, structureSentence } from "@/lib/structure";
+import { landmarkTree, landmarkWords, structureSentence } from "@/lib/structure";
 import { bannedWordsIn } from "../wording";
 import { fixtureJson } from "../fixtures";
 
@@ -60,5 +60,25 @@ describe("landmarkWords", () => {
     ] as const) {
       expect(bannedWordsIn(landmarkWords(role), true)).toEqual([]);
     }
+  });
+});
+
+describe("landmarkTree", () => {
+  it("nests a landmark in the one its selector goes on from", () => {
+    const shape = (nodes: ReturnType<typeof landmarkTree>): unknown[] =>
+      nodes.map(({ landmark, inside }) => (inside.length === 0 ? landmark.role : [landmark.role, ...shape(inside)]));
+    expect(shape(landmarkTree(structure().landmarks))).toEqual([
+      ["banner", "navigation"],
+      ["main", "search"],
+      "contentinfo",
+    ]);
+    expect(landmarkTree([])).toEqual([]);
+  });
+
+  it("keeps one whose selector only starts alike beside it, not inside", () => {
+    const [first] = structure().landmarks;
+    const at = (selector: string) => ({ ...first!, selector });
+    const tree = landmarkTree([at("#main"), at("#main-nav"), at("#main > form")]);
+    expect(tree.map((node) => node.landmark.selector)).toEqual(["#main", "#main-nav", "#main > form"]);
   });
 });

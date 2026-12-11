@@ -7,7 +7,7 @@
 // moves the page under it. Under a bundled example's introduction, which already has the
 // page's h1 and a picture, it is CompactReportHeader instead: one line.
 import type { ReactNode, RefObject } from "react";
-import { frameLabel, isWebAddress, reportSource } from "@/lib/overview";
+import { frameLabel, isWebAddress, reportSource, reportTitle } from "@/lib/overview";
 import type { Report } from "@/lib/report";
 import { formatScanDate } from "@/lib/words";
 import { CopyLinkButton } from "./CopyButton";
@@ -22,16 +22,10 @@ interface Props {
   actions?: ReactNode;
 }
 
-/** The report's title: the page's own, or its address when it has none. */
-function titleOf(report: Report): string {
-  const title = report.target.title.trim();
-  return title === "" ? report.target.finalUrl : title;
-}
-
 export function ReportHeader({ report, pageKey, imageUrl, headingRef, actions }: Props) {
   const target = report.target;
   const c = report.conditions;
-  const title = titleOf(report);
+  const title = reportTitle(report);
   const shot = report.evidence !== null && imageUrl !== null;
   const classes = ["report-band", "band-white", "report-band-full", shot ? "has-shot" : "no-shot"];
   return (
@@ -107,7 +101,7 @@ export function CompactReportHeader({ report, headingRef, actions }: Omit<Props,
       <div className="report-band-inner page" data-lift>
         <div className="band-line">
           <h2 id="report-heading" ref={headingRef} tabIndex={-1} className="band-title">
-            {titleOf(report)}
+            {reportTitle(report)}
           </h2>
           <p className="band-facts">
             Scanned <time dateTime={target.scannedAt}>{formatScanDate(target.scannedAt)}</time> · {c.viewportWidth}×

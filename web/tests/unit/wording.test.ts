@@ -1,5 +1,5 @@
 // Scans the viewer's source for verdict words (HANDOFF §10). The built pages are scanned by
-// tests/e2e/viewer.spec.ts, which runs after the build.
+// tests/e2e/example-report.spec.ts, which runs after the build.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";

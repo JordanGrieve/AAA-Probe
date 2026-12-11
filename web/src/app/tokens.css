@@ -10,24 +10,26 @@
 
   /* Colour. Each ratio is cut, not rounded, to one decimal, so none reads higher than it is;
      tests/unit/tokens.test.ts computes every one and fails when one is wrong. */
-  --color-bg: #f5f6fa; /* page */
+  --color-bg: #ffffff; /* page */
   --color-surface: #ffffff; /* cards */
   --color-sunken: #eef0f5; /* tracks, code, quiet fills */
   --color-pressed: #dde1ea; /* a button held down: --color-text on it 13.5:1, --color-control on it 3.6:1, --color-accent on it 7.5:1 */
-  --color-text: #111827; /* 17.7:1 on white, 16.4:1 on --color-bg, 15.5:1 on --color-sunken */
-  --color-muted: #374151; /* 10.3:1 on white, 9.5:1 on --color-bg, 9.0:1 on --color-sunken */
+  --color-text: #111827; /* 17.7:1 on white, 15.5:1 on --color-sunken */
+  --color-muted: #374151; /* 10.3:1 on white, 9.0:1 on --color-sunken, 8.7:1 on --color-accent-soft */
   --color-line: #d6d9e3; /* decorative edges of cards only, never the only boundary of a control */
-  --color-control: #6b7280; /* control borders: 4.8:1 on white, 4.4:1 on --color-bg */
-  --color-accent: #3730a3; /* 9.9:1 on white, 9.1:1 on --color-bg */
+  --color-control: #6b7280; /* control borders: 4.8:1 on white, 4.0:1 on --color-accent-soft */
+  --color-accent: #3730a3; /* 9.9:1 on white, 8.3:1 on --color-accent-soft */
   --color-accent-strong: #2a2482; /* hover on the accent */
   --color-accent-pressed: #1d1960; /* the accent held down: white on it 15.4:1 */
   --color-accent-ink: #ffffff; /* text on the accent: 9.9:1 on --color-accent */
   --color-accent-soft: #eceafd; /* --color-accent on it 8.3:1, --color-text on it 14.9:1 */
+  --color-deep: #1d1960; /* the deep band: white on it 15.4:1, --color-deep-soft on it 9.3:1, --color-deep-line on it 4.9:1 */
+  --color-deep-soft: #c9c4f7; /* small text on the deep band, and stripes under dark text: --color-text on it 10.7:1 */
+  --color-deep-line: #8f8ad6; /* lines, tracks and large faint words on the deep band */
   --color-link: var(--color-accent);
-  --color-notice-bg: #fff6d6; /* --color-notice-ink on it 16.0:1 */
-  --color-notice-ink: #1f1a00;
   --color-problem-bg: #fdf0ef; /* --color-text on it 15.9:1 */
   --color-problem-edge: #9b1c1c; /* 8.1:1 on white: the edge of a problem, with its words */
+  --color-check-bg: #fff1df; /* behind what a person must check: --color-text on it 15.9:1 */
   --color-mark: #a1006b; /* the outline on screenshot crops, with a white ring: 7.6:1 on white */
   --color-focus: var(--color-accent);
   --color-ring: #ffffff; /* the white ring that keeps a mark visible on any screenshot */
@@ -42,16 +44,13 @@
      (not tested, only a person). Every chart names each colour beside it with its count. */
   --chart-1: #b91c1c; /* Failed, red: 6.4:1 on white */
   --chart-2: #a3540a; /* Needs a human, orange: 5.4:1 on white */
+  --color-check-fill: #874606; /* a small white number's orange circle: 7.2:1 on white */
   --chart-3: #4b5563; /* Not tested, grey: 7.5:1 on white */
-  --chart-good: #15803d; /* Checked, green: 5.0:1 on white */
-  /* Coverage, how far automation reached each criterion, in the results' own colours: green
-     checked, orange partly checked, red only a person (the same red and orange as the donut). */
-  --chart-partly: var(--chart-2);
-  --chart-person: var(--chart-1);
 
   /* Type */
   --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "Cascadia Code", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  --font-display: var(--font-brand), var(--font-sans); /* headings: the wordmark's face, Sora */
   --text-xs: 0.8125rem;
   --text-sm: 0.875rem;
   --text-md: 1rem;
@@ -62,20 +61,22 @@
   --text-root: 100%; /* the browser's own text size: the person's setting */
   --text-2xs: 0.75rem; /* labels on screenshots: the address bar, tab-stop numbers */
   --text-code: 0.92em; /* monospace beside body text, which looks larger at one size */
-  --text-section: clamp(1.75rem, 1.3rem + 1.6vw, 2.25rem); /* landing page section headings */
-  --text-figure: 2.125rem; /* a headline number on a stat card */
-  --text-figure-lg: 2.5rem;
-  --text-figure-xl: 3.25rem;
-  --text-giant: clamp(5rem, 3.5rem + 7vw, 9rem); /* the 404 page's number */
+  --text-section: clamp(1.75rem, 1.2rem + 1.9vw, 2.875rem); /* a section's heading */
+  --text-hero: clamp(2.125rem, 1.2rem + 3.6vw, 4.5rem); /* a page's heading, across the window */
+  --text-readout: clamp(4rem, 2rem + 5.5vw, 7rem); /* the one number a band is about */
+  --text-count: 4.5rem; /* a result's count */
+  --text-figure-xl: 3.25rem; /* a count in a row */
+  --text-giant: min(clamp(6rem, 2rem + 31vw, 17rem), 40vw); /* the 404 page's number */
   --text-print: 10.5pt;
-  --text-print-sm: 8.5pt; /* the coverage table, so it fits a printed page */
   --leading: 1.55; /* body text */
   --leading-snug: 1.35; /* short text in boxes: labels, buttons, table cells */
   --leading-tight: 1.2; /* headings */
   --leading-display: 1.12; /* the largest headings and numbers */
+  --leading-hero: 1.06; /* a page's heading, across the window */
   --leading-none: 1; /* a single line centred in its box */
   --tracking-tight: -0.02em; /* large headings */
-  --tracking-tighter: -0.04em; /* the 404 page's number */
+  --tracking-display: -0.035em; /* a page's heading, across the window */
+  --tracking-tighter: -0.04em; /* numbers drawn large */
   --tracking-caps: 0.06em; /* small capital labels above a title */
   --weight-normal: 400;
   --weight-medium: 600;
@@ -92,13 +93,14 @@
   --space-7: 2rem;
   --space-8: 3rem;
   --space-9: 4rem;
+  --space-band: clamp(2.5rem, 5vw, 4.5rem); /* above and below a deep band */
+  --space-section: clamp(3.5rem, 7vw, 6.5rem); /* above and below a section */
 
   /* Shape */
   --radius-xs: 3px; /* small marks: inline code, keys, menu bars, outlines */
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
-  --radius-xl: 16px;
   --radius-pill: 999px;
   --radius-round: 50%; /* circles */
   --border-thin: 1px; /* card edges, control borders, dividers */
@@ -124,9 +126,63 @@
      page uses it until the header has measured itself, so a page opened at a #place (or a link
      to one from another page) lands where it will be once it has, not a pixel out. */
   --header-full: calc(var(--header-h) + var(--border-thin));
+  --outline-indent: clamp(0.75rem, 2vw, 2rem); /* a heading's indent for each level in the page's outline */
+  --check-size: 1.5rem; /* a checkbox, drawn in the middle of its target */
+  --thumb-size: 2rem; /* the slider's thumb */
+  --swatch-width: 248px; /* a colour sample's width: Swatch.tsx draws at it */
   --swatch-height: 72px; /* a colour sample's height: Swatch.tsx SWATCH_HEIGHT draws at it */
+  --swatch-text-width: 150px; /* the smaller sample, the text alone */
+  --swatch-text-height: 64px;
   --marker-size: 1.4rem; /* the numbered marks on a screenshot */
   --step-size: 2rem; /* the numbered circles in a list of tab stops */
+
+  /* Widths. A line of reading is at most 80 characters (1.4.8), at whatever size it is set. */
+  --measure: 32em;
+  --measure-heading: 26ch; /* a large heading's line */
+  --code-max: 36rem; /* a line of CSS to copy, with its button */
+  --column-wide: 22rem; /* a column of short text */
+  --column-narrow: 11rem; /* a column of links */
+  --filter-min: 21rem; /* a filter: its longest option, in the widest of the fonts it may be in */
+  --field-min: 14rem; /* a field, before it takes a line of its own */
+  --term-min: 8rem; /* a definition list's terms */
+  --term-max: 13rem;
+  --finding-value-width: 15rem; /* a finding's ratio, beside what it is */
+  --kept-days-width: 9rem; /* how many days a thing is kept, beside its bar */
+  --tabs-list-width: 15.625rem; /* the report tabs' More list */
+  --shot-max: 34rem; /* the report header's screenshot */
+  --shot-width: 44rem; /* a screenshot with its elements outlined */
+  --tile-min: 3.75rem; /* a criterion's tile */
+  --off-screen: 100rem; /* out of sight: the skip link until it has focus */
+
+  /* Heights of rows and fields */
+  --field-height: 4rem; /* the scan box's field and button */
+  --row-menu: 4rem; /* a link in the open menu */
+  --row-accordion: 4.5rem;
+  --row-page: 5.25rem; /* a page in a check, a way on from the 404 page */
+  --row-step: 6.75rem; /* a step of a scan */
+  --cell-height: 5rem; /* a square of the problems grid */
+  --tabs-full: 3.75rem; /* the report's tab bar, until it has measured itself (--tabs-now) */
+  --demo-marks-height: 3.5rem; /* the slider's marks and their words */
+  --track-height: 0.5rem; /* the slider's track */
+
+  /* Marks and icons */
+  --icon-size-small: 1rem; /* an accordion's sign */
+  --icon-size: 1.25rem; /* a key, a note's "i" */
+  --icon-size-large: 1.5rem;
+  --brand-size: 2rem;
+  --brand-size-small: 1.75rem;
+  --square-size: 2.5rem; /* one finding, in the counts */
+  --step-marker: 2.25rem; /* a scan step's circle */
+  --tick-width: 0.5rem; /* a tick's two strokes */
+  --tick-height: 0.9rem;
+  --chevron-size: 0.6rem;
+  --arrow-size: 5px; /* half a select's arrow */
+  --dot-size: 10px; /* a browser window's three buttons */
+  --border-hair: 0.5px;
+  --stripe: 3px; /* a striped key's lines */
+  --menu-bar-width: 1.125rem; /* the Menu button's three bars */
+  --menu-bar-gap: 6px;
+  --menu-mark-width: 2.5rem; /* under the open menu's current page */
 
   /* Motion: the lift-in as a page opens and as each part first scrolls into view (LiftIn.tsx) */
   --lift-distance: 1.5rem; /* how far below its place it starts */
@@ -134,9 +190,13 @@
   --lift-stagger: 0.1s; /* between parts that come into view together */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* quick, then a long, gentle settle */
 
-  /* Motion: an answer sliding open or shut (FaqList.tsx) */
+  /* Motion: an answer sliding open or shut (Accordion.tsx) */
   --fold-duration: 0.45s;
   --ease-fold: cubic-bezier(0.2, 0, 0, 1); /* eases in a little, then settles */
+
+  /* Motion: something faint coming up to full contrast (the 404, a scan's steps) */
+  --fade-duration: 1.8s;
+  --turn-duration: 1.2s; /* a step's ring, once round, while it runs */
 
   /* Motion: the site header and the report's tab bar sliding away and back (HeaderScroll.tsx) */
   --slide-duration: 0.25s;

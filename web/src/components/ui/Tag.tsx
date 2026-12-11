@@ -8,20 +8,16 @@ import { STATE_LABELS } from "@/lib/words";
 
 /**
  * - "accent": indigo on pale indigo, for what holds findings (a count above 0, a failure).
- * - "neutral": muted on white with a light edge (a count of 0).
  * - "quiet": on the sunken grey (what needs a person).
  * - "outline": text colour on white with a text-coloured edge (a WCAG level).
  */
-export type TagTone = "accent" | "neutral" | "quiet" | "outline";
+export type TagTone = "accent" | "quiet" | "outline";
 
 /**
  * - "small": a level in a small box ("AA").
- * - "medium": a count in a pill ("12"), the tabs' counts.
  * - "large": a few words in a pill ("Needs a human").
- * - "tile": a 40px square with a short sign in it, beside a row ("</>", "A").
- * - "tile-large": the same square with its sign at the text's own size, in a fix card.
  */
-export type TagSize = "small" | "medium" | "large" | "tile" | "tile-large";
+export type TagSize = "small" | "large";
 
 export function Tag({
   tone,

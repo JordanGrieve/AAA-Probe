@@ -5,6 +5,7 @@ import { expect, test } from "@playwright/test";
 import { findingAnchor } from "../../src/lib/finding-key";
 import { fixtureJson } from "../fixtures";
 import { DEVICES, runs, shiftsOn } from "../layout-shift";
+import { PAGES as SITE } from "../pages";
 
 const audit = fixtureJson("audit");
 
@@ -19,6 +20,7 @@ const PAGES = [
   "/example/reflow/?tab=reflow",
   "/example/audit/?tab=coverage",
   "/accessibility-overlays/",
+  "/words/",
   "/privacy/",
   "/no-such-page/",
 ];
@@ -36,23 +38,29 @@ test.describe("what keeps it at 0 never hides a page for good", () => {
     await expect(page.locator(".site-footer")).toBeVisible();
   });
 
-  test("without JavaScript, nothing is marked: every link and answer shows", async ({ browser, baseURL }) => {
+  test("without JavaScript, every view of a report shows, with its findings and criteria open", async ({
+    browser,
+    baseURL,
+  }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, baseURL, ...DEVICES.mobile });
     const page = await context.newPage();
     await page.goto("/example/audit/?tab=failed");
-    await expect(page.locator("html")).not.toHaveAttribute("data-js", "");
-    await expect(page.locator("main")).toBeVisible();
-    await page.goto("/");
-    await expect(
-      page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Example report" }),
-    ).toBeVisible();
-    for (const answer of await page.locator(".faq-answer").all()) await expect(answer).toBeVisible();
+    for (const view of ["#overview", "#fix-first", "#findings", "#structure", "#keyboard", "#reflow", "#coverage"]) {
+      await expect(page.locator(view), view).toBeVisible();
+    }
+    const bodies = page.locator("#panel-failed .accordion-body, #coverage .accordion-body");
+    expect(await bodies.count()).toBeGreaterThan(8);
+    for (const body of await bodies.all()) await expect(body).toBeVisible();
+    // What only JavaScript can work isn't offered.
+    await expect(page.locator(".filters:visible")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Copy|Download|Save/ })).toHaveCount(0);
     await context.close();
   });
 
   // What the built page draws before React starts must be what React draws first, or React
   // throws it away and draws again (hydration error #418): the marks above must not change it.
-  test("React takes over each page with no error", async ({ page }) => {
+  test("React takes over every page with no error", async ({ page }) => {
+    test.setTimeout(90_000);
     const problems: string[] = [];
     page.on("console", (message) => {
       // Not a file the test server can't find: Next.js prefetches __next.<page>.__PAGE__.txt,
@@ -61,7 +69,7 @@ test.describe("what keeps it at 0 never hides a page for good", () => {
       if (message.type() === "error" || message.type() === "warning") problems.push(message.text());
     });
     page.on("pageerror", (error) => problems.push(error.message));
-    for (const path of ["/", "/example/audit/?tab=failed", "/privacy/"]) {
+    for (const path of SITE) {
       await page.goto(path);
       await page.waitForLoadState("networkidle");
     }

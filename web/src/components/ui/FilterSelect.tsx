@@ -67,24 +67,59 @@ export function FilterSelect<T extends string>({
   );
 }
 
+/**
+ * A filter as a row of buttons, the one chosen pressed in: the filter used most, always in sight
+ * (the rest are selects). The first is no filter.
+ */
+export function FilterChoice<T extends string>({
+  label,
+  anyLabel,
+  options,
+  value,
+  onChange,
+}: {
+  /** The group's name, for screen readers: the buttons' own words say it on screen. */
+  label: string;
+  anyLabel: string;
+  options: readonly FilterOption<T>[];
+  value: T | null;
+  onChange: (next: T | null) => void;
+}) {
+  const choice = (option: T | null, words: string) => (
+    <Button
+      key={option ?? "any"}
+      className="choice"
+      aria-pressed={value === option}
+      onClick={() => {
+        if (value !== option) onChange(option);
+      }}
+    >
+      {words}
+    </Button>
+  );
+  return (
+    <div role="group" aria-label={label} className="choices">
+      {choice(null, anyLabel)}
+      {options.map((option) => choice(option.value, option.label))}
+    </div>
+  );
+}
+
 const LEVEL_OPTIONS: readonly FilterOption<"A" | "AA">[] = [
   { value: "AA", label: levelLimitLabel("AA") },
   { value: "A", label: levelLimitLabel("A") },
 ];
 
-/** "WCAG level": every level, up to AA, or A only. The findings and the coverage table both filter by it. */
+/** "WCAG level": every level, up to AA, or A only. The findings and the coverage list both filter by it. */
 export function LevelFilter({
-  id,
   value,
   onChange,
 }: {
-  id: string;
   value: "A" | "AA" | null;
   onChange: (next: "A" | "AA" | null) => void;
 }) {
   return (
-    <FilterSelect
-      id={id}
+    <FilterChoice
       label="WCAG level"
       anyLabel={levelLimitLabel(null)}
       options={LEVEL_OPTIONS}

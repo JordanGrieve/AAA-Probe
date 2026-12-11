@@ -4,7 +4,7 @@
 
 import { ButtonLink } from "./ui/Button";
 
-export function ExampleIntro() {
+export function ExampleIntro({ scanOn }: { scanOn: boolean }) {
   return (
     <section className="example-intro print-hidden" aria-labelledby="example-heading">
       <div className="page example-intro-inner" data-lift>
@@ -17,11 +17,14 @@ export function ExampleIntro() {
             A scan of a demo page built to show each kind of result: what failed, with a fix checked in the page, what a
             person must judge, and what wasn&rsquo;t tested.
           </p>
-          <div className="button-row">
-            <ButtonLink href="/#scan-url" variant="primary">
-              Scan your own page
-            </ButtonLink>
-          </div>
+          {/* With the hosted scan off, the box it goes to can't take focus. */}
+          {scanOn && (
+            <div className="button-row">
+              <ButtonLink href="/#scan-url" variant="primary" className="wide-on-phone">
+                Scan your own page
+              </ButtonLink>
+            </div>
+          )}
         </div>
         {/* An illustration, not the scanned page: the caption says so, and the report below is the
             demo page's own, with its own screenshot in each finding. */}

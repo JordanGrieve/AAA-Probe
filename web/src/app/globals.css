@@ -4,9 +4,9 @@
  * 1. Tokens: colours, type, spacing, radius, shadows, layers, in tokens.css. Change a value
  *    there, not in a rule: stylelint refuses raw colours, sizes and weights here.
  * 2. Base elements.
- * 3. Components: buttons, cards, pills, page header, notice, forms.
+ * 3. Components: buttons, tags, page header, forms.
  * 4. Site frame: header, footer, page widths.
- * 5. Landing page.  6. The report.  7. Charts.  8. Findings and detail.
+ * 5. Landing page.  6. The report.  7. The overview.  8. Findings and detail.
  * 9. Coverage.  10. The prompt for an agent.  11. Hosted scan.  12. Print.
  *
  * Contrast (the viewer runs Probe on itself in CI at fail-on AAA): every text colour is at
@@ -46,6 +46,10 @@ main {
   flex: 1 0 auto;
 }
 
+:where(main) :where(p, dd, figcaption) {
+  max-width: var(--measure);
+}
+
 /* The skip link's landing point. A click inside main focuses it too, which needs no ring; from
    the keyboard (:focus-visible) a ring shows where the skip went, drawn just inside main's edge:
    outside it, it would sit past the window's sides and under the sticky header. */
@@ -69,9 +73,15 @@ h5 {
   letter-spacing: var(--tracking-tight);
 }
 
+/* Page and section headings are in the wordmark's face; the smaller ones in the site's sans. */
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: var(--weight-heavy);
+}
+
 h1 {
   font-size: var(--text-2xl);
-  font-weight: var(--weight-heavy);
 }
 
 h2 {
@@ -97,7 +107,7 @@ dl {
 a {
   color: var(--color-link);
   text-decoration: underline;
-  text-decoration-thickness: 1px;
+  text-decoration-thickness: var(--border-thin);
   text-underline-offset: 0.18em;
 }
 
@@ -106,7 +116,7 @@ a:visited {
 }
 
 a:hover {
-  text-decoration-thickness: 2px;
+  text-decoration-thickness: var(--border-medium);
 }
 
 /* A link in a sentence can't be 52px tall without pushing its lines apart, so on a phone its
@@ -189,7 +199,7 @@ code {
 .skip-link {
   position: absolute;
   left: var(--space-4);
-  top: -100rem;
+  top: calc(-1 * var(--off-screen));
   z-index: var(--layer-skip-link);
   background: var(--color-surface);
   color: var(--color-link);
@@ -212,17 +222,9 @@ code {
   overflow: hidden;
   clip: rect(0 0 0 0);
   clip-path: inset(50%);
-  white-space: nowrap;
+  /* "pre" keeps a space at the end ("Level "), so a screen reader doesn't run it into what follows. */
+  white-space: pre;
   border: 0;
-}
-
-.small,
-.section-lead {
-  color: var(--color-muted);
-}
-
-.section-lead {
-  max-width: 48rem;
 }
 
 /* ---------- 3. Components ---------- */
@@ -242,6 +244,7 @@ summary {
   cursor: pointer;
   text-decoration: none;
   line-height: var(--leading-snug);
+  overflow-wrap: anywhere;
 }
 
 a.button {
@@ -363,7 +366,7 @@ summary {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  list-style: none;
+  list-style: "";
   font-size: var(--text-sm);
 }
 
@@ -444,19 +447,6 @@ details[open] > summary::before,
   white-space: nowrap;
 }
 
-.tag-medium {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 2em;
-  padding: 0.05em 0.6em;
-  border-radius: var(--radius-pill);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  font-variant-numeric: tabular-nums;
-  line-height: var(--leading);
-}
-
 .tag-large {
   display: inline-block;
   margin: 0;
@@ -466,33 +456,9 @@ details[open] > summary::before,
   font-weight: var(--weight-bold);
 }
 
-.tag-tile,
-.tag-tile-large {
-  display: inline-grid;
-  place-items: center;
-  min-width: 40px;
-  height: 40px;
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-md);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-heavy);
-}
-
-/* In a fix card: the sign at the card's own text size, with more room either side. */
-.tag-tile-large {
-  padding: 0 var(--space-2);
-  font-size: inherit;
-}
-
 .tag-accent {
   background: var(--color-accent-soft);
   color: var(--color-accent);
-}
-
-.tag-neutral {
-  background: var(--color-surface);
-  color: var(--color-muted);
-  border: var(--border-thin) solid var(--color-line);
 }
 
 .tag-quiet {
@@ -515,45 +481,10 @@ details[open] > summary::before,
   margin-bottom: var(--space-4);
 }
 
-.page-header-text {
-  flex: 1 1 22rem;
-  min-width: 0;
-}
-
 .page-title {
   margin: 0;
   font-size: var(--text-2xl);
   font-weight: var(--weight-heavy);
-}
-
-/* The eyebrow inside the heading, on its own line. */
-.page-kicker {
-  display: block;
-  margin: 0 0 var(--space-1);
-}
-
-.page-meta {
-  margin-top: var(--space-2);
-  color: var(--color-muted);
-}
-
-.page-meta p {
-  margin: 0;
-}
-
-.page-actions {
-  flex: 0 1 auto;
-}
-
-/* The notice: what an automated scan can and can't show. Bold, a thick edge, a pale ground. */
-.notice {
-  background: var(--color-notice-bg);
-  color: var(--color-notice-ink);
-  border-left: var(--border-edge) solid var(--color-text);
-  border-radius: var(--radius-sm);
-  padding: var(--space-3) var(--space-4);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
 }
 
 /* A problem: a thick edge and its words, on a pale ground; never colour alone. */
@@ -561,6 +492,7 @@ details[open] > summary::before,
 .unavailable {
   border-left: var(--border-edge) solid var(--color-problem-edge);
   background: var(--color-problem-bg);
+  color: var(--color-text);
   border-radius: var(--radius-sm);
   padding: var(--space-3) var(--space-4);
 }
@@ -578,7 +510,7 @@ details[open] > summary::before,
 
 .facts > div {
   display: grid;
-  grid-template-columns: minmax(8rem, 13rem) 1fr;
+  grid-template-columns: minmax(var(--term-min), var(--term-max)) 1fr;
   gap: var(--space-1) var(--space-4);
   padding-bottom: var(--space-2);
   border-bottom: var(--border-thin) solid var(--color-line);
@@ -630,7 +562,7 @@ input[type="url"] {
    draws its arrow itself: two half-squares of --color-text making a downward triangle, inset
    from the right by the same --space-3 as the text on the left, with room kept for it. */
 select {
-  --arrow: 5px;
+  --arrow: var(--arrow-size);
   appearance: none;
   padding-right: calc(var(--space-3) * 2 + var(--arrow) * 2);
   background-image:
@@ -681,7 +613,7 @@ select {
      header would make it the box the mobile menu's panel (position: fixed inside it) is placed
      in, and the panel, waiting off to the right, would make the page scroll sideways. */
   html[data-header="hidden"] .site-header {
-    top: calc(-1 * var(--header-now, var(--header-full)) - 4px);
+    top: calc(-1 * var(--header-now, var(--header-full)) - var(--space-1));
     box-shadow: none;
   }
 }
@@ -736,8 +668,8 @@ a.brand:visited {
 .brand-mark {
   display: block;
   flex: none;
-  width: 2rem;
-  height: 2rem;
+  width: var(--brand-size);
+  height: var(--brand-size);
   color: var(--color-accent-ink); /* the lens */
 }
 
@@ -753,7 +685,7 @@ a.brand:visited {
 }
 
 .site-nav {
-  list-style: none;
+  list-style: "";
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -796,8 +728,8 @@ a.site-nav-link:visited {
   position: absolute;
   left: var(--space-3);
   right: var(--space-3);
-  bottom: 4px;
-  height: 3px;
+  bottom: var(--space-1);
+  height: var(--border-thick);
   border-radius: var(--radius-pill);
   background: var(--color-accent);
 }
@@ -823,8 +755,8 @@ a.site-nav-link:visited {
 .menu-icon {
   position: relative;
   display: block;
-  width: 1.125rem;
-  height: 2px;
+  width: var(--menu-bar-width);
+  height: var(--border-medium);
   background: currentColor;
   border-radius: var(--radius-xs);
 }
@@ -835,17 +767,17 @@ a.site-nav-link:visited {
   position: absolute;
   left: 0;
   width: 100%;
-  height: 2px;
+  height: var(--border-medium);
   background: currentColor;
   border-radius: var(--radius-xs);
 }
 
 .menu-icon::before {
-  top: -6px;
+  top: calc(-1 * var(--menu-bar-gap));
 }
 
 .menu-icon::after {
-  top: 6px;
+  top: var(--menu-bar-gap);
 }
 
 .site-nav-wrap[data-open] .menu-icon {
@@ -940,7 +872,7 @@ a.site-nav-link:visited {
     border-bottom: var(--border-thin) solid var(--color-line);
     opacity: 0;
     /* Within the panel's side padding (1.25rem), so the slide never overflows it. */
-    transform: translateX(1rem);
+    transform: translateX(var(--space-4));
   }
 
   :root[data-js] .site-nav-wrap[data-open] .site-nav > li {
@@ -978,7 +910,7 @@ a.site-nav-link:visited {
 
   :root[data-js] .site-nav-wrap .site-nav-link {
     width: 100%;
-    min-height: 4rem;
+    min-height: var(--row-menu);
     padding: 0 var(--space-1);
     font-size: var(--text-xl);
     color: var(--color-text);
@@ -995,8 +927,8 @@ a.site-nav-link:visited {
   :root[data-js] .site-nav-wrap .site-nav-link[aria-current="page"]::after {
     left: var(--space-1);
     right: auto;
-    bottom: 0.75rem;
-    width: 2.5rem;
+    bottom: var(--space-3);
+    width: var(--menu-mark-width);
   }
 
   :root[data-js] .site-nav-wrap .site-nav > li.site-nav-cta {
@@ -1006,7 +938,7 @@ a.site-nav-link:visited {
 
   :root[data-js] .site-nav-wrap .site-nav-cta .button {
     width: 100%;
-    min-height: 4rem;
+    min-height: var(--row-menu);
     font-size: var(--text-lg);
   }
 }
@@ -1046,27 +978,28 @@ a.site-nav-link:visited {
 }
 
 .footer-brand .brand-mark {
-  width: 1.75rem;
-  height: 1.75rem;
+  width: var(--brand-size-small);
+  height: var(--brand-size-small);
 }
 
 .footer-blurb {
-  max-width: 24rem;
+  max-width: var(--column-wide);
   margin-top: var(--space-3) !important;
 }
 
 .footer-groups {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column-narrow)), 1fr));
   gap: var(--space-6);
 }
 
 .footer-group-title {
+  font-family: var(--font-sans);
   margin: 0 0 var(--space-2);
 }
 
 .footer-group ul {
-  list-style: none;
+  list-style: "";
   margin: 0;
   padding: 0;
 }
@@ -1110,19 +1043,19 @@ a.footer-link:visited {
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: var(--icon-size);
+  height: var(--icon-size);
   border: var(--border-medium) solid var(--color-accent);
   border-radius: var(--radius-round);
   color: var(--color-accent);
   font:
-    800 0.75rem/1 Georgia,
+    var(--weight-heavy) var(--text-2xs)/1 Georgia,
     serif;
 }
 
 .footer-privacy {
   font-size: var(--text-sm);
-  max-width: 36rem;
+  max-width: var(--measure);
 }
 
 @media (width < 48rem) {
@@ -1135,39 +1068,177 @@ a.footer-link:visited {
   padding-top: var(--space-6);
 }
 
-.page-narrow {
-  max-width: calc(var(--page-narrow) + 2 * var(--space-5));
+/* ---------- 5. Landing page, and the pieces every page is laid out with ---------- */
+
+/* A page is bands across the window: white, pale indigo (soft) or deep indigo (deep). Their
+   headings are in the wordmark's face. */
+.band {
+  padding: var(--space-section) 0;
 }
 
-/* ---------- 5. Landing page ---------- */
-.hero {
+.band-soft {
+  background: var(--color-accent-soft);
+}
+
+/* Everything on it is white, the focus ring too: the accent's ring couldn't be seen. */
+.band-deep {
+  --color-focus: var(--color-surface);
+  --color-link: var(--color-surface);
+
+  padding: var(--space-band) 0;
+  background: var(--color-deep);
+  color: var(--color-surface);
+}
+
+.band-deep :focus-visible {
+  box-shadow: 0 0 0 var(--focus-gap) var(--color-deep);
+}
+
+/* On it a button is white, its ring a deep gap then white; or outlined in white, for a second one. */
+.band-deep .button:not(.button-on-deep) {
+  color: var(--color-deep);
   background: var(--color-surface);
-  border-bottom: var(--border-thin) solid var(--color-line);
-  padding: var(--space-9) 0;
+  border-color: var(--color-surface);
 }
 
-.hero-inner {
+.band-deep .button:not(.button-on-deep):hover,
+.band-deep .button:not(.button-on-deep):active:not(:disabled, [aria-disabled="true"]) {
+  background: var(--color-accent-soft);
+}
+
+.button.button-on-deep {
+  color: var(--color-surface);
+  background: transparent;
+  border: var(--border-medium) solid var(--color-surface);
+}
+
+.button.button-on-deep:hover,
+.button.button-on-deep:active:not(:disabled, [aria-disabled="true"]) {
+  background: var(--color-accent);
+}
+
+/* A section's heading and its list's, kept light (:where) so any part can set its own. */
+:where(.band) h2 {
+  margin: 0;
+  max-width: var(--measure-heading);
+  font-size: var(--text-section);
+  line-height: var(--leading-display);
+  text-wrap: balance;
+}
+
+.band-lead {
+  max-width: var(--measure);
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-lg);
+}
+
+:where(.band) p:last-child {
+  margin-bottom: 0;
+}
+
+/* The last white band before another white one ends: no doubled space between the two. */
+.band-last {
+  padding-top: 0;
+}
+
+/* Words on the left, what they are about on the right; one above the other on a narrow window. */
+.split {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-  gap: var(--space-8);
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+  gap: var(--space-5) var(--space-8);
+  align-items: start;
 }
 
-.hero .display-heading {
-  margin-top: var(--space-4);
+/* A list told apart by lines: a heavier one at each end. */
+.ruled {
+  list-style: "";
+  margin: 0;
+  padding: 0;
+  border-top: var(--border-medium) solid var(--color-text);
+  border-bottom: var(--border-medium) solid var(--color-text);
+}
+
+.ruled > :is(li, div) {
+  padding: var(--space-5) 0;
+}
+
+.ruled > * + * {
+  border-top: var(--border-thin) solid var(--color-control);
+}
+
+:where(.ruled) h3 {
+  margin: 0;
+  font-size: var(--text-lg);
+  letter-spacing: normal;
+}
+
+:where(.ruled) p {
+  max-width: var(--measure);
+  margin: var(--space-1) 0 0;
+}
+
+/* The closing band: one line and one button. Nothing comes between it and the footer. */
+body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
+  margin-top: 0;
+  border-top: 0;
+}
+
+.band-call .container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5) var(--space-8);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.band-call .container > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.band-call .container > :first-child {
+  flex: 1 1 var(--column-wide);
+}
+
+.hero {
+  padding: var(--space-8) 0;
+}
+
+/* A page's heading, across the window, wherever it is. */
+.hero-heading,
+.scan-band h1,
+.not-found h1 {
+  margin: 0;
+  max-width: 20em;
+  font-size: var(--text-hero);
+  line-height: var(--leading-hero);
+  letter-spacing: var(--tracking-display);
+  text-wrap: balance;
+}
+
+.hero-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--space-6) var(--space-9);
+  margin-top: var(--space-7);
+}
+
+.hero-lead {
+  max-width: var(--measure);
+  margin: var(--space-6) 0 0;
+  font-size: var(--text-lg);
 }
 
 .lead {
   font-size: var(--text-lg);
   color: var(--color-muted);
-  max-width: 36rem;
+  max-width: var(--measure);
   margin-bottom: var(--space-6);
 }
 
-/* The URL box: a large field and its button inside one bordered frame. */
+/* The URL box: a large field and its button. */
 .scan-box {
-  max-width: 38rem;
-  margin: 0 0 var(--space-4);
+  margin: 0;
   container-type: inline-size;
 }
 
@@ -1181,45 +1252,38 @@ a.footer-link:visited {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  padding: var(--space-2);
-  background: var(--color-surface);
-  border: var(--border-medium) solid var(--color-control);
-  border-radius: var(--radius-lg);
-}
-
-.scan-row:focus-within {
-  border-color: var(--color-accent);
 }
 
 .scan-row input {
-  flex: 1 1 14rem;
+  flex: 1 1 var(--field-min);
   min-width: 0;
-  min-height: var(--target);
+  min-height: var(--field-height);
   font: inherit;
   font-size: var(--text-lg);
   color: var(--color-text);
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-sm);
-  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: var(--border-medium) solid var(--color-text);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-4);
 }
 
 .scan-row input::placeholder {
   color: var(--color-muted);
 }
 
-/* The field sits inside the frame: the frame shows focus, so the field's own ring is inset. */
-.scan-row input:focus-visible {
-  outline-offset: calc(var(--focus-gap) * -1);
-  box-shadow: none;
-}
-
 .scan-row .button {
   flex: 0 0 auto;
+  min-height: var(--field-height);
+  padding-inline: var(--space-7);
 }
 
-/* A narrow box (a phone, the closing band's card): the field and the button each take the full
-   width, one above the other, rather than the button wrapping under the field at its own width. */
+/* Switched off, its border is a pixel thicker: its padding gives that pixel back. */
+.scan-row .button:disabled {
+  padding-inline: calc(var(--space-7) - var(--edge-extra));
+}
+
+/* A narrow box (a phone): the field and the button each take the full width, one above the
+   other, rather than the button wrapping under the field at its own width. */
 @container (max-width: 24rem) {
   .scan-row {
     flex-direction: column;
@@ -1232,14 +1296,14 @@ a.footer-link:visited {
   }
 }
 
-/* An address to change: the frame's edge a pixel thicker, drawn inside its border so nothing
+/* An address to change: the field's edge a pixel thicker, drawn inside its border so nothing
    moves, in the problem's colour, with the words under the box. */
-.scan-row-invalid {
+.scan-row-invalid input {
   border-color: var(--color-problem-edge);
   box-shadow: inset 0 0 0 calc(var(--border-thick) - var(--border-medium)) var(--color-problem-edge);
 }
 
-.scan-box-off .scan-row {
+.scan-box-off .scan-row input {
   border-style: dashed;
   background: var(--color-sunken);
 }
@@ -1251,28 +1315,71 @@ a.footer-link:visited {
 
 .scan-coming,
 .scan-hint {
+  max-width: var(--measure);
   margin: var(--space-3) 0 0;
   color: var(--color-muted);
 }
 
-/* "Also check up to 4 more pages": the browser's own checkbox, drawn at the size of a target
-   (2.5.5; a checkbox ignores padding, so its box is the target), in the accent's colour when
-   ticked. Forced colours draw it in system colours as any checkbox. */
+/* "Also check up to 4 more pages": the browser's own checkbox, the size of a target (2.5.5; a
+   checkbox ignores padding, so its box is the target), with the box and its tick drawn smaller in
+   the middle of it. */
 .scan-pages {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  margin: var(--space-3) 0 0;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0 max(calc((var(--check-size) - var(--target)) / 2), calc(-1 * var(--space-3)));
   font-weight: var(--weight-medium);
 }
 
 .scan-pages input {
+  appearance: none;
   flex: none;
+  display: grid;
+  place-items: center;
   width: var(--target);
   height: var(--target);
   margin: 0;
-  accent-color: var(--color-accent);
+  border-radius: var(--radius-md);
   cursor: pointer;
+}
+
+.scan-pages input::before {
+  content: "";
+  width: var(--check-size);
+  height: var(--check-size);
+  border: var(--border-medium) solid var(--color-text);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+}
+
+.scan-pages input::after {
+  content: "";
+  grid-area: 1 / 1;
+  width: var(--tick-width);
+  height: var(--tick-height);
+  border: solid transparent;
+  border-width: 0 var(--border-thick) var(--border-thick) 0;
+  transform: translateY(-0.1em) rotate(45deg);
+}
+
+.scan-pages input::before {
+  grid-area: 1 / 1;
+}
+
+.scan-pages input:checked::before {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.scan-pages input:checked::after {
+  border-color: var(--color-accent-ink);
+}
+
+/* Forced colours paint the fill in the ground's colour, so the tick is drawn in the text's. */
+@media (forced-colors: active) {
+  .scan-pages input:checked::after {
+    border-color: CanvasText;
+  }
 }
 
 .scan-pages label {
@@ -1295,604 +1402,355 @@ a.footer-link:visited {
   max-width: 100%;
 }
 
-.ticks {
-  list-style: none;
-  padding: 0;
-  margin: var(--space-5) 0 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-5);
-  font-weight: var(--weight-medium);
+/* The contrast slider (components/ContrastDemo.tsx). It works only with JavaScript, so without
+   it (no data-js on the page, app/layout.tsx) there is nothing to show. */
+:root:not([data-js]) .contrast-demo {
+  display: none;
 }
 
-.ticks li {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-/* A tick drawn with borders: decoration, the words carry the meaning. */
-.ticks li::before {
-  content: "";
-  width: 0.4em;
-  height: 0.75em;
-  border-right: var(--border-thick) solid var(--color-accent);
-  border-bottom: var(--border-thick) solid var(--color-accent);
-  transform: rotate(45deg) translateY(-0.1em);
-  flex: none;
-}
-
-.preview {
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-lg);
-  padding: var(--space-6);
-}
-
-.preview p {
-  margin: 0;
-}
-
-.preview .preview-title {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-heavy);
-  margin-top: var(--space-1);
-}
-
-.preview-meta {
-  font-size: var(--text-sm);
-  color: var(--color-muted);
-}
-
-/* The dashboard in miniature: white panels on the page's grey, as a report's overview. */
-.preview-head {
-  padding-bottom: var(--space-4);
-  border-bottom: var(--border-thin) solid var(--color-line);
-}
-
-.preview-board {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-  margin: var(--space-4) calc(-1 * var(--space-2)) 0;
-  padding: var(--space-3);
-  background: var(--color-bg);
-  border-radius: var(--radius-lg);
-}
-
-.preview-panel {
-  min-width: 0;
-  padding: var(--space-4);
-  background: var(--color-surface);
-  border: var(--border-thin) solid var(--color-line);
-  border-radius: var(--radius-md);
-}
-
-.preview-panel-wide {
-  grid-column: 1 / -1;
-}
-
-.preview .preview-panel-title {
-  margin-bottom: var(--space-3);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-}
-
-.preview .donut-wrap {
-  gap: var(--space-3);
-  margin: 0;
-}
-
-.preview .donut {
-  width: 7rem;
-  height: 7rem;
-}
-
-.preview .donut-total {
-  font-size: var(--text-xl);
-}
-
-.preview .donut-key {
-  flex-basis: 7rem;
-  font-size: var(--text-sm);
-}
-
-.preview .chart-key li {
-  margin-bottom: var(--space-1);
-}
-
-.preview .bar-list {
-  margin: 0;
-  font-size: var(--text-sm);
-}
-
-.preview .bar-row {
-  margin-bottom: var(--space-2);
-}
-
-.preview .bar-track {
-  height: 0.75rem;
-}
-
-.preview-fix {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: var(--space-3);
-  align-items: center;
-}
-
-.preview-fix-text {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.preview-fix-title {
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-snug);
-}
-
-.preview-fix-why {
-  font-size: var(--text-sm);
-  color: var(--color-muted);
-}
-
-.preview-fix-count {
-  text-align: right;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--color-muted);
-  max-width: 6rem;
-  line-height: var(--leading-tight);
-}
-
-.preview-fix-count .bar-value {
-  display: block;
-  font-size: var(--text-xl);
-  color: var(--color-text);
-}
-
-.preview .preview-link {
-  margin-top: var(--space-4);
-}
-
-.preview-link a {
-  font-weight: var(--weight-bold);
-}
-
-.band {
-  padding: var(--space-9) 0;
-}
-
-/* A white band across the window, a line above and below: the landing page's light sections, and
-   a report's header (ReportHeader.tsx). */
-.band-white {
-  background: var(--color-surface);
-  border-top: var(--border-thin) solid var(--color-line);
-  border-bottom: var(--border-thin) solid var(--color-line);
-}
-
-.band h2 {
-  font-size: var(--text-section);
-  line-height: var(--leading-display);
-  letter-spacing: var(--tracking-tight);
-  margin: 0 0 var(--space-3);
-}
-
-.band .section-lead {
-  max-width: 44rem;
-  margin: 0;
-  font-size: var(--text-lg);
-  color: var(--color-muted);
-}
-
-.section-head {
-  margin-bottom: var(--space-8);
-}
-
-/* What Probe measures: one row per point, its words beside a real picture from the example
-   report, the pictures alternating sides. */
-.measure-rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-9);
-}
-
-.measure-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-8);
-  align-items: center;
-}
-
-.measure-row:nth-child(even) .measure-visual {
-  order: -1;
-}
-
-.measure-text h3 {
-  font-size: var(--text-xl);
-  margin: 0 0 var(--space-2);
-}
-
-.measure-text p {
-  max-width: 34rem;
-  color: var(--color-muted);
-  margin: 0 0 var(--space-3);
-}
-
-.measure-num {
-  display: inline-grid;
-  place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  margin-bottom: var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
-  font-weight: var(--weight-heavy);
-}
-
-.more-link {
-  font-weight: var(--weight-bold);
-}
-
-/* An arrow after it, drawn by CSS and left out of its name. */
-.more-link::after {
-  content: "\2192" / "";
-  margin-left: var(--space-1);
-}
-
-.measure-visual {
-  margin: 0;
-  min-width: 0;
-  background: var(--color-surface);
-  border: var(--border-thin) solid var(--color-line);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-lg);
-  padding: var(--space-6);
-}
-
-.measure-visual .crop {
-  margin: 0;
-}
-
-.measure-facts {
-  display: grid;
-  gap: var(--space-1);
-  margin: var(--space-4) 0 0;
-  font-size: var(--text-sm);
-}
-
-.measure-facts > div {
-  display: grid;
-  grid-template-columns: 6.5rem minmax(0, 1fr);
-  gap: var(--space-3);
-}
-
-.measure-facts dt {
-  font-weight: var(--weight-bold);
-}
-
-.measure-facts dd {
-  margin: 0;
-  color: var(--color-muted);
-}
-
-.measure-facts strong {
-  color: var(--color-text);
-}
-
-/* Now, then each fix: tiles in a row, with an arrow between them. */
-.measure-swatches {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4) var(--space-7);
-}
-
-.measure-swatches li {
-  position: relative;
-  width: 8.5rem;
-}
-
-.measure-swatches li + li::before {
-  content: "\2192" / "";
-  position: absolute;
-  left: calc(-1 * var(--space-7));
-  width: var(--space-7);
-  top: 2.75rem;
-  text-align: center;
-  color: var(--color-muted);
-}
-
-.swatch-tile .swatch-canvas {
-  width: 88px;
-  height: 88px;
-}
-
-.measure-verified {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: var(--space-4) 0 0;
-  font-weight: var(--weight-bold);
-}
-
-.measure-verified::before {
-  content: "\2713" / "";
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: var(--radius-round);
-  background: var(--color-accent);
-  color: var(--color-accent-ink);
-  font-size: var(--text-sm);
-}
-
-.measure-visual .donut-wrap {
-  margin-bottom: var(--space-2);
-}
-
-.also-axe {
-  margin: var(--space-8) 0 0;
-  padding: var(--space-4) var(--space-5);
-  background: var(--color-surface);
-  border: var(--border-thin) solid var(--color-line);
-  border-radius: var(--radius-lg);
-  color: var(--color-muted);
-}
-
-.also-axe strong {
-  color: var(--color-text);
-}
-
-/* What it can't tell you: the words beside one bar of every criterion and the counts. */
-.limits {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: var(--space-8);
-  align-items: start;
-}
-
-/* The section's one statement, set like a pull quote: large words under a short rule, no box. */
-.limits-statement {
-  margin: var(--space-5) 0;
-  padding-top: var(--space-4);
-  max-width: 26ch;
+.demo-heading.demo-heading {
+  max-width: none;
   font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
-  letter-spacing: var(--tracking-tight);
-  color: var(--color-text);
 }
 
-.limits-statement::before {
-  content: "";
-  display: block;
-  width: 3rem;
-  height: 4px;
-  margin-bottom: var(--space-4);
-  border-radius: var(--radius-pill);
-  background: var(--color-accent);
+.demo-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: var(--space-6) var(--space-9);
+  align-items: center;
+  margin-top: var(--space-6);
 }
 
-.limits-visual {
-  background: var(--color-bg);
-  border-radius: var(--radius-xl);
-  padding: var(--space-7);
+.demo-text {
+  position: relative;
 }
 
-.limits-visual p {
+.demo-text .demo-words {
+  max-width: none;
   margin: 0;
+  font-size: var(--text-xl);
+  line-height: var(--leading);
+  visibility: hidden;
 }
 
-.limits-title {
-  font-weight: var(--weight-bold);
-}
-
-.limits-sub {
-  color: var(--color-muted);
-  font-size: var(--text-sm);
-}
-
-.coverage-bar {
-  display: flex;
-  height: 3rem;
-  margin-top: var(--space-4);
-  border: var(--border-thin) solid var(--color-control);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  background: var(--color-surface);
-}
-
-.coverage-seg {
-  display: block;
+.demo-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
   height: 100%;
 }
 
-/* Solid colours: green checked, orange partly, red only a person. The counts beside the bar
-   name each. In forced colours: solid, striped and empty (section 9). */
-.coverage-seg-checked {
-  background: var(--chart-good);
-}
-
-.coverage-seg-partly {
-  background: var(--chart-partly);
-}
-
-.coverage-seg-not {
-  background: var(--chart-person);
-}
-
-/* A white line between the parts, so neighbouring colours never have to tell apart by contrast. */
-.coverage-bar .coverage-seg + .coverage-seg {
-  border-left: var(--border-medium) solid var(--color-surface);
-}
-
-.limits-visual .coverage-scale {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-top: var(--space-1);
-  font-size: var(--text-sm);
-  color: var(--color-muted);
-}
-
-.coverage-numbers {
-  list-style: none;
-  padding: 0;
-  margin: var(--space-6) 0 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-  gap: var(--space-3);
-}
-
-.coverage-stat {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-4);
-  background: var(--color-surface);
-  border: var(--border-thin) solid var(--color-line);
-  border-radius: var(--radius-lg);
-}
-
-.coverage-stat .bar-value {
-  text-align: left;
-  font-size: var(--text-figure-lg);
+.demo-readout .demo-ratio {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-readout);
+  font-weight: var(--weight-heavy);
   line-height: var(--leading-none);
-  letter-spacing: var(--tracking-tight);
+  letter-spacing: var(--tracking-tighter);
+  font-variant-numeric: tabular-nums;
 }
 
-/* The criteria only a person can test: the point of the section, so the biggest. */
-.coverage-stat-main {
-  border: var(--border-medium) solid var(--color-text);
+/* Two lines' room, so the readout doesn't move as the words change. */
+.demo-readout .demo-verdict {
+  min-height: calc(2em * var(--leading));
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
 }
 
-.coverage-stat-main .bar-value {
-  font-size: var(--text-figure-xl);
-}
-
-.coverage-stat-name {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
+.demo-label {
+  display: block;
+  margin-top: var(--space-5);
   font-weight: var(--weight-bold);
 }
 
-.coverage-key {
-  flex: none;
-  width: 0.9rem;
-  height: 0.9rem;
-  border: var(--border-thin) solid var(--color-control);
-  border-radius: var(--radius-xs);
+.demo-colours {
+  font-weight: var(--weight-normal);
 }
 
-.coverage-stat-note {
-  font-size: var(--text-sm);
-  line-height: var(--leading-snug);
-  color: var(--color-muted);
-}
-
-/* Ways to use it: a card per way, each ending with its button. */
-.ways {
-  list-style: none;
+.demo-slider {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: var(--target);
   margin: 0;
+  background: transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.demo-slider::-webkit-slider-runnable-track {
+  height: var(--track-height);
+  border-radius: var(--radius-pill);
+  background: var(--color-deep-line);
+}
+
+.demo-slider::-moz-range-track {
+  height: var(--track-height);
+  border-radius: var(--radius-pill);
+  background: var(--color-deep-line);
+}
+
+.demo-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb-size);
+  height: var(--thumb-size);
+  margin-top: calc((var(--track-height) - var(--thumb-size)) / 2);
+  border: var(--border-edge) solid var(--color-surface);
+  border-radius: var(--radius-round);
+  background: var(--color-accent);
+}
+
+.demo-slider::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb-size);
+  height: var(--thumb-size);
+  border: var(--border-edge) solid var(--color-surface);
+  border-radius: var(--radius-round);
+  background: var(--color-accent);
+}
+
+@media (forced-colors: active) {
+  .demo-slider::-webkit-slider-runnable-track {
+    border: var(--border-thin) solid CanvasText;
+  }
+
+  .demo-slider::-webkit-slider-thumb {
+    border-color: ButtonText;
+  }
+}
+
+/* The marks line up with the middle of the thumb at each value: it travels the slider's width
+   less its own. */
+.demo-marks {
+  position: relative;
+  min-height: var(--demo-marks-height);
+}
+
+.demo-mark {
+  position: absolute;
+  top: 0;
+  left: calc(var(--thumb-size) / 2 + (100% - var(--thumb-size)) * var(--demo-at));
+  border-left: var(--border-medium) solid currentColor;
+  height: var(--space-3);
+}
+
+.demo-mark-words {
+  position: absolute;
+  top: var(--space-4);
+  left: 0;
+  /* As wide as its words, up to the slider's end: with very large text they take two lines. */
+  width: max-content;
+  max-width: calc((100vw - var(--space-7)) * (1 - var(--demo-at)));
+}
+
+.demo-mark-aa .demo-mark-words {
+  right: 0;
+  left: auto;
+  max-width: calc((100vw - var(--space-7)) * var(--demo-at));
+}
+
+.demo-note {
+  max-width: var(--measure);
+  margin: var(--space-5) 0 0;
+}
+
+/* What a report tells you: three rows, each with its count drawn large. */
+.result-rows {
+  list-style: "";
+  margin: var(--space-7) 0 var(--space-6);
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  gap: var(--space-5);
+  border-top: var(--border-medium) solid var(--color-text);
+  border-bottom: var(--border-medium) solid var(--color-text);
 }
 
-.way {
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-6);
-  border-radius: var(--radius-xl);
+.result-row {
+  padding: var(--space-7) 0;
 }
 
-.way h3 {
-  margin: 0 0 var(--space-2);
+.result-row + .result-row {
+  border-top: var(--border-thin) solid var(--color-control);
+}
+
+.result-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+}
+
+.result-count {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-count);
+  line-height: var(--leading-none);
+  letter-spacing: var(--tracking-tighter);
+}
+
+.result-lead {
+  max-width: var(--measure);
+  margin: 0;
   font-size: var(--text-lg);
 }
 
-.way p {
-  margin: 0 0 var(--space-4);
-  color: var(--color-muted);
-}
-
-.way-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  margin-bottom: var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
-}
-
-.way-icon svg {
-  width: 1.5rem;
-  height: 1.5rem;
-}
-
-.way .way-useful {
-  margin-top: auto;
-  padding-top: var(--space-4);
-  border-top: var(--border-thin) solid var(--color-line);
-  font-size: var(--text-sm);
-}
-
-.way-useful strong {
-  color: var(--color-text);
-}
-
-.way-button {
-  align-self: flex-start;
-}
-
-/* Questions: each opens in place. */
-.faq {
-  display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-  gap: var(--space-8);
-  align-items: start;
-}
-
-.faq-list {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.faq-item {
-  background: var(--color-surface);
-  border: var(--border-thin) solid var(--color-line);
-  border-radius: var(--radius-lg);
-  padding: 0 var(--space-5);
-}
-
-/* The question is a heading (components/FaqList.tsx) and the whole of it is the button, which
-   takes the heading's type rather than a button's look. */
-.faq-question {
-  margin: 0;
-  font-size: var(--text-md);
-}
-
-.faq-question button {
+.result-swatches {
+  list-style: "";
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: var(--space-5) 0 0;
+  padding: 0;
+}
+
+.result-link {
+  margin: var(--space-3) 0 0;
+  font-weight: var(--weight-medium);
+}
+
+.result-row .crop {
+  margin: var(--space-5) 0 0;
+}
+
+/* Every WCAG criterion as a tile: solid checked, striped partly, empty only a person. */
+.coverage-group {
+  margin-top: var(--space-7);
+}
+
+.coverage-group-name {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.coverage-group p {
+  margin: var(--space-1) 0 0;
+}
+
+.coverage-tiles {
+  list-style: "";
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--tile-min), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+}
+
+.coverage-tile {
+  display: grid;
+  place-items: center;
+  min-height: var(--link-target);
+  border: var(--border-medium) solid var(--color-accent);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.coverage-tile-checked {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+/* Stripes pale enough for the number on them: 7:1 on both. */
+.coverage-tile-partly-checked {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-deep-soft) 0 var(--space-2),
+    var(--color-accent-soft) var(--space-2) var(--space-4)
+  );
+}
+
+@media (forced-colors: active) {
+  .coverage-tile-checked {
+    forced-color-adjust: none;
+    background: CanvasText;
+    border-color: CanvasText;
+    color: Canvas;
+  }
+
+  .coverage-tile-partly-checked {
+    border-style: dashed;
+  }
+}
+
+.coverage-obsolete {
+  margin: var(--space-6) 0 0;
+}
+
+/* The prompt for a coding agent, as the file it is. */
+.agent-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-7) var(--space-9);
+  align-items: center;
+}
+
+.agent-section .target-link {
+  margin-top: var(--space-3);
+  font-weight: var(--weight-medium);
+}
+
+.prompt-file {
+  margin: 0;
+  border: var(--border-medium) solid var(--color-text);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.prompt-file-name {
+  max-width: none;
+  padding: var(--space-3) var(--space-5);
+  border-bottom: var(--border-medium) solid var(--color-text);
+  font-weight: var(--weight-bold);
+}
+
+.prompt-file-text {
+  margin: 0;
+  padding: var(--space-5);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A button that fills the line on a phone, where it stands alone. */
+@media (width < 48rem) {
+  .wide-on-phone,
+  .demo-buttons .button {
+    width: 100%;
+  }
+}
+
+/* ---------- Accordion (components/Accordion.tsx) ---------- */
+
+.accordion {
+  list-style: "";
+  margin: 0;
+  padding: 0;
+  border-top: var(--border-medium) solid var(--color-text);
+  border-bottom: var(--border-medium) solid var(--color-text);
+  interpolate-size: allow-keywords;
+}
+
+.accordion-item + .accordion-item {
+  border-top: var(--border-thin) solid var(--color-control);
+}
+
+/* The title is a heading and the whole of it is the button, which takes the heading's type
+   rather than a button's look. */
+.accordion-heading {
+  margin: 0;
+  font-size: var(--text-lg);
+  letter-spacing: normal;
+}
+
+.accordion-button {
+  display: flex;
+  /* With very large text a long word, beside the sign, is wider than a phone: it breaks. */
+  overflow-wrap: anywhere;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
   width: 100%;
-  min-height: 3.5rem;
+  min-height: var(--row-accordion);
   margin: 0;
-  padding: var(--space-2) 0;
+  padding: var(--space-3) 0;
   border: 0;
   background: none;
   font: inherit;
@@ -1902,165 +1760,123 @@ a.footer-link:visited {
   cursor: pointer;
 }
 
-.faq-question button:hover {
+.accordion-button:hover {
   text-decoration: underline;
 }
 
-/* Plus when shut, minus when open: two bars drawn by CSS (so not part of the question's name).
+/* Plus when shut, minus when open: two bars drawn by CSS (so not part of the button's name).
    Opening turns it half a turn as the upright bar shrinks away. */
-.faq-question button::after {
+.accordion-button::after {
   content: "";
   flex: none;
-  width: 1rem;
-  height: 1rem;
+  width: var(--icon-size-small);
+  height: var(--icon-size-small);
   background:
-    linear-gradient(var(--color-accent), var(--color-accent)) center / 100% 2px no-repeat,
-    linear-gradient(var(--color-accent), var(--color-accent)) center / 2px 100% no-repeat;
+    linear-gradient(var(--color-accent), var(--color-accent)) center / 100% var(--border-medium) no-repeat,
+    linear-gradient(var(--color-accent), var(--color-accent)) center / var(--border-medium) 100% no-repeat;
 }
 
-.faq-question button[aria-expanded="true"]::after {
+/* Forced colours drop a button's background images: kept, in the theme's own colour. */
+@media (forced-colors: active) {
+  .accordion-button::after {
+    forced-color-adjust: none;
+    background-image: linear-gradient(CanvasText, CanvasText), linear-gradient(CanvasText, CanvasText);
+  }
+}
+
+.accordion-button[aria-expanded="true"]::after {
   transform: rotate(180deg);
   background-size:
-    100% 2px,
-    2px 0;
+    100% var(--border-medium),
+    var(--border-medium) 0;
 }
 
-/* The answer opens and shuts by sliding its height, and fades in, once a question has been used
-   (.faq-moving), so nothing moves as the page loads. interpolate-size (sliding to "auto"),
+/* The panel opens and shuts by sliding its height, and fades in, once an item has been used
+   (.accordion-moving), so nothing moves as the page loads. interpolate-size (sliding to "auto"),
    @starting-style and a transition on display are newer CSS: a browser without them opens the
-   answer at once. The site-wide reduced-motion rule stops the slide (2.3.3).
-   The space under the answer is the text's padding, not a margin, so it is inside the height
-   that slides: a margin would stand outside it and jump in or out at once. The text drifts up a
-   little into place as it fades in, so it settles rather than appears. */
-.faq-list {
-  interpolate-size: allow-keywords;
-}
-
-.faq-answer {
+   panel at once. The site-wide reduced-motion rule stops the slide (2.3.3).
+   The space under the words is the body's padding, not a margin, so it is inside the height
+   that slides: a margin would stand outside it and jump in or out at once. The words drift up a
+   little into place as they fade in, so they settle rather than appear. */
+.accordion-panel {
   overflow: clip;
+  overflow-clip-margin: calc(var(--border-thick) + var(--focus-gap));
 }
 
-.faq-answer[hidden] {
+.accordion-panel[hidden] {
   display: none;
   block-size: 0;
   opacity: 0;
 }
 
-/* Before React starts, an answer that starts shut is shut already when the page has JavaScript
-   (components/FaqList.tsx), plus sign and all, so nothing moves when React takes over. */
-:root[data-js] .faq-item[data-starts-shut] .faq-answer {
+/* Before React starts, a panel that starts shut is shut already when the page has JavaScript
+   (components/Accordion.tsx), plus sign and all, so nothing moves when React takes over. */
+:root[data-js] .accordion-item[data-starts-shut] .accordion-panel {
   display: none;
 }
 
-:root[data-js] .faq-item[data-starts-shut] .faq-question button::after {
+:root[data-js] .accordion-item[data-starts-shut] .accordion-button::after {
   transform: none;
   background-size:
-    100% 2px,
-    2px 100%;
+    100% var(--border-medium),
+    var(--border-medium) 100%;
 }
 
-.faq-moving .faq-answer {
+.accordion-moving .accordion-panel {
   transition:
     block-size var(--fold-duration) var(--ease-fold),
     opacity var(--fold-duration) var(--ease-fold),
     display var(--fold-duration) allow-discrete;
 }
 
-.faq-moving .faq-answer p {
+.accordion-moving .accordion-body {
   transition: translate var(--fold-duration) var(--ease-fold);
 }
 
-.faq-answer[hidden] p {
+.accordion-panel[hidden] .accordion-body {
   translate: 0 calc(-1 * var(--space-2));
 }
 
-.faq-moving .faq-question button::after {
+.accordion-moving .accordion-button::after {
   transition:
     transform var(--fold-duration) var(--ease-fold),
     background-size var(--fold-duration) var(--ease-fold);
 }
 
 @starting-style {
-  .faq-moving .faq-answer {
+  .accordion-moving .accordion-panel {
     block-size: 0;
     opacity: 0;
   }
 
-  .faq-moving .faq-answer p {
+  .accordion-moving .accordion-body {
     translate: 0 calc(-1 * var(--space-2));
   }
 }
 
-.faq-answer p {
+.accordion-body {
+  padding: var(--space-1) var(--space-7) var(--space-6) 0;
+}
+
+.accordion-body > p {
+  max-width: var(--measure);
   margin: 0;
-  padding-bottom: var(--space-5);
-  color: var(--color-muted);
-}
-
-/* The closing band: the scan box again, on the accent, in a white panel of its own. */
-.final-band {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  gap: var(--space-7);
-  align-items: center;
-  padding: var(--space-8);
-  background: var(--color-accent);
-  color: var(--color-accent-ink);
-  border-radius: var(--radius-xl);
-}
-
-.final-band h2 {
-  color: var(--color-accent-ink);
-}
-
-.final-band > div > p {
-  margin: 0;
-  font-size: var(--text-lg);
-}
-
-.final-band .scan-box {
-  padding: var(--space-5);
-  background: var(--color-surface);
-  color: var(--color-text);
-  border-radius: var(--radius-lg);
 }
 
 @media (width < 56rem) {
-  .measure-row,
-  .limits,
-  .faq,
-  .final-band {
+  .hero {
+    padding: var(--space-7) 0;
+  }
+
+  .hero-columns,
+  .demo-stage,
+  .split,
+  .agent-section {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-6);
   }
 
-  .measure-row:nth-child(even) .measure-visual {
-    order: 0;
-  }
-
-  .measure-rows {
-    gap: var(--space-8);
-  }
-
-  .limits-visual,
-  .final-band {
-    padding: var(--space-5);
-  }
-}
-
-@media (width < 30rem) {
-  /* The tiles wrap here, so an arrow could start a line: their labels say the order. */
-  .measure-swatches li + li::before {
-    content: none;
-  }
-
-  .measure-visual {
-    padding: var(--space-4);
-  }
-
-  .measure-facts > div {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
+  .hero-lead {
+    margin-top: 0;
   }
 }
 
@@ -2174,7 +1990,7 @@ a.footer-link:visited {
 
 .band-pills {
   grid-area: pills;
-  list-style: none;
+  list-style: "";
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -2201,12 +2017,13 @@ a.footer-link:visited {
 }
 
 .band-actions .scan-problem {
-  max-width: 24rem;
+  max-width: var(--column-wide);
 }
 
 /* The notice: a bold line under a thin rule, after an "i" drawn in the accent (a picture, not
    part of the sentence). */
 .band-notice {
+  max-width: none;
   grid-area: notice;
   display: flex;
   align-items: flex-start;
@@ -2220,8 +2037,8 @@ a.footer-link:visited {
 
 .info-icon {
   flex: none;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: var(--icon-size-large);
+  height: var(--icon-size-large);
   color: var(--color-accent);
 }
 
@@ -2237,7 +2054,7 @@ a.footer-link:visited {
 .band-shot {
   grid-area: shot;
   margin: var(--space-6) 0 0;
-  max-width: 34rem;
+  max-width: var(--shot-max);
   overflow: hidden;
   background: var(--color-surface);
   border: var(--border-thin) solid var(--color-line);
@@ -2258,11 +2075,11 @@ a.footer-link:visited {
    assistive tech), so no contrast is asked of them. */
 .shot-dot {
   flex: none;
-  width: 10px;
-  height: 10px;
+  width: var(--dot-size);
+  height: var(--dot-size);
   border-radius: var(--radius-round);
   background: var(--color-dot-close);
-  box-shadow: inset 0 0 0 0.5px var(--color-dot-edge);
+  box-shadow: inset 0 0 0 var(--border-hair) var(--color-dot-edge);
 }
 
 .shot-dot:nth-child(2) {
@@ -2333,7 +2150,7 @@ a.footer-link:visited {
 }
 
 .report-tabs-list {
-  list-style: none;
+  list-style: "";
   margin: 0;
   padding: 0;
   min-width: 0;
@@ -2346,7 +2163,7 @@ a.footer-link:visited {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: max(3.75rem, var(--target));
+  min-height: max(var(--tabs-full), var(--target));
   padding: var(--space-2) var(--space-3);
   border: 0;
   background: transparent;
@@ -2365,7 +2182,7 @@ a.report-tab:visited {
 /* The words only: an underline on the whole link would run under the count's gap too. */
 .report-tab:hover :is(.report-tab-label, .report-tab-count, .report-tabs-action) {
   text-decoration: underline;
-  text-decoration-thickness: 2px;
+  text-decoration-thickness: var(--border-medium);
 }
 
 .report-tab[aria-current="page"],
@@ -2483,6 +2300,8 @@ a.report-tab:visited {
 
   :root[data-js] .report-tabs-sections {
     display: flex;
+    /* With very large text the two parts don't fit on one line. */
+    flex-wrap: wrap;
     width: 100%;
     font-weight: var(--weight-heavy);
   }
@@ -2491,7 +2310,7 @@ a.report-tab:visited {
     display: none;
     position: absolute;
     inset: calc(100% + var(--border-thin)) 0 auto;
-    max-height: max(var(--target), calc(100dvh - var(--tabs-end, 0px)));
+    max-height: max(var(--target), calc(100dvh - var(--tabs-end, 0em)));
     overflow-y: auto;
     overscroll-behavior: contain;
     background: var(--color-text);
@@ -2535,8 +2354,8 @@ a.report-tab:visited {
     position: absolute;
     top: calc(100% + var(--border-thin));
     right: 0;
-    width: 250px;
-    max-height: max(var(--target), calc(100dvh - var(--tabs-end, 0px)));
+    width: var(--tabs-list-width);
+    max-height: max(var(--target), calc(100dvh - var(--tabs-end, 0em)));
     overflow-y: auto;
     overscroll-behavior: contain;
     background: var(--color-text);
@@ -2573,13 +2392,17 @@ a.report-tab:visited {
   }
 
   html:has(.report-tabs) {
-    scroll-padding-top: calc(var(--header-now, var(--header-full)) + var(--tabs-now, 3.75rem) + var(--space-4));
+    scroll-padding-top: calc(
+      var(--header-now, var(--header-full)) + var(--tabs-now, var(--tabs-full)) + var(--space-4)
+    );
   }
 
   /* The bar's own links and buttons are never under it: without this, the padding above would
      scroll the page each time one took focus. */
   .report-tab {
-    scroll-margin-top: calc(-1 * (var(--header-now, var(--header-full)) + var(--tabs-now, 3.75rem) + var(--space-4)));
+    scroll-margin-top: calc(
+      -1 * (var(--header-now, var(--header-full)) + var(--tabs-now, var(--tabs-full)) + var(--space-4))
+    );
   }
 }
 
@@ -2596,145 +2419,13 @@ a.report-tab:visited {
   #how-it-works,
   #limits-heading,
   #faq-heading {
-    scroll-margin-top: 20px;
+    scroll-margin-top: var(--space-5);
   }
 }
 
 .report-main {
-  padding-top: var(--space-6);
-  padding-bottom: var(--space-8);
-}
-
-.report-view > h2,
-.findings > h2 {
-  font-size: var(--text-xl);
-  margin: 0 0 var(--space-3);
-}
-
-.report-view > .card {
-  margin-top: var(--space-6);
-}
-
-.dashboard > h3 {
-  font-size: var(--text-xl);
-  margin: 0 0 var(--space-2);
-}
-
-.conditions h3 {
-  margin: 0 0 var(--space-4);
-}
-
-/* The overview's lead: one sentence of what was measured, then four counts as cards. */
-.overview-sentence {
-  max-width: 60rem;
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-}
-
-.overview-criteria {
-  margin: 0 0 var(--space-5);
-  color: var(--color-muted);
-}
-
-.stat-cards {
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-  gap: var(--space-3);
-  margin: 0 0 var(--space-6);
-  padding: 0;
-}
-
-.stat-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-4) var(--space-5);
-}
-
-.stat-value {
-  font-size: var(--text-figure);
-  font-weight: var(--weight-heavy);
-  line-height: var(--leading-none);
-  font-variant-numeric: tabular-nums;
-}
-
-.stat-label {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-  font-weight: var(--weight-bold);
-}
-
-.stat-note {
-  font-size: var(--text-sm);
-  color: var(--color-muted);
-}
-
-/* The criteria only a person can test: the point of the row, so the heaviest edge. */
-.stat-card-heavy {
-  border: var(--border-medium) solid var(--color-text);
-}
-
-/* Empty, as the criteria nobody's automation reached: white with a control-coloured edge. */
-.pattern-empty {
-  background: var(--color-surface);
-  border: var(--border-medium) solid var(--color-control);
-}
-
-/* A chart with nothing to draw because nothing failed: a plain 0 in a ring, and the words. */
-.chart-empty {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin: 0 0 var(--space-3);
-  padding: var(--space-4);
-  background: var(--color-sunken);
-  border-radius: var(--radius-md);
-  font-weight: var(--weight-medium);
-}
-
-.zero-ring {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border: var(--border-medium) solid var(--color-control);
-  border-radius: var(--radius-round);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-weight: var(--weight-heavy);
-  font-variant-numeric: tabular-nums;
-}
-
-/* What to fix first: one card per group, the samples beside the change. */
-.fix-groups {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  gap: var(--space-3);
-}
-
-.fix-group {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-2) var(--space-5);
-  align-items: start;
-}
-
-.fix-group-samples {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding-top: var(--space-1);
-}
-
-.fix-group h3 {
-  font-size: var(--text-md);
-  margin: 0 0 var(--space-1);
+  padding-top: var(--space-8);
+  padding-bottom: var(--space-section);
 }
 
 .fix-meta {
@@ -2769,12 +2460,6 @@ a.report-tab:visited {
   color: var(--color-muted);
 }
 
-@media (width < 30rem) {
-  .fix-group {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 .swatch-compare {
   display: grid;
   gap: var(--space-3);
@@ -2804,16 +2489,18 @@ a.report-tab:visited {
   display: inline-flex;
   flex-direction: column;
   gap: var(--space-2);
-  max-width: 248px;
+  max-width: var(--swatch-width);
 }
 
 .swatch-canvas {
   display: block;
-  width: 248px;
+  width: var(--swatch-width);
   max-width: 100%;
   height: var(--swatch-height);
   border-radius: var(--radius-md);
   outline: var(--border-thin) solid var(--color-control);
+  /* Inside its edge, so nothing it sits in can clip it. */
+  outline-offset: calc(-1 * var(--border-thin));
 }
 
 .swatch-label {
@@ -2834,20 +2521,8 @@ a.report-tab:visited {
   color: var(--color-muted);
 }
 
-.swatch-small .swatch-canvas {
-  width: 40px;
-  height: 40px;
-}
-
 .group-fix p {
   margin-bottom: var(--space-2);
-}
-
-.css-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
 }
 
 .members ul {
@@ -2893,6 +2568,18 @@ a.report-tab:visited {
   font-weight: var(--weight-bold);
 }
 
+.button.button-on-deep.button-copied {
+  --inner-edge: inset 0 0 0 var(--border-thin) var(--color-surface);
+
+  color: var(--color-surface);
+  border-color: var(--color-surface);
+}
+
+.detail :is(ul, ol),
+.finding-body ul {
+  max-width: var(--measure);
+}
+
 .copied-tick {
   width: 1.1em;
   height: 1.1em;
@@ -2908,34 +2595,10 @@ a.report-tab:visited {
   font-weight: var(--weight-medium);
 }
 
-/* ---------- 7. Charts ---------- */
-.dashboard {
-  margin-top: var(--space-6);
-}
-
-.charts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  gap: var(--space-5);
-  align-items: start;
-}
-
-@media (width >= 80rem) {
-  .charts {
-    grid-template-columns: 1.15fr 1fr 1fr;
-  }
-
-  .chart-wide {
-    grid-column: span 2;
-  }
-}
-
-.chart h4 {
-  margin: 0 0 var(--space-4);
-  font-size: var(--text-md);
-}
+/* ---------- 7. The overview's notes and bars ---------- */
 
 .chart-note {
+  max-width: var(--measure);
   color: var(--color-muted);
   font-size: var(--text-sm);
 }
@@ -2949,34 +2612,14 @@ a.report-tab:visited {
 }
 
 .measured-detail {
+  max-width: var(--measure);
   padding-left: var(--space-5);
   margin-top: var(--space-3);
 }
 
-.bar-list,
-.chart-key {
-  list-style: none;
-  padding: 0;
-}
-
-/* The label on its own line, then the bar across the card's whole width with its number at
-   the end: the cards sit three abreast, and a label column beside the bar left it stubby. */
-.bar-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(2rem, auto);
-  gap: var(--space-1) var(--space-3);
-  align-items: center;
-  margin-bottom: var(--space-4);
-  font-weight: var(--weight-medium);
-}
-
-.bar-row .bar-label {
-  grid-column: 1 / -1;
-}
-
 .bar-track {
   display: block;
-  height: 1rem;
+  height: var(--space-4);
   background: var(--color-sunken);
   border: var(--border-thin) solid var(--color-control);
   border-radius: var(--radius-pill);
@@ -2986,7 +2629,7 @@ a.report-tab:visited {
 .bar-fill {
   display: block;
   height: 100%;
-  min-width: 6px;
+  min-width: var(--border-edge);
   background: var(--chart-1);
   border-radius: var(--radius-pill);
 }
@@ -3000,279 +2643,23 @@ a.report-tab:visited {
   }
 }
 
-.bar-value {
-  font-weight: var(--weight-heavy);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.chart-key li,
-.chart-key .bar-value {
-  text-align: left;
-}
-
-/* The donut: three arcs on a pale ring, with the total in the middle. Counts only. */
-.donut-wrap {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-4) var(--space-5);
-  margin-bottom: var(--space-3);
-}
-
-.donut {
-  width: 9rem;
-  height: 9rem;
-  flex: none;
-}
-
-.donut-track {
-  fill: none;
-  stroke: var(--color-sunken);
-  stroke-width: 6;
-}
-
-.donut-arc {
-  fill: none;
-  stroke-width: 6;
-}
-
-.donut-arc-1 {
-  stroke: var(--chart-1);
-}
-
-.donut-arc-2 {
-  stroke: var(--chart-2);
-}
-
-.donut-arc-3 {
-  stroke: var(--chart-3);
-}
-
-.donut-figure {
-  position: relative;
-  flex: none;
-}
-
-/* The total, centred in the ring's white hole (9rem ring, 6px-in-42 stroke: the hole is about 5.5rem). */
-.donut-middle {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  line-height: var(--leading-none);
-  pointer-events: none;
-}
-
-.donut-total {
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-heavy);
-  color: var(--color-text);
-  font-variant-numeric: tabular-nums;
-}
-
-.donut-unit {
-  font-size: var(--text-xs);
-  color: var(--color-muted);
-}
-
-.donut-key {
-  flex: 1 1 10rem;
-  min-width: 0;
-}
-
-.donut-sum {
-  margin: 0 0 var(--space-2);
-  color: var(--color-muted);
-}
-
-.donut-sum .bar-value {
-  color: var(--color-text);
-}
-
-.chart-key {
-  margin: 0;
-}
-
-.chart-key li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
-  font-weight: var(--weight-medium);
-}
-
-.key-sample {
-  display: inline-block;
-  flex: none;
-  width: 1.1rem;
-  height: 1.1rem;
-  border-radius: var(--radius-xs);
-}
-
-/* Forced colours drop background colours, which is all a key is: keep its own colours, with an
-   edge in the theme's text colour so it shows on any ground. */
-@media (forced-colors: active) {
-  .key-sample {
-    forced-color-adjust: none;
-    border: var(--border-thin) solid CanvasText;
-  }
-}
-
-/* Each part's solid colour, beside its name and count. */
-.pattern-1 {
-  background: var(--chart-1);
-}
-
-.pattern-2 {
-  background: var(--chart-2);
-}
-
-.pattern-3 {
-  background: var(--chart-3);
-}
-
-/* The fixes that clear most: before and after samples, the change, and how many it clears. */
-.fix-cards {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 var(--space-3);
-  display: grid;
-  gap: var(--space-3);
-}
-
-.fix-cards .fix-card {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas:
-    "samples text count"
-    "bar bar bar";
-  gap: var(--space-2) var(--space-4);
-  align-items: center;
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: var(--border-thin) solid var(--color-line);
-  border-radius: var(--radius-md);
-}
-
-.fix-card-samples {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.fix-card .fix-card-samples {
-  grid-area: samples;
-}
-
 /* The small "Aa" tiles of SwatchPair (Swatch.tsx): each tile's box is the tile, with no line of
    text around it, so the arrow between them sits at their middle. */
 .swatch-pair-tile {
   display: flex;
 }
 
+/* The text alone, at the size it is drawn (Swatch.tsx SWATCH_TEXT). */
+.swatch-text .swatch-canvas {
+  width: var(--swatch-text-width);
+  height: var(--swatch-text-height);
+}
+
 .swatch-pair-arrow {
   font-weight: var(--weight-bold);
 }
 
-.fix-card .fix-card-text {
-  grid-area: text;
-  min-width: 0;
-}
-
-.fix-card-text p {
-  margin: 0;
-}
-
-.fix-card-title {
-  font-weight: var(--weight-bold);
-}
-
-.fix-card-why {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-normal);
-  color: var(--color-muted);
-}
-
-.fix-card .fix-card-count {
-  grid-area: count;
-  margin: 0;
-  text-align: right;
-  line-height: var(--leading-tight);
-}
-
-.fix-card-count .bar-value {
-  display: block;
-  font-size: var(--text-xl);
-}
-
-.fix-card-unit {
-  display: block;
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  color: var(--color-muted);
-}
-
-.fix-card .fix-card-bar {
-  grid-area: bar;
-  display: block;
-  height: 0.4rem;
-  background: var(--color-sunken);
-  border-radius: var(--radius-pill);
-  overflow: hidden;
-}
-
-@media (width < 30rem) {
-  .fix-cards .fix-card {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "samples count"
-      "text text"
-      "bar bar";
-  }
-}
-
-.table-scroll {
-  overflow-x: auto;
-  margin-bottom: var(--space-4);
-}
-
 /* ---------- 8. Findings and the finding detail ---------- */
-/* Filters: the selects in a row on the page's ground, how many show under them. */
-.filters {
-  margin: 0 0 var(--space-4);
-}
-
-/* Each select at least wide enough for the longest first option ("All levels (A, AA and AAA)")
-   with the arrow beside it, so none cuts its words short; with less room, one to a line. A
-   fieldset, named by its visually hidden legend: without the browser's border, padding and
-   margin, and free to narrow (a fieldset is at least as wide as its contents otherwise), it is
-   drawn as the plain row it replaced. */
-.filter-fields {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-3) var(--space-4);
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.filter-fields > .field {
-  flex: 1 1 15rem;
-  margin: 0;
-}
-
-/* Clear the filters: always at the end of the row, its own width, so nothing moves when a
-   filter is chosen. Switched off (aria-disabled), its border is dashed and it doesn't react to
-   the pointer; its words stay. */
-.filter-fields > .filter-clear {
-  flex: 0 0 auto;
-}
 
 .button.filter-clear-button[aria-disabled="true"] {
   border-style: dashed;
@@ -3291,136 +2678,12 @@ a.report-tab:visited {
   width: 100%;
 }
 
-.filters p {
-  margin: var(--space-3) 0 0;
-}
-
 .filter-status {
   font-weight: var(--weight-medium);
 }
 
-.findings-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-6);
-  margin-bottom: var(--space-4);
-}
-
-/* The filters take the whole row and the count goes under them, so a longer count never
-   squeezes the filters into another layout. */
-.findings-tools .filters {
-  flex: 1 1 100%;
-  min-width: 0;
-  margin: 0;
-}
-
-.findings-tools .filter-status {
-  margin: 0;
-  color: var(--color-muted);
-}
-
 .findings-panel > :last-child {
   margin-bottom: 0;
-}
-
-/* The findings: one row per finding in one card, each row one link to its detail. */
-.findings-list {
-  list-style: none;
-  margin: 0 0 var(--space-4);
-  padding: 0;
-}
-
-.findings-list.card {
-  padding: 0;
-}
-
-.finding + .finding {
-  border-top: var(--border-thin) solid var(--color-line);
-}
-
-.finding-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1.4fr) minmax(0, 1fr) auto auto;
-  grid-template-areas: "tile what measure level chevron";
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-  min-height: var(--target);
-  padding: var(--space-3) var(--space-5);
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-a.finding-row:visited {
-  color: var(--color-text);
-}
-
-.finding-row:hover {
-  background: var(--color-sunken);
-}
-
-.finding-row:hover .finding-name {
-  text-decoration: underline;
-}
-
-.finding:first-child .finding-row {
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-}
-
-.finding:last-child .finding-row {
-  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-}
-
-.finding-tile {
-  grid-area: tile;
-  display: inline-flex;
-}
-
-.finding-what,
-.finding-measure {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.finding-what {
-  grid-area: what;
-}
-
-.finding-measure {
-  grid-area: measure;
-}
-
-.finding-row .finding-level {
-  grid-area: level;
-  justify-self: end;
-}
-
-.finding-name {
-  font-weight: var(--weight-bold);
-}
-
-.finding-kind,
-.finding-against {
-  font-size: var(--text-sm);
-  color: var(--color-muted);
-}
-
-.finding-value {
-  font-weight: var(--weight-bold);
-  font-variant-numeric: tabular-nums;
-}
-
-/* An arrow drawn by CSS: decoration, the row is a link whatever it shows. */
-.finding-chevron {
-  grid-area: chevron;
-  width: 0.55rem;
-  height: 0.55rem;
-  margin-right: var(--space-1);
-  border-right: var(--border-medium) solid var(--color-accent);
-  border-bottom: var(--border-medium) solid var(--color-accent);
-  transform: rotate(-45deg);
 }
 
 .finding-print {
@@ -3439,35 +2702,8 @@ a.finding-row:visited {
   margin-bottom: var(--space-2);
 }
 
-@media (width < 48rem) {
-  .finding-row {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas:
-      "tile what level"
-      "tile measure chevron";
-    padding: var(--space-3) var(--space-4);
-  }
-
-  .finding-row .finding-chevron {
-    justify-self: end;
-  }
-}
-
 .finding-section {
   margin-top: var(--space-7);
-}
-
-.finding-section > h3 {
-  font-size: var(--text-lg);
-}
-
-.reason-group {
-  margin-top: var(--space-4);
-}
-
-.reason-group h3 {
-  font-size: var(--text-md);
-  margin-top: 0;
 }
 
 .not-tested-items {
@@ -3531,7 +2767,7 @@ a.finding-row:visited {
   /* An outline, not a border: aspect-ratio sizes the border box, so a border would squash
      the crop vertically and the element's outline would drift off its box. */
   outline: var(--border-thin) solid var(--color-control);
-  margin: 1px 0 var(--space-2);
+  margin: var(--border-thin) 0 var(--space-2);
   background: var(--color-sunken);
 }
 
@@ -3547,12 +2783,11 @@ a.finding-row:visited {
      (3:1 on white and on dark) and never covers the text it points at. */
   outline: var(--border-thick) solid var(--color-mark);
   outline-offset: var(--focus-gap);
-  box-shadow: 0 0 0 2px var(--color-ring);
+  box-shadow: 0 0 0 var(--border-medium) var(--color-ring);
   border-radius: var(--radius-xs);
   pointer-events: none;
 }
 
-.crop figcaption,
 /* Where it is on the page, inside the finding's card, right under what's wrong. */
 .detail-where {
   margin: var(--space-4) 0 var(--space-5);
@@ -3562,6 +2797,7 @@ a.finding-row:visited {
   margin: 0 0 var(--space-2);
 }
 
+.crop figcaption,
 .crop-note {
   color: var(--color-muted);
   font-size: var(--text-sm);
@@ -3587,7 +2823,9 @@ a.finding-row:visited {
   min-width: 0;
 }
 
-.detail-columns {
+.detail-columns,
+.detail-main,
+.detail-side {
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -3655,7 +2893,7 @@ a.finding-row:visited {
 
 .swatch-pair-detail .swatch-arrow {
   display: block;
-  width: 248px;
+  width: var(--swatch-width);
   max-width: 100%;
   text-align: center;
   line-height: var(--leading-tight);
@@ -3673,140 +2911,35 @@ a.finding-row:visited {
 }
 
 /* ---------- 9. Coverage ---------- */
-/* The tab leads with every criterion as one bar, drawn with the landing page's segments (section
-   5: green, orange and red), and the counts written under it. */
-.report-coverage-bar {
-  height: 1.75rem;
-  margin: var(--space-3) 0 var(--space-2);
-}
-
-.coverage-seg-obsolete {
-  background: var(--color-sunken);
-  border-style: dashed;
-}
-
-.coverage-count .coverage-key,
-.status-cell .coverage-key {
-  display: inline-block;
-  vertical-align: -0.1em;
-}
-
-/* Forced colours paint every background in the ground's colour, so the coverage bar's parts and
-   every key (here and in section 5) became the same empty box. They are told apart by fill in the
-   theme's text colour instead: checked solid, partly checked striped, not checked empty, obsolete
-   empty with a dashed edge. The lines between the bar's parts are in the text colour too. After
-   the rules above, which it overrides. */
-@media (forced-colors: active) {
-  .coverage-seg,
-  .coverage-key {
-    --stripe: 3px;
-    forced-color-adjust: none;
-    border-color: CanvasText;
-    background: Canvas;
-  }
-
-  .coverage-bar .coverage-seg + .coverage-seg {
-    border-left-color: CanvasText;
-  }
-
-  .coverage-seg-checked {
-    background: CanvasText;
-  }
-
-  .coverage-seg-partly {
-    background: repeating-linear-gradient(
-      45deg,
-      CanvasText 0 var(--stripe),
-      Canvas var(--stripe) calc(var(--stripe) * 2)
-    );
-  }
-}
-
-.status-cell {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-weight: var(--weight-bold);
-}
 
 .coverage-summary {
   font-size: var(--text-lg);
   font-weight: var(--weight-bold);
 }
 
-.status-key > div {
-  grid-template-columns: minmax(8rem, 12rem) 1fr;
-}
-
-.coverage .table-scroll {
-  background: var(--color-surface);
-  border: var(--border-thin) solid var(--color-line);
-  border-radius: var(--radius-lg);
-}
-
-.coverage-table {
-  border-collapse: collapse;
-  width: 100%;
-  min-width: 48rem;
-  font-size: var(--text-sm);
-}
-
-.coverage-table caption {
-  text-align: left;
-  font-weight: var(--weight-bold);
-  padding: var(--space-3) var(--space-4);
-}
-
-.coverage-table th,
-.coverage-table td {
-  border-top: var(--border-thin) solid var(--color-line);
-  padding: var(--space-2) var(--space-3);
-  text-align: left;
-  vertical-align: top;
-  overflow-wrap: break-word;
-}
-
-.coverage-table thead th {
-  background: var(--color-sunken);
-}
-
-.coverage-table .col-criterion {
-  width: 13rem;
-}
-
-.coverage-table .col-level {
-  width: 4.5rem;
-}
-
-.coverage-table .col-status {
-  width: 9rem;
-}
-
-.coverage-table .col-rules {
-  width: 24%;
-}
-
-.coverage-table .col-findings {
-  width: 9rem;
-}
-
-.coverage-table ul {
-  margin: 0;
-  padding-left: var(--space-5);
-}
-
 /* ---------- 9a. Keyboard: the order Tab takes ---------- */
-.keyboard-lead {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-medium);
-}
 
 .keyboard-counts {
+  margin: var(--space-4) 0;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-6);
   padding: 0;
-  list-style: none;
+  list-style: "";
+}
+
+.band-lead + p:not([class]) {
+  max-width: var(--measure);
+  margin-top: var(--space-4);
+}
+
+.tab-map > figcaption,
+.reflow-columns figcaption {
+  margin-top: var(--space-3);
+}
+
+.filters + .evidence-list {
+  margin-top: var(--space-5);
 }
 
 /* The page's screenshot with each stop outlined and numbered. The picture is drawn at the
@@ -3818,7 +2951,7 @@ a.finding-row:visited {
 .screenshot-map {
   position: relative;
   width: 100%;
-  max-width: 44rem;
+  max-width: var(--shot-width);
   outline: var(--border-thin) solid var(--color-control);
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -3847,6 +2980,20 @@ a.finding-row:visited {
   outline-style: dashed;
 }
 
+.screenshot-marker-check {
+  outline-style: dotted;
+}
+
+/* Forced colours would paint the marks in the theme's text colour, which can be the screenshot's
+   own ground: they keep theirs, which show on any page. */
+@media (forced-colors: active) {
+  .crop-outline,
+  .screenshot-marker,
+  .reflow-past {
+    forced-color-adjust: none;
+  }
+}
+
 /* The Narrow screen tab's screenshot: drawn at its own size (one image pixel per CSS pixel, up
    to the column's width), so 320 pixels look like 320; a tall page scrolls inside the box. */
 .reflow-map {
@@ -3865,77 +3012,28 @@ a.finding-row:visited {
   max-width: 100%;
 }
 
-/* The Page structure tab's heading outline: each heading indented by its level (inline style),
-   its level in a small tile, so the outline reads at a glance and in words. */
-.structure-outline {
-  list-style: none;
-  padding: var(--space-3) var(--space-4);
-}
-
-.structure-heading {
-  padding: var(--space-2) 0;
-  border-bottom: var(--border-thin) solid var(--color-control);
-}
-
-.structure-heading:last-child {
-  border-bottom: 0;
-}
-
-.structure-level {
-  display: inline-block;
-  min-width: 2.25rem;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--color-accent);
-  color: var(--color-accent-ink);
-  font-weight: var(--weight-medium);
-  text-align: center;
-}
-
-/* The window's right edge at 320 pixels: what is right of it reached past the edge. */
-.reflow-edge {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--chart-1);
-  pointer-events: none;
-}
-
 .screenshot-marker-number {
   position: absolute;
-  top: -0.7rem;
-  left: -0.7rem;
+  top: calc(var(--marker-size) / -2);
+  left: calc(var(--marker-size) / -2);
   min-width: var(--marker-size);
   height: var(--marker-size);
   padding: 0 var(--space-1);
   border-radius: var(--radius-pill);
   background: var(--color-accent);
   color: var(--color-accent-ink);
-  box-shadow: 0 0 0 2px var(--color-ring);
+  box-shadow: 0 0 0 var(--border-medium) var(--color-ring);
   font-size: var(--text-2xs);
   font-weight: var(--weight-bold);
   line-height: var(--marker-size);
   text-align: center;
 }
 
-.evidence-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.evidence-item {
+/* The number beside what it numbers. */
+.ruled > .evidence-item {
   display: flex;
-  gap: var(--space-3);
   align-items: flex-start;
-  padding: var(--space-3) var(--space-4);
-  border-bottom: var(--border-thin) solid var(--color-line);
-}
-
-.evidence-item:last-child {
-  border-bottom: 0;
+  gap: var(--space-4);
 }
 
 .evidence-number {
@@ -3967,8 +3065,8 @@ a.finding-row:visited {
   color: var(--color-muted);
 }
 
-.evidence-selector {
-  margin-top: var(--space-1) !important;
+.evidence-body .evidence-selector {
+  margin-top: var(--space-1);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
@@ -3976,7 +3074,7 @@ a.finding-row:visited {
 .finding-links {
   margin: var(--space-2) 0 0;
   padding: 0;
-  list-style: none;
+  list-style: "";
 }
 
 .finding-links li {
@@ -3986,52 +3084,837 @@ a.finding-row:visited {
   gap: var(--space-2);
 }
 
-/* ---------- 10. The prompt for an agent (components/AgentPrompt.tsx) ---------- */
-.agent-prompt h3 {
-  margin-top: 0;
+/* ---------- 6a. The report's views, laid out as the rest of the site ---------- */
+
+/* A view's heading, and a part of it's: in the wordmark's face, as a page's sections are. */
+.view-heading {
+  margin: 0;
+  max-width: var(--measure-heading);
+  font-size: var(--text-section);
+  line-height: var(--leading-display);
+  text-wrap: balance;
 }
 
-/* Download, Copy prompt and Show the prompt: one line on a desktop or tablet, whatever the font.
-   Where the line is short, a button's words wrap inside it rather than the button dropping to a
-   line of its own, and the three stay one height. */
-.agent-prompt-buttons {
-  display: flex;
-  align-items: stretch;
-  gap: var(--space-3);
+.section-heading {
   margin: 0 0 var(--space-4);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-heavy);
+  line-height: var(--leading-tight);
+  text-wrap: balance;
 }
 
-/* Copy prompt's wrapper: its button as tall as the others. */
-.agent-prompt-buttons .copy {
+.view-section {
+  margin-top: var(--space-section);
+}
+
+/* A pale band across the window, inside the page's column: its colour is drawn past its sides by
+   a shadow, which takes no room, so nothing scrolls sideways. */
+.bleed-soft {
+  padding: var(--space-section) 0;
+  background: var(--color-accent-soft);
+  box-shadow: 0 0 0 100vmax var(--color-accent-soft);
+  clip-path: inset(0 -100vmax);
+}
+
+/* The three results: the count, its name, and a square for every one. */
+.count-rows {
+  list-style: "";
+  margin: var(--space-6) 0 var(--space-4);
+  padding: 0;
+  border-top: var(--border-medium) solid var(--color-text);
+  border-bottom: var(--border-medium) solid var(--color-text);
+}
+
+.count-row {
+  align-items: center;
+  padding: var(--space-5) 0;
+}
+
+.count-row + .count-row {
+  border-top: var(--border-thin) solid var(--color-control);
+}
+
+.count-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+}
+
+.count-value {
+  flex: none;
+  min-width: var(--space-8);
+  font-family: var(--font-display);
+  font-size: var(--text-figure-xl);
+  font-weight: var(--weight-heavy);
+  line-height: var(--leading-none);
+  letter-spacing: var(--tracking-tighter);
+}
+
+.count-label {
+  display: block;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+}
+
+.count-note {
+  color: var(--color-muted);
+}
+
+.count-squares {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.count-square {
+  width: var(--square-size);
+  height: var(--square-size);
+  border-radius: var(--radius-xs);
+  background: var(--result-colour);
+}
+
+.count-row[data-key="failed"] {
+  --result-colour: var(--chart-1);
+}
+
+.count-row[data-key="needs-human"] {
+  --result-colour: var(--chart-2);
+}
+
+.count-row[data-key="not-tested"] {
+  --result-colour: var(--chart-3);
+}
+
+.count-row .bar-fill {
+  background: var(--result-colour);
+}
+
+@media (forced-colors: active) {
+  .count-square {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
+.overview-criteria {
+  max-width: var(--measure);
+  margin: var(--space-5) 0 0;
+  font-size: var(--text-lg);
+}
+
+/* Each fix on a row: how many failures it clears, then the text before and after. */
+.fix-rows > li {
+  padding: var(--space-6) 0;
+  align-items: center;
+}
+
+/* In a line of text, not a flex row: the space between the two is one a screen reader says. */
+.fix-rows .fix-row-count {
+  margin: 0;
+}
+
+.fix-rows .count-value {
+  display: inline-block;
+  min-width: 0;
+  margin-right: var(--space-2);
+}
+
+.fix-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4) var(--space-6);
+  align-items: center;
+}
+
+.fix-row:has(.fix-samples) {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.fix-row-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  letter-spacing: normal;
+}
+
+.fix-rows-note {
+  max-width: var(--measure);
+  margin: var(--space-4) 0 0;
+}
+
+.fix-samples {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Where the problems are: a grid of WCAG's principles and levels, red for what failed and orange
+   for what a person must check. White on each is 6.4:1 and 5.4:1, at a size that is large text
+   (4.5:1 for AAA). */
+.problems-lead {
+  max-width: var(--measure);
+  font-size: var(--text-lg);
+}
+
+.problem-key {
+  list-style: "";
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+}
+
+.problem-key li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.problem-swatch {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  border-radius: var(--radius-xs);
+}
+
+.problem-failed {
+  background: var(--chart-1);
+}
+
+.problem-check {
+  background: var(--chart-2);
+}
+
+.problem-grid {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: var(--space-2);
+}
+
+.problem-grid caption {
+  padding: 0 var(--space-2) var(--space-3);
+  text-align: left;
+  color: var(--color-muted);
+}
+
+.problem-grid thead td {
+  width: 40%;
+}
+
+.problem-grid td {
+  padding: 0;
+}
+
+.problem-grid tbody th {
+  padding: 0 var(--space-2) 0 0;
+  text-align: left;
+  font-weight: var(--weight-normal);
+}
+
+.problem-name {
+  display: block;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+.problem-question {
+  color: var(--color-muted);
+}
+
+.problem-cell {
+  display: grid;
+  place-items: center;
+  min-height: var(--cell-height);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-heavy);
+}
+
+.problem-cell-found {
+  display: flex;
+  flex-wrap: wrap;
   align-items: stretch;
+  gap: var(--space-1);
+  background: none;
+  color: var(--color-surface);
+  font-size: var(--text-2xl);
 }
 
-.agent-prompt-preview pre {
-  margin: var(--space-3) 0 0;
+.problem-part {
+  position: relative;
+  flex: 1 0 auto;
+  display: grid;
+  place-items: center;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
 }
 
-/* On a phone, two lines: Download and Copy prompt side by side, one size (the taller of the two,
-   as Download's file name wraps), and Show the prompt the width of both below. */
+/* Forced colours paint the fills in the ground's colour: both are outlined, and what a person
+   must check is dashed, so they differ without colour. */
+@media (forced-colors: active) {
+  .problem-swatch,
+  .problem-cell,
+  .problem-part {
+    border: var(--border-medium) solid CanvasText;
+  }
+
+  .problem-cell-found {
+    border: 0;
+  }
+
+  .problem-check {
+    border-style: dashed;
+  }
+}
+
+.narrow-only {
+  display: none;
+}
+
+.problem-block + .problem-block {
+  margin-top: var(--space-5);
+}
+
+.problem-block h4 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.problem-block p {
+  margin: 0 0 var(--space-3);
+  color: var(--color-muted);
+}
+
+.problem-levels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  text-align: center;
+}
+
+.problem-levels dt {
+  margin-bottom: var(--space-1);
+  font-weight: var(--weight-bold);
+}
+
+.problem-levels dd {
+  margin: 0;
+}
+
+.problem-none {
+  list-style: "";
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  border-bottom: var(--border-thin) solid var(--color-control);
+}
+
+.problem-none li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  justify-content: space-between;
+  align-items: center;
+  min-height: var(--tabs-full);
+  border-top: var(--border-thin) solid var(--color-control);
+}
+
 @media (width < 48rem) {
-  .agent-prompt-buttons {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: stretch;
-    gap: var(--space-3);
+  .wide-only {
+    display: none;
   }
 
-  /* Copy prompt's wrapper fills its half, and its button fills the wrapper. */
-  .agent-prompt-buttons .copy {
-    display: grid;
+  .narrow-only {
+    display: block;
   }
 
-  .agent-prompt-buttons .button {
+  .fix-row:has(.fix-samples) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.conditions .facts {
+  margin: 0;
+  border-top: var(--border-thin) solid var(--color-text);
+  border-bottom: var(--border-medium) solid var(--color-text);
+}
+
+.conditions .facts > div {
+  padding: var(--space-3) 0;
+  border-bottom: 0;
+}
+
+.conditions .facts > div + div {
+  border-top: var(--border-thin) solid var(--color-control);
+}
+
+/* What to fix first: a numbered list, its numbers drawn large. */
+.fix-groups {
+  counter-reset: fix;
+  margin-top: var(--space-6);
+}
+
+.fix-groups > .fix-group {
+  counter-increment: fix;
+  padding: var(--space-7) 0;
+}
+
+.fix-clears {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-5);
+  justify-items: start;
+  margin: 0;
+}
+
+.fix-clears::before {
+  content: counter(fix);
+  grid-row: 1 / 3;
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: var(--text-figure-xl);
+  font-weight: var(--weight-heavy);
+  line-height: var(--leading-none);
+}
+
+.fix-group .fix-headline {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.fix-group .fix-samples {
+  margin: var(--space-4) 0;
+}
+
+.fix-group .css-line {
+  margin: 0 0 var(--space-2);
+}
+
+/* A line of CSS to copy: the code in a pale box, its button beside it. */
+.css-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: stretch;
+  max-width: var(--code-max);
+}
+
+.css-line > code {
+  flex: 1 1 var(--field-min);
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+}
+
+@media (width < 30rem) {
+  .css-line > .copy,
+  .css-line .button {
     width: 100%;
-    font-size: var(--text-md);
+  }
+}
+
+/* ---------- The findings lists ---------- */
+
+.filters {
+  margin: var(--space-6) 0 0;
+}
+
+.filters fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.filter-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: flex-end;
+}
+
+.filter-line + .filter-line {
+  margin-top: var(--space-2);
+}
+
+.filter-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--filter-min)), 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: end;
+  margin-top: var(--space-4);
+}
+
+.filter-fields[hidden] {
+  display: none;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* The one chosen is filled with the text's colour, and said to be pressed. */
+.button.choice {
+  border: var(--border-medium) solid var(--color-text);
+  font-weight: var(--weight-bold);
+}
+
+.button.choice[aria-pressed="true"] {
+  background: var(--color-text);
+  color: var(--color-surface);
+}
+
+@media (forced-colors: active) {
+  .button.choice[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+}
+
+.filter-status.filter-status {
+  margin: var(--space-4) 0 var(--space-2);
+  color: var(--color-muted);
+}
+
+.finding-title {
+  flex: 1;
+  display: grid;
+  grid-template-columns: var(--finding-value-width) minmax(0, 1fr);
+  gap: var(--space-1) var(--space-6);
+  align-items: center;
+}
+
+.finding-value {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-heavy);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+}
+
+.finding-name {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.finding-kind {
+  color: var(--color-muted);
+  font-size: var(--text-md);
+  font-weight: var(--weight-normal);
+}
+
+.finding-level {
+  margin-left: var(--space-1);
+}
+
+/* What opens lines up under the finding's name. */
+.finding-body {
+  padding-left: calc(var(--finding-value-width) + var(--space-6));
+}
+
+.finding-body > p {
+  max-width: var(--measure);
+}
+
+.finding-swatches {
+  list-style: "";
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+}
+
+.finding-more {
+  margin: var(--space-3) 0 0;
+  font-weight: var(--weight-medium);
+}
+
+.reason-group {
+  padding: var(--space-5) 0;
+  border-top: var(--border-thin) solid var(--color-control);
+}
+
+.reason-group h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+}
+
+@media (width < 48rem) {
+  .finding-title {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .agent-prompt-buttons .disclosure {
+  .finding-body {
+    padding-left: 0;
+  }
+
+  .findings-list .accordion-body,
+  .coverage-list .accordion-body {
+    padding-right: 0;
+  }
+}
+
+/* ---------- The Coverage tab ---------- */
+
+.coverage-note {
+  max-width: var(--measure);
+  margin: var(--space-4) 0 0;
+}
+
+.criteria {
+  list-style: "";
+  margin: 0;
+  padding: 0;
+}
+
+.criterion {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-4) 0;
+  border-top: var(--border-thin) solid var(--color-line);
+}
+
+.criterion h4 {
+  margin: 0;
+}
+
+.criterion p {
+  margin: 0;
+  max-width: var(--measure);
+}
+
+.criterion p + p {
+  margin-top: var(--space-2);
+}
+
+.criterion-name p,
+.criterion-rules {
+  color: var(--color-muted);
+}
+
+.criterion-rules {
+  font-size: var(--text-sm);
+}
+
+/* How far a scan reached a criterion: solid checked, striped partly, empty only a person, as the
+   landing page's tiles. The words beside it say it too. */
+.coverage-key {
+  flex: none;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  margin-top: var(--space-1);
+  border: var(--border-medium) solid var(--color-accent);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+}
+
+.coverage-key-checked {
+  background: var(--color-accent);
+}
+
+.coverage-key-partly-checked {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-accent) 0 var(--stripe),
+    var(--color-surface) var(--stripe) calc(2 * var(--stripe))
+  );
+}
+
+.coverage-key-obsolete {
+  border-style: dotted;
+}
+
+@media (forced-colors: active) {
+  .coverage-key {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    background: Canvas;
+  }
+
+  .coverage-key-checked {
+    background: CanvasText;
+  }
+
+  .coverage-key-partly-checked {
+    background: repeating-linear-gradient(
+      135deg,
+      CanvasText 0 var(--stripe),
+      Canvas var(--stripe) calc(2 * var(--stripe))
+    );
+  }
+}
+
+@media (width < 48rem) {
+  .criterion {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .criterion-note {
     grid-column: 1 / -1;
+  }
+}
+
+/* ---------- The Page structure, Keyboard and Narrow screen tabs ---------- */
+
+.structure-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-7) var(--space-9);
+  margin-top: var(--space-7);
+}
+
+.structure-outline,
+.landmarks {
+  list-style: "";
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+}
+
+/* Each heading is indented by its level (--outline-depth, set on it). */
+.structure-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-left: calc(var(--outline-depth) * var(--outline-indent));
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-medium) solid var(--color-line);
+  border-radius: var(--radius-sm);
+}
+
+.structure-heading > div {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.structure-level {
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-weight: var(--weight-heavy);
+}
+
+.landmark {
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-medium) solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.landmark .landmark {
+  background: var(--color-accent-soft);
+}
+
+.landmark p {
+  margin: 0;
+}
+
+.landmark .landmarks {
+  margin-top: var(--space-3);
+}
+
+/* Something for a person to check: orange, and its words say so. */
+.structure-flagged {
+  border-color: var(--chart-2);
+  background: var(--color-check-bg);
+}
+
+.landmark.structure-flagged {
+  margin-top: var(--space-2);
+  border-style: dashed;
+}
+
+.landmark h4 {
+  margin: 0;
+}
+
+/* A number in a circle: red for a failure, orange to check, the accent for neither. */
+.evidence-number[data-state="failed"],
+.screenshot-marker-number[data-state="failed"] {
+  background: var(--color-problem-edge);
+  color: var(--color-surface);
+}
+
+.evidence-number[data-state="check"],
+.screenshot-marker-number[data-state="check"] {
+  background: var(--color-check-fill);
+  color: var(--color-surface);
+}
+
+.reflow-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--space-7) var(--space-8);
+  align-items: start;
+  margin-top: var(--space-6);
+}
+
+/* What is past the window's right edge at 320 pixels: pink from the edge on. */
+.reflow-past {
+  position: absolute;
+  inset: 0 0 0 auto;
+  border-left: var(--border-thick) solid var(--color-problem-edge);
+  background: color-mix(in srgb, var(--chart-1) 12%, transparent);
+}
+
+@media (width < 56rem) {
+  .structure-columns,
+  .reflow-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- 10. The prompt for an agent (components/AgentPrompt.tsx) ---------- */
+
+.agent-prompt-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-6) var(--space-9);
+  align-items: center;
+}
+
+.agent-prompt-buttons {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.agent-prompt-buttons .button {
+  width: 100%;
+}
+
+.agent-prompt-status {
+  min-height: calc(1em * var(--leading));
+  margin: var(--space-2) 0 0;
+}
+
+.agent-prompt-preview {
+  grid-column: 1 / -1;
+}
+
+.agent-prompt-preview .code-block {
+  margin: 0;
+  color: var(--color-text);
+}
+
+@media (width < 56rem) {
+  .agent-prompt-columns {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -4047,124 +3930,179 @@ a.finding-row:visited {
   min-height: 100lvh;
 }
 
-.scan-card {
-  position: relative;
-  margin-top: var(--space-6);
-  padding: var(--space-7);
-}
-
-/* The card's last part is in a wrapper (redrawn when the scan ends): no space left under it. */
-.scan-card > div > :last-child {
-  margin-bottom: 0;
-}
-
-.scan-card h1 {
-  margin-top: 0;
-}
-
-.scan-url .url,
 .scan-page .url {
   overflow-wrap: anywhere;
 }
 
+/* The band a scan is watched on: tall enough that the footer starts below the window. */
+.scan-band {
+  min-height: calc(100vh - var(--header-full));
+  min-height: calc(100lvh - var(--header-full));
+}
+
+.scan-live,
+.scan-url {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-lg);
+}
+
 .scan-live {
+  font-weight: var(--weight-bold);
+}
+
+/* What can't be shown, on its own grey ground: its link and its ring are the site's own colours. */
+.band-deep .unavailable {
+  --color-focus: var(--color-accent);
+  --color-link: var(--color-accent);
+
+  max-width: var(--measure);
+  margin: var(--space-6) 0 var(--space-4);
+  color: var(--color-text);
+}
+
+.scan-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--space-7) var(--space-9);
+  align-items: start;
+  margin-top: var(--space-7);
+}
+
+/* The list is last in the page, so a page added to it moves nothing; beside the rest when wide. */
+@media (width >= 56rem) {
+  .scan-columns-list-last {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+
+  .scan-columns-list-last > :first-child {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .scan-columns-list-last > :last-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+
+.scan-count {
+  margin: 0 0 var(--space-4);
   font-size: var(--text-lg);
   font-weight: var(--weight-bold);
 }
 
-.scan-steps {
-  list-style: none;
-  padding: 0;
-  margin: var(--space-5) 0;
-  display: grid;
-  gap: var(--space-2);
+.scan-count-figure {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-readout);
+  font-weight: var(--weight-heavy);
+  line-height: var(--leading-none);
+  letter-spacing: var(--tracking-tighter);
 }
 
+.scan-steps {
+  list-style: "";
+  margin: 0;
+  padding: 0;
+}
+
+/* Room for a step's note on two lines, so nothing below moves as each one's comes and goes. */
 .scan-step {
   display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: var(--border-thin) solid var(--color-line);
-  border-radius: var(--radius-md);
-}
-
-.scan-step-status {
-  color: var(--color-muted);
-}
-
-/* Each status has its own shape as well as its words: a tick, a ring with a dot, an empty circle. */
-.scan-step-marker {
-  flex: none;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: var(--radius-round);
-  border: var(--border-medium) solid var(--color-control);
-  display: inline-grid;
-  place-items: center;
-}
-
-.scan-step-done .scan-step-marker {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-}
-
-.scan-step-done .scan-step-marker::after {
-  content: "";
-  width: 0.35rem;
-  height: 0.65rem;
-  border-right: var(--border-medium) solid var(--color-accent-ink);
-  border-bottom: var(--border-medium) solid var(--color-accent-ink);
-  transform: rotate(45deg) translate(-1px, -1px);
-}
-
-.scan-step-now {
-  border: var(--border-medium) solid var(--color-accent);
-  background: var(--color-accent-soft);
-  font-weight: var(--weight-heavy);
-}
-
-.scan-step-now .scan-step-marker {
-  border: var(--border-thick) solid var(--color-accent);
-}
-
-.scan-step-now .scan-step-marker::after {
-  content: "";
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: var(--radius-round);
-  background: var(--color-accent);
-}
-
-.scan-step-now .scan-step-status {
-  color: var(--color-text);
+  align-items: flex-start;
+  gap: var(--space-5);
+  min-height: var(--row-step);
 }
 
 .scan-step-text {
   min-width: 0;
 }
 
-/* The step a scan stopped at: the problem's edge all round, a cross, and why under its name.
-   --color-text on --color-problem-bg is 15.9:1. The cross is drawn with borders, not a
-   background, so it stays in forced colours. */
-.scan-step-stopped {
-  align-items: flex-start;
-  border: var(--border-medium) solid var(--color-problem-edge);
-  background: var(--color-problem-bg);
+.scan-step-name {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--text-section);
   font-weight: var(--weight-heavy);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+  transition: color var(--fade-duration) ease-out;
 }
 
+.scan-step-status {
+  font-weight: var(--weight-bold);
+}
+
+/* A step not reached is faint, coming up to white as it is: 4.9:1 at its size, which is large
+   text (4.5:1 for AAA). Its small words are 9.3:1. */
+.scan-step-waiting,
+.scan-step-skipped {
+  color: var(--color-deep-soft);
+}
+
+.scan-step-waiting .scan-step-name,
+.scan-step-skipped .scan-step-name {
+  color: var(--color-deep-line);
+}
+
+/* Each status has its own shape as well as its words: a tick, a turning ring, an empty circle, a
+   cross. */
+.scan-step-marker {
+  flex: none;
+  width: var(--step-marker);
+  height: var(--step-marker);
+  margin-top: var(--space-1);
+  border: var(--border-thick) solid currentColor;
+  border-radius: var(--radius-round);
+  display: inline-grid;
+  place-items: center;
+}
+
+.scan-step-done .scan-step-marker,
 .scan-step-stopped .scan-step-marker {
-  background: var(--color-problem-edge);
-  border-color: var(--color-problem-edge);
+  background: var(--color-surface);
+}
+
+.scan-step-done .scan-step-marker::after {
+  content: "";
+  width: var(--tick-width);
+  height: var(--tick-height);
+  border: solid var(--color-deep);
+  border-width: 0 var(--border-thick) var(--border-thick) 0;
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+
+@keyframes scan-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+.scan-step-now .scan-step-marker {
+  border-color: var(--color-deep-line);
+  border-top-color: var(--color-surface);
+  animation: scan-turn var(--turn-duration) linear infinite;
+}
+
+/* Not a turning ring with reduced motion: a still one, with a dot in it. */
+@media (prefers-reduced-motion: reduce) {
+  .scan-step-now .scan-step-marker {
+    border-color: var(--color-surface);
+  }
+
+  .scan-step-now .scan-step-marker::after {
+    content: "";
+    border: var(--border-edge) solid var(--color-surface);
+    border-radius: var(--radius-round);
+  }
 }
 
 .scan-step-stopped .scan-step-marker::before,
 .scan-step-stopped .scan-step-marker::after {
   content: "";
   grid-area: 1 / 1;
-  width: 0.75rem;
-  border-top: var(--border-medium) solid var(--color-surface);
+  width: var(--icon-size-small);
+  border-top: var(--border-thick) solid var(--color-problem-edge);
   transform: rotate(45deg);
 }
 
@@ -4172,24 +4110,29 @@ a.finding-row:visited {
   transform: rotate(-45deg);
 }
 
-.scan-step-stopped .scan-step-status {
-  color: var(--color-text);
+/* Forced colours paint a marker's fill in the ground's colour: its tick or cross in the text's. */
+@media (forced-colors: active) {
+  .scan-step-done .scan-step-marker::after,
+  .scan-step-stopped .scan-step-marker::before,
+  .scan-step-stopped .scan-step-marker::after {
+    border-color: CanvasText;
+  }
 }
 
+/* Why the scan stopped, in the step it stopped at. */
 .scan-step-reason {
   display: block;
-  margin-top: var(--space-1);
-  font-weight: var(--weight-normal);
-}
-
-/* A step the scan stopped before doing. */
-.scan-step-skipped {
-  border-style: dashed;
-  color: var(--color-muted);
+  max-width: var(--measure);
+  margin: var(--space-3) 0 var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-lg);
 }
 
 .scan-note {
-  color: var(--color-muted);
+  margin: 0 0 var(--space-4);
 }
 
 .scan-actions {
@@ -4199,22 +4142,13 @@ a.finding-row:visited {
   gap: var(--space-3) var(--space-5);
 }
 
-/* A failed scan (ScanPage.tsx, Failed): the page, how far the scan got, with the reason inside the
-   step it stopped at, what to do, then the buttons. All of it comes under the heading, so the
-   heading stays where the progress page had it. */
-.scan-card-failed .scan-url {
-  margin: var(--space-2) 0 0;
-  color: var(--color-muted);
-}
-
-.scan-options-heading {
-  margin: var(--space-6) 0 0;
-  font-size: var(--text-lg);
+.scan-options-heading.scan-options-heading {
+  font-size: var(--text-2xl);
 }
 
 .scan-options {
-  list-style: none;
-  margin: 0;
+  list-style: "";
+  margin: var(--space-3) 0 0;
   padding: 0;
   counter-reset: scan-option;
 }
@@ -4222,35 +4156,29 @@ a.finding-row:visited {
 .scan-options li {
   display: grid;
   grid-template-columns: var(--step-size) minmax(0, 1fr);
-  gap: var(--space-1) var(--space-4);
+  gap: var(--space-1) var(--space-3);
   padding: var(--space-4) 0;
-  border-bottom: var(--border-thin) solid var(--color-line);
   counter-increment: scan-option;
 }
 
-/* Each way on is numbered in a circle, the likeliest first; one alone has no number. The number
-   is for the eye: it has empty alternative text (the "/" in content), as read out it would run
-   into the title, and a screen reader already says the list and how many items it holds. The
-   first content line is for browsers that don't know the "/" form (Safari before 17.4, Firefox
-   before 128): they drop the second line, and without the first no circle would be drawn and the
-   title would fall into its narrow column. */
+.scan-options li + li {
+  border-top: var(--border-thin) solid var(--color-deep-line);
+}
+
+/* Each way on is numbered, the likeliest first; one alone has no number. The number is for the
+   eye: it has empty alternative text (the "/" in content), as read out it would run into the
+   title, and a screen reader already says the list and how many items it holds. The first content
+   line is for browsers that don't know the "/" form (Safari before 17.4, Firefox before 128):
+   they drop the second line, and without the first no number would be drawn and the title would
+   fall into its narrow column. */
 .scan-options li::before {
   content: counter(scan-option);
   content: counter(scan-option) / "";
   grid-row: 1 / span 2;
-  width: var(--step-size);
-  height: var(--step-size);
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-round);
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-none);
-}
-
-.scan-options li:last-child {
-  border-bottom: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-heavy);
+  line-height: var(--leading-tight);
 }
 
 .scan-options li:only-child {
@@ -4262,40 +4190,24 @@ a.finding-row:visited {
 }
 
 .scan-option-title {
-  font-weight: var(--weight-medium);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
 }
 
 .scan-option-detail {
   grid-column: -2;
-  color: var(--color-muted);
 }
 
-/* What the scanner said on the left, the buttons on the right; opened, its words take the row. */
-.scan-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-top: var(--space-5);
-  padding-top: var(--space-5);
-  border-top: var(--border-thin) solid var(--color-line);
+.scan-band .scan-actions {
+  margin: var(--space-4) 0 0;
 }
 
-.scan-foot .scan-actions {
-  margin: 0;
-  gap: var(--space-3);
+.scan-said {
+  margin: var(--space-5) 0 0;
 }
 
-.scan-said[open] {
-  flex-basis: 100%;
-}
-
-/* The buttons stay on the right on a row of their own too, so opening it doesn't move them across. */
-@media (width >= 48rem) {
-  .scan-foot .scan-again {
-    margin-left: auto;
-  }
+.scan-said summary {
+  color: var(--color-text);
 }
 
 .scan-said[open] > summary {
@@ -4306,35 +4218,30 @@ a.finding-row:visited {
   margin: 0;
 }
 
-/* A scan that ended without a report and has no tag saying so: a thick edge along the top, drawn
-   over the card's own border rather than as a thicker border, so the heading doesn't move down
-   when a scan's card changes to it (layout shift). A border, not a background, so it shows in
-   forced colours. */
-.scan-card-not-found::before,
-.scan-card-unreachable::before,
-.scan-card-gave-up::before,
-.scan-card-unexpected::before {
-  content: "";
-  position: absolute;
-  inset: calc(-1 * var(--border-thin)) calc(-1 * var(--border-thin)) auto;
-  border-top: var(--border-edge) solid var(--color-problem-edge);
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  pointer-events: none;
+@media (width < 56rem) {
+  .scan-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
-.scan-card-unavailable {
-  border-top: var(--border-edge) solid var(--color-control);
+@media (width < 48rem) {
+  .scan-band .scan-actions .button {
+    width: 100%;
+  }
 }
 
 /* ---------- 11a. A check of several pages (components/CheckPage.tsx) ---------- */
 /* The pages so far, drawn as the scan's steps: a shape and words for each. A page's address can be
    long, so the marker keeps to the first line and the words wrap beside it. */
 .check-page {
-  align-items: flex-start;
+  min-height: var(--row-page);
+  padding: var(--space-4) 0;
+  border-top: var(--border-thin) solid var(--color-deep-line);
 }
 
 .check-page-text {
   min-width: 0;
+  font-size: var(--text-lg);
 }
 
 .check-page-state {
@@ -4344,115 +4251,132 @@ a.finding-row:visited {
 .check-page-why {
   display: block;
   margin-top: var(--space-1);
-  color: var(--color-muted);
 }
 
-/* A page that couldn't be scanned: a dashed ring in the problem's colour, a shape of its own
-   beside the tick, the ring with a dot and the empty circle; its words say it too. */
+/* A page that couldn't be scanned: a dashed ring, a shape of its own beside the tick, the turning
+   ring and the empty circle; its words say it too. */
 .scan-step-failed .scan-step-marker {
   border-style: dashed;
-  border-color: var(--color-problem-edge);
 }
 
-.check-overview {
-  padding-bottom: var(--space-8);
-}
-
-.check-overview section {
-  margin-top: var(--space-7);
-}
-
-.check-sentence {
+.check-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--space-4) var(--space-9);
+  margin-top: var(--space-6);
   font-size: var(--text-lg);
-  font-weight: var(--weight-medium);
 }
 
-/* Positioned, so the links' visually hidden words (absolutely placed) stay inside the scrolling
-   box: without it they sat past a 320px window's edge and the whole page scrolled sideways. */
-/* What a scan can't show, as the footer says it: in the totals, where the numbers are read. */
+/* What a scan can't show, as the footer says it: where the numbers are read. */
 .check-notice {
   font-weight: var(--weight-bold);
 }
 
-.check-table-scroll {
-  position: relative;
-  background: var(--color-surface);
-  border: var(--border-thin) solid var(--color-line);
-  border-radius: var(--radius-lg);
-}
-
 .check-table {
-  border-collapse: collapse;
-  width: 100%;
-  /* Wide enough that the address column keeps about 11rem; narrower windows scroll the box. */
-  min-width: 40rem;
+  margin-top: var(--space-5);
 }
 
-.check-table caption {
+.check-table thead th:first-child {
+  width: 40%;
   text-align: left;
-  font-weight: var(--weight-bold);
-  padding: var(--space-3) var(--space-4);
 }
 
-.check-table th,
-.check-table td {
-  border-top: var(--border-thin) solid var(--color-line);
-  padding: var(--space-2) var(--space-3);
-  text-align: left;
-  vertical-align: middle;
+.problem-skipped {
+  background: var(--chart-3);
 }
 
-.check-table thead th {
-  background: var(--color-sunken);
-}
-
-.check-table tbody th {
-  font-weight: var(--weight-normal);
-}
-
-.check-table .col-count {
-  width: 6rem;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.check-table .col-report {
-  width: 11rem;
-}
-
-.check-table tfoot th,
-.check-table tfoot td {
-  font-weight: var(--weight-bold);
-  border-top-width: var(--border-medium);
-}
-
-.check-fix h3 {
-  font-size: var(--text-md);
-  margin: 0 0 var(--space-1);
-}
-
-.check-fix-pages {
-  list-style: none;
+.check-page-name {
+  display: block;
   margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+.check-no-counts {
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  border: var(--border-medium) dashed var(--color-control);
+  border-radius: var(--radius-sm);
+}
+
+.check-table tfoot th {
+  padding-top: var(--space-4);
+  text-align: left;
+  font-size: var(--text-lg);
+}
+
+.check-total {
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  font-weight: var(--weight-heavy);
+}
+
+.check-blocks {
+  list-style: "";
+  margin: var(--space-5) 0 0;
   padding: 0;
 }
 
-.check-fix-count {
-  color: var(--color-muted);
+.check-blocks > li {
+  padding: var(--space-5) 0;
+  border-top: var(--border-thin) solid var(--color-control);
+}
+
+.check-blocks .problem-levels {
+  margin-top: var(--space-3);
+}
+
+.check-fixes {
+  margin-top: var(--space-6);
+}
+
+.check-fixes > li {
+  align-items: start;
+}
+
+.check-fixes .fix-samples {
+  margin: var(--space-4) 0 0;
+}
+
+/* The pages a fix is on, each a link to its own report. */
+.check-fix-pages {
+  list-style: "";
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+}
+
+.check-fix-page {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-medium) solid var(--color-text);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+a.check-fix-page:visited {
+  color: var(--color-text);
+}
+
+.check-fix-page:hover {
+  background: var(--color-sunken);
+}
+
+@media (width < 56rem) {
+  .check-lead {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ---------- Narrow windows (320px is 400% zoom of 1280px: 1.4.10) ---------- */
-@media (width < 56rem) {
-  .hero {
-    padding: var(--space-7) 0;
-  }
-
-  .hero-inner {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-7);
-  }
-}
-
 @media (width < 30rem) {
   .site-header-inner,
   .site-footer-inner,
@@ -4468,25 +4392,6 @@ a.finding-row:visited {
 
   .card {
     padding: var(--space-4);
-  }
-
-  .scan-card {
-    padding: var(--space-4);
-  }
-
-  .preview-fix {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .preview-board {
-    grid-template-columns: minmax(0, 1fr);
-    margin-left: 0;
-    margin-right: 0;
-    padding: var(--space-2);
-  }
-
-  .preview-fix .fix-card-samples {
-    grid-column: 1 / -1;
   }
 
   .swatch-arrow {
@@ -4557,12 +4462,18 @@ a.finding-row:visited {
 }
 
 /* Shown on screen only, in print only, or hidden on screen while kept for print. */
+/* Controls that only JavaScript can work. */
+:root:not([data-js]) :is(.filters, .agent-prompt-controls, .copy, .band-actions, .scan-row .button) {
+  display: none;
+}
+
 .print-only {
   display: none;
 }
 
 @media screen {
-  .screen-hidden {
+  /* Without JavaScript there is no way to the other views, so every one shows. */
+  :root[data-js] .screen-hidden {
     display: none !important;
   }
 }
@@ -4606,7 +4517,7 @@ a.finding-row:visited {
   .site-header,
   .site-footer,
   .report-tabs,
-  button,
+  button:not(.accordion-button),
   select,
   .copy {
     display: none !important;
@@ -4644,34 +4555,57 @@ a.finding-row:visited {
     padding-bottom: 0;
   }
 
-  .finding-chevron {
-    display: none;
-  }
-
   .card,
-  .filters,
-  .coverage .table-scroll {
+  .filters {
     box-shadow: none;
     border-color: var(--color-control);
   }
 
-  /* Backgrounds that carry meaning (the notice, colour chips, the charts) print as shown. */
-  .coverage-bar,
-  .coverage-seg,
+  /* Backgrounds that carry meaning (the notice, colour chips, the counts) print as shown. */
   .coverage-key,
   .band-pills li,
-  .notice,
   .chip,
   .crop,
   .swatch-canvas,
   .bar-track,
   .bar-fill,
-  .donut,
-  .key-sample,
-  .tag-medium,
+  .count-square,
+  .problem-part,
+  .problem-swatch,
   .scan-step-marker {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+  }
+
+  /* An accordion prints open, its buttons as the headings they are in. A finding prints whole
+     (.finding-print) instead of the short version that opens on screen. */
+  .accordion-button {
+    min-height: 0;
+  }
+
+  .accordion-button::after {
+    display: none;
+  }
+
+  .accordion-panel,
+  .accordion-panel .accordion-body {
+    display: block !important;
+    block-size: auto !important;
+    opacity: 1 !important;
+    translate: none !important;
+  }
+
+  .finding > .accordion-panel {
+    display: none !important;
+  }
+
+  /* A sheet is narrower than the width that swaps the overview's grid for its phone layout. */
+  .wide-only {
+    display: revert !important;
+  }
+
+  .narrow-only {
+    display: none !important;
   }
 
   /* Links to other sites print where they go. */
@@ -4686,19 +4620,30 @@ a.finding-row:visited {
     display: block;
   }
 
-  summary::before {
+  summary::before,
+  .fix-links {
     display: none;
+  }
+
+  /* Nothing to press on paper: a summary is the small heading of what it opened. */
+  summary {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .coverage-list,
+  .view-heading {
+    margin-top: var(--space-5);
   }
 
   /* Keep each finding, group, card and table row on one sheet where it fits. */
   .finding,
   .fix-group,
-  .fix-card,
-  .chart,
+  .criterion,
   .reason-group,
   .crop,
-  .facts > div,
-  .coverage-table tr {
+  .facts > div {
     break-inside: avoid;
   }
 
@@ -4707,14 +4652,6 @@ a.finding-row:visited {
   h4,
   h5 {
     break-after: avoid;
-  }
-
-  .charts {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .chart-wide {
-    grid-column: 1 / -1;
   }
 
   /* Each part of the report starts a new sheet. */
@@ -4733,77 +4670,192 @@ a.finding-row:visited {
     display: none;
   }
 
-  .table-scroll {
-    overflow: visible;
-  }
-
-  .coverage-table {
-    min-width: 0;
-    font-size: var(--text-print-sm);
-    table-layout: fixed;
-  }
-
-  .coverage-table th,
-  .coverage-table td {
-    padding: var(--space-1) var(--space-2);
-  }
-
-  .coverage-table .col-criterion {
-    width: 18%;
-  }
-
-  .coverage-table .col-level {
-    width: 6%;
-  }
-
-  .coverage-table .col-status {
-    width: 11%;
-  }
-
-  .coverage-table .col-rules {
-    width: 20%;
-  }
-
-  .coverage-table .col-findings {
-    width: 11%;
-  }
-
-  .coverage-table thead {
-    display: table-header-group;
-  }
-
   .crop-frame {
     max-width: 120mm !important;
   }
 }
 
-/* ---------- Articles (the overlays page): one narrow column of prose ---------- */
-.article {
-  padding-top: var(--space-8);
-  padding-bottom: var(--space-9);
-}
-
-.article h2 {
-  margin-top: var(--space-8);
-}
-
-.article li + li {
-  margin-top: var(--space-3);
-}
+/* ---------- The overlays and privacy pages ---------- */
 
 .article-meta {
+  margin: var(--space-4) 0 0;
   color: var(--color-muted);
-  font-size: var(--text-sm);
 }
 
-.article-sources {
-  padding-left: var(--space-5);
+/* Numbers drawn large, the list's own. */
+.numbered > li {
+  position: relative;
+  padding-left: var(--space-8);
 }
 
-.article-source-by {
+.numbered > li::before {
+  content: counter(list-item);
+  position: absolute;
+  left: 0;
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-heavy);
+  line-height: var(--leading-none);
+}
+
+.overlay-switch {
+  margin: var(--space-5) 0 0;
+}
+
+/* Without JavaScript the button can't turn anything on. */
+:root:not([data-js]) .overlay-switch {
+  display: none;
+}
+
+.overlay-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+}
+
+.overlay-column {
+  display: flex;
+  flex-direction: column;
+}
+
+.overlay-column h3 {
+  margin: 0 0 var(--space-3);
+  letter-spacing: normal;
+}
+
+.overlay-page,
+.overlay-code {
+  flex: 1;
+  margin: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.overlay-page {
+  display: grid;
+  align-items: center;
+}
+
+.overlay-page img {
   display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+}
+
+.overlay-page img[hidden] {
+  display: none;
+}
+
+.overlay-code {
+  padding: var(--space-5);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.overlay-said {
+  margin: var(--space-5) 0 0;
+  font-size: var(--text-lg);
+}
+
+.evidence-checked {
+  margin: var(--space-3) 0 var(--space-6);
   color: var(--color-muted);
-  font-size: var(--text-sm);
+}
+
+.evidence-figure.evidence-figure {
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  font-weight: var(--weight-heavy);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+}
+
+.ruled .evidence-says {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.evidence-source,
+.ruled > li > .target-link {
+  font-weight: var(--weight-medium);
+}
+
+/* How long each thing is kept: its name, a bar against the longest, and the number. */
+.kept {
+  list-style: "";
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  border-bottom: var(--border-thin) solid var(--color-deep-line);
+}
+
+.kept-row {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) var(--kept-days-width);
+  gap: var(--space-3) var(--space-8);
+  align-items: center;
+  padding: var(--space-5) 0;
+  border-top: var(--border-thin) solid var(--color-deep-line);
+}
+
+.kept-row h3 {
+  margin: 0;
+  letter-spacing: normal;
+}
+
+.kept-row p {
+  margin: var(--space-1) 0 0;
+}
+
+.kept-track {
+  height: var(--icon-size-large);
+  border-radius: var(--radius-xs);
+  background: var(--color-accent);
+}
+
+.kept-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+}
+
+/* Forced colours paint both in the ground's colour: an outlined track, filled in the text's. */
+@media (forced-colors: active) {
+  .kept-track {
+    border: var(--border-thin) solid CanvasText;
+  }
+
+  .kept-fill {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
+.kept-row .kept-days {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-heavy);
+  white-space: nowrap;
+}
+
+@media (width < 56rem) {
+  .overlay-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kept-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-3) var(--space-5);
+  }
+
+  .kept-track {
+    grid-area: 2 / 1 / 3 / 3;
+  }
 }
 
 /* ---------- A page that couldn't be drawn (app/error.tsx): its heading, why, and the ways on ---------- */
@@ -4816,52 +4868,109 @@ a.finding-row:visited {
   max-width: var(--page-narrow);
 }
 
-/* ---------- The 404 page: a big 404 with the logo's lens as the 0, centred ---------- */
+/* ---------- The 404 page: a big 404 with the logo's lens as the 0 ---------- */
 .not-found {
-  padding-top: var(--space-9);
-  padding-bottom: var(--space-9);
-  text-align: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--space-6) var(--space-9);
+  align-items: center;
+}
+
+/* It comes up from faint to white as the page opens, as a step of a scan does. */
+@keyframes not-found-in {
+  from {
+    color: var(--color-accent);
+  }
 }
 
 .not-found-code {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.05em;
-  margin: 0 0 var(--space-5);
-  color: var(--color-accent);
-  font-family: var(--font-brand), var(--font-sans);
+  margin: 0;
+  font-family: var(--font-display);
   font-size: var(--text-giant);
   font-weight: var(--weight-heavy);
   line-height: var(--leading-none);
   letter-spacing: var(--tracking-tighter);
+  animation: not-found-in var(--fade-duration) ease-out;
+}
+
+/* Drawn, not set in type, so the display font arriving moves nothing. */
+.not-found-digit {
+  flex: none;
+  height: 0.75em;
+  fill: currentColor;
 }
 
 .not-found-lens {
-  width: 0.9em;
-  height: 0.9em;
+  flex: none;
+  width: 0.86em;
+  height: 0.86em;
+  margin: 0 -0.02em;
 }
 
-.not-found .lead {
-  margin-left: auto;
-  margin-right: auto;
+.not-found-ways {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--space-8) var(--space-9);
+  align-items: start;
 }
 
-.not-found .scan-box {
-  max-width: 34rem;
-  margin: 0 auto;
-  text-align: left;
-}
-
-/* One row of links under the box, each a 44px-tall target. */
-.not-found-links {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0 var(--space-6);
+.not-found-ways .scan-box,
+.not-found-home {
   margin: var(--space-6) 0 0;
+}
+
+.ruled.not-found-links > li {
   padding: 0;
+}
+
+/* A way on: the whole row is the link, with an arrow drawn at its end. */
+.way-on {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  min-height: var(--row-page);
+  padding: var(--space-3) 0;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+a.way-on:visited {
+  color: var(--color-text);
+}
+
+.way-on:hover .way-on-label {
+  text-decoration: underline;
+}
+
+.way-on::after {
+  content: "";
+  flex: none;
+  width: var(--chevron-size);
+  height: var(--chevron-size);
+  margin-right: var(--space-1);
+  border: solid var(--color-accent);
+  border-width: var(--border-thick) var(--border-thick) 0 0;
+  transform: rotate(45deg);
+}
+
+.way-on-label {
+  display: block;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+}
+
+.way-on-note {
+  color: var(--color-muted);
+}
+
+@media (width < 56rem) {
+  .not-found,
+  .not-found-ways {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ---------- An example report's introduction (components/ExampleIntro.tsx, design B) ---------- */
@@ -4885,7 +4994,7 @@ a.finding-row:visited {
 }
 
 .example-intro .lead {
-  max-width: 34rem;
+  max-width: var(--measure);
 }
 
 /* The report band's screenshot frame, outside the band's named grid areas. */
@@ -4950,4 +5059,14 @@ a.finding-row:visited {
 /* The width and height attributes reserve the space as it loads; the frame sets the size. */
 .example-intro-shot .shot-image {
   height: auto;
+}
+
+/* ---------- The words page ---------- */
+.words dt {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+.words dd {
+  margin: var(--space-1) 0 0;
 }

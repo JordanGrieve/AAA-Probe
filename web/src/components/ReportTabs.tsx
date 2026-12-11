@@ -20,6 +20,7 @@
 // The bar sticks under the site header while the report scrolls, where the window is tall enough
 // for that to leave most of it free; its height is kept in --tabs-now so a focused control or a
 // linked heading is never left under it (2.4.11). Not printed: the printout has every view.
+import { Pause } from "./ui/Pause";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { isPlainClick } from "@/lib/links";
@@ -235,7 +236,12 @@ export function ReportTabs({ current, counts, hrefFor, onSelect }: Props) {
 
 /** How many a section holds, where it counts anything: how many, never a grade. */
 function Count({ of }: { of: number | undefined }) {
-  return of === undefined ? null : <span className="report-tab-count">{of}</span>;
+  return of === undefined ? null : (
+    <>
+      <Pause />
+      <span className="report-tab-count">{of}</span>
+    </>
+  );
 }
 
 /** Points down, and up when the list is open (globals.css). The button's aria-expanded says it. */

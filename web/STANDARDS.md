@@ -63,7 +63,8 @@ focusable non-controls) and by the browser tests' structure checks.
   blocks (a heading group, a section, a card), not the rows of a long list. Never hide content
   any other way: what is printed, focused or linked to is shown and in its place. Timing is the
   `--lift-*` and `--fold-*` tokens.
-- Works at 320px wide with no sideways scrolling.
+- Works at 320px wide with no sideways scrolling, at 400% zoom of a 1280px window, and with text at
+  200% on a small phone: nothing runs off the edge or is cut off in its box (`tests/fit.ts`).
 
 Checked by ESLint (jsx-a11y), the browser tests (target sizes, focus, reflow, keyboard), and
 WCAG Checker's own scan of the built site at AAA in CI. An automated scan can't show a page is
@@ -80,6 +81,9 @@ accessible: anything new also gets a keyboard run-through and a screen reader ch
 - Spacing (margin, padding, gap) uses `--space-1` to `--space-9`. Three exceptions: padding or
   gap under 1em inside a badge or inline code (it scales with its text, which a token can't),
   a 1px nudge that lines up neighbouring borders, and a printed page's margin in mm.
+- Every other length too: a width, a height, an icon's size, a grid's column. Only a hairline (1px),
+  a length relative to its own text (em), its box (%, fr) or the window (vh, vw) is written as it
+  is. A line of reading is `--measure` wide, so under 80 characters (1.4.8).
 - Five breakpoints: 30rem, 48rem, 56rem, 64rem and 80rem, written as ranges, `(width < 48rem)`
   below and `(width >= 48rem)` from it up, so no width matches both.
 
@@ -105,14 +109,16 @@ The small primitives are in `src/components/ui/`:
 
 | Component | For |
 |---|---|
-| `Button` | An action: a `<button>`, `variant` default or primary, `size` small, default or large |
+| `Button` | An action: a `<button>`, `variant` default, primary or on-deep (outlined, on an indigo band), `size` small, default or large |
 | `ButtonLink` | Going somewhere, drawn as a button: a `SiteLink` |
 | `SiteLink` | A link: `next/link` for a page of this site, a plain `<a>` for a place on a page (`#…`, `/#…`) or another site, so following it moves focus to the place |
 | `Card` | A white card, as the element that means it (`as` section, div, aside, article, ol, ul, li) |
-| `Tag` | A number or a few words in a small shape: `tone` accent, neutral, quiet, outline or problem, `size` small, medium, large, tile or tile-large (not "badge": the wording check refuses the word) |
+| `Pause` | A breath between two pieces of text drawn apart, for screen readers, which would run them together |
+| `Tag` | A few words in a small shape: `tone` accent, quiet or outline, `size` small or large (not "badge": the wording check refuses the word) |
 | `StateTag`, `LevelTag` | Which list a finding is in ("Failed", "Needs a human"); a WCAG level in a box, with "Level" for screen readers |
-| `Bar`, `StackedBar` | One count as a fill against the largest; the coverage of every criterion as parts of one bar |
-| `FilterSelect`, `LevelFilter`, `ClearFilters` | A labelled filter whose first option is no filter; the WCAG level filter; "Clear the filters", always in the row, switched off with `aria-disabled` when there is nothing to clear |
+| `Bar` | One count as a fill against the largest |
+| `FilterChoice`, `LevelFilter` | A filter as a row of buttons, one pressed; the WCAG level filter |
+| `FilterSelect`, `ClearFilters` | A labelled filter whose first option is no filter; "Clear the filters", always in the row, switched off with `aria-disabled` when there is nothing to clear |
 | `Unavailable` | Something that can't be shown or done, said plainly, with what to do instead |
 | `PageHeader` | A page's heading with an optional kicker, facts and actions |
 
@@ -120,11 +126,15 @@ And beside them in `src/components/`, the report's own pieces:
 
 | Component | For |
 |---|---|
-| `EvidenceList`, `EvidenceItem`, `EvidenceNote` | A check's elements in a card: tab stops, elements past the edge, landmarks |
+| `Accordion` | A list whose items open in place, each a button in a heading: the questions, the findings, the coverage's principles |
+| `NumberedList` | Steps, numbered large |
+| `CoverageTiles` | The WCAG 2.2 criteria as a tile each, by how far a scan checks them (the landing page) |
+| `ScanBand`, `ScanCount` | The deep band a scan's page is in; its count of steps or pages done |
+| `EvidenceList`, `EvidenceItem`, `EvidenceNote` | A check's elements in a list: tab stops, elements past the edge, landmarks |
 | `FindingLinks`, `CountLinks` | Links to findings with their state tags; a check's counts as links to its lists |
 | `ScreenshotMap` | A whole screenshot with elements outlined (and numbered), `size` fit or actual |
 | `SwatchPair`, `Swatch` | The now and fix "Aa" tiles with an arrow; one colour sample |
-| `FixCard`, `FixSamples` | A fix that clears failures, as the overview's card; its samples, also in the landing page's preview |
+| `FixSamples` | A contrast fix's text before and after |
 | `ReportHeader`, `CompactReportHeader` | A report's header band; the one-line one under an example's introduction (they share the buttons, `ReportActions`) |
 | `ScanProblemAlert` | Why a scan didn't start, under a scan button, with Cloudflare's bot check slot |
 | `Crop`, `CopyButton`, `CopyLinkButton` | A finding's crop of the screenshot; copying text (`size` as `Button`'s) or the page's link |

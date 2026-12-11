@@ -4,11 +4,11 @@
 // tab bar, ReportTabs, chooses between them). Exempt text (measured, but not required) is
 // listed under Failed, so it is never out of sight.
 //
-// Each finding is one row and one link, to its detail (#finding-<key>): a sample of its colours,
-// its text and what kind of element it is, what was measured against what is required, its
-// level, and an arrow. The rest (the problem in words, the evidence, the element's code and a
-// crop of the screenshot) is in the detail, and in the printout, which lists every finding with
-// all of it, every tab one after another, whatever is showing on screen.
+// Each finding opens in place (Accordion): its ratio (or the check that found it), what it is, and
+// what is required; inside, the fix to copy or what to look at, and a link to the finding's own
+// page (#finding-<key>), which has the rest: the evidence, the element's code and a crop of the
+// screenshot. The printout lists every finding with all of it, every tab one after another,
+// whatever is showing on screen.
 //
 // Filters live in the address (lib/url-state.ts), so a filtered view can be shared. Rows that
 // don't match are hidden on screen only, so a printout always has every finding.
@@ -30,15 +30,18 @@ import {
   type Tab,
   type TabCount,
 } from "@/lib/findings";
+import { useId, useState } from "react";
 import { describeElement, elementNoun } from "@/lib/element";
 import { keyedTexts } from "@/lib/list-keys";
 import type { NotTested, Report } from "@/lib/report";
 import type { ViewState } from "@/lib/url-state";
 import type { ViewPage } from "@/lib/view-page";
 import {
+  EXEMPT_TEXT,
   contrastProblem,
   formatRatio,
   formatRequired,
+  humanLookAt,
   humanReviewReason,
   levelLimitLabel,
   notTestedReason,
@@ -47,18 +50,23 @@ import {
   ownersWords,
   plural,
   probeLabel,
+  probeName,
   ruleFoundHeading,
-  type RuleProbe,
+  ruleHelpLinkText,
   ruleUndecided,
+  unavailableFixReason,
   TAB_LABELS,
 } from "@/lib/words";
+import { Accordion, type AccordionItem } from "./Accordion";
 import { ColourValue, ElementCode, quoted } from "./Bits";
 import { CopyButton } from "./CopyButton";
 import { shotFor } from "@/lib/crop";
 import { Crop } from "./Crop";
 import { Swatch } from "./Swatch";
-import { Tag, LevelTag } from "./ui/Tag";
-import { Card } from "./ui/Card";
+import { Button } from "./ui/Button";
+import { Pause } from "./ui/Pause";
+import { LevelTag } from "./ui/Tag";
+import { Unavailable } from "./ui/Unavailable";
 import { ClearFilters, FilterSelect, LevelFilter } from "./ui/FilterSelect";
 
 interface Props {
@@ -83,12 +91,19 @@ export function findingsStatus(report: Report, filters: Filters, tab: Tab): stri
 }
 
 /**
- * The id of a row's link to its detail. The detail's "Back" link points here, so the browser
- * lands on the link, which can take focus, when it follows the fragment.
+ * The id of a finding's button in its list. The detail's "Back" link points here, so the browser
+ * lands on the button, which can take focus, when it follows the fragment.
  */
 export function rowLinkId(anchor: string): string {
   return `row-${anchor}`;
 }
+
+/** What each list is, under its heading. */
+const LEADS: Record<Tab, string> = {
+  failed: "Each one was measured, or found by a rule. Open one for what to change.",
+  "needs-human": "The scan found these but couldn’t decide. Open one for what to look at.",
+  "not-tested": "None of it was measured, so none of it is counted as failed or as fine.",
+};
 
 export function Findings({ report, page, view, tab, onViewChange, onAnnounce }: Props) {
   const entries = entriesFor(report);
@@ -114,9 +129,10 @@ export function Findings({ report, page, view, tab, onViewChange, onAnnounce }: 
       aria-labelledby="findings-heading"
       className={tab === null ? "findings screen-hidden" : "findings"}
     >
-      <h2 id="findings-heading" tabIndex={-1} className="screen-only">
+      <h2 id="findings-heading" tabIndex={-1} className="view-heading screen-only">
         {TAB_LABELS[shown]}
       </h2>
+      <p className="band-lead screen-only">{LEADS[shown]}</p>
       {page.screenshotProblem !== null && <p className="problem">{page.screenshotProblem}</p>}
 
       <div className="findings-tools screen-only">
@@ -151,7 +167,9 @@ export function Findings({ report, page, view, tab, onViewChange, onAnnounce }: 
           )}
           {each === "failed" && (
             <section className="finding-section" aria-labelledby="exempt-heading" data-section="exempt">
-              <h3 id="exempt-heading">Measured, but not required ({countText(counts.exempt, filtered)})</h3>
+              <h3 id="exempt-heading" className="section-heading">
+                Measured, but not required ({countText(counts.exempt, filtered)})
+              </h3>
               <p>
                 Text measured below the contrast WCAG asks for, where WCAG doesn&rsquo;t require it, such as text in a
                 disabled control.
@@ -160,6 +178,7 @@ export function Findings({ report, page, view, tab, onViewChange, onAnnounce }: 
                 entries={entries.filter((e) => e.state === "exempt")}
                 filters={filters}
                 empty="None on this page."
+                headingLevel="h4"
                 {...evidence}
               />
             </section>
@@ -196,36 +215,53 @@ function FilterForm({
   if (filters.rule !== null && !rules.some((r) => r.rule === filters.rule)) {
     rules.push({ rule: filters.rule, count: 0 });
   }
+  // The filters used less are behind a button: open when one of them is set (a shared address, a
+  // count's link), until the person opens or shuts them.
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const more = chosen ?? (filters.owner !== null || filters.rule !== null || filters.probe !== null);
+  // Once one of them is used they stay out: clearing the last would hide the select in use.
+  const changeMore = (next: Filters) => {
+    setChosen(true);
+    onChange(next);
+  };
+  const moreId = useId();
   return (
     <form className="filters" onSubmit={(event) => event.preventDefault()}>
-      <fieldset className="filter-fields">
+      <fieldset>
         <legend className="visually-hidden">Filter the findings</legend>
-        <LevelFilter id="filter-level" value={filters.level} onChange={(level) => onChange({ ...filters, level })} />
-        <FilterSelect
-          id="filter-owner"
-          label="Usually fixed by"
-          anyLabel="Anyone"
-          options={OWNERS.map((owner) => ({ value: owner, label: ownerLabel(owner) }))}
-          value={filters.owner}
-          onChange={(owner) => onChange({ ...filters, owner })}
-        />
-        <FilterSelect
-          id="filter-rule"
-          label="Rule"
-          anyLabel="All rules"
-          options={rules.map(({ rule, count }) => ({ value: rule, label: `${rule} (${count})` }))}
-          value={filters.rule}
-          onChange={(rule) => onChange({ ...filters, rule })}
-        />
-        <FilterSelect
-          id="filter-probe"
-          label="Found by"
-          anyLabel="Any check"
-          options={PROBES.map((probe) => ({ value: probe, label: probeLabel(probe) }))}
-          value={filters.probe}
-          onChange={(probe) => onChange({ ...filters, probe })}
-        />
-        <ClearFilters active={anyFilter(filters)} onClear={() => onChange(NO_FILTERS)} />
+        <div className="filter-line">
+          <LevelFilter value={filters.level} onChange={(level) => onChange({ ...filters, level })} />
+          <Button className="disclosure" aria-expanded={more} aria-controls={moreId} onClick={() => setChosen(!more)}>
+            More filters
+          </Button>
+          <ClearFilters active={anyFilter(filters)} onClear={() => onChange(NO_FILTERS)} />
+        </div>
+        <div id={moreId} className="filter-fields" hidden={!more}>
+          <FilterSelect
+            id="filter-owner"
+            label="Usually fixed by"
+            anyLabel="Anyone"
+            options={OWNERS.map((owner) => ({ value: owner, label: ownerLabel(owner) }))}
+            value={filters.owner}
+            onChange={(owner) => changeMore({ ...filters, owner })}
+          />
+          <FilterSelect
+            id="filter-rule"
+            label="Rule"
+            anyLabel="All rules"
+            options={rules.map(({ rule, count }) => ({ value: rule, label: `${rule} (${count})` }))}
+            value={filters.rule}
+            onChange={(rule) => changeMore({ ...filters, rule })}
+          />
+          <FilterSelect
+            id="filter-probe"
+            label="Found by"
+            anyLabel="Any check"
+            options={PROBES.map((probe) => ({ value: probe, label: probeLabel(probe) }))}
+            value={filters.probe}
+            onChange={(probe) => changeMore({ ...filters, probe })}
+          />
+        </div>
       </fieldset>
     </form>
   );
@@ -242,8 +278,9 @@ function EntryList({
   entries,
   filters,
   empty,
+  headingLevel,
   ...evidence
-}: { entries: Entry[]; filters: Filters; empty: string } & EvidenceProps) {
+}: { entries: Entry[]; filters: Filters; empty: string; headingLevel?: "h3" | "h4" } & EvidenceProps) {
   if (entries.length === 0) {
     return <p>{empty}</p>;
   }
@@ -251,11 +288,12 @@ function EntryList({
   return (
     <>
       {shown === 0 && <p className="screen-only">None of these match the filters.</p>}
-      <Card as="ol" className="findings-list">
-        {entries.map((e) => (
-          <Row key={e.key} entry={e} hidden={!matches(e, filters)} {...evidence} />
-        ))}
-      </Card>
+      <Accordion
+        className="findings-list"
+        headingLevel={headingLevel}
+        bodies="opened"
+        items={entries.map((e) => findingItem(e, !matches(e, filters), evidence))}
+      />
     </>
   );
 }
@@ -273,60 +311,79 @@ function measured(entry: Entry): { value: string; against: string } {
     }
     case "contrast-review":
       return {
-        value: `${formatRatio(item.finding.worstRatio)} to ${formatRatio(item.finding.bestRatio)}`,
+        value: ratioRange(item.finding.worstRatio, item.finding.bestRatio),
         against: "a person decides",
       };
     case "rule": {
       const f = item.finding;
       if (f.probe !== "axe") {
-        return {
-          value: f.probe === "keyboard" ? "keyboard walk" : "voice control",
-          against: entry.state === "needs-human" ? "a person decides" : "measured",
-        };
+        return { value: probeName(f.probe), against: entry.state === "needs-human" ? "a person decides" : "measured" };
       }
       return {
-        value: "axe-core",
+        value: probeName(f.probe),
         against:
-          entry.state === "needs-human" ? "couldn't decide" : f.impact === null ? "rule failed" : `${f.impact} impact`,
+          entry.state === "needs-human" ? "couldn’t decide" : f.impact === null ? "rule failed" : `${f.impact} impact`,
       };
     }
   }
+}
+
+/** "1.05:1 to 19.43:1", or one ratio when both read the same. */
+function ratioRange(worst: number, best: number): string {
+  const [from, to] = [formatRatio(worst), formatRatio(best)];
+  return from === to ? from : `${from} to ${to}`;
 }
 
 function capitalised(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-function Row({ entry, hidden, report, imageUrl, reflowImageUrl }: { entry: Entry; hidden: boolean } & EvidenceProps) {
+/** One finding as an item of the list: what its button says, what is in it, and its printout. */
+function findingItem(
+  entry: Entry,
+  hidden: boolean,
+  { report, imageUrl, reflowImageUrl }: EvidenceProps,
+): AccordionItem {
   const item = entry.item;
   const shot = shotFor(item.finding, report, imageUrl, reflowImageUrl);
   const about = item.finding.about;
   const subject =
     item.kind === "rule" ? `${item.finding.rule} on ${describeElement(item.finding)}` : quoted(item.finding.text);
   const name = item.kind === "rule" ? item.finding.description : quoted(item.finding.text);
-  const kind =
-    item.kind === "rule"
-      ? `${capitalised(describeElement(item.finding))} · ${item.finding.rule}`
-      : `${capitalised(elementNoun(item.finding))} · ${item.kind === "contrast" ? "text contrast" : "contrast for a person"}`;
+  const kind = capitalised(item.kind === "rule" ? describeElement(item.finding) : elementNoun(item.finding));
   const measure = measured(entry);
-  return (
-    <li className={hidden ? "finding screen-hidden" : "finding"} data-key={entry.key} data-state={entry.state}>
-      <a href={`#${entry.anchor}`} id={rowLinkId(entry.anchor)} className="finding-row">
-        <span className="finding-tile" aria-hidden="true">
-          <RowTile entry={entry} />
-        </span>
-        <span className="finding-what">
+  return {
+    key: entry.key,
+    buttonId: rowLinkId(entry.anchor),
+    className: hidden ? "finding screen-hidden" : "finding",
+    data: { "data-key": entry.key, "data-state": entry.state },
+    title: (
+      <span className="finding-title">
+        <span className="finding-value">{measure.value}</span>
+        <Pause />
+        <span>
           <span className="finding-name">{name}</span>
-          <span className="finding-kind">{kind}</span>
+          <Pause />
+          <span className="finding-kind">
+            {kind}, {measure.against}
+            {item.kind === "rule" && <>, {item.finding.rule}</>}
+          </span>
+          <Pause /> <LevelTag level={entry.level} className="finding-level" />
         </span>
-        <span className="finding-measure">
-          <span className="finding-value">{measure.value}</span>
-          <span className="finding-against">{measure.against}</span>
-        </span>
-        <LevelTag level={entry.level} className="finding-level" />
-        <span className="finding-chevron" aria-hidden="true" />
-      </a>
-      {/* The rest of the finding, for the printout: on screen it is in the finding's detail. */}
+      </span>
+    ),
+    body: (
+      <div className="finding-body">
+        <FindingBrief entry={entry} subject={subject} />
+        <p className="finding-more">
+          <a className="target-link" href={`#${entry.anchor}`}>
+            See the whole finding<span className="visually-hidden">: {subject}</span>
+          </a>
+        </p>
+      </div>
+    ),
+    // The whole finding, for the printout: on screen it is in the finding's detail.
+    always: (
       <div className="finding-print print-only">
         <ElementCode facts={item.finding} context={`for ${subject}`} />
         <p>{about.summary}</p>
@@ -338,56 +395,81 @@ function Row({ entry, hidden, report, imageUrl, reflowImageUrl }: { entry: Entry
           <Crop box={item.finding.box} evidence={shot.evidence} imageUrl={shot.imageUrl} subject={subject} />
         </div>
       </div>
-    </li>
-  );
+    ),
+  };
 }
 
-/**
- * The row's small sample: the text's colours on its background (a picture), or a tile for a rule:
- * code for axe-core's, the Tab key for the keyboard walk, quotation marks for voice control.
- */
-function RowTile({ entry }: { entry: Entry }) {
+/** What to do about a finding, in short: the fix to copy, or what a person should look at. */
+function FindingBrief({ entry, subject }: { entry: Entry; subject: string }) {
   const item = entry.item;
   switch (item.kind) {
-    case "contrast":
+    case "contrast": {
+      const f = item.finding;
+      const sample = { ground: f.ground, text: f.text, fontSizePx: f.fontSizePx, fontWeight: f.fontWeight };
+      if (item.state === "exempt") return <p>{EXEMPT_TEXT}</p>;
       return (
-        <Swatch
-          ink={item.finding.ink}
-          ground={item.finding.ground}
-          title="Now"
-          ratio={null}
-          text={item.finding.text}
-          size="small"
-        />
+        <>
+          <ul className="finding-swatches">
+            <li data-role="now">
+              <Swatch {...sample} ink={f.ink} title="Now" ratio={formatRatio(f.ratio)} />
+            </li>
+            {f.fixes.map((fix) => (
+              <li key={fix.level} data-role="fix" data-level={fix.level}>
+                <Swatch
+                  {...sample}
+                  ink={fix.colour}
+                  title={`${fix.level} fix`}
+                  ratio={formatRatio(fix.measuredRatio)}
+                />
+              </li>
+            ))}
+          </ul>
+          {f.fixes.map((fix) => (
+            <p key={fix.level} className="css-line">
+              <code>{fix.css}</code>{" "}
+              <CopyButton text={fix.css} label="Copy CSS" context={`${fix.level} fix for ${subject}`} />
+            </p>
+          ))}
+          {keyedTexts(
+            f.unavailableFixes.map((gap) => `No ${gap.level} fix shown. ${unavailableFixReason(gap.reason)}`),
+          ).map(({ key, text }) => (
+            <Unavailable key={key}>{text}</Unavailable>
+          ))}
+        </>
       );
+    }
     case "contrast-review":
       return (
-        <Swatch
-          ink={item.finding.ink}
-          ground={item.finding.worstGround}
-          title="Now"
-          ratio={null}
-          text={item.finding.text}
-          size="small"
-        />
+        <>
+          <p>{humanReviewReason(item.finding)}</p>
+          <p>
+            <strong>What to do.</strong> {humanLookAt(item.finding)}
+          </p>
+        </>
       );
-    case "rule":
+    case "rule": {
+      const f = item.finding;
       return (
-        <Tag tone="accent" size="tile">
-          {RULE_TILES[item.finding.probe]}
-        </Tag>
+        <>
+          <p>{f.about.summary}</p>
+          {f.messages.length > 0 && (
+            <ul>
+              {keyedTexts(f.messages).map(({ key, text }) => (
+                <li key={key}>{text}</li>
+              ))}
+            </ul>
+          )}
+          {item.state === "needs-human" && <p>{ruleUndecided(f.probe)}</p>}
+          <p>
+            <a href={f.helpUrl} className="target-link">
+              {ruleHelpLinkText(f.probe, f.rule, f.helpUrl)}
+            </a>
+          </p>
+        </>
       );
+    }
   }
 }
-
-const RULE_TILES: Record<RuleProbe, string> = {
-  axe: "</>",
-  keyboard: "⇥",
-  voice: "“ ”",
-  reflow: "↔",
-  structure: "H",
-  alt: "Alt",
-};
 
 function RowEvidence({ entry }: { entry: Entry }) {
   const item = entry.item;
@@ -397,11 +479,7 @@ function RowEvidence({ entry }: { entry: Entry }) {
       const subject = quoted(f.text);
       return (
         <>
-          <p>
-            {item.state === "exempt"
-              ? `Measured at ${formatRatio(f.ratio)}, but WCAG doesn't require contrast here: it is text in a disabled control.`
-              : contrastProblem(f)}
-          </p>
+          <p>{item.state === "exempt" ? `Measured at ${formatRatio(f.ratio)}. ${EXEMPT_TEXT}` : contrastProblem(f)}</p>
           <p>
             Text <ColourValue colour={f.ink} /> on background <ColourValue colour={f.ground} /> (the worst pixel behind
             it).
@@ -464,10 +542,7 @@ function NotTestedPanel({ items, filters }: { items: NotTested[]; filters: Filte
   const shown = items.filter((item) => notTestedMatches(item, filters));
   return (
     <>
-      <p>
-        Text the contrast check found but didn&rsquo;t measure, grouped by why. None of it was checked, so none of it is
-        counted as failed or as fine.
-      </p>
+      <p>Text the contrast check found but didn&rsquo;t measure, grouped by why.</p>
       {(filters.level !== null || filters.owner !== null) && (
         <p className="screen-only">
           The level and owner filters don&rsquo;t apply here: these items weren&rsquo;t measured, so they have no level
@@ -478,25 +553,27 @@ function NotTestedPanel({ items, filters }: { items: NotTested[]; filters: Filte
       {notTestedByReason(items).map((group) => {
         const groupHidden = !group.items.some((item) => notTestedMatches(item, filters));
         return (
-          <Card
+          <section
             key={group.reason}
-            className={groupHidden ? "reason-group screen-hidden" : "reason-group"}
+            className={groupHidden ? "split reason-group screen-hidden" : "split reason-group"}
             aria-labelledby={`reason-${group.reason}`}
             data-reason={group.reason}
           >
             <h3 id={`reason-${group.reason}`}>
               {notTestedTitle(group.reason)} ({plural(group.items.length, "item", "items")})
             </h3>
-            <p>{notTestedReason(group.reason)}</p>
-            <ul className="not-tested-items">
-              {group.items.map((item) => (
-                <li key={item.selector} className={notTestedMatches(item, filters) ? undefined : "screen-hidden"}>
-                  {describeElement({ selector: item.selector, text: item.text })}{" "}
-                  <code className="selector">{item.selector}</code>
-                </li>
-              ))}
-            </ul>
-          </Card>
+            <div>
+              <p>{notTestedReason(group.reason)}</p>
+              <ul className="not-tested-items">
+                {group.items.map((item) => (
+                  <li key={item.selector} className={notTestedMatches(item, filters) ? undefined : "screen-hidden"}>
+                    {describeElement({ selector: item.selector, text: item.text })}{" "}
+                    <code className="selector">{item.selector}</code>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
         );
       })}
     </>

@@ -1,17 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  barLength,
-  barTotal,
-  coverageBars,
-  DONUT_CIRCUMFERENCE,
-  DONUT_GAP,
-  donutArcs,
-  failuresByLevel,
-  failuresByPrinciple,
-  measuredBars,
-  principleOf,
-  topFixes,
-} from "@/lib/charts";
+import { barLength, measuredBars, principleOf, problemGrid, topFixes, type ProblemRow } from "@/lib/charts";
 import { countsFor } from "@/lib/derive";
 import type { Report } from "@/lib/report";
 import { FIXTURE_NAMES, fixtureJson } from "../fixtures";
@@ -27,8 +15,6 @@ function failureCount(report: Report): number {
   );
 }
 
-const values = (bars: { key: string; value: number }[]) => Object.fromEntries(bars.map((b) => [b.key, b.value]));
-
 describe("measuredBars", () => {
   it("is the three counts, in order, with their names", () => {
     expect(measuredBars(fixtureJson("audit"))).toEqual([
@@ -36,38 +22,6 @@ describe("measuredBars", () => {
       { key: "needs-human", label: "Needs a human", value: 4 },
       { key: "not-tested", label: "Not tested", value: 1 },
     ]);
-  });
-
-  it.each(FIXTURE_NAMES)("matches the count cards for %s", (name) => {
-    const report = fixtureJson(name);
-    const counts = countsFor(report);
-    expect(values(measuredBars(report))).toEqual({
-      failed: counts.failed.total,
-      "needs-human": counts.needsHuman.total,
-      "not-tested": counts.notTested.total,
-    });
-  });
-});
-
-describe("failuresByLevel", () => {
-  it("counts contrast at AA when 1.4.3 is missed and AAA otherwise, and axe-core at its rule's level", () => {
-    expect(values(failuresByLevel(fixtureJson("audit")))).toEqual({ A: 0, AA: 6, AAA: 1 });
-    expect(values(failuresByLevel(fixtureJson("axe")))).toEqual({ A: 4, AA: 1, AAA: 0 });
-    expect(values(failuresByLevel(fixtureJson("fix-groups")))).toEqual({ A: 0, AA: 2, AAA: 13 });
-  });
-
-  it("shows every level, even with nothing failed", () => {
-    const report = { ...fixtureJson("reveal"), failed: [], fixGroups: [] };
-    expect(failuresByLevel(report)).toEqual([
-      { key: "A", label: "Level A", value: 0 },
-      { key: "AA", label: "Level AA", value: 0 },
-      { key: "AAA", label: "Level AAA", value: 0 },
-    ]);
-  });
-
-  it.each(FIXTURE_NAMES)("adds up to the failures in %s, leaving exempt text out", (name) => {
-    const report = fixtureJson(name);
-    expect(barTotal(failuresByLevel(report))).toBe(failureCount(report));
   });
 });
 
@@ -86,41 +40,55 @@ describe("principleOf", () => {
   });
 });
 
-describe("failuresByPrinciple", () => {
-  it("counts each failure under its first criterion's principle", () => {
-    expect(failuresByPrinciple(fixtureJson("axe"))).toEqual([
-      { key: "1", label: "1. Perceivable", value: 3 },
-      { key: "2", label: "2. Operable", value: 0 },
-      { key: "3", label: "3. Understandable", value: 0 },
-      { key: "4", label: "4. Robust", value: 2 },
+/** Each row of the grid as "failed/to check" at A, AA and AAA. */
+const cellsOf = (grid: ProblemRow[]) =>
+  Object.fromEntries(grid.map((row) => [row.key, row.cells.map((c) => `${c.failed}/${c.toCheck}`).join(" ")]));
+
+const sumOf = (grid: ProblemRow[], count: "failed" | "toCheck") =>
+  grid.reduce((sum, row) => sum + row.cells.reduce((n, cell) => n + cell[count], 0), 0);
+
+describe("problemGrid", () => {
+  it("places each failure and each thing to check by its first criterion's principle, at its lowest level", () => {
+    expect(cellsOf(problemGrid(fixtureJson("audit")))).toEqual({
+      "1": "0/2 6/2 1/0",
+      "2": "0/0 0/0 0/0",
+      "3": "0/0 0/0 0/0",
+      "4": "0/0 0/0 0/0",
+    });
+    expect(problemGrid(fixtureJson("audit")).map((row) => row.name)).toEqual([
+      "Perceivable",
+      "Operable",
+      "Understandable",
+      "Robust",
     ]);
   });
 
-  it("counts a failure listed against two principles once, by its first criterion", () => {
+  it("counts one listed against two principles once, by its first criterion", () => {
     const report = fixtureJson("axe");
     const axe = report.axe!;
     const first = axe.failed[0]!;
-    const twoPrinciples: Report = {
+    // The first finding is 4.1.2 (Robust); made 2.4.4 then 4.1.2, it moves to Operable only.
+    expect(first.about.criteria).toEqual(["4.1.2"]);
+    const moved: Report = {
       ...report,
       axe: {
         ...axe,
         failed: [{ ...first, about: { ...first.about, criteria: ["2.4.4", "4.1.2"] } }, ...axe.failed.slice(1)],
       },
     };
-    const before = values(failuresByPrinciple(report));
-    const after = values(failuresByPrinciple(twoPrinciples));
-    // The first finding was 4.1.2 (Robust); now it is 2.4.4 then 4.1.2, so it moves to Operable only.
-    expect(first.about.criteria).toEqual(["4.1.2"]);
-    expect(after).toEqual({ ...before, "2": before["2"]! + 1, "4": before["4"]! - 1 });
-    expect(barTotal(failuresByPrinciple(twoPrinciples))).toBe(failureCount(twoPrinciples));
+    const failedIn = (grid: ProblemRow[], key: string) =>
+      grid.find((row) => row.key === key)!.cells.reduce((n, cell) => n + cell.failed, 0);
+    expect(failedIn(problemGrid(moved), "2")).toBe(failedIn(problemGrid(report), "2") + 1);
+    expect(failedIn(problemGrid(moved), "4")).toBe(failedIn(problemGrid(report), "4") - 1);
+    expect(sumOf(problemGrid(moved), "failed")).toBe(failureCount(moved));
   });
 
-  it("adds a bar for failures with no WCAG criterion, only when there are some", () => {
+  it("adds a row for what has no WCAG criterion, only when there is some", () => {
     const report = fixtureJson("axe");
-    expect(failuresByPrinciple(report).map((b) => b.key)).toEqual(["1", "2", "3", "4"]);
+    expect(problemGrid(report).map((row) => row.key)).toEqual(["1", "2", "3", "4"]);
     const axe = report.axe!;
     const first = axe.failed[0]!;
-    const noCriterion: Report = {
+    const none: Report = {
       ...report,
       // The schema asks for at least one criterion; this one isn't a WCAG number.
       axe: {
@@ -128,14 +96,14 @@ describe("failuresByPrinciple", () => {
         failed: [{ ...first, about: { ...first.about, criteria: ["best-practice"] } }, ...axe.failed.slice(1)],
       },
     };
-    const bars = failuresByPrinciple(noCriterion);
-    expect(bars.at(-1)).toEqual({ key: "none", label: "No WCAG criterion given", value: 1 });
-    expect(barTotal(bars)).toBe(failureCount(noCriterion));
+    expect(problemGrid(none).at(-1)).toMatchObject({ key: "none", name: "No WCAG criterion given" });
+    expect(sumOf(problemGrid(none), "failed")).toBe(failureCount(none));
   });
 
-  it.each(FIXTURE_NAMES)("adds up to the failures in %s", (name) => {
+  it.each(FIXTURE_NAMES)("adds up to the counts in %s, leaving exempt text out", (name) => {
     const report = fixtureJson(name);
-    expect(barTotal(failuresByPrinciple(report))).toBe(failureCount(report));
+    expect(sumOf(problemGrid(report), "failed")).toBe(failureCount(report));
+    expect(sumOf(problemGrid(report), "toCheck")).toBe(countsFor(report).needsHuman.total);
   });
 });
 
@@ -176,24 +144,6 @@ describe("topFixes", () => {
   });
 });
 
-describe("coverageBars", () => {
-  it("counts checked, partly checked and not checked, leaving obsolete out", () => {
-    const coverage = fixtureJson("audit").coverage;
-    // Counted from the fixture itself, independently of the code under test.
-    const byStatus = (s: string) => coverage.criteria.filter((c) => c.status === s).length;
-    const result = coverageBars(coverage);
-    expect(result.bars).toEqual([
-      { key: "checked", label: "Checked", value: byStatus("checked") },
-      { key: "partly-checked", label: "Partly checked", value: byStatus("partly-checked") },
-      { key: "not-checked", label: "Not checked: needs a person", value: byStatus("not-checked") },
-    ]);
-    expect(values(result.bars)).toEqual({ checked: 2, "partly-checked": 32, "not-checked": 52 });
-    expect(result.obsolete).toBe(1);
-    expect(result.levels).toEqual(["A", "AA", "AAA"]);
-    expect(barTotal(result.bars) + result.obsolete).toBe(coverage.criteria.length);
-  });
-});
-
 describe("barLength", () => {
   it("is the value over what it is out of", () => {
     expect(barLength(8, 8)).toBe(1);
@@ -207,50 +157,14 @@ describe("barLength", () => {
   });
 });
 
-describe("donutArcs", () => {
-  const bars = (values: number[]) => values.map((value, i) => ({ key: `k${i}`, label: `L${i}`, value }));
-  const lengthOf = (dashArray: string) => Number(dashArray.split(" ")[0]);
-
-  it("draws each part as long as its share, from 12 o'clock, with a gap after each", () => {
-    const arcs = donutArcs(bars([7, 2, 1]));
-    expect(arcs.map((a) => a.key)).toEqual(["k0", "k1", "k2"]);
-    expect(arcs.map((a) => lengthOf(a.dashArray))).toEqual([70 - DONUT_GAP, 20 - DONUT_GAP, 10 - DONUT_GAP]);
-    // Each dash array goes once round the circle.
-    for (const arc of arcs) {
-      const [on, off] = arc.dashArray.split(" ").map(Number);
-      expect(on! + off!).toBeCloseTo(DONUT_CIRCUMFERENCE, 6);
-    }
-    expect(arcs.map((a) => Number(a.dashOffset))).toEqual([25, 25 - 70, 25 - 90]);
-  });
-
-  it("leaves out parts at 0 but keeps each part's pattern number, and draws a lone part as the whole ring", () => {
-    const arcs = donutArcs(bars([0, 0, 4]));
-    expect(arcs).toEqual([{ key: "k2", index: 2, dashArray: `${DONUT_CIRCUMFERENCE} 0`, dashOffset: "25" }]);
-    expect(donutArcs(bars([0, 0, 0]))).toEqual([]);
-  });
-
-  it("matches the measured counts of every fixture", () => {
-    for (const name of FIXTURE_NAMES) {
-      const measured = measuredBars(fixtureJson(name));
-      const drawn = donutArcs(measured);
-      expect(
-        drawn.map((a) => a.key),
-        name,
-      ).toEqual(measured.filter((b) => b.value > 0).map((b) => b.key));
-    }
-  });
-});
-
 describe("chart labels", () => {
   it.each(FIXTURE_NAMES)("have no verdict words for %s", (name) => {
     const report = fixtureJson(name);
     const labels = [
-      ...measuredBars(report),
-      ...failuresByLevel(report),
-      ...failuresByPrinciple(report),
-      ...topFixes(report).bars,
-      ...coverageBars(report.coverage).bars,
-    ].map((b) => b.label);
+      ...measuredBars(report).map((b) => b.label),
+      ...problemGrid(report).flatMap((row) => [row.name, row.question]),
+      ...topFixes(report).bars.map((b) => b.label),
+    ];
     expect(bannedWordsIn(labels.join("\n"), true)).toEqual([]);
   });
 });

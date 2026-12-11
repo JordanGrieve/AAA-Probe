@@ -1,5 +1,5 @@
-// The site says nothing about GitHub and links nowhere on github.com while the repository is
-// private: a visitor would only find GitHub's 404.
+// The site says nothing about GitHub and links nowhere on github.com. Decided while the repository
+// was private; it is public now, and nobody has decided to link to it.
 import { expect, test } from "@playwright/test";
 
 for (const path of ["/", "/example/", "/example/audit/?tab=failed", "/scan/?id=00000000-0000-4000-8000-000000000001"]) {

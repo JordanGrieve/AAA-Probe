@@ -39,6 +39,7 @@ time: they use fixed ports 3100, 3101, 3199, 8000 and 8001.
 | Fast loop: the Java compile, no site build, no jar, no Docker (root; 30s on a warm machine) | `./check.sh --quick` |
 | Website: install, develop, all fast checks (from `web/`) | `npm ci`, `npm run dev`, `npm run check` |
 | Website: builds, browser tests (from `web/`) | `npm run build`, `npm run build:scan`, `CI=1 npx playwright test` |
+| Website: every page at 400% zoom, with large text and by keyboard (from `web/`, after both builds) | `npm run test:every-page` |
 | Website: one unit test, one browser spec (from `web/`) | `npx vitest run tests/unit/colour.test.ts`, `CI=1 npx playwright test tests/e2e/faq.spec.ts` |
 | Engine: compile (the Java lint), test, jar (from `service/`) | `./mvnw -B compile test-compile`, `./mvnw -B test`, `./mvnw -B verify` |
 | Engine: one test class or method (from `service/`) | `./mvnw -B test -Dtest=ContrastMathTest` (or `-Dtest=ContrastMathTest#name`) |
@@ -67,7 +68,10 @@ site) and `deploy-checks.yml`, unfiltered; they run side by side, and `web.yml` 
 (`service/`, `probes/`, `content/`, `schema/`, `web/fixtures/`, or the workflow itself), and
 `web.yml` when it changes the site's dependencies (`web/package.json`, `web/package-lock.json`),
 the engine's code or the audit. There they run under names ending "(staging)", so a skipped one
-can never count for `main`'s required checks: not required, but wait for them (§3). No workflow deploys anything. Any of them can be run by hand on any branch
+can never count for `main`'s required checks: not required, but wait for them (§3). A PR into
+`staging` that changes `web/` also gets `.github/workflows/every-page.yml` (about five minutes):
+every page at 400% and 200% zoom, with very large text on a small phone, with text spaced out, and
+from end to end with the keyboard; not required either, and wait for it too. No workflow deploys anything. Any of them can be run by hand on any branch
 from the repository's Actions tab ("Run workflow"). The repository is public, so Actions minutes
 cost nothing; the split is for waiting time.
 
@@ -287,8 +291,8 @@ at 200% zoom and at 320px wide with no sideways scrolling. Motion stops under
 a background that carries meaning is drawn in system colours (`CanvasText`, `Canvas`) with
 `forced-color-adjust: none`, and kinds told apart by colour are told apart by shape there (the
 coverage's solid, striped and empty). `web/tests/e2e/states.spec.ts` checks the report tabs, the
-stat keys, the bars, the coverage bar and keys, the menu icon and the notice's "i" from the drawn
-pixels, in a light and a dark theme.
+overview's squares and grid, the coverage tiles and keys, the accordion's plus, the menu icon and
+the notice's "i" from the drawn pixels, in a light and a dark theme.
 The site is light only: it sets `color-scheme: light`, so a dark system theme changes nothing.
 
 **Testing.** Automated checks are the floor, not proof. The floor is jsx-a11y strict, the
@@ -321,8 +325,9 @@ that adds or reworks a control, form, dialog or live update, a person runs these
 *NVDA, recorded (Windows, no listening needed).* `web/scripts/nvda-pass.mjs` starts NVDA with its
 voice muted, drives a visible Chromium through these steps and a scan with the keyboard, and
 prints what NVDA said in each step, read from its log. Its header says how to set NVDA up once.
-An agent can run it. It covers NVDA step 4 and a few of step 3's Tab stops, not every one. It
-can't press NVDA's own keys (steps 1 and 2), and it doesn't cover VoiceOver.
+An agent can run it. It covers NVDA steps 1, 2 and 4 (headings, landmarks, lists and tables, by
+NVDA's own keys) and a few of step 3's Tab stops (`web/tests/sound.ts` presses every one, without
+a screen reader). It doesn't cover the Elements List or VoiceOver.
 
 Write the results in the PR: who ran which reader, on what, and anything that sounded wrong. A
 full pass also goes in `web/SCREEN-READER.md`, newest first.
@@ -339,6 +344,7 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
 | Fixture pages for probes | `service/src/test/resources/pages/<topic>.html`, cases as `data-case` and `data-expect-*` | add a case to an existing page before a new class |
 | Probe self-tests | `probes/selftest/<name>.html`, loaded by `ContrastSelfTestTest`, `AxeProbeTest` or `audit/<Name>AuditTest` | as above |
 | Website logic (Vitest, Node) | `web/tests/unit/<name>.test.ts` | `npx vitest run tests/unit/<name>.test.ts` |
+| Every page held to the same rules: zoom, large text, text spacing, line length (`web/tests/fit.ts`); keyboard, HTML, contrast (`web/tests/sound.ts`) | `web/tests/pages.ts`, which lists them: a new page or view goes in it | `npm run test:every-page` |
 | Website in a browser (Playwright, on the built site) | `web/tests/e2e/<name>.spec.ts` | `CI=1 npx playwright test tests/e2e/<name>.spec.ts` |
 | Cost stop | `deploy/gcp/cost-stop/test_main.py` | `python -B -m unittest -v test_main.py` |
 | The production image, proxy and sandbox | `deploy/local/prove.sh` (Docker, by hand) | `deploy/local/prove.sh --break-proxy` must fail |
@@ -348,7 +354,8 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
 - Browser tests assert roles and names, not CSS classes.
 - A UI change is tested in a browser as the `verify-web-change` skill says: both builds, the
   specs, then the page used by keyboard, at 320px and 200%, and scanned by Probe. A new page or
-  view goes into `.github/scripts/self-audit-urls.txt`, or CI never scans it.
+  view goes into `.github/scripts/self-audit-urls.txt` and `web/tests/pages.ts`, or CI never
+  scans it or holds it to the rules every page keeps.
 - Scanner tests never add an allow-list or swap in the production `UrlGuard`; they use
   `PageServerGuard` and assert `PrivateServer` saw nothing.
 - **Enough** means: the new behaviour, its edges from §2, and the failure path each have a test;

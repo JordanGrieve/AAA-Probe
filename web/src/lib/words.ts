@@ -247,7 +247,7 @@ export function ownerLabel(owner: "design" | "development" | "content"): string 
 export function levelLimitLabel(limit: "A" | "AA" | null): string {
   switch (limit) {
     case null:
-      return "All levels (A, AA and AAA)";
+      return "All levels";
     case "AA":
       return "A and AA";
     case "A":
@@ -257,6 +257,24 @@ export function levelLimitLabel(limit: "A" | "AA" | null): string {
 
 /** The checks behind a rule finding: axe-core, or WCAG Checker's own keyboard, voice control and reflow checks. */
 export type RuleProbe = "axe" | "keyboard" | "voice" | "reflow" | "structure" | "alt";
+
+/** A check's name in a word or two, where a finding has no ratio to lead with. */
+export function probeName(probe: RuleProbe): string {
+  switch (probe) {
+    case "axe":
+      return "axe-core";
+    case "keyboard":
+      return "Keyboard";
+    case "voice":
+      return "Voice control";
+    case "reflow":
+      return "Narrow screen";
+    case "structure":
+      return "Page structure";
+    case "alt":
+      return "Alt text";
+  }
+}
 
 export function probeLabel(probe: "contrast" | RuleProbe): string {
   switch (probe) {
@@ -278,10 +296,16 @@ export function probeLabel(probe: "contrast" | RuleProbe): string {
 }
 
 /** The link to a rule's page: axe-core's own, or W3C's explanation of the criterion for Probe's rules. */
-export function ruleHelpLinkText(probe: RuleProbe, rule: string): string {
+export function ruleHelpLinkText(probe: RuleProbe, rule: string, helpUrl: string): string {
   return probe === "axe"
     ? `axe-core’s page about ${rule} (on Deque’s site)`
-    : "W3C’s explanation of the criterion (Understanding WCAG 2.2)";
+    : `W3C’s explanation of ${criterionFromUrl(helpUrl)} (Understanding WCAG 2.2)`;
+}
+
+/** The criterion a page of Understanding WCAG 2.2 is about, from its address: ".../focus-visible.html". */
+function criterionFromUrl(url: string): string {
+  const name = /\/([a-z0-9-]+)\.html/.exec(url)?.[1];
+  return name === undefined ? "the criterion" : `“${name.replaceAll("-", " ")}”`;
 }
 
 /** Why a rule finding needs a person, in a sentence. */
@@ -375,6 +399,14 @@ export const STATE_LABELS: Record<"failed" | "needs-human" | "exempt", string> =
 };
 
 export const SCAN_STEPS = ["Queued", "Starting browser", "Loading page", "Measuring"] as const;
+
+/** What the scanner is doing in each of them, under its name. */
+export const SCAN_STEP_NOTES: Record<(typeof SCAN_STEPS)[number], string> = {
+  Queued: "Waiting for a free scanner.",
+  "Starting browser": "A real Chromium browser, just for your page.",
+  "Loading page": "Letting it settle, then scrolling to the bottom and back.",
+  Measuring: "Reading colours, pressing Tab, trying a narrow screen.",
+};
 
 /** What each failure code means, in one plain sentence (FRONTEND-PLAN §5, "Errors"). */
 export const SCAN_FAILURES: Record<FailureCode, string> = {
@@ -605,9 +637,23 @@ export const CHECK_HEADINGS: Record<"running" | "no-id" | CheckEnd, string> = {
   unexpected: "The scanner’s answer couldn’t be read",
 };
 
-/** The overview's heading: the site the pages are on. */
-export function checkOverviewTitle(host: string): string {
-  return `Pages checked on ${host}`;
+/**
+ * The overview's heading: how few fixes would clear everything that failed, when they would;
+ * otherwise how much failed. Nothing failed is said as nothing *measured* failed.
+ */
+export function checkHeadline(
+  host: string,
+  { failed, pages }: { failed: number; pages: number },
+  fixes: readonly { clears: boolean; failures: number }[],
+): string {
+  if (pages === 0) return `No page could be read on ${host}`;
+  if (failed === 0) return `Nothing that was measured failed on ${host}`;
+  const clearing = fixes.filter((fix) => fix.clears);
+  const cleared = clearing.reduce((sum, fix) => sum + fix.failures, 0);
+  if (cleared === failed && clearing.length < failed) {
+    return `${plural(clearing.length, "fix", "fixes")} would clear all ${failed} failures on ${host}`;
+  }
+  return `${plural(failed, "failure", "failures")} across ${plural(pages, "page", "pages")} on ${host}`;
 }
 
 /** What the check's live region says before the first answer, while the reports come, and when done. */
@@ -703,3 +749,25 @@ export function checkFixMeta(fix: {
   const criteria = fix.criteria.map(criterionLabel).join(" and ");
   return `${checkFixPagesText(fix.onPages, fix.pagesRead)} · ${verb} ${plural(fix.failures, "failure", "failures")} · WCAG ${criteria}`;
 }
+
+/** The small print the landing page's contrast slider fades (components/ContrastDemo.tsx). */
+export const DEMO_TEXT =
+  "We’re open Monday to Friday, 9am to 5:30pm. Returns need a receipt and must reach us within 28 days. Closed on bank holidays.";
+
+/** The contrast text of ordinary size needs at AA (1.4.3) and AAA (1.4.6). */
+export const CONTRAST_AA = 4.5;
+export const CONTRAST_AAA = 7;
+
+/** Which contrast level text of ordinary size reaches at a ratio, for the landing page's slider. */
+export function demoVerdict(ratio: number): string {
+  if (ratio >= CONTRAST_AAA) return "Reaches the AAA contrast level.";
+  if (ratio >= CONTRAST_AA) return "Reaches AA, but not AAA.";
+  return "Too faint for AA. People with low vision lose this first.";
+}
+
+/** Why text measured below the contrast required isn't counted as failed. */
+export const EXEMPT_TEXT = "WCAG doesn’t require contrast here: it is text in a disabled control.";
+
+/** Said to screen readers while a scan is being sent, and when Cloudflare's checkbox must be ticked first. */
+export const SCAN_STARTING = "Starting the scan.";
+export const SCAN_NEEDS_TICK = "Tick the box under the address to show you’re a person, and the scan will start.";

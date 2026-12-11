@@ -2,7 +2,9 @@
 // self-test page, bundled as /example/keyboard/), on the screenshot and in a list, with the
 // keyboard and voice findings, and the same findings in the lists everywhere else.
 import { expect, test, type Page } from "@playwright/test";
+import { contrast } from "../contrast";
 import { fixtureJson } from "../fixtures";
+import { textColours } from "../ground";
 import { bannedWordsIn } from "../wording";
 
 const report = fixtureJson("interaction");
@@ -72,4 +74,27 @@ test("has no verdict words, and fits a 320px window without sideways scrolling",
   await expect(page.getByTestId("keyboard-walk")).toBeVisible();
   expect(bannedWordsIn(await page.locator("#keyboard").innerText(), true)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("the stops' numbers are 7:1 on their circles, whatever was found there", async ({ page }) => {
+  await page.goto("/example/keyboard/?tab=keyboard");
+  await expect(page.locator(".evidence-number").first()).toBeVisible();
+  const numbers = await textColours(page, ".evidence-number, .screenshot-marker-number");
+  // Indigo, red and orange.
+  expect(new Set(numbers.map(({ ground }) => ground)).size).toBe(3);
+  for (const { text, colour, ground } of numbers) {
+    expect(contrast(colour, ground), `${text}: ${colour} on ${ground}`).toBeGreaterThanOrEqual(7);
+  }
+});
+
+test("says how many stops a filter leaves, in the report's live region", async ({ page }) => {
+  await page.goto("/example/keyboard/?tab=keyboard");
+  const found = page.getByRole("button", { name: /with something found$/ });
+  await found.click();
+  await expect(page.locator(".report > [role='status']")).toHaveText(/^Showing \d+ of 19 stops\.$/);
+  const left = Number(/^[0-9]+/.exec(await found.innerText())![0]);
+  expect(left).toBeGreaterThan(0);
+  await expect(page.locator(".evidence-item:visible")).toHaveCount(left);
+  await page.getByRole("button", { name: "All 19 stops" }).click();
+  await expect(page.locator(".report > [role='status']")).toHaveText("Showing all 19 stops.");
 });

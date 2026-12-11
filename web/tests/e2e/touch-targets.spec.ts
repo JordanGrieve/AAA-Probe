@@ -3,7 +3,8 @@
 // sentence, which can't be that tall without moving its lines, reaches past its words instead on
 // a phone, and on a desktop is left at its words' height (2.5.5's exception for a link in a sentence).
 import { expect, test, type Page } from "@playwright/test";
-import { PHONE, SIZES, controls, expectControlsAtLeast } from "../targets";
+import { openEverything } from "../pages";
+import { PHONE, SIZES, expectControlsAtLeast } from "../targets";
 
 /** Every page, and each report view with controls of its own, in an example that has them. */
 const PAGES = [
@@ -20,6 +21,7 @@ const PAGES = [
   "/example/alt/?tab=needs-human",
   "/example/fix-groups/",
   "/accessibility-overlays/",
+  "/words/",
   "/privacy/",
   // The scan pages, in the build without the hosted scan: what they say instead, and its links.
   "/scan/",
@@ -39,16 +41,29 @@ for (const { device, viewport, hasTouch, min } of SIZES) {
         await page.goto(path);
         // A report's view named in the address (?tab=…) shows once React has drawn it.
         await expect(page.locator("html")).not.toHaveAttribute("data-view-pending");
+        // What is shut is measured too: the filters, and every finding and criterion.
+        await openEverything(page);
+        if (path.endsWith("?tab=failed")) await expect(page.getByRole("combobox")).toHaveCount(3);
         await expectControlsAtLeast(page, min);
       });
     }
 
     test(`a finding's own page: Back, Show code and Copy CSS are ${min}px tall`, async ({ page }) => {
       await page.goto("/example/audit/?tab=failed");
-      await page.locator("a.finding-row").first().click();
+      await page
+        .getByRole("link", { name: /^See the whole finding/ })
+        .first()
+        .click();
       const detail = page.locator("section.detail");
       await expect(detail).toBeVisible();
-      for (const c of await controls(page)) expect(c.height, c.name).toBeGreaterThanOrEqual(min - 0.5);
+      for (const control of [
+        detail.getByRole("link", { name: /^Back to/ }),
+        detail.locator("summary", { hasText: "Show code" }),
+        detail.getByRole("button", { name: /^Copy CSS/ }).first(),
+      ]) {
+        expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(min - 0.5);
+      }
+      await expectControlsAtLeast(page, min);
     });
   });
 }
@@ -79,8 +94,8 @@ function linkReaches(page: Page, selector = "a:not([class])") {
   );
 }
 
-// The report's Overview tab has links in smaller text, under its charts.
-for (const path of ["/", "/accessibility-overlays/", "/privacy/", "/example/audit/"]) {
+// The overlays page has no link in a sentence.
+for (const path of ["/", "/privacy/", "/example/audit/"]) {
   test(`every link in a sentence on ${path} can be tapped at least 44px tall`, async ({ page }) => {
     await page.goto(path);
     const links = await linkReaches(page);

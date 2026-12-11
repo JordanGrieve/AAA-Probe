@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   coverageMatches,
   coverageStatusLabel,
-  coverageStatusWords,
+  coverageByStatus,
+  coverageFound,
   coverageSummary,
   coverageSummaryText,
   rulesRanWords,
@@ -19,6 +20,7 @@ describe("coverageSummary", () => {
     expect(coverage.criteria).toHaveLength(87);
     expect(coverageSummary(coverage)).toEqual({
       looked: byStatus("checked") + byStatus("partly-checked"),
+      checked: byStatus("checked"),
       total: 86,
       needPerson: byStatus("not-checked"),
       obsolete: ["4.1.1"],
@@ -70,9 +72,9 @@ describe("coverage filters", () => {
 describe("coverage words", () => {
   it("say each status in words, with no verdict", () => {
     for (const status of COVERAGE_STATUSES) {
-      expect(bannedWordsIn(`${coverageStatusWords(status)}\n${coverageStatusLabel(status)}`, true), status).toEqual([]);
+      expect(bannedWordsIn(coverageStatusLabel(status), true), status).toEqual([]);
     }
-    expect(coverageStatusWords("not-checked")).toBe("Not checked: needs a person");
+    expect(coverageStatusLabel("not-checked")).toBe("Not checked: needs a person");
   });
 
   it("names the rules that ran, per tool", () => {
@@ -80,5 +82,28 @@ describe("coverage words", () => {
     expect(rulesRanWords(contrast)[0]).toBe("WCAG Checker's contrast check: text-contrast");
     const none = fixtureJson("audit").coverage.criteria.find((c) => c.criterion === "1.2.1")!;
     expect(rulesRanWords(none)).toEqual([]);
+  });
+});
+
+describe("coverageByStatus", () => {
+  it("puts every criterion that can be checked in one of three groups", () => {
+    const groups = coverageByStatus(fixtureJson("audit").coverage);
+    expect(groups.map((g) => [g.status, g.criteria.length])).toEqual([
+      ["checked", 2],
+      ["partly-checked", 32],
+      ["not-checked", 52],
+    ]);
+    expect(groups.flatMap((g) => g.criteria).some((c) => c.criterion === "4.1.1")).toBe(false);
+  });
+});
+
+describe("coverageFound", () => {
+  it("says what was found for a criterion, or why nothing was", () => {
+    const criteria = fixtureJson("audit").coverage.criteria;
+    const found = (number: string) => coverageFound(criteria.find((c) => c.criterion === number)!);
+    expect(found("1.4.3")).toBe("6 failed, 2 for a person to decide");
+    expect(found("1.1.1")).toBe("no findings");
+    expect(found("1.2.1")).toBe("not checked by automation");
+    expect(found("4.1.1")).toBe("nothing to check");
   });
 });

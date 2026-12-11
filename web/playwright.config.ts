@@ -9,12 +9,13 @@ import { defineConfig, devices } from "@playwright/test";
 //   a check of several pages, tests/e2e/check-flow.spec.ts, and reports changed by hand shown
 //   at a permalink, tests/e2e/report-variants.spec.ts, and the "Scan a page" links, which only
 //   it has, tests/e2e/fragment-links-scan.spec.ts, and the target sizes on the scan's pages,
-//   tests/e2e/touch-targets-scan.spec.ts.
+//   tests/e2e/touch-targets-scan.spec.ts, and what every page is held to, zoom-scan.spec.ts and
+//   every-page-scan.spec.ts.
 const PORT = 3100;
 const SCAN_PORT = 3101;
 const MOCK_API_PORT = 3199;
 const SCAN_SPEC =
-  /(scan-flow|check-flow|report-variants|layout-shift-scan|fragment-links-scan|touch-targets-scan)\.spec\.ts$/;
+  /(scan-flow|check-flow|report-variants|layout-shift-scan|fragment-links-scan|touch-targets-scan|zoom-scan|every-page-scan)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "tests/e2e",

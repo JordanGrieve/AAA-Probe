@@ -12,19 +12,17 @@ test("says what WCAG Checker is, with its links in two groups, the notice and th
   await expect(nav.getByRole("heading", { level: 2 })).toHaveText(["Use WCAG Checker", "About"]);
   await expect(nav.getByRole("list", { name: "Use WCAG Checker" }).getByRole("link")).toHaveText(["Example report"]);
   await expect(nav.getByRole("list", { name: "About" }).getByRole("link")).toHaveText([
-    "What WCAG Checker measures",
-    "What it can’t tell you",
+    "What a report tells you",
+    "What a person checks",
     "Questions",
     "Why not an overlay",
+    "Words we use",
     "Privacy",
   ]);
   await expect(footer.locator(".footer-notice")).toHaveText(
     "An automated scan can't show a page is accessible. It shows what was measured.",
   );
   await expect(footer).toContainText("the prompt for your agent is made here in your browser");
-  // Nothing points into the GitHub repository while it is private.
-  const hrefs = await footer.getByRole("link").evaluateAll((links) => links.map((a) => a.getAttribute("href") ?? ""));
-  expect(hrefs.filter((href) => href.includes("github.com"))).toEqual([]);
 });
 
 test("links to places that are there, each a target at least 44px tall", async ({ page }) => {
@@ -57,8 +55,8 @@ test("stacks its two parts on a narrow window without sideways scrolling", async
 test("its links to the home page's sections land with 20px more room above the heading", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const [name, target] of [
-    ["What WCAG Checker measures", "#how-it-works"],
-    ["What it can’t tell you", "#limits-heading"],
+    ["What a report tells you", "#how-it-works"],
+    ["What a person checks", "#limits-heading"],
     ["Questions", "#faq-heading"],
   ] as const) {
     await page.goto("/");
@@ -74,5 +72,18 @@ test("its links to the home page's sections land with 20px more room above the h
         }, target),
       )
       .toBe(20);
+  }
+});
+
+test("marks the link to the page you are on (2.4.8)", async ({ page }) => {
+  for (const [path, name] of [
+    ["/privacy/", "Privacy"],
+    ["/words/", "Words we use"],
+    ["/accessibility-overlays/", "Why not an overlay"],
+  ] as const) {
+    await page.goto(path);
+    const current = page.getByRole("navigation", { name: "Footer" }).locator("[aria-current]");
+    await expect(current).toHaveText([name]);
+    await expect(current).toHaveAttribute("aria-current", "page");
   }
 });

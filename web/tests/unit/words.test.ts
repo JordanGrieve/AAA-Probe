@@ -164,7 +164,7 @@ describe("humanLookAt", () => {
 
 describe("levelLimitLabel", () => {
   it("says the levels included", () => {
-    expect(levelLimitLabel(null)).toBe("All levels (A, AA and AAA)");
+    expect(levelLimitLabel(null)).toBe("All levels");
     expect(levelLimitLabel("AA")).toBe("A and AA");
     expect(levelLimitLabel("A")).toBe("A only");
   });

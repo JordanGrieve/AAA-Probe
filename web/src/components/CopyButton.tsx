@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, type ButtonSize } from "./ui/Button";
+import { Button, type ButtonSize, type ButtonVariant } from "./ui/Button";
 
 type CopyState = "idle" | "copied" | "failed";
 
@@ -69,7 +69,7 @@ export function CopyInPlaceButton({
   context,
   said,
   failed,
-  className,
+  variant,
 }: {
   /** What to copy, read at the moment of the click. */
   text: () => string;
@@ -80,7 +80,7 @@ export function CopyInPlaceButton({
   said: string;
   /** What is written beside the button if the copy fails. */
   failed: string;
-  className?: string;
+  variant?: ButtonVariant;
 }) {
   const [state, copy] = useCopy();
   const [shown, setShown] = useState(0);
@@ -99,7 +99,8 @@ export function CopyInPlaceButton({
           of keeping "Copied" on the button (Jordan's choice, PR #70) without failing 2.5.3: the
           December 2026 audit's "said twice" fix kept the name "Copy …" and failed it. */}
       <Button
-        className={[className, copied ? "button-copied" : undefined].filter(Boolean).join(" ") || undefined}
+        variant={variant}
+        className={copied ? "button-copied" : undefined}
         aria-label={context === undefined ? undefined : `${words}, ${context}`}
         onClick={() => {
           copy(text());

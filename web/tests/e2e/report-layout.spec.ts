@@ -1,6 +1,6 @@
 // The report's frame (design D2): the header band, the tab bar and the address that holds the
-// tab, the band the same on every tab, the sticky tabs leaving focus in sight, the overview's
-// sentence, on the built example reports with the engine's real reports. Reports changed by
+// tab, the band the same on every tab, the sticky tabs leaving focus in sight, on the
+// built example reports with the engine's real reports. Reports changed by
 // hand (no screenshot, a long address, nothing failed) are in report-variants.spec.ts.
 import { expect, test, type Page } from "@playwright/test";
 import { findingAnchor, findingKey } from "../../src/lib/finding-key";
@@ -31,8 +31,6 @@ test.describe("header band", () => {
     await expect(notice).toHaveText("An automated scan can't show a page is accessible. It shows what was measured.");
     await expect(notice.locator("svg.info-icon")).toHaveAttribute("aria-hidden", "true");
     expect(await notice.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
-    // The old "Scan report" title and "Report" eyebrow on the heading are gone.
-    await expect(page.locator(".page-kicker")).toHaveCount(0);
   });
 
   test("shows the report's own screenshot, from the top, with a text alternative", async ({ page }) => {
@@ -266,16 +264,20 @@ test.describe("tabs", () => {
     // with Tab: the page scrolls it clear. (One far off screen is centred whatever the padding,
     // so this is the case the scroll padding is for.)
     for (const [path, from, to] of [
-      ["/example/audit/?tab=coverage", "#coverage-status", "#coverage-level"],
       [
-        "/example/audit/?tab=failed",
-        "#panel-failed .finding:nth-child(2) .finding-row",
-        "#panel-failed .finding:nth-child(3) .finding-row",
+        "/example/audit/?tab=coverage",
+        ".coverage-principle:nth-child(2) .accordion-button",
+        ".coverage-principle:nth-child(3) .accordion-button",
       ],
       [
         "/example/audit/?tab=failed",
-        "#panel-failed .finding:nth-child(4) .finding-row",
-        "#panel-failed .finding:nth-child(5) .finding-row",
+        "#panel-failed .finding:nth-child(2) .accordion-button",
+        "#panel-failed .finding:nth-child(3) .accordion-button",
+      ],
+      [
+        "/example/audit/?tab=failed",
+        "#panel-failed .finding:nth-child(4) .accordion-button",
+        "#panel-failed .finding:nth-child(5) .accordion-button",
       ],
     ] as const) {
       await page.goto(path);
@@ -313,6 +315,7 @@ test.describe("tabs", () => {
     // fonts are wider than a desktop's, so this checks below 320px to leave room for them.
     await page.setViewportSize({ width: 280, height: 640 });
     await page.goto("/example/audit/?tab=failed");
+    await page.getByRole("button", { name: "More filters" }).click();
     await expect(page.locator("#filter-probe")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(280);
   });
@@ -321,10 +324,11 @@ test.describe("tabs", () => {
     // Chrome's own arrow sits a few pixels from the border whatever the padding, so the site
     // draws its own (globals.css, select). The arrow is the rightmost --color-text ink in the box.
     await page.goto("/example/audit/?tab=failed");
+    await page.getByRole("button", { name: "More filters" }).click();
     const select = page.locator("#filter-probe");
     await expect(select).toBeVisible();
     const png = (await select.screenshot()).toString("base64");
-    const gap = await page.evaluate(async (data) => {
+    const { gap, middle } = await page.evaluate(async (data) => {
       const image = new Image();
       image.src = `data:image/png;base64,${data}`;
       await image.decode();
@@ -342,12 +346,15 @@ test.describe("tabs", () => {
           if (pixels[i]! + pixels[i + 1]! + pixels[i + 2]! < 150) rightmost = Math.max(rightmost, x);
         }
       }
-      return image.width - 1 - rightmost;
+      return { gap: image.width - 1 - rightmost, middle: image.width / 2 };
     }, png);
     const space3 = await page.evaluate(
       () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--space-3")) * 16,
     );
     expect(gap).toBeGreaterThanOrEqual(space3);
+    // The arrow itself, in the box's right half, not the end of the option's words.
+    expect(gap).toBeLessThan(middle);
+    expect(gap).toBeLessThanOrEqual(space3 + 8);
   });
 });
 
@@ -400,14 +407,14 @@ test.describe("tab bar layouts", () => {
       expect([barBox.x, barBox.width]).toEqual([0, width]);
       expect((await button.boundingBox())!.width).toBe(width);
 
-      const before = (await page.getByTestId("overview-sentence").boundingBox())!;
+      const before = (await page.locator("#overview-heading").boundingBox())!;
       const scrolled = await page.evaluate(() => window.scrollY);
       await button.click();
       await expect(button).toHaveAttribute("aria-expanded", "true");
       await expect(button).toHaveAccessibleName("Showing Overview Close");
       expect(await showing(page)).toEqual(ALL);
       // Over the report: what is under it doesn't move (the window may scroll to make room).
-      const after = (await page.getByTestId("overview-sentence").boundingBox())!;
+      const after = (await page.locator("#overview-heading").boundingBox())!;
       const moved = (await page.evaluate(() => window.scrollY)) - scrolled;
       expect(after.y + moved).toBeCloseTo(before.y, 0);
 
@@ -475,14 +482,14 @@ test.describe("tab bar layouts", () => {
 
   test("a tablet row too wide for its window wraps, and never scrolls sideways", async ({ page }) => {
     await open(page, 768);
-    await page.addStyleTag({ content: ".report-tab, .report-tabs button { letter-spacing: 0.12em; }" });
+    await page.addStyleTag({ content: ".report-tab, .report-tabs button { letter-spacing: 0.2em; }" });
     expect(await showing(page)).toEqual(RESULTS);
     await expectNoSidewaysScroll(page, 768);
-    for (const box of await nav(page)
+    const boxes = await nav(page)
       .locator("a:visible, button:visible")
-      .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON() as DOMRect))) {
-      expect(box.right).toBeLessThanOrEqual(768);
-    }
+      .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
+    for (const box of boxes) expect(box.right).toBeLessThanOrEqual(768);
+    expect(new Set(boxes.map((box) => Math.round(box.top))).size).toBeGreaterThan(1);
   });
 
   test("the bar is black, and the section showing is cut out of it", async ({ page }) => {
@@ -492,7 +499,7 @@ test.describe("tab bar layouts", () => {
       expect(await bar(page).evaluate(look), `${width}`).toEqual(["rgb(17, 24, 39)", "rgb(255, 255, 255)"]);
       if (width === 390) await sections(page).click();
       expect(await link(page, "Overview").evaluate(look), `${width}`).toEqual([
-        "rgb(245, 246, 250)",
+        "rgb(255, 255, 255)",
         "rgb(17, 24, 39)",
       ]);
       await expect(bar(page).locator(".tag")).toHaveCount(0);
@@ -510,7 +517,7 @@ test.describe("tab bar layouts", () => {
     await expect(page).toHaveURL(/\?tab=failed$/);
     await expect(sections(page)).toBeFocused();
     await expect(sections(page)).toHaveAttribute("aria-expanded", "false");
-    await expect(sections(page)).toHaveAccessibleName("Showing Failed 7 Sections");
+    await expect(sections(page)).toHaveAccessibleName(/^Showing Failed ?, 7 Sections$/);
     expect(await showing(page)).toEqual([]);
     await expect(page.locator("#panel-failed")).toBeVisible();
   });
@@ -526,7 +533,7 @@ test.describe("tab bar layouts", () => {
     expect(await showing(page)).toEqual(RESULTS);
     // Marked by its look, and in words for a screen reader; its label stays, so nothing shifts.
     await expect(more(page)).toHaveAccessibleName("More (showing Keyboard)");
-    expect(await more(page).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(245, 246, 250)");
+    expect(await more(page).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
     expect((await label.boundingBox())!.x).toBe(before!.x);
 
     await more(page).click();
@@ -534,7 +541,7 @@ test.describe("tab bar layouts", () => {
     await expect(link(page, "Failed")).toBeFocused();
     await expect(more(page)).toHaveAttribute("aria-expanded", "false");
     await expect(more(page)).toHaveAccessibleName("More");
-    expect(await more(page).evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgb(245, 246, 250)");
+    expect(await more(page).evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgb(255, 255, 255)");
   });
 
   test("opened at a page check, a tablet's More is marked", async ({ page }) => {
@@ -546,7 +553,7 @@ test.describe("tab bar layouts", () => {
     ] as const) {
       await open(page, 1024, 800, `/example/audit/?tab=${tab}`);
       await expect(more(page)).toHaveAccessibleName(`More (showing ${name})`);
-      expect(await more(page).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(245, 246, 250)");
+      expect(await more(page).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
     }
   });
 
@@ -680,13 +687,13 @@ test.describe("tab bar layouts", () => {
     // The header comes back above it, not over it.
     await expect.poll(async () => (await tops()).bar - (await tops()).header).toBe(0);
     // A control under the bar, reached by Tab, is scrolled clear of it (2.4.11).
-    const to = page.locator("#panel-failed .finding:nth-child(3) .finding-row");
+    const to = page.locator("#panel-failed .finding:nth-child(3) .accordion-button");
     const at = await to.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
     await page.evaluate((y) => window.scrollTo(0, y - 400), at);
     await page.waitForTimeout(100);
     await page.evaluate((y) => window.scrollTo(0, y - 10), at);
     await page
-      .locator("#panel-failed .finding:nth-child(2) .finding-row")
+      .locator("#panel-failed .finding:nth-child(2) .accordion-button")
       .evaluate((el) => (el as HTMLElement).focus({ preventScroll: true }));
     await page.keyboard.press("Tab");
     await expect(to).toBeFocused();
@@ -738,43 +745,13 @@ test.describe("tab bar layouts", () => {
 });
 
 test.describe("overview", () => {
-  test("leads with one plain sentence, the criteria for a person and four counts", async ({ page }) => {
+  test("its parts are found by their headings, not as landmarks of their own", async ({ page }) => {
     await page.goto("/example/audit/");
-    await expect(page.getByTestId("overview-sentence")).toHaveText(
-      "WCAG Checker found 7 failures in what it measured. 4 findings need a person to judge, and 1 piece of text wasn't tested, with its reason.",
-    );
-    await expect(page.getByTestId("overview-criteria")).toHaveText(
-      "And 52 of the 86 WCAG 2.2 criteria can only be checked by a person.",
-    );
-    const cards = page.getByRole("list", { name: "Counts" }).getByRole("listitem");
-    await expect(cards.locator(".stat-value")).toHaveText(["7", "4", "1", "52"]);
-    await expect(cards.locator(".stat-label")).toHaveText([
-      "Failed",
-      "Needs a human",
-      "Not tested",
-      "Criteria for a person",
-    ]);
-    // The last, the point of the row, has the heaviest edge.
-    expect(await cards.nth(3).evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe("2px");
-  });
-
-  test("its cards are found by their headings, not as landmarks of their own", async ({ page }) => {
-    await page.goto("/example/audit/");
-    const charts = [
-      "What was measured",
-      "Failures by WCAG level",
-      "Coverage of WCAG 2.2 criteria",
-      "Fixes that clear the most failures",
-      "Failures by WCAG principle",
-    ];
-    for (const name of ["How the page was scanned", "Give this to your agent", ...charts]) {
+    for (const name of ["Fixes that clear the most failures", "Where the problems are", "How the page was scanned"]) {
       await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
       await expect(page.getByRole("region", { name, exact: true })).toHaveCount(0);
     }
-    // In the overview, one landmark: "At a glance", around the charts.
-    const regions = page.getByRole("region", { name: "Overview", exact: true }).getByRole("region");
-    await expect(regions).toHaveCount(1);
-    await expect(regions).toHaveAccessibleName("At a glance");
+    await expect(page.locator("#overview").getByRole("region")).toHaveCount(0);
   });
 });
 

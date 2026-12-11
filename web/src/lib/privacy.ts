@@ -13,5 +13,8 @@ export const REPORT_KEPT_DAYS = 30;
 /** Days the rate limits' counts by address are kept (twice RateLimits.LONGEST_WINDOW). */
 export const LIMIT_COUNTS_KEPT_DAYS = 2;
 
+/** Days Google Cloud keeps the scanner's logs (Cloud Logging's default, which nothing in deploy/ changes). */
+export const LOGS_KEPT_DAYS = 30;
+
 /** When the page was last changed, as the page writes it. */
-export const PRIVACY_UPDATED_TEXT = "30 November 2026";
+export const PRIVACY_UPDATED_TEXT = "10 December 2026";
