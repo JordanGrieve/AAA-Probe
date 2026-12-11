@@ -1074,7 +1074,8 @@ select {
      last link too. */
   :root[data-js] .footer-group ul {
     interpolate-size: allow-keywords;
-    /* Not sideways: it would cut a link's focus ring where overflow-clip-margin isn't known. */
+    /* Not sideways, and with room inside above and below (padding-block), so it never cuts a
+       link's focus ring: not every browser knows overflow-clip-margin. */
     overflow-y: clip;
   }
 
@@ -1087,7 +1088,7 @@ select {
   :root[data-js] .footer-group.accordion-moving ul {
     transition:
       block-size var(--fold-duration) var(--ease-fold),
-      padding-bottom var(--fold-duration) var(--ease-fold),
+      padding-block var(--fold-duration) var(--ease-fold),
       opacity var(--fold-duration) var(--ease-fold),
       display var(--fold-duration) allow-discrete;
   }
@@ -1095,7 +1096,7 @@ select {
   @starting-style {
     :root[data-js] .footer-group.accordion-moving[data-open] ul {
       block-size: 0;
-      padding-bottom: 0;
+      padding-block: 0;
       opacity: 0;
     }
   }
@@ -1105,7 +1106,7 @@ select {
   }
 
   .footer-group[data-open] ul {
-    padding-bottom: var(--space-3);
+    padding-block: var(--space-2) var(--space-3);
   }
 
   :root[data-js] .footer-bar {

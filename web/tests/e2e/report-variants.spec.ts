@@ -78,7 +78,8 @@ test("with nothing failed and nothing for a person to look at, where the problem
   await nav(page).getByRole("link", { name: "Needs a human" }).click();
   await expect(page.getByText("Nothing on this page needs a human decision.")).toBeVisible();
   await expect(filters).toHaveCount(0);
-  await expect(page.locator("#findings .filter-status")).toHaveCount(0);
+  // (The report's live region, outside the list, still says it to a screen reader.)
+  await expect(page.locator("#findings").getByText("Needs a human: showing all 0.", { exact: true })).toHaveCount(0);
   await expect(page.getByText(/The scan found these/)).toHaveCount(0);
   await nav(page).getByRole("link", { name: "Failed" }).click();
   await expect(page.getByText("Nothing on this page is in the failed list.")).toBeVisible();
