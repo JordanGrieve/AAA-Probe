@@ -64,7 +64,7 @@ test("links to the keyboard and voice findings in the Failed and Needs a human l
   // Filters alone imply the Failed list, so the address carries only the filter.
   await expect(page).toHaveURL(/probe=keyboard/);
   await expect(nav(page).getByRole("link", { name: /^Failed/ })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByLabel("Found by")).toHaveValue("keyboard");
+  await expect(page.locator("#findings .filter-status")).toContainText("Filtered to found by WCAG Checker's keyboard");
   await expect(page.locator('.finding[data-state="failed"]:not(.screen-hidden)')).toHaveCount(keyboardFailed);
 });
 

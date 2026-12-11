@@ -309,53 +309,6 @@ test.describe("tabs", () => {
       expect(clear, to).toBeGreaterThanOrEqual(0);
     }
   });
-
-  test("the findings filters narrow to their column, so wider fonts can't push the page sideways", async ({ page }) => {
-    // A select is as wide as its longest option ("WCAG Checker's voice control check"). CI's
-    // fonts are wider than a desktop's, so this checks below 320px to leave room for them.
-    await page.setViewportSize({ width: 280, height: 640 });
-    await page.goto("/example/audit/?tab=failed");
-    await page.getByRole("button", { name: "More filters" }).click();
-    await expect(page.locator("#filter-probe")).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(280);
-  });
-
-  test("a select's arrow sits as far in from its right edge as its text from its left", async ({ page }) => {
-    // Chrome's own arrow sits a few pixels from the border whatever the padding, so the site
-    // draws its own (globals.css, select). The arrow is the rightmost --color-text ink in the box.
-    await page.goto("/example/audit/?tab=failed");
-    await page.getByRole("button", { name: "More filters" }).click();
-    const select = page.locator("#filter-probe");
-    await expect(select).toBeVisible();
-    const png = (await select.screenshot()).toString("base64");
-    const { gap, middle } = await page.evaluate(async (data) => {
-      const image = new Image();
-      image.src = `data:image/png;base64,${data}`;
-      await image.decode();
-      const canvas = document.createElement("canvas");
-      canvas.width = image.width;
-      canvas.height = image.height;
-      const context = canvas.getContext("2d")!;
-      context.drawImage(image, 0, 0);
-      const pixels = context.getImageData(0, 0, image.width, image.height).data;
-      let rightmost = -1;
-      for (let y = 0; y < image.height; y++) {
-        for (let x = 0; x < image.width; x++) {
-          const i = (y * image.width + x) * 4;
-          // Darker than the control border (#6b7280): only --color-text (#111827) ink.
-          if (pixels[i]! + pixels[i + 1]! + pixels[i + 2]! < 150) rightmost = Math.max(rightmost, x);
-        }
-      }
-      return { gap: image.width - 1 - rightmost, middle: image.width / 2 };
-    }, png);
-    const space3 = await page.evaluate(
-      () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--space-3")) * 16,
-    );
-    expect(gap).toBeGreaterThanOrEqual(space3);
-    // The arrow itself, in the box's right half, not the end of the option's words.
-    expect(gap).toBeLessThan(middle);
-    expect(gap).toBeLessThanOrEqual(space3 + 8);
-  });
 });
 
 // The tab bar's three layouts (ReportTabs.tsx, globals.css): a button and a list on a phone, five

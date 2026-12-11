@@ -142,7 +142,6 @@
   --code-max: 36rem; /* a line of CSS to copy, with its button */
   --column-wide: 22rem; /* a column of short text */
   --column-narrow: 11rem; /* a column of links */
-  --filter-min: 21rem; /* a filter: its longest option, in the widest of the fonts it may be in */
   --field-min: 14rem; /* a field, before it takes a line of its own */
   --term-min: 8rem; /* a definition list's terms */
   --term-max: 13rem;
@@ -176,7 +175,6 @@
   --tick-width: 0.5rem; /* a tick's two strokes */
   --tick-height: 0.9rem;
   --chevron-size: 0.6rem;
-  --arrow-size: 5px; /* half a select's arrow */
   --dot-size: 10px; /* a browser window's three buttons */
   --border-hair: 0.5px;
   --stripe: 3px; /* a striped key's lines */

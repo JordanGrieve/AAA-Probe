@@ -540,7 +540,6 @@ details[open] > summary::before,
   font-weight: var(--weight-medium);
 }
 
-select,
 textarea,
 input[type="text"],
 input[type="url"] {
@@ -552,32 +551,6 @@ input[type="url"] {
   padding: var(--space-2) var(--space-3);
   min-height: var(--target);
   max-width: 100%;
-}
-
-/* Chrome draws its own arrow a few pixels from the border, ignoring the padding, so the select
-   draws its arrow itself: two half-squares of --color-text making a downward triangle, inset
-   from the right by the same --space-3 as the text on the left, with room kept for it. */
-select {
-  --arrow: var(--arrow-size);
-  appearance: none;
-  padding-right: calc(var(--space-3) * 2 + var(--arrow) * 2);
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--color-text) 50%),
-    linear-gradient(135deg, var(--color-text) 50%, transparent 50%);
-  background-position:
-    calc(100% - var(--space-3) - var(--arrow)) 50%,
-    calc(100% - var(--space-3)) 50%;
-  background-size: var(--arrow) var(--arrow);
-  background-repeat: no-repeat;
-}
-
-/* In Windows' high contrast themes the gradient's colour isn't the theme's: use the system's own
-   arrow, drawn in the theme's colours. */
-@media (forced-colors: active) {
-  select {
-    appearance: auto;
-    background-image: none;
-  }
 }
 
 /* ---------- 4. Site frame ---------- */
@@ -2740,16 +2713,6 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   cursor: not-allowed;
 }
 
-/* A select is as wide as its longest option: let each field (and the select, at max-width
-   100%) narrow to its column rather than push the page wider than a 320px window. */
-.filter-fields > * {
-  min-width: 0;
-}
-
-.filter-fields select {
-  width: 100%;
-}
-
 .filter-status {
   font-weight: var(--weight-medium);
 }
@@ -3616,18 +3579,6 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   margin-top: var(--space-2);
 }
 
-.filter-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--filter-min)), 1fr));
-  gap: var(--space-3) var(--space-4);
-  align-items: end;
-  margin-top: var(--space-4);
-}
-
-.filter-fields[hidden] {
-  display: none;
-}
-
 .choices {
   display: flex;
   flex-wrap: wrap;
@@ -3657,6 +3608,25 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 .filter-status.filter-status {
   margin: var(--space-4) 0 var(--space-2);
   color: var(--color-muted);
+}
+
+/* A findings list that arrived filtered (a Keyboard tab link, an old shared address): what is
+   filtered, and the button that shows every finding, on one line where they fit. */
+.findings-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-4) 0 0;
+}
+
+.findings-tools .filter-status.filter-status {
+  margin: 0;
+}
+
+/* Room between the list's lead (or the filtered line) and the rule over its first finding. */
+.findings-panel {
+  margin-top: var(--space-5);
 }
 
 .finding-title {
@@ -4588,7 +4558,6 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   .site-footer,
   .report-tabs,
   button:not(.accordion-button),
-  select,
   .copy {
     display: none !important;
   }

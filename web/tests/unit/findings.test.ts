@@ -10,7 +10,6 @@ import {
   matches,
   notTestedByReason,
   notTestedMatches,
-  ruleOptions,
   tabCounts,
   withinLevel,
   type Entry,
@@ -175,23 +174,6 @@ describe("tabCounts", () => {
       "not-tested": { shown: 0, total: 0 },
       exempt: { shown: 0, total: 0 },
     });
-  });
-});
-
-describe("ruleOptions", () => {
-  it("lists each rule once, with its count, in name order", () => {
-    expect(ruleOptions(fixtureJson("axe"))).toEqual([
-      { rule: "button-name", count: 1 },
-      { rule: "identical-links-same-purpose", count: 1 },
-      { rule: "image-alt", count: 2 },
-      { rule: "label", count: 1 },
-      { rule: "text-contrast", count: 1 },
-    ]);
-  });
-
-  it("counts not-tested text under the contrast rule", () => {
-    const report = fixtureJson("audit");
-    expect(ruleOptions(report)).toContainEqual({ rule: "text-contrast", count: 11 });
   });
 });
 

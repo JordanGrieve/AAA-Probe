@@ -7,7 +7,7 @@ on the design tokens in `src/app/tokens.css` (CSS custom properties: colours wit
 contrast ratios noted, type scale, spacing, radius, shadows, layers; Stylelint refuses raw
 values anywhere else, see [STANDARDS.md](STANDARDS.md)), and a small component library: the
 primitives in `src/components/ui/` (`Button` and `ButtonLink`, `SiteLink`, `Card`, `Tag` with `StateTag` and
-`LevelTag`, `Bar`, `FilterSelect` and `ClearFilters`, `Unavailable`, `PageHeader`), which alone write the button,
+`LevelTag`, `Bar`, `FilterChoice`, `LevelFilter` and `ClearFilters`, `Unavailable`, `PageHeader`), which alone write the button,
 card and tag classes (ESLint refuses them anywhere else), and the report's own pieces beside them
 (STANDARDS.md, "Components: reuse before writing", lists each). Plain CSS, no UI framework.
 
@@ -355,8 +355,9 @@ For the chosen page:
   Markdown** (`lib/markdown.ts`, which escapes everything taken from the page).
 - **Failed, Needs a human, Not tested** (`components/Findings.tsx`): each finding opens in place
   (the first starts open), with the fix to copy or what to look at, and a link to the whole
-  finding (`#finding-…`). The level filter is a row of buttons; the rest are behind "More
-  filters", which opens by itself when one of them is set.
+  finding (`#finding-…`). There is no filter form (taken out in December 2026). A list that
+  arrives filtered (the Keyboard tab's counts, an address shared before then) says what it is
+  filtered to, with **Show every finding**, which moves focus to the list's heading.
 - **Coverage:** how many criteria still need a person, then "Automated checks looked at N of M
   WCAG 2.2 criteria at least in part. The other K need a person.", filters by status and level,
   and every WCAG 2.2 criterion at the audited levels from `report.coverage`, in WCAG's four
@@ -398,9 +399,9 @@ src/components/     ScanBox (the landing page's URL box), ScanPage (/scan/ and /
                     FixFirst (what to fix first),
                     EvidenceList (a check's elements, finding links, count links),
                     ScreenshotMap (a screenshot with elements outlined), FixSamples,
-                    ui/ (Button, ButtonLink, SiteLink, Card, Tag, Bar, FilterSelect, Unavailable,
+                    ui/ (Button, ButtonLink, SiteLink, Card, Tag, Bar, FilterSelect (the filter rows), Unavailable,
                     PageHeader),
-                    ExampleReport (an example page), Findings (the three lists, filters),
+                    ExampleReport (an example page), Findings (the three lists),
                     FindingDetail, Coverage, Swatch, Crop, CopyButton, useAddress (the URL as state)
 src/lib/            plain logic, unit tested: report (parse and version check), derive (counts,
                     fix group display), crop (and where

@@ -259,8 +259,8 @@ in words (`ScanProblemAlert`, `Unavailable`) and never let one throw.
   disclosure button with `aria-expanded` and `aria-controls`, `dialog` for dialogs.
 - Every input has a visible `label` tied with `htmlFor`; hints and errors tied with
   `aria-describedby`, errors marked `aria-invalid` (the scan box, `web/src/components/ScanBox.tsx`,
-  is the pattern). Related controls sit in a `fieldset` with a `legend` (the filter forms in
-  `web/src/components/Findings.tsx` and `web/src/components/Coverage.tsx`).
+  is the pattern). Related controls sit in a `fieldset` with a `legend` (the filter form in
+  `web/src/components/Coverage.tsx`).
 - ARIA only where HTML has no element for the job, and never a role the element already has.
 
 ## 6. Accessibility
