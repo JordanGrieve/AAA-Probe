@@ -540,7 +540,6 @@ details[open] > summary::before,
   font-weight: var(--weight-medium);
 }
 
-select,
 textarea,
 input[type="text"],
 input[type="url"] {
@@ -552,32 +551,6 @@ input[type="url"] {
   padding: var(--space-2) var(--space-3);
   min-height: var(--target);
   max-width: 100%;
-}
-
-/* Chrome draws its own arrow a few pixels from the border, ignoring the padding, so the select
-   draws its arrow itself: two half-squares of --color-text making a downward triangle, inset
-   from the right by the same --space-3 as the text on the left, with room kept for it. */
-select {
-  --arrow: var(--arrow-size);
-  appearance: none;
-  padding-right: calc(var(--space-3) * 2 + var(--arrow) * 2);
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--color-text) 50%),
-    linear-gradient(135deg, var(--color-text) 50%, transparent 50%);
-  background-position:
-    calc(100% - var(--space-3) - var(--arrow)) 50%,
-    calc(100% - var(--space-3)) 50%;
-  background-size: var(--arrow) var(--arrow);
-  background-repeat: no-repeat;
-}
-
-/* In Windows' high contrast themes the gradient's colour isn't the theme's: use the system's own
-   arrow, drawn in the theme's colours. */
-@media (forced-colors: active) {
-  select {
-    appearance: auto;
-    background-image: none;
-  }
 }
 
 /* ---------- 4. Site frame ---------- */
@@ -1014,28 +987,10 @@ select {
   border-top: var(--border-thin) solid var(--color-line);
 }
 
-/* The notice, with an "i" drawn by CSS (left out of what is read), as on the report page. */
+/* The notice, a bold line, as on the report page. */
 .footer-notice {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
   font-weight: var(--weight-bold);
   color: var(--color-text);
-}
-
-.footer-notice::before {
-  content: "i" / "";
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: var(--icon-size);
-  height: var(--icon-size);
-  border: var(--border-medium) solid var(--color-accent);
-  border-radius: var(--radius-round);
-  color: var(--color-accent);
-  font:
-    var(--weight-heavy) var(--text-2xs)/1 Georgia,
-    serif;
 }
 
 .footer-privacy {
@@ -2093,34 +2048,15 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   max-width: var(--column-wide);
 }
 
-/* The notice: a bold line under a thin rule, after an "i" drawn in the accent (a picture, not
-   part of the sentence). */
+/* The notice: a bold line under a thin rule. (Its "i" was taken out in December 2026.) */
 .band-notice {
   max-width: none;
   grid-area: notice;
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
   margin: var(--space-5) 0 0;
   padding-top: var(--space-4);
   border-top: var(--border-thin) solid var(--color-line);
   font-weight: var(--weight-bold);
   color: var(--color-text);
-}
-
-.info-icon {
-  flex: none;
-  width: var(--icon-size-large);
-  height: var(--icon-size-large);
-  color: var(--color-accent);
-}
-
-/* Forced colours leave a drawing's own colour alone, and the accent is near-invisible on a dark
-   theme's ground: draw the "i" in the theme's text colour. */
-@media (forced-colors: active) {
-  .info-icon {
-    color: CanvasText;
-  }
 }
 
 /* The report's own screenshot in a plain browser frame, its top part. */
@@ -2720,10 +2656,53 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   margin-bottom: var(--space-3);
 }
 
+/* What each count is made of: a box over the page, under its button (above it when there is no
+   room below), never wider than the window less a margin. Where a browser can't anchor it, the
+   box sits in the middle of the window. Open, its button's marker turns as a disclosure's does. */
+.measured-toggle {
+  anchor-name: --measured-toggle;
+}
+
+.measured-more:has(.measured-popover:popover-open) .disclosure::before {
+  transform: rotate(45deg);
+}
+
+.measured-popover {
+  width: min(var(--measure), calc(100% - 2 * var(--space-4)));
+  max-height: calc(100% - 2 * var(--space-4));
+  overflow: auto;
+  margin: auto;
+  padding: var(--space-5);
+  border: var(--border-thin) solid var(--color-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-lg);
+}
+
+@supports (anchor-name: --a) {
+  .measured-popover {
+    position-anchor: --measured-toggle;
+    position-try-fallbacks: flip-block;
+    inset: auto;
+    top: anchor(bottom);
+    right: var(--space-4);
+    left: anchor(left);
+    width: auto;
+    max-width: var(--measure);
+    max-height: 60dvh;
+    margin: var(--space-2) 0;
+  }
+}
+
 .measured-detail {
   max-width: var(--measure);
   padding-left: var(--space-5);
-  margin-top: var(--space-3);
+  margin-top: 0;
+}
+
+.measured-close {
+  margin-top: var(--space-4);
 }
 
 .bar-track {
@@ -2775,16 +2754,6 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   color: var(--color-muted);
   background: var(--color-surface);
   cursor: not-allowed;
-}
-
-/* A select is as wide as its longest option: let each field (and the select, at max-width
-   100%) narrow to its column rather than push the page wider than a 320px window. */
-.filter-fields > * {
-  min-width: 0;
-}
-
-.filter-fields select {
-  width: 100%;
 }
 
 .filter-status {
@@ -2995,6 +2964,43 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   flex: none;
 }
 
+/* On a phone each sample (not the small tiles) is as wide as its column, the fixes under the text
+   as it is now, each arrow pointing down (Swatch.tsx draws at the width it is given). */
+@media (width < 30rem) {
+  .swatch:not(.swatch-text) {
+    display: flex;
+    width: 100%;
+    max-width: none;
+  }
+
+  .swatch:not(.swatch-text) .swatch-canvas {
+    width: 100%;
+  }
+
+  .result-swatches > li,
+  .finding-swatches > li {
+    flex: 1 1 100%;
+  }
+
+  .swatch-pair,
+  .swatch-after {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .swatch-pair > [data-role="now"] {
+    display: block;
+  }
+
+  .swatch-arrow {
+    width: 100%;
+    text-align: center;
+    transform: rotate(90deg);
+  }
+}
+
 .swatch-pair-detail .swatch-after {
   flex-direction: column;
   gap: var(--space-1);
@@ -3007,6 +3013,13 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   text-align: center;
   line-height: var(--leading-tight);
   transform: rotate(90deg);
+}
+
+/* On a phone the samples are as wide as the column (above), so the arrow between them is too. */
+@media (width < 30rem) {
+  .swatch-pair-detail .swatch-arrow {
+    width: 100%;
+  }
 }
 
 .method-note {
@@ -3653,18 +3666,6 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   margin-top: var(--space-2);
 }
 
-.filter-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--filter-min)), 1fr));
-  gap: var(--space-3) var(--space-4);
-  align-items: end;
-  margin-top: var(--space-4);
-}
-
-.filter-fields[hidden] {
-  display: none;
-}
-
 .choices {
   display: flex;
   flex-wrap: wrap;
@@ -3694,6 +3695,25 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 .filter-status.filter-status {
   margin: var(--space-4) 0 var(--space-2);
   color: var(--color-muted);
+}
+
+/* A findings list that arrived filtered (a Keyboard tab link, an old shared address): what is
+   filtered, and the button that shows every finding, on one line where they fit. */
+.findings-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-4) 0 0;
+}
+
+.findings-tools .filter-status.filter-status {
+  margin: 0;
+}
+
+/* Room between the list's lead (or the filtered line) and the rule over its first finding. */
+.findings-panel {
+  margin-top: var(--space-5);
 }
 
 .finding-title {
@@ -4221,12 +4241,21 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   transform: rotate(-45deg);
 }
 
-/* Forced colours paint a marker's fill in the ground's colour: its tick or cross in the text's. */
+/* Forced colours paint a marker's fill in the ground's colour: its tick or cross in the text's.
+   They paint the turning ring's gap in the text's colour too, leaving a whole ring like the
+   waiting one's, so the page being scanned gets the reduced-motion dot (December 2026: the
+   check page's words went off screen, leaving the shapes to tell them apart). */
 @media (forced-colors: active) {
   .scan-step-done .scan-step-marker::after,
   .scan-step-stopped .scan-step-marker::before,
   .scan-step-stopped .scan-step-marker::after {
     border-color: CanvasText;
+  }
+
+  .scan-step-now .scan-step-marker::after {
+    content: "";
+    border: var(--border-edge) solid CanvasText;
+    border-radius: var(--radius-round);
   }
 }
 
@@ -4625,7 +4654,6 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   .site-footer,
   .report-tabs,
   button:not(.accordion-button),
-  select,
   .copy {
     display: none !important;
   }
@@ -4719,6 +4747,23 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   a[href^="http"]::after {
     content: " (" attr(href) ")";
     overflow-wrap: anywhere;
+  }
+
+  /* The pop-over prints open, where it sits in the page. */
+  .measured-popover.measured-popover {
+    display: block;
+    position: static;
+    width: auto;
+    max-height: none;
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .measured-toggle,
+  .measured-close {
+    display: none;
   }
 
   /* Closed <details> print their contents too (Chromium; other browsers are opened by script). */

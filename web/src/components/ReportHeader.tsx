@@ -129,23 +129,7 @@ function ReportActions({ children }: { children?: ReactNode }) {
   );
 }
 
-/** The report's notice, a bold line after an "i" drawn in the accent. */
+/** The report's notice, a bold line. */
 function ReportNotice({ report }: { report: Report }) {
-  return (
-    <p className="band-notice report-notice">
-      <InfoIcon />
-      {report.notice}
-    </p>
-  );
-}
-
-/** An "i" in a ring, drawn rather than written, so it is no part of the notice's text. */
-function InfoIcon() {
-  return (
-    <svg className="info-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2" />
-      <circle cx="12" cy="7.5" r="1.5" fill="currentColor" />
-      <rect x="10.75" y="10.5" width="2.5" height="7.5" rx="1" fill="currentColor" />
-    </svg>
-  );
+  return <p className="band-notice report-notice">{report.notice}</p>;
 }

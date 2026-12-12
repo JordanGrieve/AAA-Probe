@@ -21,8 +21,6 @@ function row(page: Page, finding: AnyFinding): Locator {
 const opener = (item: Locator) => item.getByRole("heading").getByRole("button");
 /** An open finding's link to its own page. */
 const whole = (item: Locator) => item.getByRole("link", { name: /^See the whole finding/ });
-/** Opens the filters used less, which wait behind a button. */
-const moreFilters = (page: Page) => page.getByRole("button", { name: "More filters" }).click();
 const tabs = (page: Page) => page.getByRole("navigation", { name: "In this report" });
 const detailHeading = (page: Page) => page.locator("section.detail h2.detail-heading");
 /** The clipboard as text; Windows turns line breaks into CRLF on the way in. */
@@ -154,96 +152,68 @@ test.describe("findings tabs", () => {
 });
 
 test.describe("filters", () => {
-  test("filter by owner, show and announce the count, and put the filter in the address", async ({ page }) => {
-    await page.goto("/example/axe/?tab=failed");
-    const report = fixtureJson("axe");
-    const status = page.locator("#findings .filter-status");
-    await expect(status).toHaveText("Failed: showing all 5.");
+  test("the findings tabs have no filter form, and say nothing about filters when there are none", async ({ page }) => {
+    for (const tab of ["failed", "needs-human", "not-tested"]) {
+      await page.goto(`/example/audit/?tab=${tab}`);
+      const findings = page.locator("#findings");
+      await expect(findings.getByRole("heading", { level: 2 }).first()).toBeVisible();
+      await expect(page.getByRole("group", { name: "Filter the findings" }), tab).toHaveCount(0);
+      await expect(findings.getByRole("button", { name: /filters|levels|A only|A and AA/ }), tab).toHaveCount(0);
+      await expect(findings.getByRole("combobox"), tab).toHaveCount(0);
+      await expect(findings.getByText(/: showing \d+ of \d+\./), tab).toHaveCount(0);
+      await expect(findings.getByRole("button", { name: "Show every finding" }), tab).toHaveCount(0);
+    }
+  });
 
-    await moreFilters(page);
-    await page.getByLabel("Usually fixed by").selectOption("content");
-    await expect(page).toHaveURL(/\?owner=content$/);
-    await expect(status).toHaveText("Failed: showing 4 of 5. Filtered to fixed by content.");
-    // Announced once, by the report's one live region.
-    await expect(page.getByRole("status").filter({ hasText: /^Failed: showing/ })).toHaveText([
-      "Failed: showing 4 of 5. Filtered to fixed by content.",
-    ]);
+  test("a filtered link says what it filters, and Show every finding shows the rest", async ({ page }) => {
+    const report = fixtureJson("axe");
+    await page.goto("/example/axe/?tab=failed&level=A&rule=image-alt&probe=axe");
+    const status = page.locator("#findings").getByText(/^Failed: showing \d+ of \d+\./);
+    await expect(status).toHaveText(
+      "Failed: showing 2 of 5. Filtered to level A only, rule image-alt, found by axe-core.",
+    );
+    const images = report.axe!.failed.filter((f) => f.rule === "image-alt");
+    for (const finding of images) await expect(row(page, finding)).toBeVisible();
+    const label = report.axe!.failed.find((f) => f.rule === "label")!;
+    await expect(row(page, label)).toBeHidden();
     // The tabs keep the report's totals; the line above says how many show.
     await expect(tabs(page).getByRole("link", { name: /^Failed/ })).toHaveText("Failed, 5");
-    // The contrast finding is design's; it is hidden, and the axe-core rows show.
-    await expect(row(page, report.failed[0]!)).toBeHidden();
-    for (const finding of report.axe!.failed) {
-      await expect(row(page, finding)).toBeVisible();
-    }
 
-    await page.getByLabel("Usually fixed by").selectOption("design");
-    await expect(page).toHaveURL(/\?owner=design$/);
-    await expect(row(page, report.failed[0]!)).toBeVisible();
-    await expect(row(page, report.axe!.failed[0]!)).toBeHidden();
-
-    await page.getByRole("button", { name: "Clear the filters" }).click();
+    // The button goes with the filters, so focus moves to the list's heading.
+    await page.getByRole("button", { name: "Show every finding" }).click();
     await expect(page).toHaveURL(/\/example\/axe\/\?tab=failed$/);
-    await expect(status).toHaveText("Failed: showing all 5.");
+    await expect(page.locator("#findings-heading")).toBeFocused();
+    await expect(status).toHaveCount(0);
+    await expect(row(page, label)).toBeVisible();
+    // Said once, by the report's one live region.
+    await expect(page.getByRole("status").filter({ hasText: /^Failed: showing/ })).toHaveText([
+      "Failed: showing all 5.",
+    ]);
+
+    await page.goto("/example/axe/?tab=needs-human&owner=design");
+    await expect(tabs(page).getByRole("link", { name: /^Needs a human/ })).toHaveAttribute("aria-current", "page");
+    await expect(page.locator("#panel-needs-human")).toContainText("None of these match the filters.");
   });
 
-  test("each set of filters is one group, named by its legend, and not a landmark of its own", async ({ page }) => {
-    for (const [path, name, choices, selects] of [
-      ["/example/axe/?tab=failed", "Filter the findings", ["WCAG level"], ["Usually fixed by", "Rule", "Found by"]],
-      ["/example/audit/?tab=coverage", "Filter the criteria", ["Status", "WCAG level"], []],
-    ] as const) {
-      await page.goto(path);
-      const group = page.getByRole("group", { name, exact: true });
-      await expect(group, path).toBeVisible();
-      for (const label of choices) {
-        // A row of buttons, one pressed: no filter, until one is chosen.
-        const buttons = group.getByRole("group", { name: label, exact: true }).getByRole("button");
-        await expect(buttons.first()).toHaveAttribute("aria-pressed", "true");
-        await expect(
-          group.getByRole("group", { name: label, exact: true }).locator("[aria-pressed='true']"),
-        ).toHaveCount(1);
-      }
-      if (selects.length > 0) await moreFilters(page);
-      await expect(group.getByRole("combobox")).toHaveCount(selects.length);
-      for (const label of selects)
-        await expect(group.getByRole("combobox", { name: label, exact: true })).toBeVisible();
-      await expect(group.getByRole("button", { name: "Clear the filters" })).toBeVisible();
-      // Named once: by the legend, not by the form around it as well (said twice on the way in).
-      await expect(page.getByRole("form", { name, exact: true })).toHaveCount(0);
+  test("the coverage's filters are one group, named by its legend, and not a landmark of its own", async ({ page }) => {
+    await page.goto("/example/audit/?tab=coverage");
+    const name = "Filter the criteria";
+    const group = page.getByRole("group", { name, exact: true });
+    await expect(group).toBeVisible();
+    for (const label of ["Status", "WCAG level"]) {
+      // A row of buttons, one pressed: no filter, until one is chosen.
+      const choices = group.getByRole("group", { name: label, exact: true });
+      await expect(choices.getByRole("button").first()).toHaveAttribute("aria-pressed", "true");
+      await expect(choices.locator("[aria-pressed='true']")).toHaveCount(1);
     }
+    await expect(group.getByRole("button", { name: "Clear the filters" })).toBeVisible();
+    // Named once: by the legend, not by the form around it as well (said twice on the way in).
+    await expect(page.getByRole("form", { name, exact: true })).toHaveCount(0);
   });
 
-  test("Clear the filters stays in the filter row, switched off until there is something to clear", async ({
+  test("the coverage's Clear the filters stays in its row, switched off until there is something to clear", async ({
     page,
   }) => {
-    await page.goto("/example/axe/?tab=failed");
-    await moreFilters(page);
-    const clear = page.getByRole("group", { name: "Filter the findings" }).getByRole("button", {
-      name: "Clear the filters",
-    });
-    await expect(clear).toBeVisible();
-    await expect(clear).toHaveAttribute("aria-disabled", "true");
-    // Choosing a filter doesn't move the list under the filters (someone may be arrowing through a select).
-    const list = page.locator("#panel-failed .findings-list");
-    // Its place on the page, not in the window: clicking scrolls the window when the button is
-    // near its edge (CI's wider fonts put it there), which is not the list moving.
-    const pageY = () => list.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-    const before = await pageY();
-    await page.getByLabel("Usually fixed by").selectOption("content");
-    await expect(clear).not.toHaveAttribute("aria-disabled");
-    expect(await pageY()).toBe(before);
-
-    // Used, it stays where it is with focus on it, switched off again.
-    await clear.click();
-    await expect(page).toHaveURL(/\?tab=failed$/);
-    await expect(clear).toBeFocused();
-    await expect(clear).toHaveAttribute("aria-disabled", "true");
-    expect(await pageY()).toBe(before);
-    // Pressed while switched off, it does nothing.
-    await clear.press("Enter");
-    await expect(clear).toBeFocused();
-    await expect(page).toHaveURL(/\?tab=failed$/);
-
-    // The coverage's filters have one too.
     await page.goto("/example/audit/?tab=coverage");
     const clearCoverage = page.getByRole("group", { name: "Filter the criteria" }).getByRole("button", {
       name: "Clear the filters",
@@ -252,68 +222,14 @@ test.describe("filters", () => {
     const levels = page.locator("#coverage").getByRole("group", { name: "WCAG level" });
     await levels.getByRole("button", { name: "A only" }).click();
     await expect(page).toHaveURL(/clevel=A/);
+    await expect(clearCoverage).not.toHaveAttribute("aria-disabled");
     await clearCoverage.click();
     await expect(levels.getByRole("button", { name: "All levels" })).toHaveAttribute("aria-pressed", "true");
     await expect(clearCoverage).toBeFocused();
     await expect(clearCoverage).toHaveAttribute("aria-disabled", "true");
-  });
-
-  test("clearing the last filter from its own select keeps it in sight, with focus", async ({ page }) => {
-    await page.goto("/example/audit/?tab=failed&owner=design");
-    const owner = page.getByLabel("Usually fixed by");
-    // The filters open once React reads the address: until then there is nothing to focus.
-    await expect(owner).toBeVisible();
-    await owner.focus();
-    await owner.selectOption("");
-    await expect(page).toHaveURL(/\?tab=failed$/);
-    await expect(owner).toBeVisible();
-    await expect(owner).toBeFocused();
-  });
-
-  test("at 700px wide each filter shows the whole of its longest option", async ({ page }) => {
-    await page.setViewportSize({ width: 700, height: 900 });
-    await page.goto("/example/axe/?tab=failed");
-    await moreFilters(page);
-    const selects = page.locator(".filter-fields select:visible");
-    await expect(selects).toHaveCount(3);
-    for (const select of await selects.all()) {
-      const fit = await select.evaluate((el: HTMLSelectElement) => {
-        const style = getComputedStyle(el);
-        const context = document.createElement("canvas").getContext("2d")!;
-        context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-        const widths = [...el.options].map((option) => Math.ceil(context.measureText(option.text).width));
-        const room = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-        return { longest: Math.max(...widths), room };
-      });
-      expect(fit.longest, (await select.getAttribute("id")) ?? "").toBeLessThanOrEqual(fit.room);
-    }
-  });
-
-  test("a shared link opens with its tab and filters", async ({ page }) => {
-    const report = fixtureJson("axe");
-    await page.goto("/example/axe/?tab=failed&level=A&rule=image-alt&probe=axe");
-    await expect(
-      page.locator("#findings").getByRole("group", { name: "WCAG level" }).getByRole("button", { name: "A only" }),
-    ).toHaveAttribute("aria-pressed", "true");
-    // The filters behind the button are out, since some are set.
-    await expect(page.getByRole("button", { name: "More filters" })).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByLabel("Rule", { exact: true })).toHaveValue("image-alt");
-    await expect(page.getByLabel("Found by")).toHaveValue("axe");
-    await expect(page.locator("#findings .filter-status")).toHaveText(
-      "Failed: showing 2 of 5. Filtered to level A only, rule image-alt, found by axe-core.",
-    );
-    const images = report.axe!.failed.filter((f) => f.rule === "image-alt");
-    for (const finding of images) await expect(row(page, finding)).toBeVisible();
-    await expect(
-      row(
-        page,
-        report.axe!.failed.find((f) => f.rule === "label")!,
-      ),
-    ).toBeHidden();
-
-    await page.goto("/example/axe/?tab=needs-human&owner=design");
-    await expect(tabs(page).getByRole("link", { name: /^Needs a human/ })).toHaveAttribute("aria-current", "page");
-    await expect(page.locator("#panel-needs-human")).toContainText("None of these match the filters.");
+    // Pressed while switched off, it does nothing.
+    await clearCoverage.press("Enter");
+    await expect(clearCoverage).toBeFocused();
   });
 });
 

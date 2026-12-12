@@ -151,20 +151,6 @@ export function anyFilter(filters: Filters): boolean {
   return filters.level !== null || filters.owner !== null || filters.rule !== null || filters.probe !== null;
 }
 
-/** The rules in a report, for the rule filter: each with how many findings it has. */
-export function ruleOptions(report: Report): { rule: string; count: number }[] {
-  const counts = new Map<string, number>();
-  for (const e of entriesFor(report)) {
-    counts.set(e.rule, (counts.get(e.rule) ?? 0) + 1);
-  }
-  if (report.notTested.length > 0) {
-    counts.set(CONTRAST_RULE, (counts.get(CONTRAST_RULE) ?? 0) + report.notTested.length);
-  }
-  return [...counts.entries()]
-    .map(([rule, count]) => ({ rule, count }))
-    .sort((a, b) => a.rule.localeCompare(b.rule, "en"));
-}
-
 export interface TabCount {
   shown: number;
   total: number;

@@ -41,9 +41,8 @@ for (const { device, viewport, hasTouch, min } of SIZES) {
         await page.goto(path);
         // A report's view named in the address (?tab=…) shows once React has drawn it.
         await expect(page.locator("html")).not.toHaveAttribute("data-view-pending");
-        // What is shut is measured too: the filters, and every finding and criterion.
+        // What is shut is measured too: every finding and criterion.
         await openEverything(page);
-        if (path.endsWith("?tab=failed")) await expect(page.getByRole("combobox")).toHaveCount(3);
         await expectControlsAtLeast(page, min);
       });
     }

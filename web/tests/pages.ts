@@ -70,7 +70,11 @@ export async function open(page: Page, path: string) {
   }
 }
 
-/** Opens everything on the page that is shut (accordions, disclosures, the filters), so all of it is checked. */
+/**
+ * Opens everything on the page that is shut (accordions, disclosures, the filters, the overview's
+ * pop-over), so all of it is checked. A pop-over's button has no aria-expanded in the page, only
+ * in the accessibility tree, so pop-overs are opened by themselves.
+ */
 export async function openEverything(page: Page) {
   await page.locator("main").evaluate((main) => {
     for (const button of main.querySelectorAll<HTMLElement>('[aria-expanded="false"]')) {
@@ -79,5 +83,8 @@ export async function openEverything(page: Page) {
       if (button.checkVisibility()) button.click();
     }
     for (const details of main.querySelectorAll("details")) details.open = true;
+    for (const box of main.querySelectorAll<HTMLElement>("[popover]")) {
+      if (!box.matches(":popover-open")) box.showPopover();
+    }
   });
 }
