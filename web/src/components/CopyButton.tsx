@@ -59,7 +59,7 @@ export function CopyButton({
 export const COPIED_FOR_MS = 3000;
 
 /**
- * Copies `text` and shows so on the button itself: an accent outline, a tick and "Copied" for a
+ * Copies `text` and shows so on the button itself: an accent outline and "Copied" for a
  * few seconds, with a hidden status that says it to screen readers. Only a failure is written
  * out beside it.
  */
@@ -107,14 +107,7 @@ export function CopyInPlaceButton({
           setShown((n) => n + 1);
         }}
       >
-        {copied ? (
-          <>
-            <TickIcon />
-            Copied
-          </>
-        ) : (
-          label
-        )}
+        {words}
       </Button>
       <span role="status" className={state === "failed" ? "copy-status" : "visually-hidden"}>
         {state === "failed" ? failed : copied ? said : ""}
@@ -132,20 +125,5 @@ export function CopyLinkButton() {
       said="Link copied."
       failed="Couldn't copy: select the address bar and copy it by hand."
     />
-  );
-}
-
-function TickIcon() {
-  return (
-    <svg className="copied-tick" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path
-        d="M5 12.5l4.5 4.5L19 7.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }

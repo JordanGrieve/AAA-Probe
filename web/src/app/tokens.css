@@ -115,6 +115,7 @@
   --page-max: 78rem;
   --page-narrow: 46rem;
   --target: 44px; /* 2.5.5 */
+  --close-min-width: 9rem; /* a Close button on a laptop or desktop: wider than its one word */
   /* How tall a link in a sentence can be tapped on a phone (2.5.5), at any text size: */
   --link-target: 2.75rem;
   /* how far it reaches above and below its words to get there. Its words stand at least 1em

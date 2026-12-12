@@ -89,9 +89,12 @@ for (const width of [1280, 390, 320]) {
     await expect(box).toBeHidden();
     await expect(button).toBeFocused();
 
-    // Its Close button shuts it too.
+    // Its Close button shuts it too. On a laptop or desktop it is wider than its one word:
+    // at least 9rem (144px).
     await button.click();
-    await box.getByRole("button", { name: "Close" }).click();
+    const close = box.getByRole("button", { name: "Close" });
+    if (width >= 1024) expect((await close.boundingBox())!.width).toBeGreaterThanOrEqual(144);
+    await close.click();
     await expect(box).toBeHidden();
   });
 }
