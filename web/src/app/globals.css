@@ -2189,16 +2189,20 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   cursor: pointer;
 }
 
-/* The words only: an underline on the whole link would run under the count's gap too.
-   Only where there is a pointer: a phone keeps :hover on what was last tapped, so the bar stayed
-   underlined after opening. */
+/* Hover lifts the tab from the black bar with a grey fill (white on it 10.3:1), and pressing it
+   fills it indigo (white on it 15.4:1): no underline (Jordan, December 2026). Hover only where
+   there is a pointer: a phone keeps :hover on what was last tapped, so the tab stayed filled. */
 @media (hover: hover) {
-  .report-tab:hover :is(.report-tab-label, .report-tab-count, .report-tabs-action) {
-    text-decoration: underline;
-    text-decoration-thickness: var(--border-medium);
+  .report-tab:hover {
+    background: var(--color-tab-hover);
   }
 }
 
+.report-tab:active {
+  background: var(--color-tab-pressed);
+}
+
+/* After the hover and press rules, so the current tab stays white whatever the pointer does. */
 .report-tab[aria-current="page"],
 .report-tab[data-current] {
   background: var(--color-bg);
@@ -2286,6 +2290,21 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   .report-tab[aria-current="page"]:focus-visible,
   .report-tab[data-current]:focus-visible {
     outline-color: HighlightText;
+  }
+
+  /* The grey and indigo fills aren't drawn here, so a tab under the pointer or pressed gets a
+     line inside its edge instead: thin under the pointer, thick while pressed. Not on a focused
+     tab, whose focus ring already sits there. */
+  @media (hover: hover) {
+    .report-tab:hover:not(:focus-visible) {
+      outline: var(--border-thin) solid CanvasText;
+      outline-offset: calc(-1 * var(--border-thick));
+    }
+  }
+
+  .report-tab:active:not(:focus-visible) {
+    outline: var(--border-thick) solid CanvasText;
+    outline-offset: calc(-1 * var(--border-thick));
   }
 }
 
@@ -2604,12 +2623,9 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   gap: var(--space-2);
 }
 
-/* Copy link once copied: an accent outline (two pixels drawn inside, so nothing moves), accent
-   text and a tick; the word "Copied" says it, not the colour alone. */
+/* Copy link once copied: an accent outline (two pixels drawn inside, so nothing moves) and accent
+   text; the word "Copied" says it, not the colour alone. No tick (Jordan, December 2026). */
 .button.button-copied {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
   --inner-edge: inset 0 0 0 var(--border-thin) var(--color-accent);
 
   color: var(--color-accent);
@@ -2628,12 +2644,6 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 .detail :is(ul, ol),
 .finding-body ul {
   max-width: var(--measure);
-}
-
-.copied-tick {
-  width: 1.1em;
-  height: 1.1em;
-  flex: none;
 }
 
 .copy-status:empty {
@@ -2708,6 +2718,14 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 
 .measured-close {
   margin-top: var(--space-4);
+}
+
+/* On a laptop or desktop one short word made a small button, easy to miss at the end of the
+   text (Jordan, December 2026): a minimum width there. A phone's is already 52px tall. */
+@media (width >= 64rem) {
+  .measured-close {
+    min-width: var(--close-min-width);
+  }
 }
 
 .bar-track {
@@ -2919,8 +2937,8 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   }
 }
 
+/* Its words alone: an arrow before them was clutter (Jordan, December 2026). */
 .back-link {
-  gap: 0.35em;
   font-weight: var(--weight-bold);
 }
 

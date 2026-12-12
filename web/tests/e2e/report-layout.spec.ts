@@ -82,7 +82,7 @@ test.describe("header band", () => {
     await same("a finding open");
   });
 
-  test("Copy link shows Copied with a tick on the button, says so to screen readers, then reads Copy link again", async ({
+  test("Copy link shows Copied on the button, with no tick, says so to screen readers, then reads Copy link again", async ({
     page,
     context,
   }) => {
@@ -95,7 +95,7 @@ test.describe("header band", () => {
     // Its name is its visible words, "Copied" (WCAG 2.5.3); the hidden status says it too.
     const copied = band(page).getByRole("button", { name: "Copied", exact: true });
     await expect(copied).toHaveText("Copied");
-    await expect(copied.locator("svg.copied-tick")).toBeVisible();
+    await expect(copied.locator("svg")).toHaveCount(0);
     expect(await copied.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe("rgb(55, 48, 163)");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
     // Nothing written beside the button; the news is in a hidden status.
@@ -224,7 +224,10 @@ test.describe("tabs", () => {
     await page.goto(`/example/audit/#${findingAnchor(human)}`);
     await expect(page.locator("section.detail")).toHaveAttribute("data-key", findingKey(human));
     await expect(nav(page).getByRole("link", { name: /^Needs a human/ })).toHaveAttribute("aria-current", "page");
-    await page.getByRole("link", { name: "Back to Needs a human" }).click();
+    const back = page.getByRole("link", { name: "Back to Needs a human" });
+    // Its words only, with no arrow before them.
+    await expect(back).toHaveText("Back to Needs a human");
+    await back.click();
     await expect(page.locator("section.detail")).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`\\?tab=needs-human#row-`));
     await expect(page.locator("#panel-needs-human")).toBeVisible();
@@ -457,6 +460,46 @@ test.describe("tab bar layouts", () => {
       ]);
       await expect(bar(page).locator(".tag")).toHaveCount(0);
     }
+  });
+
+  test("a tab fills grey under the pointer and indigo while pressed, never underlined", async ({ page }) => {
+    await open(page, 1280);
+    const failed = link(page, "Failed");
+    const look = (el: Element) => ({
+      ground: getComputedStyle(el).backgroundColor,
+      lines: [el, ...el.querySelectorAll("*")].map((part) => getComputedStyle(part).textDecorationLine),
+    });
+    await failed.hover();
+    const hovered = await failed.evaluate(look);
+    expect(hovered.ground).toBe("rgb(55, 65, 81)");
+    expect(hovered.lines.every((line) => line === "none")).toBe(true);
+    await page.mouse.down();
+    const pressed = await failed.evaluate(look);
+    expect(pressed.ground).toBe("rgb(29, 25, 96)");
+    expect(pressed.lines.every((line) => line === "none")).toBe(true);
+    // Let go, and Failed is the tab showing: white, though the pointer is still over it.
+    await page.mouse.up();
+    await expect(failed).toHaveAttribute("aria-current", "page");
+    expect(await failed.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
+  });
+
+  test("in forced colours, where no fill is drawn, a tab under the pointer or pressed gets a line inside", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    await open(page, 1280);
+    const failed = link(page, "Failed");
+    const line = (el: Element) => [getComputedStyle(el).outlineStyle, parseFloat(getComputedStyle(el).outlineWidth)];
+    expect((await failed.evaluate(line))[0]).toBe("none");
+    await failed.hover();
+    const hovered = await failed.evaluate(line);
+    expect(hovered[0]).toBe("solid");
+    await page.mouse.down();
+    const pressed = await failed.evaluate(line);
+    expect(pressed[0]).toBe("solid");
+    // Thicker while pressed than under the pointer, so the two are told apart.
+    expect(pressed[1]).toBeGreaterThan(hovered[1] as number);
+    await page.mouse.up();
   });
 
   test("on a phone, choosing a section closes the list and moves focus to its button", async ({ page }) => {

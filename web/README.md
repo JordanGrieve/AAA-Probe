@@ -248,7 +248,7 @@ For the chosen page:
   (cut with an ellipsis when long; the whole address is still its text and is written out in
   "How the page was scanned") with **Open ↗** only for `http` and `https` addresses, the scan's
   details as pills (date, browser, window, colour scheme, Probe version), the buttons (**Copy
-  link**, which shows **Copied** with a tick on the button for a
+  link**, which shows **Copied** on the button for a
   few seconds, **Save as PDF**, **Scan again** for a hosted
   scan), and under a thin rule the report's notice as a bold line. Beside them, the report's own screenshot in a plain browser
   frame (the three window buttons in macOS red, amber and green, and the host), its top part (`object-fit: cover`); a report with no
@@ -345,7 +345,7 @@ For the chosen page:
 - **Colour samples** draw the finding's own text at its own size (up to 30px) in each pair of
   colours, the "now" sample and each verified fix side by side with their ratios.
 - **Finding detail:** opened from a row, or directly with `#finding-<key>`
-  (`lib/finding-key.ts`), under its list's tab, with **← Back to** that list (to the row's link).
+  (`lib/finding-key.ts`), under its list's tab, with **Back to** that list (to the row's link).
   Two columns from 64rem wide, one below: on the left the finding (its state and level, the
   heading, what's wrong, the evidence with its now and fix samples, the facts, the fixes); on
   the right where it is on the page (the crop) and how to share it. Focus
