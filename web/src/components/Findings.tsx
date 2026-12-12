@@ -10,27 +10,26 @@
 // screenshot. The printout lists every finding with all of it, every tab one after another,
 // whatever is showing on screen.
 //
-// Filters live in the address (lib/url-state.ts), so a filtered view can be shared. Rows that
+// There is no filter form (taken out December 2026: it crowded a phone for little use). A list
+// can still arrive filtered, from the Keyboard tab's links or an address shared before then
+// (lib/url-state.ts): it then says what is filtered, with a button to show every finding. Rows that
 // don't match are hidden on screen only, so a printout always has every finding.
 import {
   CONTRAST_RULE,
   NO_FILTERS,
-  OWNERS,
-  PROBES,
   TABS,
   anyFilter,
   entriesFor,
   matches,
   notTestedByReason,
   notTestedMatches,
-  ruleOptions,
   tabCounts,
   type Entry,
   type Filters,
   type Tab,
   type TabCount,
 } from "@/lib/findings";
-import { useId, useState } from "react";
+import { useRef } from "react";
 import { describeElement, elementNoun } from "@/lib/element";
 import { keyedTexts } from "@/lib/list-keys";
 import type { NotTested, Report } from "@/lib/report";
@@ -67,7 +66,6 @@ import { Button } from "./ui/Button";
 import { Pause } from "./ui/Pause";
 import { LevelTag } from "./ui/Tag";
 import { Unavailable } from "./ui/Unavailable";
-import { ClearFilters, FilterSelect, LevelFilter } from "./ui/FilterSelect";
 
 interface Props {
   report: Report;
@@ -80,7 +78,7 @@ interface Props {
   onAnnounce: (message: string) => void;
 }
 
-/** What the line beside the filters says, and what is announced when the list or its filters change. */
+/** What the line over a filtered list says, and what is announced when the list or its filters change. */
 export function findingsStatus(report: Report, filters: Filters, tab: Tab): string {
   const filtered = anyFilter(filters);
   const active = tabCounts(report, filters)[tab];
@@ -122,9 +120,12 @@ export function Findings({ report, page, view, tab, onViewChange, onAnnounce }: 
     reflowImageUrl: page.reflowImageUrl,
   };
 
-  function changeFilters(next: Filters) {
-    onViewChange({ ...view, filters: next });
-    onAnnounce(findingsStatus(report, next, shown));
+  const heading = useRef<HTMLHeadingElement>(null);
+  // The button goes with the filters, so focus moves to the list's heading rather than the top.
+  function showAll() {
+    onViewChange({ ...view, filters: NO_FILTERS });
+    onAnnounce(findingsStatus(report, NO_FILTERS, shown));
+    heading.current?.focus();
   }
 
   return (
@@ -133,17 +134,17 @@ export function Findings({ report, page, view, tab, onViewChange, onAnnounce }: 
       aria-labelledby="findings-heading"
       className={tab === null ? "findings screen-hidden" : "findings"}
     >
-      <h2 id="findings-heading" tabIndex={-1} className="view-heading screen-only">
+      <h2 id="findings-heading" ref={heading} tabIndex={-1} className="view-heading screen-only">
         {TAB_LABELS[shown]}
       </h2>
       {!empty && <p className="band-lead screen-only">{LEADS[shown]}</p>}
       {page.screenshotProblem !== null && <p className="problem">{page.screenshotProblem}</p>}
 
-      {!nothingToFilter && (
+      {filtered && !nothingToFilter && (
         <div className="findings-tools screen-only">
-          <FilterForm report={report} filters={filters} onChange={changeFilters} />
           {/* Announced by the report's live region (onAnnounce), not here, so it is said once. */}
           <p className="filter-status">{findingsStatus(report, filters, shown)}</p>
+          <Button onClick={showAll}>Show every finding</Button>
         </div>
       )}
 
@@ -206,71 +207,6 @@ function filterWords(filters: Filters): string {
   if (filters.rule !== null) parts.push(`rule ${filters.rule}`);
   if (filters.probe !== null) parts.push(`found by ${probeLabel(filters.probe)}`);
   return `Filtered to ${parts.join(", ")}.`;
-}
-
-function FilterForm({
-  report,
-  filters,
-  onChange,
-}: {
-  report: Report;
-  filters: Filters;
-  onChange: (next: Filters) => void;
-}) {
-  const rules = ruleOptions(report);
-  if (filters.rule !== null && !rules.some((r) => r.rule === filters.rule)) {
-    rules.push({ rule: filters.rule, count: 0 });
-  }
-  // The filters used less are behind a button: open when one of them is set (a shared address, a
-  // count's link), until the person opens or shuts them.
-  const [chosen, setChosen] = useState<boolean | null>(null);
-  const more = chosen ?? (filters.owner !== null || filters.rule !== null || filters.probe !== null);
-  // Once one of them is used they stay out: clearing the last would hide the select in use.
-  const changeMore = (next: Filters) => {
-    setChosen(true);
-    onChange(next);
-  };
-  const moreId = useId();
-  return (
-    <form className="filters" onSubmit={(event) => event.preventDefault()}>
-      <fieldset>
-        <legend className="visually-hidden">Filter the findings</legend>
-        <div className="filter-line">
-          <LevelFilter value={filters.level} onChange={(level) => onChange({ ...filters, level })} />
-          <Button className="disclosure" aria-expanded={more} aria-controls={moreId} onClick={() => setChosen(!more)}>
-            More filters
-          </Button>
-          <ClearFilters active={anyFilter(filters)} onClear={() => onChange(NO_FILTERS)} />
-        </div>
-        <div id={moreId} className="filter-fields" hidden={!more}>
-          <FilterSelect
-            id="filter-owner"
-            label="Usually fixed by"
-            anyLabel="Anyone"
-            options={OWNERS.map((owner) => ({ value: owner, label: ownerLabel(owner) }))}
-            value={filters.owner}
-            onChange={(owner) => changeMore({ ...filters, owner })}
-          />
-          <FilterSelect
-            id="filter-rule"
-            label="Rule"
-            anyLabel="All rules"
-            options={rules.map(({ rule, count }) => ({ value: rule, label: `${rule} (${count})` }))}
-            value={filters.rule}
-            onChange={(rule) => changeMore({ ...filters, rule })}
-          />
-          <FilterSelect
-            id="filter-probe"
-            label="Found by"
-            anyLabel="Any check"
-            options={PROBES.map((probe) => ({ value: probe, label: probeLabel(probe) }))}
-            value={filters.probe}
-            onChange={(probe) => changeMore({ ...filters, probe })}
-          />
-        </div>
-      </fieldset>
-    </form>
-  );
 }
 
 interface EvidenceProps {

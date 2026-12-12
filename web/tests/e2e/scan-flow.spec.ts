@@ -470,9 +470,8 @@ test.describe("scan flow", () => {
   test("lists the alt text alerts in Needs a human, filtered by the alt text check, each with its crop", async ({
     page,
   }) => {
-    await page.goto(`/r/?id=${presets.done.alt}&tab=needs-human`);
-    await page.getByRole("button", { name: "More filters" }).click();
-    await page.getByLabel("Found by").selectOption({ label: "WCAG Checker's alt text check" });
+    await page.goto(`/r/?id=${presets.done.alt}&tab=needs-human&probe=alt`);
+    await expect(page.locator("#findings .filter-status")).toContainText("found by WCAG Checker's alt text check");
     const rows = page.locator("#panel-needs-human .finding:visible");
     await expect(rows).toHaveCount(7);
     await expect(page.locator("#panel-needs-human")).toContainText("Alt text may not say what the picture shows");

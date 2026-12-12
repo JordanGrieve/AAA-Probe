@@ -215,12 +215,12 @@ const STEPS = [
     },
   },
   {
-    name: "Findings: press the next level filter",
-    expect: "The button, pressed; the new count read out without focus moving.",
+    name: "Findings: a filtered list, then Show every finding",
+    expect: "The button; then the list's heading, and the new count read out.",
     run: async (page) => {
-      await page.goto(`${BASE}/example/audit/?tab=failed`);
+      await page.goto(`${BASE}/example/audit/?tab=failed&owner=design`);
       await sleep(4000);
-      await page.locator("form.filters").getByRole("button", { name: "A only" }).focus();
+      await page.getByRole("button", { name: "Show every finding" }).focus();
       await sleep(1500);
       await page.keyboard.press("Enter");
       await sleep(2000);
@@ -335,8 +335,8 @@ const STEPS = [
     },
   },
   {
-    name: "Findings: open and close one, then the filters",
-    expect: "Each finding a button in a heading, with its ratio, level and state; More filters: collapsed, expanded.",
+    name: "Findings: open one",
+    expect: "Each finding a button in a heading, with its ratio, level and state; collapsed, then expanded.",
     run: async (page) => {
       await page.goto(`${BASE}/example/audit/?tab=failed`);
       await sleep(5000);
@@ -346,14 +346,6 @@ const STEPS = [
       await sleep(1500);
       await page.keyboard.press("Tab");
       await sleep(1800);
-      await page.getByRole("button", { name: "More filters" }).focus();
-      await sleep(1500);
-      await page.keyboard.press("Enter");
-      await sleep(1500);
-      await page.keyboard.press("Tab");
-      await sleep(1500);
-      await page.keyboard.press("Tab");
-      await sleep(1500);
     },
   },
   {

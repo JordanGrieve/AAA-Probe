@@ -1,12 +1,12 @@
-// A filter: a label tied to a native select, whose first option ("" in the address) is no
-// filter. The value comes back as one of the options given, or null, never as a guess.
+// A filter: a row of buttons, the first ("" in the address) no filter. The value comes back as
+// one of the options given, or null, never as a guess.
 import { levelLimitLabel } from "@/lib/words";
 import { Button } from "./Button";
 
 /**
- * "Clear the filters", always in the filter row, so nothing moves when a filter is chosen (someone
- * may be arrowing through a select). With nothing to clear it is switched off with aria-disabled,
- * not disabled, so it keeps focus once used and is still found and read as "unavailable".
+ * "Clear the filters", always in the filter row, so nothing moves when a filter is chosen. With
+ * nothing to clear it is switched off with aria-disabled, not disabled, so it keeps focus once
+ * used and is still found and read as "unavailable".
  */
 export function ClearFilters({ active, onClear }: { active: boolean; onClear: () => void }) {
   return (
@@ -29,48 +29,7 @@ export interface FilterOption<T extends string> {
   label: string;
 }
 
-export function FilterSelect<T extends string>({
-  id,
-  label,
-  anyLabel,
-  options,
-  value,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  /** The first option's words: what showing everything is called ("Any check", "All rules"). */
-  anyLabel: string;
-  options: readonly FilterOption<T>[];
-  value: T | null;
-  onChange: (next: T | null) => void;
-}) {
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <select
-        id={id}
-        value={value ?? ""}
-        onChange={(event) => {
-          const chosen = event.currentTarget.value;
-          onChange(options.find((option) => option.value === chosen)?.value ?? null);
-        }}
-      >
-        <option value="">{anyLabel}</option>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
-
-/**
- * A filter as a row of buttons, the one chosen pressed in: the filter used most, always in sight
- * (the rest are selects). The first is no filter.
- */
+/** A filter as a row of buttons, the one chosen pressed in, always in sight. The first is no filter. */
 export function FilterChoice<T extends string>({
   label,
   anyLabel,

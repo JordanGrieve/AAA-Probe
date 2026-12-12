@@ -14,6 +14,7 @@ import {
   stoppedByText,
 } from "../../src/lib/words";
 import { shownAddress } from "../../src/lib/overview";
+import { groundOf, inkOf } from "../pixels";
 import { bannedWordsIn } from "../wording";
 
 const API = "http://127.0.0.1:3199";
@@ -246,7 +247,7 @@ test.describe("check of several pages", () => {
     await expect(page.locator(".check-overview").getByText(SCAN_NOTICE, { exact: true })).toBeVisible();
   });
 
-  test("a running check lists each page with where it has got to, in words", async ({ page }) => {
+  test("a running check lists each page with where it has got to, in words for screen readers", async ({ page }) => {
     await page.goto(`/check/?id=${checks.running.id}`);
     const list = page.getByRole("list", { name: "Pages" }).getByRole("listitem");
     await expect(list).toHaveText([
@@ -256,11 +257,51 @@ test.describe("check of several pages", () => {
       "busy.test/team/ (Queued)",
       "busy.test/jobs/ (Queued)",
     ]);
+    // The accessibility tree, not only the text: an aria-hidden on the words would keep the text
+    // above and drop the state for a screen reader.
+    await expect(page.getByRole("list", { name: "Pages" })).toMatchAriaSnapshot(`
+      - list "Pages":
+        - listitem: busy.test (Done)
+        - listitem: busy.test/news/ (Done)
+        - listitem: busy.test/help/ (Measuring)
+        - listitem: busy.test/team/ (Queued)
+        - listitem: busy.test/jobs/ (Queued)
+    `);
+    // On screen the shapes say it: the words would crowd the addresses on a phone.
+    for (const state of await list.getByText(/^\((Done|Measuring|Queued)\)$/).all()) {
+      const box = await state.boundingBox();
+      expect(box?.width ?? 0, (await state.textContent()) ?? "").toBeLessThanOrEqual(1);
+    }
     await expect(page.locator(".scan-page [aria-live='polite']")).toHaveText("2 of 5 pages finished.");
     await expect(page.getByRole("link", { name: "the link to this check" })).toHaveAttribute(
       "href",
       `/check/?id=${checks.running.id}`,
     );
+  });
+
+  test("a page that couldn't be scanned says so on screen, with why, while the check runs", async ({ page }) => {
+    await page.route(`${API}/v1/checks/${checks.running.id}`, async (route) => {
+      const answer = (await (await route.fetch()).json()) as { audits: Record<string, unknown>[] };
+      answer.audits[1] = { ...answer.audits[1], status: "failed", stage: null, failure: { code: "timeout" } };
+      await route.fulfill({ json: answer });
+    });
+    await page.goto(`/check/?id=${checks.running.id}`);
+    const failed = page.getByRole("list", { name: "Pages" }).getByRole("listitem").nth(1);
+    await expect(failed).toContainText(`(Couldn’t be scanned) ${SCAN_FAILURES.timeout}`);
+    const box = await failed.locator(".check-page-state").boundingBox();
+    expect(box?.width ?? 0).toBeGreaterThan(1);
+  });
+
+  test("in forced colours the page being scanned has a shape of its own, not the waiting ring", async ({ page }) => {
+    // With motion on, so the ring turns: under reduced motion it already has a dot.
+    await page.emulateMedia({ forcedColors: "active", reducedMotion: "no-preference" });
+    await page.goto(`/check/?id=${checks.running.id}`);
+    const markers = page.getByRole("list", { name: "Pages" }).locator(".scan-step-marker");
+    // busy.test/help/ is being measured, busy.test/team/ waits. Inside the ring, 10px in from its
+    // edge: the measured page's dot is drawn there, the waiting page's ring is empty.
+    const ground = await groundOf(page);
+    expect(await inkOf(markers.nth(2), ground, 10)).toBeGreaterThan(0.2);
+    expect(await inkOf(markers.nth(3), ground, 10)).toBeLessThan(0.05);
   });
 
   test("after Try again, what the check comes to takes focus, as the button it was on is gone", async ({ page }) => {

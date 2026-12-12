@@ -7,7 +7,7 @@ on the design tokens in `src/app/tokens.css` (CSS custom properties: colours wit
 contrast ratios noted, type scale, spacing, radius, shadows, layers; Stylelint refuses raw
 values anywhere else, see [STANDARDS.md](STANDARDS.md)), and a small component library: the
 primitives in `src/components/ui/` (`Button` and `ButtonLink`, `SiteLink`, `Card`, `Tag` with `StateTag` and
-`LevelTag`, `Bar`, `FilterSelect` and `ClearFilters`, `Unavailable`, `PageHeader`), which alone write the button,
+`LevelTag`, `Bar`, `FilterChoice`, `LevelFilter` and `ClearFilters`, `Unavailable`, `PageHeader`), which alone write the button,
 card and tag classes (ESLint refuses them anywhere else), and the report's own pieces beside them
 (STANDARDS.md, "Components: reuse before writing", lists each). Plain CSS, no UI framework.
 
@@ -85,7 +85,8 @@ With it set (FRONTEND-PLAN §5, "The scan flow in the frontend"):
   at first (unticked, everything above is unchanged and no `pages` is sent). Ticked, the box
   sends `"pages": 5` and goes to `/check/?id=<check>` (`components/CheckPage.tsx`), which polls
   `GET /v1/checks/{id}` (`pollCheck`, giving up after twenty minutes) and lists the pages so
-  far, each with its state in words and a shape, said once per change in a polite live region.
+  far, each with its state as a shape (in words for screen readers, and on screen for a page
+  that couldn't be scanned), said once per change in a polite live region.
   When the check is done it fetches each page's report and shows the overview (`lib/check.ts`):
   the totals across the pages, a table with one row per page linking to its `/r/` report (a
   failed page with its reason), "What to fix first" merged across the pages (the same rule, or
@@ -249,8 +250,7 @@ For the chosen page:
   details as pills (date, browser, window, colour scheme, Probe version), the buttons (**Copy
   link**, which shows **Copied** with a tick on the button for a
   few seconds, **Save as PDF**, **Scan again** for a hosted
-  scan), and under a thin rule the report's notice as a bold line after an indigo "i" (an SVG,
-  so not part of the sentence). Beside them, the report's own screenshot in a plain browser
+  scan), and under a thin rule the report's notice as a bold line. Beside them, the report's own screenshot in a plain browser
   frame (the three window buttons in macOS red, amber and green, and the host), its top part (`object-fit: cover`); a report with no
   screenshot has no frame and the text takes the width. The band is the same on every tab and
   with a finding open, so changing tab never moves the page under it.
@@ -274,7 +274,7 @@ For the chosen page:
 - **Overview** (`components/Overview.tsx`, its numbers from `lib/charts.ts`): a heading that says
   what was found ("This page has 7 failures, and 4 things a person should look at"); the three
   counts as rows, with a square for each finding (a bar when there are more than 20) and what
-  each is made of under a disclosure; how many criteria only a person can check; the fixes that
+  each is made of in a pop-over over the page (printed open); how many criteria only a person can check; the fixes that
   clear the most failures, most first, up to five, each with its text before and after; where
   the problems are, by WCAG principle and level (a table; on a phone, a block for each principle
   with something found), each finding counted once, at its lowest level; and how the page was
@@ -356,8 +356,9 @@ For the chosen page:
   Markdown** (`lib/markdown.ts`, which escapes everything taken from the page).
 - **Failed, Needs a human, Not tested** (`components/Findings.tsx`): each finding opens in place
   (the first starts open), with the fix to copy or what to look at, and a link to the whole
-  finding (`#finding-…`). The level filter is a row of buttons; the rest are behind "More
-  filters", which opens by itself when one of them is set.
+  finding (`#finding-…`). There is no filter form (taken out in December 2026). A list that
+  arrives filtered (the Keyboard tab's counts, an address shared before then) says what it is
+  filtered to, with **Show every finding**, which moves focus to the list's heading.
 - **Coverage:** how many criteria still need a person, then "Automated checks looked at N of M
   WCAG 2.2 criteria at least in part. The other K need a person.", filters by status and level,
   and every WCAG 2.2 criterion at the audited levels from `report.coverage`, in WCAG's four
@@ -399,9 +400,9 @@ src/components/     ScanBox (the landing page's URL box), ScanPage (/scan/ and /
                     FixFirst (what to fix first),
                     EvidenceList (a check's elements, finding links, count links),
                     ScreenshotMap (a screenshot with elements outlined), FixSamples,
-                    ui/ (Button, ButtonLink, SiteLink, Card, Tag, Bar, FilterSelect, Unavailable,
+                    ui/ (Button, ButtonLink, SiteLink, Card, Tag, Bar, FilterSelect (the filter rows), Unavailable,
                     PageHeader),
-                    ExampleReport (an example page), Findings (the three lists, filters),
+                    ExampleReport (an example page), Findings (the three lists),
                     FindingDetail, Coverage, Swatch, Crop, CopyButton, useAddress (the URL as state)
 src/lib/            plain logic, unit tested: report (parse and version check), derive (counts,
                     fix group display), crop (and where

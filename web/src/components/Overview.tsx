@@ -11,6 +11,7 @@ import type { Report } from "@/lib/report";
 import { NO_PROBLEMS, limitationText, plural, pluralWord } from "@/lib/words";
 import { FixSamples } from "./FixSamples";
 import { Bar } from "./ui/Bar";
+import { Button } from "./ui/Button";
 import { Pause } from "./ui/Pause";
 import { LevelTag } from "./ui/Tag";
 
@@ -81,60 +82,75 @@ function CountRows({ report, counts }: { report: Report; counts: Counts }) {
 }
 
 // What each result is made of: text the contrast check measured, elements axe-core checked, and
-// what the keyboard walk and voice control check found.
+// what the keyboard walk and voice control check found. A pop-over that opens over the page
+// rather than pushing it down (December 2026): the browser's own popover, so it works without
+// JavaScript, closes on Escape or a tap outside, and gives focus back to its button. Printed
+// open (globals.css).
+const MEASURED_ID = "measured-detail";
+
 function MeasuredDetail({ counts }: { counts: Counts }) {
   return (
-    <details className="measured-more">
-      <summary>What each count is made of</summary>
-      <ul className="measured-detail chart-note">
-        <li>
-          <strong>Failed:</strong> {plural(counts.failed.contrast, "piece of text", "pieces of text")} below the
-          contrast required, {plural(counts.failed.axe, "element", "elements")} failing an axe-core rule,{" "}
-          {plural(counts.failed.interaction, "element", "elements")} failing a keyboard or voice control check, and{" "}
-          {plural(counts.failed.reflow, "element", "elements")} running past the edge with the page 320 pixels wide.
-        </li>
-        <li>
-          <strong>Needs a human:</strong> {plural(counts.needsHuman.contrast, "piece of text", "pieces of text")} whose
-          contrast a person must judge, {plural(counts.needsHuman.axe, "element", "elements")} axe-core couldn&rsquo;t
-          decide, {plural(counts.needsHuman.interaction, "element", "elements")} the keyboard and voice control checks
-          leave to a person, {plural(counts.needsHuman.reflow, "element", "elements")} the reflow check leaves to a
-          person, {plural(counts.needsHuman.structure, "item", "items")} in the page&rsquo;s headings and landmarks for
-          a person to check, and {plural(counts.needsHuman.alt, "picture", "pictures")} whose alt text a person should
-          look at.
-        </li>
-        <li>
-          <strong>Not tested:</strong> {plural(counts.notTested.contrast, "piece of text", "pieces of text")} the
-          contrast check skipped, each with a reason.
-        </li>
-      </ul>
-      {counts.axeRan ? null : (
-        <p className="chart-note">axe-core didn&rsquo;t run, so its rules weren&rsquo;t checked at all.</p>
-      )}
-      {counts.interactionRan ? null : (
-        <p className="chart-note">
-          The keyboard walk and voice control check didn&rsquo;t run: this report is from before WCAG Checker had them.
-        </p>
-      )}
-      {counts.reflowRan ? null : (
-        <p className="chart-note">The reflow check didn&rsquo;t run: this report is from before WCAG Checker had it.</p>
-      )}
-      {counts.altRan ? null : (
-        <p className="chart-note">
-          The alt text check didn&rsquo;t run: this report is from before WCAG Checker had it.
-        </p>
-      )}
-      {counts.structureRan ? null : (
-        <p className="chart-note">
-          The page structure check didn&rsquo;t run: this report is from before WCAG Checker had it.
-        </p>
-      )}
-      {counts.exempt > 0 ? (
-        <p className="chart-note">
-          {plural(counts.exempt, "more piece of text was", "more pieces of text were")} measured below the contrast
-          required but exempt, such as text in a disabled control.
-        </p>
-      ) : null}
-    </details>
+    <div className="measured-more">
+      <Button className="disclosure measured-toggle" popoverTarget={MEASURED_ID}>
+        What each count is made of
+      </Button>
+      <div id={MEASURED_ID} popover="auto" className="measured-popover">
+        <ul className="measured-detail chart-note">
+          <li>
+            <strong>Failed:</strong> {plural(counts.failed.contrast, "piece of text", "pieces of text")} below the
+            contrast required, {plural(counts.failed.axe, "element", "elements")} failing an axe-core rule,{" "}
+            {plural(counts.failed.interaction, "element", "elements")} failing a keyboard or voice control check, and{" "}
+            {plural(counts.failed.reflow, "element", "elements")} running past the edge with the page 320 pixels wide.
+          </li>
+          <li>
+            <strong>Needs a human:</strong> {plural(counts.needsHuman.contrast, "piece of text", "pieces of text")}{" "}
+            whose contrast a person must judge, {plural(counts.needsHuman.axe, "element", "elements")} axe-core
+            couldn&rsquo;t decide, {plural(counts.needsHuman.interaction, "element", "elements")} the keyboard and voice
+            control checks leave to a person, {plural(counts.needsHuman.reflow, "element", "elements")} the reflow check
+            leaves to a person, {plural(counts.needsHuman.structure, "item", "items")} in the page&rsquo;s headings and
+            landmarks for a person to check, and {plural(counts.needsHuman.alt, "picture", "pictures")} whose alt text a
+            person should look at.
+          </li>
+          <li>
+            <strong>Not tested:</strong> {plural(counts.notTested.contrast, "piece of text", "pieces of text")} the
+            contrast check skipped, each with a reason.
+          </li>
+        </ul>
+        {counts.axeRan ? null : (
+          <p className="chart-note">axe-core didn&rsquo;t run, so its rules weren&rsquo;t checked at all.</p>
+        )}
+        {counts.interactionRan ? null : (
+          <p className="chart-note">
+            The keyboard walk and voice control check didn&rsquo;t run: this report is from before WCAG Checker had
+            them.
+          </p>
+        )}
+        {counts.reflowRan ? null : (
+          <p className="chart-note">
+            The reflow check didn&rsquo;t run: this report is from before WCAG Checker had it.
+          </p>
+        )}
+        {counts.altRan ? null : (
+          <p className="chart-note">
+            The alt text check didn&rsquo;t run: this report is from before WCAG Checker had it.
+          </p>
+        )}
+        {counts.structureRan ? null : (
+          <p className="chart-note">
+            The page structure check didn&rsquo;t run: this report is from before WCAG Checker had it.
+          </p>
+        )}
+        {counts.exempt > 0 ? (
+          <p className="chart-note">
+            {plural(counts.exempt, "more piece of text was", "more pieces of text were")} measured below the contrast
+            required but exempt, such as text in a disabled control.
+          </p>
+        ) : null}
+        <Button className="measured-close" popoverTarget={MEASURED_ID} popoverTargetAction="hide">
+          Close
+        </Button>
+      </div>
+    </div>
   );
 }
 

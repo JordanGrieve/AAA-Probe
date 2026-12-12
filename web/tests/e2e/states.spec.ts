@@ -2,7 +2,7 @@
 // nothing, a pressed button looks pressed, the focus ring survives the copied state, the skip
 // link's landing point without JavaScript shows, text wraps at word ends, and forced-colours mode
 // keeps the current tab, the overview's squares and grid, the coverage's tiles and keys, the
-// accordion's plus, the privacy page's bars, the menu's icon and the notice's "i" visible.
+// accordion's plus, the privacy page's bars and the menu's icon visible.
 import { expect, test, type Locator } from "@playwright/test";
 import { groundOf, inkIn, inkOf } from "../pixels";
 
@@ -257,13 +257,6 @@ for (const scheme of ["light", "dark"] as const) {
         await expect(button).toHaveAttribute("aria-expanded", "true");
         expect(await inkOf(button.locator("svg"), under), `${width} ${path} open`).toBeGreaterThan(0.15);
       }
-    });
-
-    test("the report's notice keeps its “i”", async ({ page }) => {
-      await page.goto("/example/audit/");
-      const ground = await groundOf(page);
-      const notice = page.getByRole("main").getByText("An automated scan can't show a page is accessible.");
-      expect(await inkOf(notice.locator("[aria-hidden='true']"), ground)).toBeGreaterThan(0.15);
     });
   });
 }

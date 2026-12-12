@@ -118,7 +118,7 @@ The small primitives are in `src/components/ui/`:
 | `StateTag`, `LevelTag` | Which list a finding is in ("Failed", "Needs a human"); a WCAG level in a box, with "Level" for screen readers |
 | `Bar` | One count as a fill against the largest |
 | `FilterChoice`, `LevelFilter` | A filter as a row of buttons, one pressed; the WCAG level filter |
-| `FilterSelect`, `ClearFilters` | A labelled filter whose first option is no filter; "Clear the filters", always in the row, switched off with `aria-disabled` when there is nothing to clear |
+| `ClearFilters` | "Clear the filters", always in the row, switched off with `aria-disabled` when there is nothing to clear |
 | `Unavailable` | Something that can't be shown or done, said plainly, with what to do instead |
 | `PageHeader` | A page's heading with an optional kicker, facts and actions |
 
