@@ -64,14 +64,15 @@ for (const width of [1280, 390, 320]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/example/keyboard/");
     const button = page.getByRole("button", { name: "What each count is made of" });
-    const box = page.locator(".measured-popover");
+    // The box the button opens, found through the button itself rather than a class.
+    const box = page.locator(`[id="${await button.getAttribute("popovertarget")}"]`);
     const after = page.locator("#overview h3").first();
     await expect(box).toBeHidden();
     const below = await after.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
 
     await button.click();
     await expect(box).toBeVisible();
-    await expect(box.locator(".measured-detail li")).toHaveCount(3);
+    await expect(box.getByRole("listitem")).toHaveCount(3);
     // Over the page, not in it: what comes after stays where it was.
     expect(await after.evaluate((el) => el.getBoundingClientRect().top + window.scrollY)).toBe(below);
     // Inside the window, under its button (or over it, when there is no room below).

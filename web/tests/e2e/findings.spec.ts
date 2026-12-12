@@ -160,7 +160,7 @@ test.describe("filters", () => {
       await expect(page.getByRole("group", { name: "Filter the findings" }), tab).toHaveCount(0);
       await expect(findings.getByRole("button", { name: /filters|levels|A only|A and AA/ }), tab).toHaveCount(0);
       await expect(findings.getByRole("combobox"), tab).toHaveCount(0);
-      await expect(findings.locator(".filter-status"), tab).toHaveCount(0);
+      await expect(findings.getByText(/: showing \d+ of \d+\./), tab).toHaveCount(0);
       await expect(findings.getByRole("button", { name: "Show every finding" }), tab).toHaveCount(0);
     }
   });
@@ -168,7 +168,7 @@ test.describe("filters", () => {
   test("a filtered link says what it filters, and Show every finding shows the rest", async ({ page }) => {
     const report = fixtureJson("axe");
     await page.goto("/example/axe/?tab=failed&level=A&rule=image-alt&probe=axe");
-    const status = page.locator("#findings .filter-status");
+    const status = page.locator("#findings").getByText(/^Failed: showing \d+ of \d+\./);
     await expect(status).toHaveText(
       "Failed: showing 2 of 5. Filtered to level A only, rule image-alt, found by axe-core.",
     );

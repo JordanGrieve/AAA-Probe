@@ -257,8 +257,18 @@ test.describe("check of several pages", () => {
       "busy.test/team/ (Queued)",
       "busy.test/jobs/ (Queued)",
     ]);
+    // The accessibility tree, not only the text: an aria-hidden on the words would keep the text
+    // above and drop the state for a screen reader.
+    await expect(page.getByRole("list", { name: "Pages" })).toMatchAriaSnapshot(`
+      - list "Pages":
+        - listitem: busy.test (Done)
+        - listitem: busy.test/news/ (Done)
+        - listitem: busy.test/help/ (Measuring)
+        - listitem: busy.test/team/ (Queued)
+        - listitem: busy.test/jobs/ (Queued)
+    `);
     // On screen the shapes say it: the words would crowd the addresses on a phone.
-    for (const state of await list.locator(".check-page-state").all()) {
+    for (const state of await list.getByText(/^\((Done|Measuring|Queued)\)$/).all()) {
       const box = await state.boundingBox();
       expect(box?.width ?? 0, (await state.textContent()) ?? "").toBeLessThanOrEqual(1);
     }
