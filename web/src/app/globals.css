@@ -1283,17 +1283,22 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   padding-inline: var(--space-7);
 }
 
-/* A scan starting: a ring turns in the button's own side padding, so the button stays its size. */
+/* A scan starting: the word goes and a ring turns in the middle, alone. Opacity, not visibility
+   or display, so the word still holds the button's width and still names it to a screen reader;
+   forced colours don't change opacity, so the word stays hidden there too. */
 .scan-row .button[aria-disabled="true"] {
   position: relative;
+}
+
+.scan-row .button[aria-disabled="true"] .scan-button-word {
+  opacity: 0;
 }
 
 .scan-row .button[aria-disabled="true"]::after {
   content: "";
   position: absolute;
-  inset-block: 0;
-  right: var(--space-2);
-  margin-block: auto;
+  inset: 0;
+  margin: auto;
   width: var(--icon-size-small);
   height: var(--icon-size-small);
   border: var(--border-medium) solid currentColor;

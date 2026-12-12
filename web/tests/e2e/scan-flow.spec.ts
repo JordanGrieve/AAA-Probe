@@ -395,6 +395,49 @@ test.describe("scan flow", () => {
     await expect(page).toHaveURL(/\/scan\//);
   });
 
+  for (const [device, width] of [
+    ["a laptop", 1280],
+    ["a phone", 390],
+  ] as const) {
+    test(`a scan starting on ${device}: the word goes, the ring turns in the middle, the name stays`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      let answer = () => {};
+      const held = new Promise<void>((resolve) => (answer = resolve));
+      await page.route(`${API}/v1/audits`, async (route) => {
+        await held;
+        await route.continue();
+      });
+      await page.goto("/");
+      const button = heroBox(page).getByRole("button", { name: "Scan", exact: true });
+      await scan(page, "https://example.com/slow-to-start");
+      await expect(heroBox(page).getByRole("status")).toHaveText("Starting the scan.");
+      // Still named "Scan" for a screen reader, with nothing of the word left to see.
+      await expect(button).toHaveAccessibleName("Scan");
+      const drawn = await button.evaluate((el) => {
+        const word = [...el.querySelectorAll("*")].find((child) => child.textContent === "Scan");
+        const ring = getComputedStyle(el, "::after");
+        // The space from each edge of the button to the ring: its offset plus its margin, both
+        // resolved to pixels for an absolutely placed box.
+        const gap = (offset: string, margin: string) => parseFloat(offset) + parseFloat(margin);
+        return {
+          wordOpacity: word ? getComputedStyle(word).opacity : "no word",
+          ring: ring.content,
+          sides: [gap(ring.left, ring.marginLeft), gap(ring.right, ring.marginRight)],
+          ends: [gap(ring.top, ring.marginTop), gap(ring.bottom, ring.marginBottom)],
+        };
+      });
+      expect(drawn.wordOpacity).toBe("0");
+      expect(drawn.ring).not.toBe("none");
+      // As much space each side, and above and below: the ring sits in the middle.
+      expect(Math.abs(drawn.sides[0]! - drawn.sides[1]!)).toBeLessThanOrEqual(1);
+      expect(Math.abs(drawn.ends[0]! - drawn.ends[1]!)).toBeLessThanOrEqual(1);
+      answer();
+      await expect(page).toHaveURL(/\/scan\//);
+    });
+  }
+
   test("Scan again, refused: the reason is dark on its pale ground, inside the indigo band", async ({ page }) => {
     await page.route(`${API}/v1/audits`, (route) =>
       route.fulfill({
