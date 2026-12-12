@@ -2189,12 +2189,12 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
    there is a pointer: a phone keeps :hover on what was last tapped, so the tab stayed filled. */
 @media (hover: hover) {
   .report-tab:hover {
-    background: var(--color-muted);
+    background: var(--color-tab-hover);
   }
 }
 
 .report-tab:active {
-  background: var(--color-deep);
+  background: var(--color-tab-pressed);
 }
 
 /* After the hover and press rules, so the current tab stays white whatever the pointer does. */
@@ -2285,6 +2285,21 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   .report-tab[aria-current="page"]:focus-visible,
   .report-tab[data-current]:focus-visible {
     outline-color: HighlightText;
+  }
+
+  /* The grey and indigo fills aren't drawn here, so a tab under the pointer or pressed gets a
+     line inside its edge instead: thin under the pointer, thick while pressed. Not on a focused
+     tab, whose focus ring already sits there. */
+  @media (hover: hover) {
+    .report-tab:hover:not(:focus-visible) {
+      outline: var(--border-thin) solid CanvasText;
+      outline-offset: calc(-1 * var(--border-thick));
+    }
+  }
+
+  .report-tab:active:not(:focus-visible) {
+    outline: var(--border-thick) solid CanvasText;
+    outline-offset: calc(-1 * var(--border-thick));
   }
 }
 
@@ -2606,9 +2621,6 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
 /* Copy link once copied: an accent outline (two pixels drawn inside, so nothing moves) and accent
    text; the word "Copied" says it, not the colour alone. No tick (Jordan, December 2026). */
 .button.button-copied {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
   --inner-edge: inset 0 0 0 var(--border-thin) var(--color-accent);
 
   color: var(--color-accent);
@@ -2920,7 +2932,7 @@ body:has(.band-call, .agent-prompt, .scan-band) .site-footer {
   }
 }
 
-/* Words only, no arrow (Jordan, December 2026). */
+/* Its words alone: an arrow before them was clutter (Jordan, December 2026). */
 .back-link {
   font-weight: var(--weight-bold);
 }

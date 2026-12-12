@@ -483,6 +483,25 @@ test.describe("tab bar layouts", () => {
     expect(await failed.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
   });
 
+  test("in forced colours, where no fill is drawn, a tab under the pointer or pressed gets a line inside", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    await open(page, 1280);
+    const failed = link(page, "Failed");
+    const line = (el: Element) => [getComputedStyle(el).outlineStyle, parseFloat(getComputedStyle(el).outlineWidth)];
+    expect((await failed.evaluate(line))[0]).toBe("none");
+    await failed.hover();
+    const hovered = await failed.evaluate(line);
+    expect(hovered[0]).toBe("solid");
+    await page.mouse.down();
+    const pressed = await failed.evaluate(line);
+    expect(pressed[0]).toBe("solid");
+    // Thicker while pressed than under the pointer, so the two are told apart.
+    expect(pressed[1]).toBeGreaterThan(hovered[1] as number);
+    await page.mouse.up();
+  });
+
   test("on a phone, choosing a section closes the list and moves focus to its button", async ({ page }) => {
     await open(page, 390);
     await sections(page).focus();
