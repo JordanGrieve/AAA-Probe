@@ -6,7 +6,7 @@ before showing it.
 
 **Live:** https://www.wcagchecker.dev
 
-![An example WCAG Checker report: the page's details, tabs for What to fix first, Failed, Needs a human, Not tested, Page structure, Keyboard, Narrow screen and Coverage, and the first fix group](docs/images/report.png)
+![An example WCAG Checker report: the page's details, tabs for Overview, What to fix first, Failed, Needs a human, Not tested, Page structure, Keyboard, Narrow screen and Coverage, and the first fix group](docs/images/report.png)
 
 The engine inside it is called **Probe**. It is a Java service that drives a real Chromium. The
 same engine runs behind the website, as a command-line tool, and in this repository's CI, where
@@ -19,17 +19,18 @@ That misses text on images and gradients, and it leaves people to guess at a fix
 is built for designers, developers and content editors who need to know what to change:
 
 - **Contrast from pixels, with fixes that were tested.** Probe measures the ground behind each
-  piece of text from a screenshot. For each failure it finds the closest colour that meets the
-  ratio, applies that colour in the page, and measures again before suggesting it.
-- **What to fix first.** Failures are grouped so that one change clears each group. For
-  example, one replacement colour for every piece of text that uses the same grey.
+  piece of text from a screenshot. For each failure it looks for the closest colour that meets the
+  ratio. If there is one, it applies that colour in the page and measures again before
+  suggesting it.
+- **What to fix first.** Failures are grouped so that, where possible, one change clears each
+  group. For example, one replacement colour for every piece of text that uses the same grey.
 - **More than a rule list.** Alongside axe-core's rules, Probe has its own checks:
   - it tabs through the page and photographs each focus stop;
   - it checks that labels match accessible names, for voice control;
   - it checks the page at 320px wide (reflow);
   - it lists headings and landmarks, and flags alt text that looks wrong.
 - **Honest about its limits.** Every result is **Failed**, **Needs a human** or **Not tested**.
-  The coverage tab shows how far automation reached each of the 87 WCAG 2.2 criteria. There is
+  The coverage tab shows how far automation reached each of the 86 WCAG 2.2 criteria. There is
   no score and no badge, because an automated scan can't show a page is accessible. Tests fail
   the build if any wording claims otherwise.
 - **A prompt for your coding agent.** Each report can be downloaded or copied as a Markdown
