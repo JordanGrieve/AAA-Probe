@@ -51,9 +51,12 @@ test("says what a scan keeps and for how long, as the scanner does", async ({ pa
       return fill === null ? 0 : fill.getBoundingClientRect().width / fill.parentElement!.clientWidth;
     }),
   );
+  const longest = Math.max(LIMIT_COUNTS_KEPT_DAYS, REPORT_KEPT_DAYS, LOGS_KEPT_DAYS);
+  expect(lengths).toHaveLength(4);
   expect(lengths[0]).toBe(0);
-  expect(lengths[1]).toBeCloseTo(LIMIT_COUNTS_KEPT_DAYS / REPORT_KEPT_DAYS, 1);
-  expect(lengths[2]).toBeCloseTo(1, 1);
+  expect(lengths[1]).toBeCloseTo(LIMIT_COUNTS_KEPT_DAYS / longest, 2);
+  expect(lengths[2]).toBeCloseTo(REPORT_KEPT_DAYS / longest, 2);
+  expect(lengths[3]).toBeCloseTo(LOGS_KEPT_DAYS / longest, 2);
   await expect(kept.filter({ hasText: "Your IP address" })).toContainText("Not stored with the report");
   // No accounts, no analytics, no advertising.
   await expect(kept.first()).toContainText("no account");

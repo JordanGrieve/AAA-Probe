@@ -18,6 +18,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { EXAMPLE_PATH, permalinkHref, scanHref } from "@/lib/links";
 import { auditViewPage, failureCode, getAudit, progressStep, type Audit } from "@/lib/scan-api";
 import { reportTitle, shownAddress } from "@/lib/overview";
+import { REPORT_KEPT_DAYS } from "@/lib/privacy";
 import { pollAudit } from "@/lib/scan-poll";
 import type { ViewPage } from "@/lib/view-page";
 import {
@@ -291,8 +292,9 @@ function Body({ state, api, id, onTryAgain }: { state: State; api: string; id: s
     case "not-found":
       return (
         <Unavailable>
-          The scanner has no scan with this id. The link may be mistyped or cut short, or the scan may be more than 30
-          days old: the scanner keeps each scan for 30 days. <SiteLink href="/">Start a new scan</SiteLink>.
+          The scanner has no scan with this id. The link may be mistyped or cut short, or the scan may be more than{" "}
+          {REPORT_KEPT_DAYS} days old: the scanner keeps each scan for {REPORT_KEPT_DAYS} days.{" "}
+          <SiteLink href="/">Start a new scan</SiteLink>.
         </Unavailable>
       );
     case "unreachable":

@@ -47,9 +47,10 @@ class WorkerRunner implements CommandLineRunner {
 
     /**
      * Drains with as many threads as the process may run browsers ({@code probe.worker.max-browsers}),
-     * and returns when every one of them has found nothing more to claim. Then deletes audits
-     * that finished more than {@code probe.retention} ago, then the checks left with no page: a worker only runs when someone has
-     * scanned, so old audits are cleared about as often as new ones arrive.
+     * and returns when every one of them has found nothing more to claim. Then, even if scanning
+     * broke, deletes audits that finished more than {@code probe.retention} ago, then the checks
+     * left with no page. A worker runs when someone has scanned, and twice a day whether or not
+     * anyone has (deploy/gcp/16-daily-cleanup.sh).
      */
     @Override
     public void run(String... args) throws Exception {
@@ -67,12 +68,17 @@ class WorkerRunner implements CommandLineRunner {
             for (Future<Integer> drain : drains) {
                 count += drain.get();
             }
+        } finally {
+            deleteOld();
         }
+        // The last line, word for word: deploy/local/prove.sh checks for it.
+        log.info("Queue empty after {} audit(s); exiting", count);
+    }
+
+    private void deleteOld() {
         int removed = jobs.deleteFinishedBefore(retention);
         int emptied = checks.deleteEmptyBefore(retention);
         log.info("Deleted {} audit(s) that finished more than {} ago, and {} check(s) left empty", removed, retention,
                 emptied);
-        // The last line, word for word: deploy/local/prove.sh checks for it.
-        log.info("Queue empty after {} audit(s); exiting", count);
     }
 }

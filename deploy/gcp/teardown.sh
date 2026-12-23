@@ -24,6 +24,7 @@ read -r -p "Delete Probe's service, job, images, secrets and accounts in $PROJEC
 [ "$answer" = yes ] || { echo "Nothing deleted."; exit 1; }
 
 # Each step goes on if the thing is already gone, so this can be run again after a failure.
+gc scheduler jobs delete "$CLEANUP_SCHEDULE" --location="$REGION" --quiet || true
 gc run services delete "$SERVICE" --region="$REGION" --quiet || true
 gc run jobs delete "$JOB" --region="$REGION" --quiet || true
 gc artifacts repositories delete "$REPOSITORY" --location="$REGION" --quiet || true
@@ -31,5 +32,6 @@ gc secrets delete "$DB_SECRET" --quiet || true
 gc secrets delete "$BOT_CHECK_SECRET" --quiet || true
 gc iam service-accounts delete "$API_ACCOUNT" --quiet || true
 gc iam service-accounts delete "$WORKER_ACCOUNT" --quiet || true
+gc iam service-accounts delete "$CLEANUP_ACCOUNT" --quiet || true
 rm -f "$LAST_IMAGE_FILE"
 echo "Done. The project $PROJECT_ID is still there (empty); delete it with: $0 --project"

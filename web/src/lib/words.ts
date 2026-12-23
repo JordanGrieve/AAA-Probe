@@ -2,6 +2,7 @@
 // HANDOFF §10: no verdict words (tests/wording.ts lists them). tests/unit/wording.test.ts scans
 // this folder for them.
 import { OPAQUE, colourName, parseHexColour } from "./colour";
+import { REPORT_KEPT_DAYS } from "./privacy";
 import type { Check, CheckAudit, FailureCode, RateLimit } from "./scan-api";
 import type { ReportTab } from "./url-state";
 import type { ContrastFinding, HumanReview, NotTested } from "./report";
@@ -690,8 +691,7 @@ export const CHECK_SENTENCES = {
     after: ".",
   },
   notFound: {
-    before:
-      "The scanner has no check with this id. The link may be mistyped or cut short, or the check may be more than 30 days old: the scanner keeps each scan for 30 days.",
+    before: `The scanner has no check with this id. The link may be mistyped or cut short, or the check may be more than ${REPORT_KEPT_DAYS} days old: the scanner keeps each scan for ${REPORT_KEPT_DAYS} days.`,
     link: "Start a new scan",
     after: ".",
   },

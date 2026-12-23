@@ -103,7 +103,9 @@ Write the body from `.github/pull_request_template.md`, adding to it what PR #82
   "Do not merge until Jordan says so."
 - **What merging deploys:** the website if `web/` changed. For `service/`, `probes/`,
   `content/`, the `Dockerfile` or `deploy/container/`, say plainly that nothing deploys: the
-  scanner needs the `release-scanner` skill, starting with `deploy/local/prove.sh`.
+  scanner needs the `release-scanner` skill, starting with `deploy/local/prove.sh`. If the site
+  states something the scanner must already do (`probe.retention` on the privacy page), deploy the
+  worker before merging.
 - **How it was tested:** step 2's `./check.sh` table with counts (Java tests, Playwright tests,
   the AAA scan), and each PR's own testing by reference.
 - **Risks and what is not done:** gathered from every PR in it: what wasn't run, heard or
