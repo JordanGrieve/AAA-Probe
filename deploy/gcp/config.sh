@@ -36,6 +36,10 @@ JOB="probe-worker"
 API_ACCOUNT="probe-api@$PROJECT_ID.iam.gserviceaccount.com"
 WORKER_ACCOUNT="probe-worker@$PROJECT_ID.iam.gserviceaccount.com"
 
+# The daily clean-up (16-daily-cleanup.sh): Cloud Scheduler's job, and the identity it uses.
+CLEANUP_SCHEDULE="probe-daily-cleanup"
+CLEANUP_ACCOUNT="probe-cleanup@$PROJECT_ID.iam.gserviceaccount.com"
+
 # The Secret Manager secret that holds Neon's connection string.
 DB_SECRET="probe-db-url"
 # The Secret Manager secret that holds Cloudflare Turnstile's secret key (13-bot-check.sh).
