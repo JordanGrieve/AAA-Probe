@@ -167,6 +167,13 @@ scan buttons (the landing page, and Scan again) load Cloudflare Turnstile's scri
 Cloudflare. The footer then says so instead of promising no third-party requests
 (`privacyText` in `lib/words.ts`). The site's other pages load nothing from elsewhere.
 
+## Accessibility statement
+
+`/accessibility/` (`app/accessibility/page.tsx`, linked from every page's footer) says what is done, what
+still isn't right and how the site is tested. Everything on it has to be true of the site as it is: when a
+gap is fixed, or a new one is found, change the page and its date (`lib/statement.ts`) in the same PR.
+`tests/unit/statement.test.ts` fails when `SCREEN-READER.md` has a newer pass than the page names.
+
 ## Run it
 
 Node 22 or newer, from this folder:

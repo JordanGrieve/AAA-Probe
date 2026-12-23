@@ -3,7 +3,7 @@
 // visitor would get GitHub's 404. The links to the home page's sections (/#…) are plain links
 // (SiteLink), so following one takes the keyboard to the section, not only the view.
 import { EXAMPLE_PATH } from "@/lib/links";
-import { OVERLAYS_PATH, PRIVACY_PATH, SITE_NAME, WORDS_PATH } from "@/lib/site";
+import { OVERLAYS_PATH, PRIVACY_PATH, SITE_NAME, STATEMENT_PATH, WORDS_PATH } from "@/lib/site";
 import { TURNSTILE_SITE_KEY } from "@/lib/turnstile";
 import { privacyText } from "@/lib/words";
 import { BrandMark } from "./BrandMark";
@@ -39,6 +39,7 @@ export function SiteFooter({ scanOn }: { scanOn: boolean }) {
     { href: OVERLAYS_PATH, label: "Why not an overlay" },
     { href: WORDS_PATH, label: "Words we use" },
     { href: PRIVACY_PATH, label: "Privacy" },
+    { href: STATEMENT_PATH, label: "Accessibility statement" },
   ];
   return (
     <footer className="site-footer">

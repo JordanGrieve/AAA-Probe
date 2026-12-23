@@ -19,6 +19,7 @@ describe("sitemap.xml", () => {
       "https://www.wcagchecker.dev/accessibility-overlays/",
       "https://www.wcagchecker.dev/words/",
       "https://www.wcagchecker.dev/privacy/",
+      "https://www.wcagchecker.dev/accessibility/",
     ]);
   });
 

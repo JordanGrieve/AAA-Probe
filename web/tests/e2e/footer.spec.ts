@@ -22,6 +22,7 @@ test("says what WCAG Checker is, with its links in two groups, the notice and th
     "Why not an overlay",
     "Words we use",
     "Privacy",
+    "Accessibility statement",
   ]);
   await expect(footer.locator(".footer-notice")).toHaveText(
     "An automated scan can't show a page is accessible. It shows what was measured.",
@@ -61,7 +62,7 @@ test.describe("on a phone", () => {
     await expect(about).toHaveAttribute("aria-expanded", "true");
     await expect(about).toBeFocused();
     // Only its own group: the other stays shut.
-    await expect(nav.getByRole("link")).toHaveCount(6);
+    await expect(nav.getByRole("link")).toHaveCount(7);
     await page.keyboard.press("Tab");
     const first = nav.getByRole("link", { name: "What a report tells you" });
     await expect(first).toBeFocused();
@@ -80,7 +81,7 @@ test.describe("on a phone", () => {
     test("shows every link, with nothing to press", async ({ page }) => {
       await page.goto("/");
       const nav = page.getByRole("navigation", { name: "Footer" });
-      await expect(nav.getByRole("link")).toHaveCount(7);
+      await expect(nav.getByRole("link")).toHaveCount(8);
       await expect(nav.getByRole("button")).toHaveCount(0);
     });
   });
@@ -139,6 +140,7 @@ test("its links to the home page's sections land with 20px more room above the h
 test("marks the link to the page you are on (2.4.8)", async ({ page }) => {
   for (const [path, name] of [
     ["/privacy/", "Privacy"],
+    ["/accessibility/", "Accessibility statement"],
     ["/words/", "Words we use"],
     ["/accessibility-overlays/", "Why not an overlay"],
   ] as const) {
