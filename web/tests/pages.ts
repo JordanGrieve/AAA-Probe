@@ -28,6 +28,7 @@ export const PAGES: readonly string[] = [
   "/accessibility-overlays/",
   "/words/",
   "/privacy/",
+  "/accessibility/",
   "/no-such-page/",
 ];
 

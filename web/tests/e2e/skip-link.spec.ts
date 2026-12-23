@@ -12,6 +12,7 @@ const PAGES = [
   "/example/audit/?tab=failed",
   "/accessibility-overlays/",
   "/privacy/",
+  "/accessibility/",
   "/scan/",
   "/r/",
   "/no-such-page/",
