@@ -10,7 +10,7 @@
 #   starts "probe-tripwire"), and emails you.
 # - Warnings (warning-*.json): emails only, nothing closes. Many 429 refusals (the first sign of
 #   being spammed), server errors, the cost stop itself failing, the API not answering (an
-#   uptime check on /actuator/health).
+#   uptime check on /readyz, which doesn't ask the database).
 # - Logs: the API's request logs below 500 are no longer stored. Every request was logged,
 #   including those refused with 429 or with 403 after a stop, so a flood ran up the logging
 #   bill even with the API closed. Server errors stay logged; the alerts use Cloud Run's own
@@ -21,7 +21,7 @@
 # Run after 14-cost-stop.sh. Thresholds are about a hundred times a busy day: tune them in the
 # JSON files once real traffic is known, and run this again.
 source "$(dirname "$0")/config.sh"
-# Git Bash would rewrite the uptime check's "/actuator/health" into a Windows path (config.sh).
+# Git Bash would rewrite the uptime check's "/readyz" into a Windows path (config.sh).
 export MSYS2_ARG_CONV_EXCL="$MSYS2_ARG_CONV_EXCL;--path="
 
 email="${1:-}"
@@ -33,6 +33,9 @@ fi
 TOPIC="probe-budget" # the cost stop's topic (14-cost-stop.sh)
 POLICIES="$(dirname "$0")/monitoring"
 UPTIME_CHECK="probe-api-health"
+# Never /actuator/health: it asks the database, and six places asking every 5 minutes kept Neon
+# awake until its free monthly allowance ran out (19 December 2026: no scans until the reset).
+UPTIME_PATH="/readyz"
 MONITORING="https://monitoring.googleapis.com/v3/projects/$PROJECT_ID"
 
 gcloud pubsub topics describe "$TOPIC" --project="$PROJECT_ID" > /dev/null 2>&1 || {
@@ -99,9 +102,11 @@ check=$(gcloud monitoring uptime list-configs --project="$PROJECT_ID" \
 if [ -z "$check" ]; then
   gcloud monitoring uptime create "$UPTIME_CHECK" --project="$PROJECT_ID" \
     --resource-type=uptime-url --resource-labels="host=$host,project_id=$PROJECT_ID" \
-    --protocol=https --port=443 --path=/actuator/health --period=5 --timeout=10 > /dev/null
+    --protocol=https --port=443 --path="$UPTIME_PATH" --period=5 --timeout=10 > /dev/null
   check=$(gcloud monitoring uptime list-configs --project="$PROJECT_ID" \
     --filter="displayName=\"$UPTIME_CHECK\"" --format='value(name)' | head -1)
+else
+  gcloud monitoring uptime update "$check" --project="$PROJECT_ID" --path="$UPTIME_PATH" > /dev/null
 fi
 check_id="${check##*/}"
 
