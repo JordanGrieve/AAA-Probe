@@ -97,7 +97,8 @@ deploy/vercel/firewall.sh                   # the site's Vercel firewall: bot ch
    more than 30,000 API requests in 10 minutes, 1 GiB sent in an hour, 2 GiB of logs in an hour
    or 40 worker runs in an hour each close the API and email you. Warnings that only email:
    more than 500 refusals (429) in 10 minutes, the first sign of being spammed; server errors;
-   the cost stop failing; the API not answering.
+   the cost stop failing; the API not answering. That last one asks `/readyz`, which doesn't
+   touch the database, so Neon can sleep; a database that is down shows only as server errors.
 3. **The budget, hours later (step 14).** Billing data arrives hours late, so this is the last
    net: at 80% of the £10 budget the cost stop closes the API. Emails at 50%, 80% and 100%, and
    when Google forecasts the month will reach 80%.
@@ -118,7 +119,7 @@ gcloud pubsub topics publish probe-budget --project=$PROJECT_ID \
   --message='{"version":"1.2","incident":{"state":"open","policy_name":"probe-tripwire: test by hand"}}'
 # within a minute: 403
 curl -s -o /dev/null -w '%{http_code}\n' "$(gcloud run services describe probe-api --project=$PROJECT_ID \
-  --region=europe-west2 --format='value(status.url)')/actuator/health"
+  --region=europe-west2 --format='value(status.url)')/readyz"
 deploy/gcp/14-cost-stop.sh --reopen          # then 200 again
 ```
 

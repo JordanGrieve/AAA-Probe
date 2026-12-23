@@ -31,7 +31,7 @@ cd "$ROOT" || exit 2
 describe() {
   case "$1" in
     repo) echo "ENGINEERING.md's paths and commands exist, agent files point at it, the PR template's checklist matches, content/ and schema/ JSON parses, workflows pinned, with no key written twice and the triggers and job names branch protection needs, shell scripts parse and pass shellcheck, actionlint on the workflows" ;;
-    deploy) echo "the cost stop's tests and ruff, every deploy script parses, every JSON file under deploy/ parses" ;;
+    deploy) echo "the cost stop's tests and ruff, every deploy script parses, none calls the health check that wakes the database, every JSON file under deploy/ parses" ;;
     web) echo "web/: npm run check (Prettier, ESLint + jsx-a11y, Stylelint tokens, suppressions, typecheck, Vitest with coverage floors); probes/: ESLint and Prettier" ;;
     web-build) echo "web/: npm audit of shipped deps, both static builds, Playwright browser tests (as web.yml)" ;;
     service) echo "service/: ./mvnw -B verify (javac -Werror, every JUnit test incl. Testcontainers Postgres and real Chromium, the jar)" ;;
@@ -225,6 +225,15 @@ area_deploy() {
   if [ -n "$leak" ]; then
     echo "  a token is passed as an argument (send it on stdin with curl -H @-):" >&2
     echo "$leak" >&2
+    return 1
+  fi
+  # /actuator/health asks the database, so a deploy script that has it called on a schedule keeps
+  # Neon awake until its free allowance runs out (19 December 2026). /readyz doesn't.
+  local wakes
+  wakes="$(grep -rnE '^[^#]*/actuator/health' deploy --include='*.sh' --include='*.json')"
+  if [ -n "$wakes" ]; then
+    echo "  /actuator/health wakes the database (use /readyz):" >&2
+    echo "$wakes" >&2
     return 1
   fi
   # Every JSON file here parses: the alert policies, the image cleanup policy, Vercel's firewall
