@@ -74,7 +74,6 @@ export function FindingDetail({ entry, report, imageUrl, reflowImageUrl, heading
     <section className="detail print-hidden" aria-labelledby={entry.anchor} data-key={entry.key}>
       <p>
         <ButtonLink href={back.href} size="small" className="back-link" onClick={back.onClick}>
-          <span aria-hidden="true">←</span>
           Back to {back.label}
         </ButtonLink>
       </p>

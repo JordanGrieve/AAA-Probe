@@ -10,6 +10,7 @@ import com.microsoft.playwright.CDPSession;
 import com.microsoft.playwright.Frame;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.PlaywrightException;
+import com.microsoft.playwright.options.CDPEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -176,6 +177,15 @@ class ProbeWorldFrameLookupTest {
 
         @Override
         public void offClose(Consumer<CDPSession> handler) {
+        }
+
+        /** New in Playwright 1.66. ProbeWorld listens for events by name, with {@code on}, not to all. */
+        @Override
+        public void onEvent(Consumer<CDPEvent> handler) {
+        }
+
+        @Override
+        public void offEvent(Consumer<CDPEvent> handler) {
         }
 
         private static JsonObject object(String name, JsonObject value) {

@@ -101,9 +101,10 @@ function LiveScanBox({ api, id, name }: { api: string; id: string; name: string 
           aria-describedby={problem === null ? `${id}-hint` : `${id}-problem ${id}-hint`}
         />
         <Button type="submit" variant="primary" size="large" aria-disabled={busy ? true : undefined}>
-          {/* The same word while it starts, with a turning ring beside it (globals.css): longer
+          {/* While it starts, the word is hidden and a ring turns in its place (globals.css).
+              Hidden by opacity, so the button keeps its width and its name, "Scan": longer
               words made the button wider than its place, and it dropped under the box. */}
-          Scan
+          <span className="scan-button-word">Scan</span>
         </Button>
       </div>
       <p className="scan-pages">
