@@ -11,6 +11,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
@@ -26,7 +27,9 @@ import org.springframework.test.context.DynamicPropertySource;
 @ActiveProfiles({"api", "worker"})
 class RetentionTest {
 
-    private static final Duration KEEP = Duration.ofDays(30);
+    /** The setting itself, so these ages also hold it to 7 days. */
+    @Value("${probe.retention}")
+    Duration keep;
 
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
@@ -56,15 +59,15 @@ class RetentionTest {
 
     @Test
     void deletesOnlyFinishedAuditsOlderThanTheRetention() {
-        UUID oldDone = done(31);
-        UUID oldFailed = failed(40);
-        UUID recentDone = done(29);
+        UUID oldDone = done(8);
+        UUID oldFailed = failed(9);
+        UUID recentDone = done(6);
         UUID recentFailed = failed(1);
         // However old, an audit not finished is never deleted.
         UUID oldQueued = insert("queued", 60, null, null);
         UUID oldRunning = insert("running", 60, null, UUID.randomUUID());
 
-        assertThat(jobs.deleteFinishedBefore(KEEP)).isEqualTo(2);
+        assertThat(jobs.deleteFinishedBefore(keep)).isEqualTo(2);
 
         assertThat(ids()).containsExactlyInAnyOrder(recentDone, recentFailed, oldQueued, oldRunning)
                 .doesNotContain(oldDone, oldFailed);
@@ -72,26 +75,26 @@ class RetentionTest {
 
     @Test
     void theWorkerClearsOldAuditsOnceTheQueueIsEmpty() throws Exception {
-        UUID old = done(31);
+        UUID old = done(8);
         UUID recent = done(2);
 
-        new WorkerRunner(worker, launches, jobs, checks, KEEP).run();
+        new WorkerRunner(worker, launches, jobs, checks, keep).run();
 
         assertThat(ids()).containsExactly(recent).doesNotContain(old);
     }
 
     @Test
     void aCheckIsDeletedOnlyOnceItHasNoPagesLeft() throws Exception {
-        UUID emptied = check(31);
-        attach(done(31), emptied);
-        UUID stillHasAPage = check(31);
-        attach(done(31), stillHasAPage);
+        UUID emptied = check(8);
+        attach(done(8), emptied);
+        UUID stillHasAPage = check(8);
+        attach(done(8), stillHasAPage);
         UUID recent = done(2);
         attach(recent, stillHasAPage);
         // A check younger than the retention is kept, even with no page yet.
         UUID young = check(1);
 
-        new WorkerRunner(worker, launches, jobs, checks, KEEP).run();
+        new WorkerRunner(worker, launches, jobs, checks, keep).run();
 
         assertThat(ids()).containsExactly(recent);
         assertThat(db.sql("SELECT id FROM checks").query(UUID.class).list())

@@ -8,7 +8,7 @@ export const RUN_BY = "Jordan Grieve";
 export const PRIVACY_CONTACT = "jordangrieve.dev@gmail.com";
 
 /** Days a scan's report and screenshots are kept (the service's probe.retention). */
-export const REPORT_KEPT_DAYS = 30;
+export const REPORT_KEPT_DAYS = 7;
 
 /** Days the rate limits' counts by address are kept (twice RateLimits.LONGEST_WINDOW). */
 export const LIMIT_COUNTS_KEPT_DAYS = 2;
@@ -17,4 +17,4 @@ export const LIMIT_COUNTS_KEPT_DAYS = 2;
 export const LOGS_KEPT_DAYS = 30;
 
 /** When the page was last changed, as the page writes it. */
-export const PRIVACY_UPDATED_TEXT = "10 December 2026";
+export const PRIVACY_UPDATED_TEXT = "23 December 2026";
