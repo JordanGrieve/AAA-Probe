@@ -38,7 +38,7 @@ const KEPT: Kept[] = [
   },
   {
     what: "The report and its screenshots",
-    note: "Deleted after that. Anyone with the link can open it until then.",
+    note: "Deleted within a day after that. Anyone with the link can open it until then.",
     days: REPORT_KEPT_DAYS,
   },
   {

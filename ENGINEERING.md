@@ -416,7 +416,8 @@ broken on purpose once to see it fire. Never `if (!x) return` in a test: assert 
   scan box (fonts are self-hosted by `next/font`). Static export only: no server code.
 - **The scanner:** every page has a deadline (`probe.timeout`, 120s) that kills only its own
   browser; a scanned page may make 400 requests; a stored screenshot is at most 2 MB. The worker
-  drains the queue and exits, so nothing runs while nobody scans.
+  drains the queue and exits, so nothing runs while nobody scans, except one worker a night to
+  delete old scans (`deploy/gcp/16-daily-cleanup.sh`).
 - **Cost:** the limits, tripwires and the £10 budget in `deploy/README.md` are part of the
   design. A change that adds requests, scans or log volume says what it does to them.
 - **CI:** Web must finish inside its 30 minutes; a slow new spec runs fewer variants rather than

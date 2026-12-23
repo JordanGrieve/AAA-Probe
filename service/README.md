@@ -167,7 +167,8 @@ A cached answer needs no token. The test runs a stand-in for siteverify on a loc
 Each time a worker has drained the queue, it deletes audits that finished (done or failed) more
 than `probe.retention` (7 days) ago, with their reports and screenshots, so the database
 doesn't grow for ever. Queued and running audits are never deleted. A deleted audit's permalink
-answers 404, and the viewer says scans are kept for 7 days.
+answers 404, and the viewer says scans are kept for 7 days. Cloud Scheduler also starts a worker
+once a day (`deploy/gcp/16-daily-cleanup.sh`), so old audits go even when nobody scans.
 
 **Request shield** (`api.RequestShield`). A POST body over `probe.api.max-body` (8 KB) is
 refused with 413 before it is read, and one of unknown length (chunked) with 411. Every answer

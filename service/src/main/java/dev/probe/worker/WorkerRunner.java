@@ -48,8 +48,8 @@ class WorkerRunner implements CommandLineRunner {
     /**
      * Drains with as many threads as the process may run browsers ({@code probe.worker.max-browsers}),
      * and returns when every one of them has found nothing more to claim. Then deletes audits
-     * that finished more than {@code probe.retention} ago, then the checks left with no page: a worker only runs when someone has
-     * scanned, so old audits are cleared about as often as new ones arrive.
+     * that finished more than {@code probe.retention} ago, then the checks left with no page. A worker runs when
+     * someone has scanned, and once a day whether or not anyone has (deploy/gcp/16-daily-cleanup.sh).
      */
     @Override
     public void run(String... args) throws Exception {
