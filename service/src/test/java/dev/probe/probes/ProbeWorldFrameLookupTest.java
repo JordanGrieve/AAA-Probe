@@ -179,7 +179,7 @@ class ProbeWorldFrameLookupTest {
         public void offClose(Consumer<CDPSession> handler) {
         }
 
-        /** New in Playwright 1.66. ProbeWorld listens for one named event, with {@code on}. */
+        /** New in Playwright 1.66. ProbeWorld listens for events by name, with {@code on}, not to all. */
         @Override
         public void onEvent(Consumer<CDPEvent> handler) {
         }
