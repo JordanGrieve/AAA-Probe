@@ -1,6 +1,9 @@
 package dev.probe.worker;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import dev.probe.ScannerTestSupport;
 import dev.probe.jobs.AuditJobs;
@@ -79,6 +82,21 @@ class RetentionTest {
         UUID recent = done(2);
 
         new WorkerRunner(worker, launches, jobs, checks, keep).run();
+
+        assertThat(ids()).containsExactly(recent).doesNotContain(old);
+    }
+
+    /** The privacy page gives a day: a worker that breaks while scanning must not put it off. */
+    @Test
+    void theWorkerClearsOldAuditsEvenWhenScanningBreaks() {
+        UUID old = done(8);
+        UUID recent = done(2);
+        AuditWorker broken = mock(AuditWorker.class);
+        when(broken.maxBrowsers()).thenReturn(1);
+        when(broken.drain()).thenThrow(new IllegalStateException("broken on purpose"));
+
+        assertThatThrownBy(() -> new WorkerRunner(broken, launches, jobs, checks, keep).run())
+                .hasRootCauseMessage("broken on purpose");
 
         assertThat(ids()).containsExactly(recent).doesNotContain(old);
     }

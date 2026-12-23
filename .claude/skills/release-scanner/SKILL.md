@@ -26,6 +26,10 @@ email) are marked so in `deploy/README.md`; never invent or print a secret value
    runs on the API's start (Flyway). Migrations only add, so the old image keeps working on the
    new database; a migration that drops or renames breaks rollback and needs its own plan.
 
+**When the change is one the website states** (how long scans are kept, `probe.retention`, on the
+privacy page), deploy the worker before the PR into `main` merges, from a clean checkout of
+`staging`: the site goes live on that merge, and must not promise what the scanner doesn't do yet.
+
 ## Release
 
 ```bash
@@ -33,6 +37,7 @@ deploy/local/prove.sh                 # must end "Every check passed" (Docker; b
 deploy/local/prove.sh --break-proxy   # only after changing the proxy, Dockerfile or deploy/container/: must FAIL
 deploy/gcp/05-build-and-push.sh       # pushes the image prove.sh tested; asks before pushing any other
 deploy/gcp/08-worker-job.sh           # the worker, by digest (deploy/gcp/.last-image)
+deploy/gcp/16-daily-cleanup.sh        # the twice-a-day clean-up (safe to run again; --now starts one)
 export ALLOWED_ORIGINS=https://www.wcagchecker.dev,https://wcagchecker.dev,https://probe-viewer.vercel.app
 deploy/gcp/09-api-service.sh          # the API, by digest; prints its address
 deploy/gcp/11-check.sh                # /readyz, then a scan request without a bot-check token

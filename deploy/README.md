@@ -26,7 +26,7 @@ Neon Postgres (the queue, reports, rate limits) ◄─────────�
   counting as one), the queue cap, the browser cap, the
   bot check (step 13) and CORS protect the API.
 - **Almost nothing runs while nobody scans.** The API scales to zero; a worker exists only while
-  there are audits to scan, and for about a minute each night to delete old ones (step 16); Neon
+  there are audits to scan, and for about a minute twice a day to delete old ones (step 16); Neon
   pauses after 5 minutes without queries.
 
 ## What it costs
@@ -82,7 +82,7 @@ deploy/gcp/10-budget.sh <BILLING-ID>        # 10. Jordan: £10 a month budget al
 deploy/gcp/11-check.sh                      # 11. a real scan through the deployed API
 deploy/gcp/14-cost-stop.sh <BILLING-ID>     # 14. 80% of the budget closes the API (--reopen undoes it)
 deploy/gcp/15-tripwires.sh <EMAIL>          # 15. Jordan: usage tripwires that close it in minutes, alerts, log limits
-deploy/gcp/16-daily-cleanup.sh --now        # 16. one worker a day, which deletes scans past their 7 days
+deploy/gcp/16-daily-cleanup.sh --now        # 16. a worker twice a day, which deletes scans past their 7 days
 deploy/vercel/firewall.sh                   # the site's Vercel firewall: bot check, 1,000 requests a minute
 ```
 
@@ -106,7 +106,8 @@ deploy/vercel/firewall.sh                   # the site's Vercel firewall: bot ch
    when Google forecasts the month will reach 80%.
 
 Closing the API removes its public access: Cloud Run refuses every visitor (403) without
-starting anything, and no scans start. Request logs below 500 aren't stored (step 15), so a flood
+starting anything, and no new scans are accepted (ones already queued may still be finished, by a
+worker already running or by step 16's). Request logs below 500 aren't stored (step 15), so a flood
 against a closed API costs nothing. `deploy/gcp/14-cost-stop.sh --reopen` opens it again. The
 site on Vercel is static files behind Vercel's bot check and a limit of 1,000 requests a minute
 per address (deploy/vercel/firewall.json).
@@ -163,9 +164,11 @@ What each step does, in plain words:
     start a worker and finish as `done` within about a minute (the first time, the worker's
     cold start is the slowest part).
 
-Step 16, **the daily clean-up**: Cloud Scheduler starts the worker job at 04:15 UTC with an identity
-of its own, `probe-cleanup`, which may do only that. The worker deletes scans that finished more
-than `probe.retention` ago, as it does after every scan, so they go even in a week nobody scans.
+Step 16, **the daily clean-up**: Cloud Scheduler starts the worker job at 04:15 and 16:15 UTC with
+an identity of its own, `probe-cleanup`, which may do only that. The worker deletes scans that
+finished more than `probe.retention` ago, as it does after every scan, so they go even in a week
+nobody scans. `--now` only starts a run: check it finished
+(`gcloud run jobs executions list --job=probe-worker --region=europe-west2 --project=$PROJECT_ID`).
 
 ### Settings the scanner reads in production
 
@@ -394,6 +397,10 @@ service's answer as its report).
   echo "europe-west2-docker.pkg.dev/$PROJECT_ID/probe/probe@sha256:<digest>" > deploy/gcp/.last-image
   deploy/gcp/08-worker-job.sh
   ```
+
+  An image from before 23 December 2026 keeps scans for 30 days, and the privacy page says 7. Hold
+  it to 7 after step 8, which clears settings it doesn't know:
+  `gcloud run jobs update probe-worker --region=europe-west2 --project=$PROJECT_ID --update-env-vars=PROBE_RETENTION=7d`.
 
 - **Database:** migrations only add (`V3__worker_launches.sql` adds one table), so an older
   image runs on a newer database. Neon can also restore the database to an earlier time.

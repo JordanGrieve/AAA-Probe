@@ -168,7 +168,8 @@ Each time a worker has drained the queue, it deletes audits that finished (done 
 than `probe.retention` (7 days) ago, with their reports and screenshots, so the database
 doesn't grow for ever. Queued and running audits are never deleted. A deleted audit's permalink
 answers 404, and the viewer says scans are kept for 7 days. Cloud Scheduler also starts a worker
-once a day (`deploy/gcp/16-daily-cleanup.sh`), so old audits go even when nobody scans.
+twice a day (`deploy/gcp/16-daily-cleanup.sh`), so old audits go even when nobody scans, and a
+worker that breaks while scanning still deletes them.
 
 **Request shield** (`api.RequestShield`). A POST body over `probe.api.max-body` (8 KB) is
 refused with 413 before it is read, and one of unknown length (chunked) with 411. Every answer
