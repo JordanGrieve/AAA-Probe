@@ -4,6 +4,7 @@
 // keeps the current tab, the overview's squares and grid, the coverage's tiles and keys, the
 // accordion's plus, the privacy page's bars and the menu's icon visible.
 import { expect, test, type Locator } from "@playwright/test";
+import { LOGS_KEPT_DAYS, REPORT_KEPT_DAYS } from "../../src/lib/privacy";
 import { groundOf, inkIn, inkOf } from "../pixels";
 
 /** Where an element's text is drawn, in the window. */
@@ -179,7 +180,10 @@ for (const scheme of ["light", "dark"] as const) {
       await page.goto("/privacy/");
       const ground = await groundOf(page);
       const track = (what: string) => page.getByRole("listitem").filter({ hasText: what }).locator(".kept-track");
-      expect(await inkOf(track("The report and its screenshots"), ground, 2)).toBeGreaterThan(0.9);
+      // The logs are kept longest, so theirs is full; the report's is its share of that.
+      expect(await inkOf(track("The scanner’s logs"), ground, 2)).toBeGreaterThan(0.9);
+      const share = await inkOf(track("The report and its screenshots"), ground, 2);
+      expect(Math.abs(share - REPORT_KEPT_DAYS / LOGS_KEPT_DAYS)).toBeLessThan(0.03);
       expect(await inkOf(track("Your name and email"), ground, 2)).toBeLessThan(0.1);
     });
 
