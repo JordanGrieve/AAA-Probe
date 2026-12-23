@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { RuledRows, type RuledRow } from "@/components/RuledRows";
 import { ButtonLink } from "@/components/ui/Button";
 import {
   LIMIT_COUNTS_KEPT_DAYS,
@@ -50,13 +50,7 @@ const KEPT: Kept[] = [
 
 const LONGEST = Math.max(...KEPT.map(({ days }) => days));
 
-interface Row {
-  title: string;
-  detail: ReactNode;
-  link?: { href: string; words: string };
-}
-
-const SCANNING: Row[] = [
+const SCANNING: RuledRow[] = [
   {
     title: "The address you type",
     detail:
@@ -83,7 +77,7 @@ const SCANNING: Row[] = [
 ];
 
 /** Everyone else who handles information for the site, and their own privacy notices. */
-const PROCESSORS: Row[] = [
+const PROCESSORS: RuledRow[] = [
   {
     title: "Vercel",
     detail:
@@ -114,7 +108,7 @@ const PROCESSORS: Row[] = [
   },
 ];
 
-const RIGHTS: Row[] = [
+const RIGHTS: RuledRow[] = [
   {
     title: "What you can ask for",
     detail:
@@ -191,7 +185,7 @@ export default function Privacy() {
           <h2 id="scan-heading" data-lift>
             When you scan a page
           </h2>
-          <Rows rows={SCANNING} />
+          <RuledRows rows={SCANNING} />
         </div>
       </section>
 
@@ -205,7 +199,7 @@ export default function Privacy() {
               safeguards in those terms. Nothing is shared with anyone else.
             </p>
           </div>
-          <Rows rows={PROCESSORS} />
+          <RuledRows rows={PROCESSORS} />
         </div>
       </section>
 
@@ -215,7 +209,7 @@ export default function Privacy() {
             Your rights
           </h2>
           <div>
-            <Rows rows={RIGHTS} />
+            <RuledRows rows={RIGHTS} />
             <p className="article-meta">If this page changes, the date at the top changes with it.</p>
           </div>
         </div>
@@ -236,23 +230,5 @@ export default function Privacy() {
         </div>
       </section>
     </article>
-  );
-}
-
-function Rows({ rows }: { rows: readonly Row[] }) {
-  return (
-    <ul className="ruled">
-      {rows.map(({ title, detail, link }) => (
-        <li key={title}>
-          <h3>{title}</h3>
-          <p>{detail}</p>
-          {link !== undefined && (
-            <a href={link.href} className="target-link">
-              {link.words}
-            </a>
-          )}
-        </li>
-      ))}
-    </ul>
   );
 }

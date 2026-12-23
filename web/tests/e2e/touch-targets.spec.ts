@@ -23,6 +23,7 @@ const PAGES = [
   "/accessibility-overlays/",
   "/words/",
   "/privacy/",
+  "/accessibility/",
   // The scan pages, in the build without the hosted scan: what they say instead, and its links.
   "/scan/",
   "/r/",
@@ -94,7 +95,7 @@ function linkReaches(page: Page, selector = "a:not([class])") {
 }
 
 // The overlays page has no link in a sentence.
-for (const path of ["/", "/privacy/", "/example/audit/"]) {
+for (const path of ["/", "/privacy/", "/accessibility/", "/example/audit/"]) {
   test(`every link in a sentence on ${path} can be tapped at least 44px tall`, async ({ page }) => {
     await page.goto(path);
     const links = await linkReaches(page);

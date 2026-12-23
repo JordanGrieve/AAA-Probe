@@ -22,6 +22,7 @@ const PAGES = [
   "/accessibility-overlays/",
   "/words/",
   "/privacy/",
+  "/accessibility/",
   "/no-such-page/",
 ];
 
